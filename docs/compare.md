@@ -2,7 +2,7 @@
 
 Shizuku+ sits in a busy neighborhood. This page puts it next to the projects around it, in both directions: what we have that they don't, and what they have that we don't. It was written on 2026-11-28 from public repositories and our own code. For how Shizuku+ differs from stock Shizuku under the hood, see [comparison_shizuku_vs_plus.md](comparison_shizuku_vs_plus.md). For how finished each of our features is, see [feature-status.md](feature-status.md).
 
-These are other people's projects, and most of them are better at some things than we are. Where I couldn't confirm a claim, it says "unverified". Please correct me if I've got something wrong.
+These are other people's projects, and most of them are better at some things than we are. Where I couldn't confirm a claim, it says "unverified". Test counts are files under test directories, counted on 2026-11-28, so they're rough and not comparable as quality. Please correct me if I've got something wrong.
 
 ## Two kinds of project
 
@@ -13,7 +13,7 @@ These are other people's projects, and most of them are better at some things th
 
 https://github.com/RikkaApps/Shizuku
 
-The original, and the thing every other project here is built on. Its API is the reason any of this works.
+The original, and the thing every other project here is built on. Its API is the reason any of this works. Its last code push was in June 2025, so new Android versions are mostly handled by forks now.
 
 **What Shizuku+ has that stock doesn't**
 - A Service Doctor that diagnoses why the service won't start and offers fixes.
@@ -27,7 +27,7 @@ The original, and the thing every other project here is built on. Its API is the
 - A much smaller surface. Less code means fewer ways to break; our extra features are also extra things to maintain.
 - The canonical API and the trust that comes with being the original. We are not affiliated with it.
 - Years of use across a huge number of devices. Stock has far more users than we do, and so more real-world testing.
-- Stock is clear about what it won't do. Device Owner was declined upstream as out of scope ([#91](https://github.com/RikkaApps/Shizuku/issues/91), [#399](https://github.com/RikkaApps/Shizuku/issues/399)), and I think that's a fair position. Dhizuku Mode is our choice to go the other way, and it has real costs (see feature-status).
+- Stock is clear about what it won't do. Device Owner was declined upstream because its permissions are too limited for what Shizuku needs ([#91](https://github.com/RikkaApps/Shizuku/issues/91), [#399](https://github.com/RikkaApps/Shizuku/issues/399)), and I think that's a fair position. Dhizuku Mode is our choice to go the other way, and it has real costs (see feature-status).
 
 **Process.** Stock's only workflow builds the signed release APK; I didn't find a lint or test step, and no test sources in the repo. Its bug report form is strict: it asks you to confirm an official download, no virtual environment or broken ROM, and no Xposed. We could borrow that, because our form has no start-mode field and no ROM/Xposed checkbox.
 
@@ -47,7 +47,7 @@ Our base. Shizuku+ builds on version 13.7.0 of this fork, and I'm grateful for i
 - A small, focused scope, and a wiki with troubleshooting steps. Their issue config links the wiki, and they label by module (pairing, autostart, TCP mode, watchdog).
 - Build provenance attestation in CI (artifact attestation). We don't do that yet. I saw it in their workflow; I haven't checked it end to end.
 - Reproducible builds are claimed in their README. Unverified on my side; we don't claim it.
-- Unmerged fixes from contributors in their tracker for boot and wireless problems (for example a stale TCP port after reboot, and auto-disable USB debugging not firing after a reboot). The first is partly handled by us and the second isn't yet. See "Boot" in the roadmap on [feature-status.md](feature-status.md).
+- Fixes proposed in their tracker for boot and wireless problems (pull requests [#244](https://github.com/thedjchi/Shizuku/pull/244), #247 and #248, closed without merging) (for example a stale TCP port after reboot, and auto-disable USB debugging not firing after a reboot). The first is partly handled by us and the second isn't yet. See "Boot" in the roadmap on [feature-status.md](feature-status.md).
 
 ## qianyumeng0228/ShizukuX family
 
@@ -56,14 +56,14 @@ https://github.com/qianyumeng0228/ShizukuX
 ShizukuX describes itself as derived from Shizuku+: a renamed continuation of an earlier copy of this project, localized for Chinese-speaking users and maintained separately. It is Apache 2.0 like us. I'm only describing its public README; I haven't run it. I did not look at other forks in the family in depth.
 
 **What Shizuku+ has that they don't**
-- Service Doctor with graded assistance levels, and the written privacy and backup details in [PRIVACY.md](PRIVACY.md).
+- A fuller Service Doctor with graded assistance levels (ShizukuX has a basic service-diagnosis feature), and the written privacy and backup details in [PRIVACY.md](PRIVACY.md).
 
 **What they have that we don't**
-- Features in their README that we don't have: a per-app network firewall (ours is only a request, [#660](https://github.com/thejaustin/ShizukuPlus/issues/660)), per-app hide with several detection signals, per-app autostart control, an ADB module system with a store (we decided against this for now, see [#363](https://github.com/thejaustin/ShizukuPlus/issues/363)), an embedded terminal, and a Wi-Fi password viewer. I haven't verified how well these work. The Wi-Fi password viewer in particular reads secrets, which is why I'd want a threat model first.
+- Features in their README that we don't have: a per-app network firewall (ours is only a request, [#660](https://github.com/thejaustin/ShizukuPlus/issues/660)), per-app hide with several detection signals, per-app autostart control, an ADB module system with a store (we don't have one; [#363](https://github.com/thejaustin/ShizukuPlus/issues/363) is a related request about loading third-party plugins), an embedded terminal, and a Wi-Fi password viewer. I haven't verified how well these work. The Wi-Fi password viewer in particular reads secrets, which is why I'd want a threat model first.
 - A lot of translations (many README languages).
 - Process, and this is where they're ahead of us:
   - Detekt and Android lint run on pull requests; a deliberately narrow detekt ruleset so an older codebase can still pass.
-  - Around 49 test sources, including database tests.
+  - Around 45 files under test directories (20 test classes), including database tests.
   - A step that verifies JNI symbols survived R8 shrinking.
   - A static pre-push check with 24 items, and a versioned pre-release checklist with an on-device evidence entry.
   - A `CONTRIBUTING.md` that asks for an issue first, one fix per pull request, and a commit subject format.
@@ -78,14 +78,14 @@ An app installer, not a Shizuku manager. It uses Root, Shizuku, Dhizuku or nothi
 
 **What they have that we don't**
 - A very good example of an Expressive Material 3 UI for a single task. One detail from their tracker I like: a Retry button on the "Shizuku service is not running" dialog ([#858](https://github.com/wxxsfxyzm/InstallerX-Revived/issues/858)). We could do the same.
-- Process. Their pull request check runs format checking, then unit tests, then builds a preview APK, in order, with a read-only build cache on PRs so a pull request can't poison it. They have about 98 test sources, CodeQL, Renovate, and release channels (Stable, Unstable, Preview). `CONTRIBUTING.md` asks for the formatter to pass and for the pull request to name the test device and Android version.
+- Process. Their pull request check runs format checking, then unit tests, then builds a preview APK, in order, with a read-only build cache on PRs so a pull request can't poison it. They have about 97 files under test directories (51 test classes), CodeQL, Renovate, and release channels (Stable, Unstable, Preview). `CONTRIBUTING.md` asks for the formatter to pass and for the pull request to name the test device and Android version.
 - Documentation: a separate site and many README languages.
 
 ## aShell You
 
 https://github.com/DP-Hridayan/aShellYou
 
-A shell app: it runs ADB, root and shell commands, on the device or others over OTG or wireless, and lists Shizuku as a supported backend. It is a consumer of Shizuku, and the README here credits it as inspiration for our terminal and snippet features. The two use different licenses (GPL-3.0 for aShell You, Apache 2.0 for us). I did not read its CI.
+A shell app: it runs ADB, root and shell commands, on the device or others over OTG or wireless, and lists Shizuku as a supported backend. It is a consumer of Shizuku, and the README here credits it as inspiration for our terminal and snippet features. The two use different licenses (GPL-3.0 for aShell You, Apache 2.0 for us). Its CI runs unit tests, a detekt audit and CodeQL.
 
 **What we have that they don't.** The service itself, and the Doctor and Watchdog. Our terminal is a small part of the app, not the product.
 
@@ -104,14 +104,14 @@ A debloater: it uninstalls apps without root, using Shizuku, and mentions the th
 
 **What they have that we don't**
 - A focused tool with a recommendation list from the Universal Debloat List and a browser version.
-- Clear release hygiene: nightly builds with SHA-256 sums, draft releases, a published signing-certificate fingerprint in the README, and tests in the PR check (about 38 common test files). One thing I noticed and wouldn't copy: their build workflow asks for broad write permissions.
+- Clear release hygiene: nightly builds with SHA-256 sums, draft releases, a published signing-certificate fingerprint in the README, and tests in the PR check (about 41 files under test directories). One thing we'd handle differently: their build workflow grants broad write permissions, which we try to keep narrow.
 
 ## Process: how we stand
 
 This is the part where I'd rather be plain. What we run today:
 
 - **Pull request check:** formatting (Spotless), Android lint and a debug build.
-- **Main build workflow:** JVM unit tests for the manager, server and database modules (about 35 test files in total, run as one step; two Robolectric suites run only in CI), instrumented JNI and screen smoke tests on an emulator, and a separate workflow that runs the R8-minified release build on an emulator so a missing keep rule crashes in CI before it crashes for you.
+- **Main build workflow:** JVM unit tests for the manager, server and database modules (about 35 files under test directories in total, run as one step; two Robolectric suites run only in CI), instrumented JNI and screen smoke tests on an emulator, and a separate workflow that runs the R8-minified release build on an emulator so a missing keep rule crashes in CI before it crashes for you.
 - **Secret scanning** (Gitleaks and TruffleHog), Dependabot, a CODEOWNERS file, a pre-push guard script, and bot workflows for labelling, needs-info reminders and syncing crash reports.
 
 What we lack, compared to the others above:
