@@ -120,6 +120,16 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-11-28 — Claude (Sonnet 5.5) (deps to latest, M3E toggles, device test) [feat/m3e-motion-wavy-rebased]
+
+- **Merged:** #709 (Dependabot split + autoresconfig 1.3.x ignore), #708 (actions bumps), #711 (deps to latest), #716 (four M3E toggles; master build r3459).
+- **compileSdk 37.2 is required** by Compose 1.13/1.14: set with the AGP 9 DSL `compileSdk { version = release(37) { minorApiLevel = 2 } }` in root `build.gradle`, `app-process`, `database`, `core/ui`. AGP auto-downloads the platform.
+- **Keep `dev.rikka.tools.autoresconfig` at 1.2.2:** 1.3.0 breaks project configuration.
+- **Toggles (keys):** `expressive_motion_scheme` (default on), `wavy_progress` (off; also on via old `expressive_controls_preview`), `expressive_dialogs` (on; off applies `ThemeOverlay.Dialogs.Classic`), `apps_dock_style` card/floating/docked (needs bottom search).
+- **Device-tested on r3459 (CI-signed):** all four toggles + previews work; floating and docked docks render on Apps. Dialog preview needs a moment after the tap (animation).
+- **Not verified:** dock keyboard lift/auto-hide, wavy memory card in System Hub, Canta/binder delivery after the update (home still showed the "restart service" banner), Device Owner restart path, cold boot (#375).
+- **Open:** Dependabot #696/#693 held, #702 unreviewed; GitGuardian key must be added as a Dependabot secret (user); old `expressive_controls_preview` overlaps the new wavy toggle.
+
 ### 2026-11-24 — Claude (Sonnet 5.5) (Task Manager Plus API) [feat/task-manager-plus]
 
 - **What:** first-class recents API so Plus apps (first consumer: AutoCat's replacement recents screen) stop reimplementing hidden-API reflection. New `ITaskManagerPlus` (`getRecentTasks(maxNum, flags)`, `getTaskThumbnail(taskId)`, `startTaskFromRecents(taskId, options)`, `removeTask(taskId)`), `IShizukuService.getTaskManagerPlus() = 130`, server `TaskManagerPlusImpl.kt` (moved from AutoCat's `UserService`; Android 17 `ITaskSnapshotManager` + older `IActivityTaskManager` snapshot lookup), client `ShizukuPlusAPI.Tasks`.
