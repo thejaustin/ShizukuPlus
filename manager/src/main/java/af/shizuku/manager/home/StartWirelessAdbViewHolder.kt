@@ -128,10 +128,6 @@ class StartWirelessAdbViewHolder(
                             .putGlobalSafely(context, "adb_allowed_connection_time", 0L)
                     }
                 }
-                if (!EnvironmentUtils.isAdbEnabled()) {
-                    WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
-                    return@launch
-                }
                 val sysPropPort = EnvironmentUtils.getAdbTcpPort()
                 val discoveredPort = withState(homeModel) { it.discoveredAdbPort }
                 val tcpMode = ShizukuSettings.getTcpMode()
@@ -150,6 +146,14 @@ class StartWirelessAdbViewHolder(
                         discoveredPort in 1..65535 -> discoveredPort
                         else -> -1
                     }
+                // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
+                // wireless debugging can still be on. Only block when nothing indicates it is usable.
+                val wirelessDebuggingOn =
+                    runCatching { Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) != 0 }.getOrDefault(false)
+                if (!EnvironmentUtils.isAdbEnabled() && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
+                    WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
+                    return@launch
+                }
                 val validPort =
                     if (livePort > 0) {
                         livePort
