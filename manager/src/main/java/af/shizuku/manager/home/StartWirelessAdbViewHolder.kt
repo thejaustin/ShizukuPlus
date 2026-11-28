@@ -280,6 +280,13 @@ class StartWirelessAdbViewHolder(
                 af.shizuku.manager.adb.AdbPairingClient.nativeLoadError
                     ?.let { "\n\n($it)" }
                     .orEmpty()
+            runCatching {
+                af.shizuku.manager.database.ActivityLogManager.log(
+                    "Shizuku",
+                    activity.packageName,
+                    "Native pairing unavailable: " + (af.shizuku.manager.adb.AdbPairingClient.nativeLoadError ?: "libadb.so loaded but available() is false"),
+                )
+            }
             com.google.android.material.dialog
                 .MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.adb_pairing_fallback_title)
@@ -290,8 +297,8 @@ class StartWirelessAdbViewHolder(
                     Toast
                         .makeText(
                             activity,
-                            activity.getString(R.string.recommendation_tcp_mode_enabled_toast),
-                            Toast.LENGTH_SHORT,
+                            activity.getString(R.string.adb_pairing_fallback_tcp_toast),
+                            Toast.LENGTH_LONG,
                         ).show()
                     AdbDialogFragment.forUserGesture().show(activity.supportFragmentManager)
                 }.setNeutralButton(R.string.home_adb_button_view_command) { _, _ ->
