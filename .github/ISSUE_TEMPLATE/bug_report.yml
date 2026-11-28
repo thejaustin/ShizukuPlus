@@ -11,6 +11,10 @@ body:
           required: true
         - label: I searched through all [issues](https://github.com/thejaustin/ShizukuPlus/issues) and confirmed that this is a new bug
           required: true
+        - label: I installed Shizuku+ from the official GitHub releases (or an update inside the app), not a modified or re-signed copy
+          required: true
+        - label: I checked the [feature status page](https://github.com/thejaustin/ShizukuPlus/blob/master/docs/feature-status.md) and this isn't a known gap or an experimental feature that's still being built
+          required: false
   - type: dropdown
     id: component
     attributes:
@@ -47,6 +51,32 @@ body:
         - "Other"
     validations:
       required: true
+  - type: dropdown
+    id: start_mode
+    attributes:
+      label: How do you start Shizuku+?
+      description: The start method matters a lot for start and reconnect problems.
+      options:
+        - "Wireless debugging (on this phone)"
+        - "Computer over USB (adb)"
+        - "TCP mode (port 5555)"
+        - "Root"
+        - "Dhizuku mode (Device Owner)"
+        - "Start on boot / watchdog"
+        - "Not applicable"
+    validations:
+      required: true
+  - type: checkboxes
+    id: environment
+    attributes:
+      label: Anything unusual on the phone?
+      description: Tick any that apply. They often explain odd behaviour.
+      options:
+        - label: Xposed / LSPosed modules
+        - label: Magisk or other root modules
+        - label: Custom ROM or modified system
+        - label: Work profile, Secure Folder or Private Space
+        - label: Battery optimisation or "sleeping apps" settings changed for Shizuku+
   - type: input
     id: version
     attributes:
