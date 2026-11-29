@@ -30,6 +30,16 @@ import javax.net.ssl.SSLSocket
 private const val TAG = "AdbClient"
 private const val MAX_PAYLOAD = 1024 * 1024
 
+/** adbd's own upper bound for one message payload. */
+private const val MAX_PAYLOAD = 1024 * 1024
+
+/** adbd's legacy auth token length (TOKEN_SIZE in adb's protocol). */
+private const val ADB_TOKEN_SIZE = 20
+
+/** Bounds on one [AdbClient.command]: the starter and the commands around it print a few KiB and finish in seconds. */
+internal const val COMMAND_MAX_OUTPUT_BYTES = 256 * 1024
+internal const val COMMAND_DEADLINE_MS = 120_000L
+
 class AdbClient(
     private val host: String,
     private val port: Int,
@@ -37,7 +47,38 @@ class AdbClient(
     /** Called once, right after the public key was offered to adbd and the connection starts
      *  waiting for the user to accept the "Allow USB debugging?" dialog. */
     private val onAuthorizationPending: (() -> Unit)? = null,
+    /**
+     * Whether this port may answer the hello with the legacy token challenge instead of TLS, asked
+     * when it does. Only adbd's own TCP port (adb tcpip) speaks it. Wireless debugging always
+     * switches to TLS, so a port found through mDNS or the loopback scan that answers otherwise is
+     * not the adbd this app paired with: the connection ends there, without answering.
+     */
+    private val allowLegacyAuth: () -> Boolean = { false },
+    private val connectTimeoutMs: Int = 5000,
+    private val pinStore: PreferenceAdbServerPinStore = AdbServerPin.store(),
+    private val pinChangeLog: ((String) -> Unit)? = null,
+    /** The exact SPKI the user confirmed; no other changed key is accepted. */
+    private val expectedPin: String? = null,
+    private val requireRecordedPin: Boolean = false,
+    /**
+     * Whether a first successful A_CNXN over TLS should commit the pin. Scan connections set this
+     * to false so the brute-force scan cannot take the first-use pin.
+     */
+    private val commitFirstUse: Boolean = true,
+    private val readTimeoutMs: Int = 15000,
+    /** A discovery result must still present this key when the start connects. */
+    private val requiredPin: String? = null,
 ) : Closeable {
+    private val socketLock = Any()
+    private var aborted = false
+
+    /** Deadline/cancellation closes the raw socket, including an in-progress TLS handshake. */
+    internal fun abort() =
+        synchronized(socketLock) {
+            aborted = true
+            runCatching { socket?.close() }
+        }
+
     @Volatile
     private var socket: Socket? = null
     private var plainInputStream: DataInputStream? = null
@@ -56,36 +97,51 @@ class AdbClient(
         (if (useTls) tlsOutputStream else plainOutputStream)
             ?: throw IllegalStateException("outputStream is null - AdbClient not connected or closed")
 
+    private var pinTrust: PinnedAdbServerTrustManager? = null
+    val seenPin: String? get() = pinTrust?.seenPin
+
     fun connect() {
         require(port in 1..65535) { "port out of range: $port" }
         useTls = false // Reset TLS state for each connection attempt
         val s = Socket()
-        socket = s
+        synchronized(socketLock) {
+            if (aborted) {
+                s.close()
+                throw java.net.SocketException("ADB connection cancelled")
+            }
+            socket = s
+        }
         val address = InetSocketAddress(host, port)
 
+        pinTrust = null
         try {
-            s.connect(address, 5000)
+            s.connect(address, connectTimeoutMs)
             s.tcpNoDelay = true
-            s.soTimeout = 15000 // 15 seconds read timeout to prevent infinite hangs
+            s.soTimeout = readTimeoutMs
             s.keepAlive = true
 
-            val pin = DataInputStream(s.getInputStream())
-            plainInputStream = pin
+            plainInputStream = DataInputStream(s.getInputStream())
             val pout = DataOutputStream(s.getOutputStream())
             plainOutputStream = pout
 
             write(A_CNXN, A_VERSION, A_MAXDATA, "host::")
 
             var message = read()
+            if (message.command != A_STLS && !allowLegacyAuth()) {
+                throw AdbTlsRequiredException("adbd on port $port did not switch to TLS, which this port requires")
+            }
             if (message.command == A_STLS) {
                 if (!BuildUtils.atLeast29) {
                     error("Connect to adb with TLS is not supported before Android 9")
                 }
                 write(A_STLS, A_STLS_VERSION, 0)
 
-                val sslContext = key.sslContext
+                val trust = PinnedAdbServerTrustManager(pinStore, expectedPin, pinChangeLog, requireRecordedPin, requiredPin)
+                pinTrust = trust
+                val sslContext = key.sslContext(trust)
                 val ts = sslContext.socketFactory.createSocket(s, host, port, true) as SSLSocket
                 tlsSocket = ts
+                ts.soTimeout = readTimeoutMs
                 ts.startHandshake()
                 Timber.tag(TAG).d("Handshake succeeded.")
 
@@ -96,6 +152,8 @@ class AdbClient(
                 message = read()
             } else if (message.command == A_AUTH) {
                 if (message.arg0 != ADB_AUTH_TOKEN) error("not A_AUTH ADB_AUTH_TOKEN")
+                // adbd's tokens are always 20 bytes (TOKEN_SIZE); sign nothing else.
+                if (message.data?.size != ADB_TOKEN_SIZE) error("adb token of unexpected size ${message.data?.size}")
                 write(A_AUTH, ADB_AUTH_SIGNATURE, 0, key.sign(message.data))
 
                 message = read()
@@ -105,8 +163,15 @@ class AdbClient(
             }
 
             if (message.command != A_CNXN) error("not A_CNXN")
+            if (useTls && commitFirstUse) pinTrust?.commitFirstUse()
         } catch (e: Exception) {
             close()
+            var reason: Throwable? = e
+            while (reason != null) {
+                if (reason is AdbServerPinMissingException) throw reason
+                reason = reason.cause
+            }
+            if (pinTrust?.mismatchSeen == true) throw AdbServerCertChangedException(e, pinTrust?.seenPin)
             throw e
         }
     }
@@ -149,8 +214,8 @@ class AdbClient(
         var expired = false
         try {
             Timber.tag(TAG).i("Waiting up to %d ms for the user to accept the adbd authorisation dialog", timeoutMs)
-            // A socket timeout bounds each read call, not the whole wait, so the connection (and the
-            // process-wide gate) could stay held past it. Close the socket at a
+            // A socket timeout bounds each read call, not the whole wait, so a peer trickling bytes
+            // could hold the connection (and the process-wide gate) open. Close the socket at a
             // deadline instead, restarted by each offer so a re-offered key gets the whole wait.
             val timer = Timer("adb-auth-deadline", true).also { deadline = it }
             var deadlineTask: TimerTask? = null
@@ -245,20 +310,47 @@ class AdbClient(
         }
     }
 
+    /**
+     * Runs [cmd] and streams its output to [listener]. The read timeout bounds each read, not the
+     * command, so the command as a whole is bounded too: at most [maxOutputBytes] of output and
+     * [deadlineMs] from the start, checked as each message arrives (so up to one read timeout
+     * later). Past either bound the connection is closed and an [AdbCommandLimitException] thrown.
+     */
     fun command(
         cmd: String,
+        maxOutputBytes: Int = COMMAND_MAX_OUTPUT_BYTES,
+        deadlineMs: Long = COMMAND_DEADLINE_MS,
         listener: ((ByteArray) -> Unit)? = null,
     ) {
         val localId = 1
+        val startedAt = System.nanoTime()
+        var outputBytes = 0L
+
+        fun checkBounds() {
+            val reason =
+                when {
+                    outputBytes > maxOutputBytes -> "more than $maxOutputBytes bytes of output"
+                    System.nanoTime() - startedAt > deadlineMs * 1_000_000L -> "still running after ${deadlineMs / 1000} s"
+                    else -> return
+                }
+            close()
+            throw AdbCommandLimitException("${cmd.substringBefore(':')} command stopped: $reason")
+        }
         write(A_OPEN, localId, 0, cmd)
+        // These services restart adbd; invalidate only once the command has been sent successfully.
+        // A failed write keeps the existing pin so a retry does not trust a changed key blindly.
+        if (cmd.startsWith("tcpip:") || cmd == "usb:") pinStore.clear()
 
         var message = read()
         when (message.command) {
             A_OKAY -> {
                 while (true) {
                     message = read()
+                    checkBounds()
                     val remoteId = message.arg0
                     if (message.command == A_WRTE) {
+                        outputBytes += message.data?.size ?: 0
+                        checkBounds()
                         message.data?.let { listener?.invoke(it) }
                         write(A_OKAY, localId, remoteId)
                     } else if (message.command == A_CLSE) {
@@ -321,6 +413,8 @@ class AdbClient(
             throw IllegalArgumentException("invalid adb header (command=$command, length=$dataLength)")
         }
         val data: ByteArray?
+        // Bound the allocation: the length comes from the peer and is read before validation.
+        if (dataLength > MAX_PAYLOAD) error("adb message too large: $dataLength")
         if (dataLength >= 0) {
             data = ByteArray(dataLength)
             inputStream.readFully(data, 0, dataLength)
@@ -375,3 +469,13 @@ class AdbClient(
         }
     }
 }
+
+/** The peer on a port that must use TLS answered without it; nothing was signed or offered. */
+class AdbTlsRequiredException(
+    message: String,
+) : IllegalStateException(message)
+
+/** A command ran past its output or time bound; the connection was closed. */
+class AdbCommandLimitException(
+    message: String,
+) : java.io.IOException(message)

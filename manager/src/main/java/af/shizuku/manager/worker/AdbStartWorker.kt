@@ -1,42 +1,37 @@
 package af.shizuku.manager.worker
 
-import af.shizuku.manager.AppConstants.TAG
+import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbAuthPendingException
 import af.shizuku.manager.adb.AdbAuthTimeoutException
 import af.shizuku.manager.adb.AdbAuthWait
-import af.shizuku.manager.adb.AdbMdns
 import af.shizuku.manager.adb.AdbPortProber
 import af.shizuku.manager.adb.AdbStarter
 import af.shizuku.manager.adb.StartNotificationState
+import af.shizuku.manager.adb.TcpPortOpenAgainException
+import af.shizuku.manager.adb.WirelessDebugging
+import af.shizuku.manager.adb.WirelessDebuggingBlockedException
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.settings.BugReportDialogActivity
 import af.shizuku.manager.starter.Starter
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.HeadlessLogger
+import af.shizuku.manager.utils.ManagerActivityLog
 import af.shizuku.manager.utils.NetworkTrust
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
-import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.database.ContentObserver
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.ContextCompat
 import androidx.work.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import timber.log.Timber
+import kotlinx.coroutines.withContext
 import java.io.EOFException
 import java.util.concurrent.TimeoutException
 
@@ -44,11 +39,32 @@ class AdbStartWorker(
     context: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
+    private var discoverySession: WirelessDebugging.Session? = null
+
     // Counted as start work for its whole run, so the tile never settles a start this worker is
     // still making (mDNS discovery, waiting for an unlock, the binder wait).
-    override suspend fun doWork(): Result = AdbAuthWait.starts.track { attemptStart() }
+    override suspend fun doWork(): Result =
+        AdbAuthWait.starts.track {
+            try {
+                attemptStart()
+            } finally {
+                discoverySession?.closeConnection()
+            }
+        }
+
+    // The start path's decisions also go to HeadlessLogger: a release build logs nothing through
+    // Timber, and HEADLESS_LOG is then the only way to see why a start keeps failing.
+    private fun note(message: String) = HeadlessLogger.i(LOG, message)
+
+    private fun warn(message: String) = HeadlessLogger.w(LOG, message)
+
+    // Queued as a quiet retry, and it still applies (One UI, locked, after a silent refusal).
+    private fun quietRun(): Boolean = inputData.getBoolean(KEY_QUIET, false) && WirelessDebugging.quietAllowed(applicationContext)
+
+    private fun wifiSetting(cr: android.content.ContentResolver) = runCatching { Settings.Global.getInt(cr, "adb_wifi_enabled", 0) }.getOrDefault(-1)
 
     private suspend fun attemptStart(): Result {
+        HeadlessLogger.init(applicationContext)
         try {
             // Decide before publishing progress, so a start that stands down never shows itself
             // over the start that holds the dialog.
@@ -74,18 +90,27 @@ class AdbStartWorker(
                 EnvironmentUtils.isAdbEnabled(),
                 ShizukuSettings.getTcpMode(),
             )
+            note(
+                "run attempt=$runAttemptCount explicit=${inputData.getBoolean(KEY_EXPLICIT, false)} " +
+                    "adb_enabled=${EnvironmentUtils.isAdbEnabled()} tcp_mode=${ShizukuSettings.getTcpMode()} " +
+                    "tcp_port=${ShizukuSettings.getTcpPort()} sys_tcp_port=${EnvironmentUtils.getAdbTcpPort()} " +
+                    "last_port=${ShizukuSettings.getLastPort()} adb_wifi_enabled=${wifiSetting(applicationContext.contentResolver)}",
+            )
             // Progress travels with this request's WorkInfo, which the shared notification is
             // rendered from; the refresh makes sure this process (perhaps started just for this run)
-            // is rendering it.
-            setProgress(workDataOf(KEY_STEP to StartNotificationState.Step.STARTING.name))
-            ShizukuReceiverStarter.refreshNotification(applicationContext)
+            // is rendering it. A quiet retry that still applies publishes nothing, so the
+            // notification ignores it (QUIET_TAG with no step): its notice is the unlock notice.
+            if (!quietRun()) {
+                setProgress(workDataOf(KEY_STEP to StartNotificationState.Step.STARTING.name))
+                ShizukuReceiverStarter.refreshNotification(applicationContext)
+            }
 
             val cr = applicationContext.contentResolver
 
-            // Give the system time to finish initializing after reboot before toggling ADB.
-            // Samsung One UI firmware takes longer to stabilize — give it an extra 1.5 s on top
-            // of the base 1.5 s delay to reduce the chance the firmware immediately resets
-            // adb_wifi_enabled after our first write.
+            // Give the system time to finish initializing after reboot before enabling ADB, longer
+            // on Samsung One UI (#545). Its other part, a Samsung reset of adb_wifi_enabled, was
+            // never confirmed: the system turns wireless debugging off without Wi-Fi or on an
+            // untrusted network, which WirelessDebugging handles (no rewrite loop).
             if (runAttemptCount == 0) {
                 if (!EnvironmentUtils.isAdbEnabled()) {
                     val baseDelay =
@@ -96,10 +121,14 @@ class AdbStartWorker(
                         } else {
                             1500L
                         }
+                    note("adb off after boot; settling ${baseDelay}ms before enabling it")
                     delay(baseDelay)
                 }
             }
 
+            // The user's own trust list for Wi-Fi networks (NetworkTrust): a start on an untrusted
+            // network is refused here, before anything is written. The system's own refusal of a
+            // network (its wireless-debugging prompt) is WirelessDebugging's, further down.
             if (NetworkTrust.mode() != NetworkTrust.MODE_OFF) {
                 val assessment = NetworkTrust.assess(applicationContext)
                 if (assessment.verdict == NetworkTrust.Verdict.UNTRUSTED) {
@@ -109,44 +138,67 @@ class AdbStartWorker(
                         assessment.reason == NetworkTrust.Reason.NOT_TRUSTED &&
                         assessment.ssid == null
                     ) {
-                        Timber.tag(TAG).i("NetworkTrust: SSID unresolvable while Shizuku is down; proceeding with local startup")
+                        timber.log.Timber
+                            .tag("AdbStartWorker")
+                            .i("NetworkTrust: SSID unresolvable while Shizuku is down; proceeding with local startup")
+                        note("network trust: SSID unresolvable while the server is down; going on")
                     } else {
+                        warn("network trust: the current network is untrusted (${assessment.reason}); not starting")
                         throw SecurityException("Wireless debugging start blocked: current network is untrusted (${assessment.reason})")
                     }
                 }
             }
 
-            runCatching {
-                // Ensure ADB authorization does not expire across connections, without overriding
-                // user's manual USB debugging toggle in Developer Options (#656).
-                Settings.Global.putLong(cr, "adb_allowed_connection_time", 0L)
-            }
+            af.shizuku.manager.adb.AdbServerPin
+                .putSetting(applicationContext, Settings.Global.ADB_ENABLED, 1)
+            // Ensure ADB authorization does not expire across connections.
+            runCatching { Settings.Global.putLong(cr, "adb_allowed_connection_time", 0L) }
 
-            // Fast path: if TCP mode is on and the port is already listening, connect directly —
-            // no Wireless Debugging or Wi-Fi required. On boot, retry brief probe to allow adbd time to bind.
+            // TCP mode: when the port is listening, connect to it directly (no Wireless Debugging or
+            // Wi-Fi required). When it is not (a reboot or `adb usb` closed it), open it again
+            // through wireless debugging in this same attempt. Dialling the closed port (eight
+            // connects, ~12 s) and a WorkManager backoff before that cost ~40 s on a Samsung S24.
             if (ShizukuSettings.getTcpMode()) {
-                val desiredPort = ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555
-                var portReady = false
-                val timeouts = if (runAttemptCount == 0) intArrayOf(600, 1000, 1500) else intArrayOf(600)
-                for (timeout in timeouts) {
-                    if (AdbPortProber.isPortOpen(desiredPort, timeout)) {
-                        portReady = true
-                        break
+                val desiredPort = ShizukuSettings.getTcpPort()
+                if (desiredPort in 1..65535) {
+                    val open = tcpPortOpen(desiredPort)
+                    note("tcp fast path: port $desiredPort ${if (open) "open" else "closed"}")
+                    // Only adbd's own reported port is dialled with the legacy challenge (see
+                    // AdbStarter.isLegacyAuthPort); a listener there that adbd does not report is
+                    // something else, so open the port again through wireless debugging instead.
+                    if (open && AdbStarter.isLegacyAuthPort(desiredPort)) return startThroughTcp(desiredPort)
+                    if (open) note("tcp port $desiredPort is open but adbd does not report it as its tcp port; not using it")
+                    // adbd still says it listens there (service.adb.tcp.port): closed only for a
+                    // moment while adbd restarts (t2e, 2026-10-06: the end of a fleet deploy), which
+                    // is no reason to wait for Wi-Fi and turn wireless debugging on. The property
+                    // itself, not the old-TV fallback that assumes the configured port.
+                    if (af.shizuku.common.util.EnvironmentUtils
+                            .getAdbTcpPort() == desiredPort
+                    ) {
+                        note(
+                            "tcp port $desiredPort closed although adbd reports it as its tcp port; " +
+                                "probing again for up to ${TRANSIENT_PROBES * TRANSIENT_PROBE_GAP_MS / 1000} s (adbd may be restarting)",
+                        )
+                        repeat(TRANSIENT_PROBES) {
+                            delay(TRANSIENT_PROBE_GAP_MS)
+                            if (tcpPortOpen(desiredPort)) {
+                                note("tcp port $desiredPort is open again; starting through it")
+                                return startThroughTcp(desiredPort)
+                            }
+                        }
+                        note("tcp port $desiredPort still closed after ${TRANSIENT_PROBES * TRANSIENT_PROBE_GAP_MS / 1000} s")
                     }
-                    delay(300)
-                }
-                if (portReady) {
-                    AdbStarter.startAdb(
-                        applicationContext,
-                        desiredPort,
-                        activityLogMessage = "Service started via direct TCP port $desiredPort (no Wi-Fi required)",
-                    )
-                    Starter.waitForBinder()
-                    return Result.success()
+                    return restoreTcpPort(desiredPort)
+                } else {
+                    warn("tcp mode on but tcp port $desiredPort is invalid; skipping the fast path")
                 }
             }
 
+            // A TCP port adbd listens on with TCP mode off (`adb tcpip` from a computer, or the
+            // mode turned off since) is left as it is and used for the start when it answers:
+            // switching adbd back to usb here closed a port the user had opened on purpose.
             val tcpPort = EnvironmentUtils.getAdbTcpPort()
+
             val savedPort = ShizukuSettings.getLastPort()
             val isWifiOk = !EnvironmentUtils.isWifiRequired() || ShizukuSettings.isForceStartWadbEnabled()
 
@@ -156,194 +208,79 @@ class AdbStartWorker(
             // session, we connect directly without going through mDNS discovery.
             if (ShizukuSettings.isForceStartWadbEnabled() && tcpPort <= 0 && savedPort <= 0) {
                 val probePort = ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555
-                if (AdbPortProber.isPortOpen(probePort, 400)) {
-                    AdbStarter.startAdb(
-                        applicationContext,
-                        probePort,
-                        activityLogMessage = "Service started via force_start_wadb TCP probe on port $probePort",
-                    )
+                val open = AdbPortProber.isPortOpen(probePort, 400)
+                note("force_start_wadb probe: port $probePort ${if (open) "open" else "closed"}")
+                // Only a port adbd reports as its own is started through (see AdbStarter.isLegacyAuthPort).
+                // This block runs only when adbd reports no TCP port, so in practice it now falls through
+                // to mDNS rather than fail on the same unreported port every attempt.
+                if (open && AdbStarter.isLegacyAuthPort(probePort)) {
+                    AdbStarter.startAdb(applicationContext, probePort)
                     Starter.waitForBinder()
+                    ManagerActivityLog.log(
+                        applicationContext,
+                        "Service started via force_start_wadb TCP probe on port $probePort",
+                    )
+                    WirelessDebugging.succeeded(applicationContext)
+                    dismissNotifications(applicationContext)
+                    note("SUCCESS via force_start_wadb probe on port $probePort (attempt=$runAttemptCount)")
                     return Result.success()
                 }
             }
 
-            val verifiedSavedPort =
-                if (savedPort in 1..65535 && isWifiOk && runAttemptCount == 0 && AdbPortProber.isPortOpen(savedPort, 400)) {
-                    savedPort
-                } else {
-                    -1
-                }
-
+            // A port is dialled only when it answers: eight connects to a closed one cost ~12 s
+            // before discovery could begin.
+            val tcpPortAnswers = tcpPort > 0 && isWifiOk && tcpPortOpen(tcpPort)
+            val savedPortAnswers = savedPort in 1..65535 && isWifiOk && runAttemptCount == 0 && !tcpPortAnswers && tcpPortOpen(savedPort)
             val port =
                 when {
-                    tcpPort > 0 && isWifiOk && AdbPortProber.isPortOpen(tcpPort, 400) -> tcpPort
-                    verifiedSavedPort > 0 -> verifiedSavedPort
-                    else ->
-                        callbackFlow {
-                            val adbMdns =
-                                AdbMdns(applicationContext, AdbMdns.TLS_CONNECT) { p ->
-                                    if (p > 0) trySend(p)
-                                }
-
-                            var awaitingAuth = false
-                            var timeoutJob: Job? = null
-
-                            var unlockReceiver: BroadcastReceiver? = null
-                            // Samsung firmware aggressively resets adb_wifi_enabled to 0 on boot
-                            // (observed on One UI 6/7/8). Track how many times we've re-enabled it
-                            // so we don't loop forever — after MAX_SAMSUNG_RESETS we fall through to
-                            // the normal handleAuth() path.
-                            var samsungResetCount = 0
-                            val maxSamsungResets =
-                                if (
-                                    Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-                                ) {
-                                    4
-                                } else {
-                                    0
-                                }
-
-                            fun startDiscoveryWithTimeout() {
-                                adbMdns.start()
-                                timeoutJob?.cancel()
-                                timeoutJob =
-                                    launch {
-                                        delay(15_000)
-                                        val fallbackLoopbackPort =
-                                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                                AdbPortProber.findActiveLoopbackPort(applicationContext)
-                                            }
-                                        if (fallbackLoopbackPort in 1..65535) {
-                                            timber.log.Timber
-                                                .tag("AdbStartWorker")
-                                                .i("mDNS timed out, falling back to active loopback port %d", fallbackLoopbackPort)
-                                            trySend(fallbackLoopbackPort)
-                                        } else {
-                                            close(TimeoutException("Timed out during mDNS port discovery"))
-                                        }
-                                    }
-                            }
-
-                            fun handleAuth() {
-                                val km = applicationContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-                                if (km.isKeyguardLocked) {
-                                    val notification = ShizukuReceiverStarter.buildForegroundNotification(applicationContext)
-                                    // On Android 14+ (API 34), ForegroundInfo must declare a foreground
-                                    // service type (one the manifest lists for SystemForegroundService) or
-                                    // the OS throws InvalidForegroundServiceTypeException. specialUse, not
-                                    // shortService: the OS stops a shortService after about 3 minutes, and
-                                    // this run may wait for the unlock and then for the adbd dialog.
-                                    val foregroundInfo =
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                            ForegroundInfo(
-                                                ShizukuReceiverStarter.FOREGROUND_NOTIFICATION_ID,
-                                                notification,
-                                                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-                                            )
-                                        } else {
-                                            ForegroundInfo(ShizukuReceiverStarter.FOREGROUND_NOTIFICATION_ID, notification)
-                                        }
-                                    // Only once the foreground notification is really up does this
-                                    // run's identical progress step aside; if promotion fails, the
-                                    // progress stays the one visible sign of the start.
-                                    launch {
-                                        try {
-                                            setForeground(foregroundInfo)
-                                            setProgress(workDataOf(KEY_STEP to StartNotificationState.Step.FOREGROUND.name))
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            timber.log.Timber
-                                                .tag("AdbStartWorker")
-                                                .w(e, "doWork: foreground promotion failed")
-                                        }
-                                    }
-
-                                    val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
-                                    unlockReceiver =
-                                        object : BroadcastReceiver() {
-                                            override fun onReceive(
-                                                context: Context,
-                                                intent: Intent,
-                                            ) {
-                                                if (intent.action == Intent.ACTION_USER_PRESENT) {
-                                                    runCatching { context.unregisterReceiver(this) }
-                                                    unlockReceiver = null
-                                                    // If the user has configured network protection and the
-                                                    // current network is untrusted (open, captive portal, or
-                                                    // not in the SSID trust list), suppress wireless debugging
-                                                    // re-activation on unlock to avoid repeated auth dialogs.
-                                                    if (NetworkTrust.shouldBlockTcp(context)) {
-                                                        close(SecurityException("Wireless debugging suppressed on unlock: network is not trusted"))
-                                                    } else {
-                                                        af.shizuku.manager.utils.SettingsHelper
-                                                            .putGlobalSafely(applicationContext, "adb_wifi_enabled", 1)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    ContextCompat.registerReceiver(
-                                        applicationContext,
-                                        unlockReceiver,
-                                        filter,
-                                        ContextCompat.RECEIVER_NOT_EXPORTED,
-                                    )
-                                } else {
-                                    awaitingAuth = true
-                                }
-                                timeoutJob?.cancel()
-                                adbMdns.stop()
-                            }
-
-                            val observer =
-                                object : ContentObserver(null) {
-                                    override fun onChange(selfChange: Boolean) {
-                                        when (Settings.Global.getInt(cr, "adb_wifi_enabled", 0)) {
-                                            0 ->
-                                                if (awaitingAuth) {
-                                                    close(SecurityException("Network is not authorized for wireless debugging"))
-                                                } else if (samsungResetCount < maxSamsungResets) {
-                                                    // Samsung firmware reset detected — re-enable wireless
-                                                    // debugging with brief exponential backoff rather than
-                                                    // falling through to handleAuth() (which stops discovery).
-                                                    samsungResetCount++
-                                                    launch {
-                                                        delay(300L * samsungResetCount)
-                                                        af.shizuku.manager.utils.SettingsHelper
-                                                            .putGlobalSafely(applicationContext, "adb_wifi_enabled", 1)
-                                                    }
-                                                } else {
-                                                    handleAuth()
-                                                }
-                                            1 -> startDiscoveryWithTimeout()
-                                        }
-                                    }
-                                }
-
-                            af.shizuku.manager.utils.SettingsHelper
-                                .putGlobalSafely(applicationContext, "adb_wifi_enabled", 1)
-                            cr.registerContentObserver(Settings.Global.getUriFor("adb_wifi_enabled"), false, observer)
-                            startDiscoveryWithTimeout()
-
-                            awaitClose {
-                                adbMdns.stop()
-                                timeoutJob?.cancel()
-                                cr.unregisterContentObserver(observer)
-                                // Already unregistered by onReceive is fine; a throw here would mask the result.
-                                unlockReceiver?.let { runCatching { applicationContext.unregisterReceiver(it) } }
-                            }
-                        }.first()
+                    tcpPortAnswers -> tcpPort.also { note("using adbd's tcp port $it") }
+                    savedPortAnswers -> savedPort.also { note("using the saved port $it (first attempt)") }
+                    else -> {
+                        note("discovering the wireless debugging port by mDNS (sys_tcp_port=$tcpPort saved_port=$savedPort wifi_ok=$isWifiOk)")
+                        // Wireless debugging is the transport here, so it stays on afterwards.
+                        wirelessSession().findPort()
+                    }
                 }
 
             timber.log.Timber
                 .tag("AdbStartWorker")
                 .i("doWork: resolved port %d, starting ADB client", port)
-            AdbStarter.startAdb(applicationContext, port)
+            note("starting adb on port $port")
+            try {
+                AdbStarter.startAdb(applicationContext, port, connectedClient = discoverySession?.scannedClient)
+            } catch (e: af.shizuku.manager.adb.AdbServerCertChangedException) {
+                // The saved or mDNS port presented a different key. Keep discovering: the real adbd
+                // may be on another mDNS result or reachable by the loopback scan, where the pinned
+                // key will still match.
+                if (tcpPortAnswers || savedPortAnswers) {
+                    note("port $port presented a changed adbd key; continuing to discovery")
+                    val requiredPin =
+                        af.shizuku.manager.adb.AdbServerPin
+                            .store()
+                            .connectPin
+                            ?: throw af.shizuku.manager.adb
+                                .AdbServerPinMissingException()
+                    discoverySession?.restore()
+                    val discoveredPort =
+                        wirelessSession()
+                            .also {
+                                it.requireMatchingPin(requiredPin)
+                            }.findPort()
+                    note("starting adb on discovered port $discoveredPort")
+                    AdbStarter.startAdb(applicationContext, discoveredPort, connectedClient = discoverySession?.scannedClient, requiredPin = requiredPin)
+                } else {
+                    throw e
+                }
+            }
             Starter.waitForBinder()
+            ManagerActivityLog.log(applicationContext, "Service started via background ADB worker on port $port")
+            WirelessDebugging.clearNoWifi(applicationContext)
+            WirelessDebugging.succeeded(applicationContext)
+            dismissNotifications(applicationContext)
+            note("SUCCESS on port $port (attempt=$runAttemptCount)")
             timber.log.Timber
                 .tag("AdbStartWorker")
                 .i("doWork: Shizuku service successfully started and binder ready on port %d", port)
-            dismissNotifications(applicationContext)
 
             return Result.success()
         } catch (e: CancellationException) {
@@ -353,6 +290,7 @@ class AdbStartWorker(
             timber.log.Timber
                 .tag("AdbStartWorker")
                 .w("doWork: job cancelled (stopReason=%d)", reason)
+            warn("cancelled (stop_reason=$reason, attempt=$runAttemptCount)")
             throw e
         } catch (e: AdbAuthPendingException) {
             // Another start holds the one authorisation dialog. It owns the state machine and the
@@ -361,6 +299,37 @@ class AdbStartWorker(
             timber.log.Timber
                 .tag("AdbStartWorker")
                 .i("doWork: stood down: %s", e.message)
+            note("FAILURE stood down (attempt=$runAttemptCount): ${e.message}")
+            return Result.failure()
+        } catch (e: WirelessDebuggingBlockedException) {
+            // Only Wi-Fi, another network or the user can change this; a WorkManager retry would
+            // wait (or raise the system's network prompt) again. The notice says what to do; Wi-Fi
+            // connecting resumes a start that had none, and wireless debugging coming on (or, after
+            // a silent refusal, an unlock) one stopped for an untrusted network.
+            when (e.reason) {
+                WirelessDebugging.Blocked.NO_WIFI -> {
+                    warn("FAILURE (attempt=$runAttemptCount): ${e.message}; not retrying until Wi-Fi connects or a start by hand")
+                    // Not after this boot's prompt: that one never resumes by itself.
+                    WirelessDebugging.armResume(applicationContext)
+                    // adbd may listen on the TCP port again without Wi-Fi (it was restarting, or
+                    // `adb tcpip` from a computer): probed a few more times (once per stop).
+                    if (ShizukuSettings.getTcpMode()) WirelessDebugging.armPortRecheck(applicationContext, ShizukuSettings.getTcpPort())
+                }
+                WirelessDebugging.Blocked.UNTRUSTED_NETWORK -> {
+                    warn("FAILURE (attempt=$runAttemptCount): ${e.message}; no WorkManager retry")
+                    WirelessDebugging.watch(applicationContext)
+                }
+            }
+            if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
+                ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPED)
+            }
+            return Result.failure()
+        } catch (e: af.shizuku.manager.adb.AdbServerPinException) {
+            showErrorNotification(applicationContext, e)
+            warn("FAILURE ${e.message}; no WorkManager retry")
+            if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
+                ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPED)
+            }
             return Result.failure()
         } catch (e: AdbAuthTimeoutException) {
             // Retrying (WorkManager backoff) would open a new connection and raise a new dialog.
@@ -368,6 +337,8 @@ class AdbStartWorker(
             timber.log.Timber
                 .tag("AdbStartWorker")
                 .w(e, "doWork: authorisation dialog not answered, not retrying")
+            warn("FAILURE authorisation dialog not accepted, not retrying (attempt=$runAttemptCount): ${HeadlessLogger.brief(e)}")
+            // Remembered for Service Doctor, which offers the matching repair.
             af.shizuku.manager.doctor.StartFailureLog
                 .record(af.shizuku.manager.doctor.StartFailureLog.Kind.AUTH_TIMEOUT)
             if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
@@ -421,8 +392,15 @@ class AdbStartWorker(
                 // A server is up despite the exception (e.g. the connection dropped after the
                 // starter command ran). That does not show the key was accepted, so the
                 // unanswered marker is left to AdbClient, which clears it on acceptance.
+                WirelessDebugging.succeeded(applicationContext)
+                dismissNotifications(applicationContext)
+                warn("SUCCESS (attempt=$runAttemptCount): the server is running despite ${HeadlessLogger.brief(e)}")
                 return Result.success()
             } else {
+                warn(
+                    "RETRY (attempt=$runAttemptCount): ${HeadlessLogger.brief(e)} " +
+                        "adb_wifi_enabled=${wifiSetting(applicationContext.contentResolver)}",
+                )
                 // After repeated mDNS timeouts, suggest TCP Mode — the device may be
                 // blocking multicast (common on Vivo/FunTouchOS and some corporate Wi-Fi).
                 if (e is TimeoutException && runAttemptCount >= 2) {
@@ -433,8 +411,157 @@ class AdbStartWorker(
         }
     }
 
+    /**
+     * TCP mode with its port closed. adbd may still listen on another TCP port (`adb tcpip`), which
+     * AdbStarter moves; otherwise wireless debugging is turned on, its TLS port found by mDNS, and
+     * AdbStarter sends `tcpip:<port>` there and connects to the reopened port. Wireless debugging
+     * is then put back as this start found it: the TCP port stays open until the next reboot.
+     */
+    private suspend fun restoreTcpPort(desiredPort: Int): Result {
+        val sysPort = EnvironmentUtils.getAdbTcpPort()
+        if (sysPort in 1..65535 && sysPort != desiredPort && AdbPortProber.isPortOpen(sysPort, 600)) {
+            note("adbd listens on tcp port $sysPort; moving it to $desiredPort")
+            return startOn(sysPort).also { WirelessDebugging.afterTcpStart(applicationContext, ::note) }
+        }
+        if (!WirelessDebugging.available()) {
+            // Before Android 11, or without TLS adb, only USB or root can reopen it; something
+            // else (ops tooling, `adb tcpip`) may, and the next run's probe would find it.
+            warn("tcp port $desiredPort closed and this device has no wireless debugging to reopen it; RETRY later")
+            return Result.retry()
+        }
+        note("tcp port $desiredPort closed; restoring it through wireless debugging in this attempt")
+        // While it waits for Wi-Fi the port is probed again: adbd may listen there again by itself.
+        val session = wirelessSession(restoresState = true, tcpPortOpen = { tcpPortOpen(desiredPort) })
+        // A start that stood down for another (one holding adbd's dialog, or an interactive start)
+        // leaves wireless debugging to it, as AdbStarter does.
+        var stoodDown = false
+        try {
+            val port = session.findPort()
+            note("starting adb on wireless debugging port $port to reopen tcp port $desiredPort")
+            return startOn(port)
+        } catch (e: AdbAuthPendingException) {
+            stoodDown = true
+            throw e
+        } catch (_: TcpPortOpenAgainException) {
+            // Falls through to start through the port once the session has put back what it
+            // changed (nothing, if it was still waiting for its first Wi-Fi).
+        } finally {
+            if (!stoodDown) session.restore()
+        }
+        note("tcp port $desiredPort is open again; starting through it")
+        return startThroughTcp(desiredPort)
+    }
+
+    /** The TCP-mode fast path: adbd listens on [port], so connect to it directly, no Wi-Fi needed. */
+    private suspend fun startThroughTcp(port: Int): Result {
+        AdbStarter.startAdb(applicationContext, port)
+        Starter.waitForBinder()
+        ManagerActivityLog.log(applicationContext, "Service started via direct TCP port $port (no Wi-Fi required)")
+        WirelessDebugging.clearNoWifi(applicationContext)
+        WirelessDebugging.succeeded(applicationContext)
+        WirelessDebugging.afterTcpStart(applicationContext, ::note)
+        dismissNotifications(applicationContext)
+        note("SUCCESS via tcp fast path on port $port (attempt=$runAttemptCount)")
+        return Result.success()
+    }
+
+    // A loopback connect, off the worker's dispatcher threads.
+    private suspend fun tcpPortOpen(port: Int): Boolean = withContext(Dispatchers.IO) { AdbPortProber.isPortOpen(port, 600) }
+
+    private suspend fun startOn(port: Int): Result {
+        AdbStarter.startAdb(applicationContext, port, connectedClient = discoverySession?.scannedClient)
+        Starter.waitForBinder()
+        ManagerActivityLog.log(applicationContext, "Service started via background ADB worker on port $port")
+        // The prompt record stays, so a burst still in progress does not ask again.
+        // A later attempt, once that minute has passed, may ask.
+        WirelessDebugging.clearNoWifi(applicationContext)
+        WirelessDebugging.succeeded(applicationContext)
+        dismissNotifications(applicationContext)
+        note("SUCCESS on port $port (attempt=$runAttemptCount)")
+        return Result.success()
+    }
+
+    /**
+     * This run's use of wireless debugging. A start nobody made by hand stands down for a minute
+     * after a network prompt (while wireless debugging is still off) and while there is still no
+     * Wi-Fi after a no-Wi-Fi stop, so a pile of watchdog, boot-retry and WorkManager re-runs
+     * raises one prompt. A later attempt may ask again. A start by hand made after the prompt may
+     * ask without waiting out that minute, unless it is a re-run of a request made before the
+     * prompt. The quiet retry (One UI, locked, after a silent refusal) may write while locked.
+     */
+    private fun wirelessSession(
+        restoresState: Boolean = false,
+        tcpPortOpen: (suspend () -> Boolean)? = null,
+    ): WirelessDebugging.Session {
+        val explicit = inputData.getBoolean(KEY_EXPLICIT, false)
+        // Quiet only while that still holds: a quiet request run later (WorkManager's retry, or
+        // after an unlock) is an ordinary start, which may wait for Wi-Fi and ask.
+        val queuedQuiet = inputData.getBoolean(KEY_QUIET, false)
+        val quiet = quietRun()
+        if (queuedQuiet && !quiet) note("queued as a quiet retry, but no longer locked after a silent refusal: an ordinary start")
+        WirelessDebugging.standDownReason(applicationContext, explicit, inputData.getLong(KEY_REQUESTED_AT, 0L), quiet)?.let { (reason, why) ->
+            throw WirelessDebuggingBlockedException(reason, why)
+        }
+        if (quiet) note("the quiet retry: turning wireless debugging on while locked, in case this access point is allowed")
+        WirelessDebugging.pauseWatch(applicationContext)
+        if (explicit && WirelessDebugging.promptedAt(applicationContext) != null) {
+            note("a start by hand made after this boot's network prompt: it may ask once more")
+            WirelessDebugging.clearPrompted(applicationContext)
+        }
+        // The unlock notice stays while an unlock is what helps.
+        WirelessDebugging.clearNoWifi(applicationContext, keepNotice = quiet || WirelessDebugging.silentRefusalPending(applicationContext))
+        return WirelessDebugging
+            .Session(applicationContext, ::note, ::warn, ::promoteToForeground, restoresState, quiet, tcpPortOpen)
+            .also { discoverySession = it }
+    }
+
+    private var promoted = false
+    private var promotedOk = false
+
+    /**
+     * Waiting for Wi-Fi, an unlock or the user can outlast what a background job is allowed, so the
+     * run becomes a foreground worker for it. Only once the foreground notification is really up
+     * does this run's identical progress step aside; if promotion fails, the progress stays the
+     * one visible sign of the start.
+     */
+    private suspend fun promoteToForeground(): Boolean {
+        if (promoted) return promotedOk
+        promoted = true
+        val notification = ShizukuReceiverStarter.buildForegroundNotification(applicationContext)
+        // On Android 14+ (API 34), ForegroundInfo must declare a foreground service type (one the
+        // manifest lists for SystemForegroundService) or the OS throws
+        // InvalidForegroundServiceTypeException. specialUse, not shortService: the OS stops a
+        // shortService after about 3 minutes, and this run may wait for Wi-Fi, an unlock or the
+        // user and then up to 5 minutes for the adbd dialog.
+        val foregroundInfo =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ForegroundInfo(
+                    ShizukuReceiverStarter.FOREGROUND_NOTIFICATION_ID,
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            } else {
+                ForegroundInfo(ShizukuReceiverStarter.FOREGROUND_NOTIFICATION_ID, notification)
+            }
+        try {
+            setForeground(foregroundInfo)
+            setProgress(workDataOf(KEY_STEP to StartNotificationState.Step.FOREGROUND.name))
+            promotedOk = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            timber.log.Timber
+                .tag("AdbStartWorker")
+                .w(e, "doWork: foreground promotion failed")
+            warn("foreground promotion failed: ${HeadlessLogger.brief(e)}")
+        }
+        return promotedOk
+    }
+
     private fun Throwable.toUserMessage(context: Context): String =
         when {
+            this is af.shizuku.manager.adb.AdbServerPinMissingException -> context.getString(R.string.adb_pin_missing_notice)
+            this is af.shizuku.manager.adb.AdbServerCertChangedException -> context.getString(R.string.adb_pin_changed_notice)
             this is java.net.ConnectException || this is java.net.SocketTimeoutException ->
                 context.getString(R.string.wadb_error_cannot_connect)
             this is java.util.concurrent.TimeoutException ->
@@ -476,11 +603,14 @@ class AdbStartWorker(
         e: Exception,
     ) {
         val shortMsg = e.toUserMessage(context)
-        val bugReport =
+        // A refused adbd key is settled in the app (the confirmation lives on the Home screen), not
+        // by a retry or a bug report.
+        val pinRefusal = e is af.shizuku.manager.adb.AdbServerPinException
+        val open =
             PendingIntent.getActivity(
                 context,
                 0,
-                Intent(context, BugReportDialogActivity::class.java).apply {
+                Intent(context, if (pinRefusal) MainActivity::class.java else BugReportDialogActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -494,8 +624,8 @@ class AdbStartWorker(
                 ShizukuIssues.Severity.URGENT,
                 context.getString(R.string.issue_start_failed_title),
                 e.message?.take(120)?.let { "$shortMsg\n\n$it" } ?: shortMsg,
-                listOf(ShizukuIssues.retryAction(context), ShizukuIssues.openDoctorAction(context)),
-                bugReport,
+                if (pinRefusal) emptyList() else listOf(ShizukuIssues.retryAction(context), ShizukuIssues.openDoctorAction(context)),
+                open,
             ),
         )
     }
@@ -509,6 +639,7 @@ class AdbStartWorker(
         fun enqueue(
             context: Context,
             explicit: Boolean = false,
+            quiet: Boolean = false,
         ) {
             // An early out only: enqueueStart decides again, as one step with the enqueue.
             if (AdbAuthWait.isWaiting()) {
@@ -527,12 +658,18 @@ class AdbStartWorker(
             val waitsForWifi = EnvironmentUtils.isWifiRequired() && !ShizukuSettings.isForceStartWadbEnabled()
             val cb = Constraints.Builder()
             if (waitsForWifi) {
-                cb.setRequiredNetworkType(NetworkType.CONNECTED)
+                // UNMETERED, not CONNECTED: WorkManager's CONNECTED means a validated network (one
+                // with internet) on API 26+, and wireless debugging needs only a connected Wi-Fi,
+                // internet or not (a LAN-only network, a captive portal). The start notification's
+                // "waiting for Wi-Fi" reason keys on this constraint too (ShizukuReceiverStarter).
+                // A metered Wi-Fi (a hotspot) is let through by "force start" (no constraint).
+                cb.setRequiredNetworkType(NetworkType.UNMETERED)
             }
             val request =
                 OneTimeWorkRequestBuilder<AdbStartWorker>()
                     .setConstraints(cb.build())
-                    .setInputData(workDataOf(KEY_EXPLICIT to explicit, KEY_REQUESTED_AT to AdbAuthWait.clockMs()))
+                    .setInputData(workDataOf(KEY_EXPLICIT to explicit, KEY_REQUESTED_AT to AdbAuthWait.clockMs(), KEY_QUIET to quiet))
+                    .apply { if (quiet) addTag(QUIET_TAG) }
                     .build()
             ShizukuReceiverStarter.enqueueStart(context, request, explicit)
         }
@@ -557,12 +694,26 @@ class AdbStartWorker(
 
         const val UNIQUE_WORK_NAME = "adb_start_worker"
 
+        /** On a quiet retry's request: the start notification shows it only once it publishes a step. */
+        const val QUIET_TAG = "adb_start_quiet"
+
+        // HeadlessLogger component.
+        private const val LOG = "StartWorker"
+
+        // TCP mode, the port closed although adbd reports it: probed this many more times, this
+        // far apart, before the restore through wireless debugging.
+        private const val TRANSIENT_PROBES = 5
+        private const val TRANSIENT_PROBE_GAP_MS = 1_000L
+
         // The progress key a running worker publishes its StartNotificationState.Step under.
         internal const val KEY_STEP = "step"
 
         // The request came from the user's own hand (or a path that deliberately allows a new dialog).
         private const val KEY_EXPLICIT = "explicit"
         private const val KEY_REQUESTED_AT = "requested_at"
+
+        // WirelessDebugging's quiet retry while locked (One UI): no wait, no notice.
+        private const val KEY_QUIET = "quiet"
         const val CHANNEL_ID = "AdbStartWorker"
         const val NOTIFICATION_ID = 1448
         const val NOTIFICATION_ID_MDNS_BLOCKED = 1449

@@ -594,6 +594,10 @@
             android:name=".receiver.NotifRestoreReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".receiver.WifiRestoreReceiver"
+            android:exported="false" />
+
         <!-- WorkManager is initialized manually via Configuration.Provider in ShizukuApplication.
              Removing WorkManagerInitializer here prevents the "already initialized" crash (#126). -->
         <provider
@@ -796,6 +800,48 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the Shizuku+ manager process reachable for legacy rish clients (MT Manager) while the privileged server is running." />
         </service>
+
+        <receiver
+            android:name=".receiver.HeadlessStartStopReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.HEADLESS_START" />
+                <action android:name="${applicationId}.HEADLESS_STOP" />
+                <action android:name="${applicationId}.HEADLESS_STATUS" />
+                <action android:name="${applicationId}.HEADLESS_LOG" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.ProvisionAuthReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.PROVISION_AUTH" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".fleet.FleetProfileActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.APPLY_FLEET_PROFILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="${applicationId}.APPLY_FLEET_PROFILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
 </application>
 

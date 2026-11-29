@@ -265,18 +265,18 @@ class ShizukuApplication :
                     }
 
                     // 5. Drop BackgroundServiceStartNotAllowedException / IllegalStateException
-                    // thrown when the OS refuses to start ShizukuLiveService from background.
-                    // These are caught at the call-site; Sentry captures them via the global
-                    // uncaught handler before our catch block in older SDK versions. They are
-                    // expected on API 31+ when the app is backgrounded.
+                    // thrown when the OS refuses to start a foreground service from the background
+                    // (e.g. AutomationService). These are caught at the call-site; Sentry captures
+                    // them via the global uncaught handler before our catch block in older SDK
+                    // versions. They are expected on API 31+ when the app is backgrounded.
                     val simpleName = throwable?.javaClass?.simpleName ?: ""
                     if (simpleName == "BackgroundServiceStartNotAllowedException" ||
                         (
                             throwable is IllegalStateException &&
                                 (
                                     throwable.message?.contains("startForegroundService") == true ||
-                                        // Plain startService() from background on API 31+ (AutomationService /
-                                        // ShizukuLiveService). Already caught at the call site; expected, not a bug.
+                                        // Plain startService() from background on API 31+ (AutomationService).
+                                        // Already caught at the call site; expected, not a bug.
                                         throwable.message?.contains("Not allowed to start service") == true
                                 )
                         )
@@ -849,6 +849,10 @@ class ShizukuApplication :
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
+        // Headless/fleet diagnostics log file; the receivers also init lazily, but the boot
+        // path should have it from the start.
+        af.shizuku.manager.utils.HeadlessLogger
+            .init(this)
 
         // Prewarm root check on a background thread early to avoid main thread delays/ANRs
         af.shizuku.manager.utils.EnvironmentUtils

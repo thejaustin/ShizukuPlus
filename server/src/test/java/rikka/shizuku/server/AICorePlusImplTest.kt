@@ -1,5 +1,6 @@
 package rikka.shizuku.server
 
+import af.shizuku.server.IAIAutomationBridge
 import android.util.Log
 import io.mockk.every
 import io.mockk.mockk
@@ -55,6 +56,27 @@ class AICorePlusImplTest {
     fun `simulateTouch returns false when the shell can't start`() {
         every { runtimeMock.exec("sh") } throws java.io.IOException("no sh")
         assertFalse(impl().simulateTouch(1f, 2f))
+    }
+
+    @Test
+    fun `simulateTouch delegates to the automation bridge, not the shell`() {
+        val bridge = mockk<IAIAutomationBridge>()
+        every { bridge.simulateTouch(100.0f, 200.0f) } returns true
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertTrue("simulateTouch should return the automation bridge result", impl.simulateTouch(100.0f, 200.0f))
+        verify(exactly = 0) { runtimeMock.exec(any<String>()) }
+    }
+
+    @Test
+    fun `simulateTouch returns false when the automation bridge throws`() {
+        val bridge = mockk<IAIAutomationBridge>()
+        every { bridge.simulateTouch(100.0f, 200.0f) } throws RuntimeException("Mocked exception")
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertFalse("simulateTouch should return false when the automation bridge throws", impl.simulateTouch(100.0f, 200.0f))
     }
 
     @Test

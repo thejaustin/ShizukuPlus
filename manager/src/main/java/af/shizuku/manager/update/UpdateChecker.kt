@@ -1,6 +1,7 @@
 package af.shizuku.manager.update
 
 import af.shizuku.manager.BuildConfig
+import android.os.Build
 import android.util.Xml
 import io.sentry.Sentry
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ object UpdateChecker {
 
     // Fallback: GitHub's Atom feed is served from github.com CDN — different IP range
     // than api.github.com, so routing issues specific to that host don't affect it.
+    private val SAFE_TAG = Regex("^v?[0-9][0-9A-Za-z._-]{0,63}$")
     private const val ATOM_URL = "https://github.com/thejaustin/ShizukuPlus/releases.atom"
     private const val CONNECT_TIMEOUT_MS = 5_000
     private const val READ_TIMEOUT_MS = 8_000
@@ -151,6 +153,12 @@ object UpdateChecker {
             }
 
         val tagName = json.getString("tag_name")
+        // The tag ends up in a file name and a notification. Git allows shell metacharacters in
+        // tag names, so accept only the shapes CI produces and ignore anything else.
+        if (!SAFE_TAG.matches(tagName)) {
+            Timber.tag(TAG).w("Ignoring release with unexpected tag name")
+            return CheckResult.UpToDate
+        }
         val versionName = tagName.removePrefix("v")
         val isPrerelease = json.optBoolean("prerelease", false)
         val releaseNotes = json.optString("body", "")
@@ -163,21 +171,8 @@ object UpdateChecker {
                 .map { assets.getJSONObject(it) }
                 .filter { it.getString("name").endsWith(".apk", ignoreCase = true) }
 
-        val targetAsset =
-            if (isDropIn) {
-                apkAssets.firstOrNull {
-                    val name = it.getString("name")
-                    (name.contains("Drop-In", ignoreCase = true) || name.contains("dropin", ignoreCase = true)) &&
-                        !name.contains("Compat", ignoreCase = true)
-                }
-            } else {
-                apkAssets.firstOrNull {
-                    val name = it.getString("name")
-                    !name.contains("Drop-In", ignoreCase = true) &&
-                        !name.contains("dropin", ignoreCase = true) &&
-                        !name.contains("Compat", ignoreCase = true)
-                }
-            } ?: apkAssets.firstOrNull { !it.getString("name").contains("Compat", ignoreCase = true) }
+        val targetName = selectApkAssetName(apkAssets.map { it.getString("name") }, isDropIn, Build.SUPPORTED_ABIS, tagName)
+        val targetAsset = apkAssets.firstOrNull { it.getString("name") == targetName }
 
         val downloadUrl =
             targetAsset?.getString("browser_download_url")
@@ -195,6 +190,29 @@ object UpdateChecker {
             Timber.tag(TAG).d("Already on latest ($channel): ${BuildConfig.VERSION_NAME}")
             CheckResult.UpToDate
         }
+    }
+
+    /**
+     * Picks the release APK this install should update to, or null if the release has none.
+     *
+     * Official releases use Shizuku+-<tag>.apk. Managed distributions can publish ABI-specific
+     * or universal builds. Keep the installed flavour and exclude the optional compat helpers.
+     */
+    internal fun selectApkAssetName(
+        apkNames: List<String>,
+        isDropIn: Boolean,
+        supportedAbis: Array<String>,
+        tagName: String,
+    ): String? {
+        fun String.isDropInAsset() = contains("drop-in", ignoreCase = true) || contains("dropin", ignoreCase = true)
+        val candidates = apkNames.filterNot { it.contains("compat", ignoreCase = true) }
+        if (isDropIn) return candidates.firstOrNull { it.isDropInAsset() }
+
+        val standard = candidates.filterNot { it.isDropInAsset() }
+        val primaryAbi = supportedAbis.firstOrNull()
+        return primaryAbi?.let { abi -> standard.firstOrNull { it.endsWith("-$abi.apk", ignoreCase = true) } }
+            ?: standard.firstOrNull { it.endsWith("-universal.apk", ignoreCase = true) }
+            ?: standard.singleOrNull { it == "Shizuku+-$tagName.apk" }
     }
 
     /**

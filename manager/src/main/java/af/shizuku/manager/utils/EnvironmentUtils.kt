@@ -56,25 +56,30 @@ object EnvironmentUtils {
             state.contains("adb")
         }
 
+    // Loopback connects answer in a few ms; the margin is for a busy device (boot, low memory) or a loaded CI
+    // machine. A probe that is too tight reads "adbd not listening" and holds the start behind a Wi-Fi
+    // constraint the device may never meet (the other probes in AdbPortProber use 150-600 ms).
+    private const val LOOPBACK_PROBE_MS = 150
+
     fun isWifiRequired(allowNetworkProbe: Boolean = true): Boolean {
         if (ShizukuSettings.getTcpMode()) return false
         if (getAdbTcpPort() > 0) return false
-        if (!allowNetworkProbe || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            return true
+        if (!allowNetworkProbe) return true
+        // adbd answering on loopback (5555, or the port the last start used) needs no Wi-Fi. The
+        // start work's enqueue asks from a receiver's main thread, where a socket of its own
+        // throws NetworkOnMainThreadException in a release build: probe on a thread of its own
+        // there (AdbPortProber.firstListening), bounded, rather than assume Wi-Fi is needed and
+        // hold the start behind a network constraint adbd's open port makes moot.
+        val ports = listOf(5555, ShizukuSettings.getLastPort())
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return af.shizuku.manager.adb.AdbPortProber
+                .firstListening(ports, LOOPBACK_PROBE_MS) <= 0
         }
-        if (af.shizuku.manager.adb.AdbPortProber
-                .isPortOpen(5555, 50)
-        ) {
-            return false
+        return ports.none {
+            it in 1..65535 &&
+                af.shizuku.manager.adb.AdbPortProber
+                    .isPortOpen(it, LOOPBACK_PROBE_MS)
         }
-        val lastPort = ShizukuSettings.getLastPort()
-        if (lastPort in 1..65535 &&
-            af.shizuku.manager.adb.AdbPortProber
-                .isPortOpen(lastPort, 50)
-        ) {
-            return false
-        }
-        return true
     }
 
     // Warm up the root check eagerly when the class is loaded.

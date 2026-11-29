@@ -285,7 +285,7 @@ class AdbPairingClient(
         val s = connectedSocket ?: throw (lastException ?: java.net.ConnectException("Could not connect to pairing service on port $port across $candidates"))
         socket = s
 
-        val sslContext = key.sslContext
+        val sslContext = key.sslContext(PairingAdbServerTrustManager)
         val sslSocket = sslContext.socketFactory.createSocket(s, successfulHost, port, true) as SSLSocket
         sslSocket.startHandshake()
         Timber.tag(TAG).d("Handshake succeeded on $successfulHost:$port.")

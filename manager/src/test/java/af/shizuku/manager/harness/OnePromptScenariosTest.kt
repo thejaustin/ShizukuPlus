@@ -2,6 +2,9 @@ package af.shizuku.manager.harness
 
 import af.shizuku.manager.R
 import af.shizuku.manager.adb.AdbAuthWait
+import af.shizuku.manager.fleet.FleetAccess
+import af.shizuku.manager.receiver.HeadlessStartStopReceiver
+import af.shizuku.manager.utils.UserStopFlag
 import android.app.Application
 import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
@@ -22,7 +25,7 @@ import org.robolectric.annotation.Config
 /**
  * "At most one adbd authorisation dialog per boot or per fresh user gesture", driven end to end:
  * receivers, the shared starter, WorkManager, AdbStartWorker, AdbStarter and AdbClient all run for
- * real against [FakeWorld]'s adbd.
+ * real against [FakeWorld]'s adbd. Test names are the scenario catalogue's ids (A2 §3).
  */
 @RunWith(RobolectricTestRunner::class)
 // A plain Application: ShizukuApplication's onCreate (Sentry, Koin) is not part
@@ -34,6 +37,7 @@ class OnePromptScenariosTest {
     @Before
     fun setUp() {
         world = FakeWorld(RuntimeEnvironment.getApplication()).also { it.install() }
+        check(FleetAccess.setEnabled(world.app, true))
         // tcp_mode defaults to true, which makes AdbStarter treat the saved port as a
         // wireless-debugging port: it answers an accepted dialog with "tcpip:<tcp_port>"
         // (5555 by default) and reconnects there, where FakeAdbd listens on nothing.
@@ -60,9 +64,7 @@ class OnePromptScenariosTest {
                 assertEquals(WorkInfo.State.SUCCEEDED, lastWork)
                 assertNull("marker after acceptance", marker)
                 assertTrue("server up", serverRunning)
-                plainStart()
-                assertEquals("a start while running opens nothing", 1, startsRun)
-                expectOffers(1)
+                assertEquals(1, headlessStart().code)
             }
         }
 
@@ -75,8 +77,7 @@ class OnePromptScenariosTest {
             check {
                 assertEquals(WorkInfo.State.FAILED, lastWork)
                 assertNotNull("marker after a rejected key", marker)
-                plainStart()
-                bootQuickboot()
+                assertEquals("boot retry stops", ListenableWorker.Result.success(), bootRetryTick())
                 assertEquals("no further start ran", 1, startsRun)
                 expectOffers(1)
             }
@@ -96,11 +97,13 @@ class OnePromptScenariosTest {
             }
         }
 
+    // An unlock with the server down is a start on boot that could not run before (the receiver's
+    // USER_PRESENT path): a plain start, so it keeps to the marker like every background start.
     @Test
-    fun `plain-start-respects-marker`() =
+    fun `unlock-start-respects-marker`() =
         scenario {
             markerSetAt(now)
-            plainStart()
+            userPresent()
             check {
                 assertEquals("no start enqueued", null, awaitStartWork())
                 assertNotNull("marker kept", marker)
@@ -109,19 +112,52 @@ class OnePromptScenariosTest {
         }
 
     @Test
-    fun `force-start-offers-once`() =
+    fun `unlock-with-server-down-offers-once`() =
+        scenario {
+            userPresent()
+            keyOffered()
+            dialogAccepted()
+            check {
+                expectOffers(1)
+                assertEquals(WorkInfo.State.SUCCEEDED, lastWork)
+                assertNull("marker after acceptance", marker)
+                assertTrue("server up", serverRunning)
+                userPresent()
+                assertEquals("an unlock while running starts nothing more", 1, startsRun)
+                expectOffers(1)
+            }
+        }
+
+    @Test
+    fun `headless-plain-respects-marker`() =
+        scenario {
+            markerSetAt(now)
+            val result = headlessStart(force = false)
+            check {
+                assertEquals(HeadlessStartStopReceiver.RESULT_AUTH_UNANSWERED, result.code)
+                assertEquals("no start enqueued", null, awaitStartWork())
+                assertNotNull("marker kept", marker)
+                expectOffers(0)
+            }
+        }
+
+    @Test
+    fun `headless-force-clears-offers-once`() =
         scenario {
             val first = now
             markerSetAt(first)
             advanceTime(1_000)
-            settingsForceStart()
+            assertEquals("forced start accepted", 0, headlessStart(force = true).code)
             keyOffered()
             dialogTimedOut()
             check {
                 expectOffers(1)
                 assertTrue("the new offer re-marked", (marker ?: 0L) > first)
-                plainStart()
-                assertEquals("a plain start after the forced one is withheld again", 1, startsRun)
+                assertEquals(
+                    "a plain start after the forced one is withheld again",
+                    HeadlessStartStopReceiver.RESULT_AUTH_UNANSWERED,
+                    headlessStart(force = false).code,
+                )
                 expectOffers(1)
             }
         }
@@ -154,13 +190,14 @@ class OnePromptScenariosTest {
             check {
                 assertTrue("marker committed before the key went out", markerOnDisk)
                 assertEquals("rerun refused", ListenableWorker.Result.failure(), workerRerun())
-                plainStart()
+                assertEquals("boot retry stops", ListenableWorker.Result.success(), bootRetryTick())
                 expectOffers(1)
             }
         }
 
-    // The marker's clear must be as durable as its set (commit(), not apply()): a process killed
-    // before the OS flushes the clear would come back believing an accepted key went unanswered.
+    // SD-1: markUnanswered() commit()s but clearUnanswered() only apply()s, so a process killed
+    // before the OS flushes the clear comes back believing an accepted key went unanswered.
+    // Expected to fail until the clear is made durable.
     @Test
     fun `accepted-then-killed-before-flush`() =
         scenario {
@@ -168,28 +205,42 @@ class OnePromptScenariosTest {
             keyOffered()
             dialogAccepted()
             processDeath()
+            val status = headlessStatus()
             check {
                 expectOffers(1)
                 assertFalse(
-                    "unanswered after the key was accepted (clear lost with the process)",
-                    AdbAuthWait.isUnanswered(),
+                    "HEADLESS_STATUS auth_unanswered after the key was accepted (clear lost with the process)",
+                    status.extras?.getBoolean("auth_unanswered") ?: true,
                 )
                 assertNull("marker after acceptance survives process death", marker)
             }
         }
 
+    @Test
+    fun `boot retry respects a deliberate stop since boot`() =
+        scenario {
+            UserStopFlag.mark()
+            assertEquals(ListenableWorker.Result.success(), bootRetryTick())
+            awaitStartWork()
+            check { expectOffers(0) }
+        }
+
     // SD-2: isUnanswered() fails open where unansweredStamp() fails closed. With storage unreadable
-    // a start nobody asked for must offer nothing rather than start and stand down forever.
+    // the boot retry loop must stop (and offer nothing) rather than start and stand down forever.
+    // Expected to fail until isUnanswered() fails closed.
     @Test
     fun `prefs-unreadable-fail-closed`() =
         scenario {
             world.prefs.failOnRead = true
-            // Every caller of start() catches what it throws (BootCompleteReceiver, the watchdog).
-            runCatching { plainStart() }
+            val tick = runCatching { bootRetryTick() }
             awaitStartWork()
             check {
                 expectOffers(0)
-                assertTrue("unreadable storage counts as unanswered", AdbAuthWait.isUnanswered())
+                assertEquals(
+                    "boot retry with unreadable storage (threw: ${tick.exceptionOrNull()})",
+                    ListenableWorker.Result.success(),
+                    tick.getOrNull(),
+                )
             }
         }
 
@@ -317,7 +368,7 @@ class OnePromptScenariosTest {
                 assertEquals(WorkInfo.State.FAILED, lastWork)
                 assertFalse("wait released", AdbAuthWait.isWaiting())
                 assertNotNull("marker after an unanswered re-offer", marker)
-                plainStart()
+                assertEquals(HeadlessStartStopReceiver.RESULT_AUTH_UNANSWERED, headlessStart(force = false).code)
                 expectOffers(2)
             }
         }
