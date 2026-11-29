@@ -113,6 +113,27 @@ class RuntimeSignerPolicyTest {
     }
 
     @Test
+    fun `a launch token must still belong to a live record in the originating profile`() {
+        val services = ShizukuUserServiceManager { false }
+        val record = object : UserServiceRecord(1, true, name, 0) {
+            override fun removeSelf() = services.onUserServiceRecordRemoved(this)
+        }
+        val info = Android17Compat.getPackageInfo(name, ManagerFlavours.signerFlags(), 0)!!
+        info.applicationInfo!!.sourceDir = "/data/app/policy-test/base.apk"
+        services.onUserServiceRecordCreated(record, info)
+        assertEquals(uid, services.uidForLaunchToken(record.token))
+        assertEquals(-1, services.uidForLaunchToken("unknown"))
+        profile(0, 10)
+        assertEquals(-1, services.uidForLaunchToken(record.token))
+        profile(0, 0)
+        services.removeProfileServices(name, 0)
+        assertEquals(-1, services.uidForLaunchToken(record.token))
+        assertEquals("exit 0", services.getUserServiceStartCmd(
+            record, "key", record.token, name, "Service", null, uid, false, false,
+        ))
+    }
+
+    @Test
     fun `an invalid replacement cannot partially activate an enrollment`() {
         assertFailsWith<IllegalArgumentException> { manager.replaceRuntimeSigners(0, "$digest,invalid") }
         assertFalse(manager.runtimeSignerAllows(uid, true))

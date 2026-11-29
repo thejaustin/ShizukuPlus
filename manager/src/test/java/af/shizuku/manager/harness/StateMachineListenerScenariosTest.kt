@@ -63,6 +63,20 @@ class StateMachineListenerScenariosTest {
     }
 
     @Test
+    fun `a new screen sees a transition back to the last state seen by the previous screen`() {
+        val first: (State) -> Unit = {}
+        listen(first)
+        ShizukuStateMachine.set(State.STARTING)
+        ShizukuStateMachine.removeListener(first)
+        ShizukuStateMachine.set(State.STOPPED)
+        val seen = mutableListOf<State>()
+        listen { seen += it }
+        ShizukuStateMachine.set(State.STARTING)
+        world.settle()
+        assertEquals(listOf(State.STOPPED, State.STARTING), seen)
+    }
+
+    @Test
     fun `background-transition-reaches-listener-on-main-thread`() {
         val threads = CopyOnWriteArrayList<Thread>()
         val seen = CopyOnWriteArrayList<State>()

@@ -9,16 +9,26 @@ import java.io.IOException
 object FleetAccess {
     const val RESULT_DISABLED = 5
 
-    private fun marker(context: Context) = File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "fleet-access-enabled")
+    private fun marker(context: Context): File? {
+        val directory = context.createDeviceProtectedStorageContext()?.noBackupFilesDir ?: return null
+        if (!directory.isAbsolute || !directory.isDirectory) return null
+        return File(directory, "fleet-access-enabled")
+    }
 
-    fun isEnabled(context: Context): Boolean = marker(context).isFile
+    fun isEnabled(context: Context): Boolean =
+        try {
+            marker(context)?.isFile == true
+        } catch (_: RuntimeException) {
+            // Diagnostics and background startup must still work when private storage is unavailable.
+            false
+        }
 
     fun setEnabled(
         context: Context,
         enabled: Boolean,
     ): Boolean {
-        val file = marker(context)
         return try {
+            val file = marker(context) ?: return false
             if (enabled) {
                 file.createNewFile()
                 if (!file.isFile) return false
@@ -29,6 +39,8 @@ object FleetAccess {
             }
             true
         } catch (_: IOException) {
+            false
+        } catch (_: RuntimeException) {
             false
         }
     }

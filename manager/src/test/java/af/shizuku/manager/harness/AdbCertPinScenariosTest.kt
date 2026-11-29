@@ -1,5 +1,6 @@
 package af.shizuku.manager.harness
 
+import af.shizuku.manager.fleet.FleetAccess
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.*
 import android.app.Application
@@ -47,6 +48,7 @@ class AdbCertPinScenariosTest {
     }
 
     @Test fun `worker refuses changed certificate without WorkManager retry`() {
+        check(FleetAccess.setEnabled(world.app, true))
         val pins = AdbServerPin.store()
         pins.commit("different-key", pins.snapshot())
         world.prefs

@@ -4,11 +4,12 @@ import android.content.ComponentName;
 import android.content.pm.PackageInfo;
 import android.os.Binder;
 import android.os.Bundle;
-import android.util.ArrayMap;
+
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,8 +20,8 @@ import af.shizuku.common.util.UserHandleCompat;
 
 public class ShizukuUserServiceManager extends UserServiceManager {
 
-    private final Map<UserServiceRecord, ApkChangedListener> apkChangedListeners = new ArrayMap<>();
-    private final Map<UserServiceRecord, LaunchOwner> owners = new ArrayMap<>();
+    private final Map<UserServiceRecord, ApkChangedListener> apkChangedListeners = new HashMap<>();
+    private final Map<UserServiceRecord, LaunchOwner> owners = new HashMap<>();
 
     private static final class LaunchOwner {
         final String profile;

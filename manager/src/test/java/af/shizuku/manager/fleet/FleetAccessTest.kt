@@ -4,6 +4,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.receiver.ProvisionAuthReceiver
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,6 +33,16 @@ class FleetAccessTest {
     fun cleanup() {
         FleetAccess.setEnabled(context, false)
         ShizukuSettings.setPreferencesForTesting(null)
+    }
+
+    @Test
+    fun unavailablePrivateStorageDeniesReadsAndWrites() {
+        val unavailable =
+            object : ContextWrapper(context) {
+                override fun createDeviceProtectedStorageContext(): Context = throw IllegalStateException("storage unavailable")
+            }
+        assertFalse(FleetAccess.isEnabled(unavailable))
+        assertFalse(FleetAccess.setEnabled(unavailable, true))
     }
 
     @Test

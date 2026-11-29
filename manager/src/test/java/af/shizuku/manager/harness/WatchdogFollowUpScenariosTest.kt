@@ -568,9 +568,14 @@ class WatchdogFollowUpScenariosTest {
             elapse(grace + 1_000)
             assertEquals("starts queued", 1, startsQueued())
 
-            // Server does NOT come back; bounded recovery window expires
+            // The first recovery window expires. The watchdog retries once before alerting.
             elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
+            val retry = "Watchdog: restart #1 never came back, trying once more"
+            assertEquals(1, ActivityLogManager.logs.value.count { it.action == retry })
+            assertNull("no crash heads-up while the second attempt can recover", crashIssue())
 
+            elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
+            assertEquals(1, ActivityLogManager.logs.value.count { it.action == retry })
             // Crash heads-up (1002) MUST be posted
             assertNotNull("crash heads-up 1002 posted when server does not come back", crashIssue())
         }
@@ -590,7 +595,7 @@ class WatchdogFollowUpScenariosTest {
             serverKilled()
             elapse(grace + 1_000) // triggers restart #1
             val restart1WallMs = System.currentTimeMillis()
-            elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000) // recovery times out, posts 1002
+            elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000) // first recovery times out and starts the second attempt
             clearCrashIssues() // clear for next test assertion
             world.settle()
 

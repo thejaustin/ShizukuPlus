@@ -198,6 +198,8 @@ class PermissionDefinerConsentTest {
     @Test
     fun `migration grants only permissions defined by a trusted package`() {
         every { configManager.getAllowedUids() } returns listOf(APP_UID)
+        every { configManager.find(APP_UID, false) } returns
+            ShizukuConfig.PackageEntry(APP_UID, ConfigManager.FLAG_ALLOWED).apply { packages.add(APP_PACKAGE) }
         every { Android17Compat.getPackageInfo(APP_PACKAGE, any(), any()) } returns
             PackageInfo().apply { requestedPermissions = arrayOf(ServerConstants.PERMISSION_LEGACY) }
         val migrate = ShizukuService::class.java.getDeclaredMethod("migratePermissionGrants")
@@ -210,6 +212,10 @@ class PermissionDefinerConsentTest {
         for (serverUid in serverUids) {
             migrate.invoke(newService(serverUid))
         }
+        verify(exactly = 2) { Android17Compat.grantRuntimePermission(APP_PACKAGE, ServerConstants.PERMISSION_LEGACY, 0) }
+        // The uid still appears in the original migration snapshot, but a live recheck denies it.
+        every { configManager.find(APP_UID, false) } returns null
+        migrate.invoke(newService(SHELL_UID))
         verify(exactly = 2) { Android17Compat.grantRuntimePermission(APP_PACKAGE, ServerConstants.PERMISSION_LEGACY, 0) }
     }
 

@@ -1,5 +1,6 @@
 package af.shizuku.manager.harness
 
+import af.shizuku.manager.fleet.FleetAccess
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbClient
 import af.shizuku.manager.adb.AdbKey
@@ -200,6 +201,7 @@ class AdbCertPinDiscoveryScenariosTest {
     }
 
     @Test fun `new boot with silent mDNS posts failure notice and closes scan client`() {
+        check(FleetAccess.setEnabled(world.app, true))
         world.prefs
             .edit()
             .remove("last_adb_port")
@@ -483,6 +485,7 @@ class AdbCertPinDiscoveryScenariosTest {
     }
 
     @Test fun `worker recovery keeps required key when store clears after discovery`() {
+        check(FleetAccess.setEnabled(world.app, true))
         pin(world.wirelessAdbd)
         world.serverDown()
         af.shizuku.manager.utils.ShizukuStateMachine

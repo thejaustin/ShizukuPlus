@@ -49,8 +49,6 @@ object ShizukuStateMachine {
         val onMainThread: Boolean,
     )
 
-    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
-
     // Main-thread deliveries posted but not yet run. While any are queued, a transition made on the
     // main thread queues behind them instead of running inline, so listeners see states in order.
     private val queuedMainDeliveries = AtomicInteger(0)
@@ -108,6 +106,7 @@ object ShizukuStateMachine {
     /** Tests only: what a new process would start from (the persisted settled state). */
     internal fun resetForTesting() {
         state.set(loadPersistedSettledState())
+        mainDelivery.resetForTesting()
         startingTimestamp.set(0L)
         stoppingTimestamp.set(0L)
         processStartElapsedMs = -COLD_START_GRACE_MS * 2
@@ -663,11 +662,9 @@ object ShizukuStateMachine {
 
     private fun deliver(newState: State) {
         listeners.forEach { if (!it.onMainThread) notify(it.listener, newState) }
-        if (listeners.any { it.onMainThread }) {
-            // Read the list when the delivery runs: a listener removed meanwhile (a destroyed
-            // activity's) is not called, one added meanwhile already had the current state.
-            runOnMainThread { mainDelivery.deliver(newState) }
-        }
+        // Track the state even between screens. Otherwise the next screen can miss a
+        // transition back to the last state delivered to the previous screen.
+        runOnMainThread { mainDelivery.deliver(newState) }
     }
 
     private fun notify(
@@ -689,7 +686,7 @@ object ShizukuStateMachine {
         }
         queuedMainDeliveries.incrementAndGet()
         val posted =
-            mainHandler.post {
+            Handler(main).post {
                 try {
                     block()
                 } finally {

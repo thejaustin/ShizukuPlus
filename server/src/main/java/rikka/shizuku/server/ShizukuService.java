@@ -2917,12 +2917,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (allowRuntimePermission && (mask & ConfigManager.MASK_PERMISSION) != 0) {
             int userId = UserHandleCompat.getUserId(uid);
             for (String packageName : PackageManagerApis.getPackagesForUidNoThrow(uid)) {
-                PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
-                if (pi == null || pi.requestedPermissions == null) {
-                    continue;
-                }
-
                 try {
+                    PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
+                    if (pi == null || pi.requestedPermissions == null) continue;
                     if ((Android17Compat.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED
                             && PermissionDefiners.isTrusted(PERMISSION, this::isManagerAppId)) ||
                         (Android17Compat.checkPermission(ServerConstants.PERMISSION_LEGACY, uid) == PackageManager.PERMISSION_GRANTED
