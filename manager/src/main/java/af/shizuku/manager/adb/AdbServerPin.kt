@@ -60,14 +60,19 @@ object AdbServerPin {
         context: Context,
         setting: String,
         value: Int,
+        write: (Context, String, Long) -> Boolean = SettingsHelper::putGlobalSafely,
     ): Boolean {
         val cr = context.contentResolver
         val before = Settings.Global.getInt(cr, setting, -1)
         val usb = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, -1)
-        if (before != value && (setting == Settings.Global.ADB_ENABLED || usb != 1)) {
-            store().clear()
+        val pins = store()
+        val mayRestart = before >= 0 && before != value && (setting == Settings.Global.ADB_ENABLED || usb == 0)
+        val observed = if (mayRestart) pins.snapshot() else null
+        val written = write(context, setting, value.toLong())
+        if (written && observed != null && Settings.Global.getInt(cr, setting, -1) == value) {
+            pins.clearIfUnchanged(observed)
         }
-        return SettingsHelper.putGlobalSafely(context, setting, value.toLong())
+        return written
     }
 }
 
@@ -135,6 +140,12 @@ class PreferenceAdbServerPinStore(
             if (now.boot == null) edit.remove(CONNECT_BOOT_KEY) else edit.putString(CONNECT_BOOT_KEY, now.boot)
             check(edit.commit()) { "could not store adbd TLS certificate pin" }
         }
+
+    fun clearIfUnchanged(observed: Snapshot) {
+        synchronized(lock) {
+            if (snapshot() == observed) clear()
+        }
+    }
 
     fun clear() =
         synchronized(lock) {

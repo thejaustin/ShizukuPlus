@@ -423,10 +423,8 @@ public class ShizukuConfigManager extends ConfigManager {
     }
 
     /**
-     * The stored entry for {@code uid}. A grant start-up could not check is kept but withheld
-     * (returned without its permission flags, so neither it nor the held-permission fallback of
-     * getFlagsForUid counts) until a check here, at most one per {@link #RECHECK_INTERVAL} per
-     * uid, confirms it; a check that finds other packages or another signer removes it.
+     * Verify the installed packages and signer before honoring a stored grant. Android can
+     * recycle a uid while the server is running. Only failed lookups are rate-limited.
      *
      * <p>Withholding covers the stored grant only. The caller permission check reads the runtime
      * permission from the OS on its own and still counts it: the OS clears that grant when the
@@ -435,17 +433,16 @@ public class ShizukuConfigManager extends ConfigManager {
      */
     @Nullable
     private ShizukuConfig.PackageEntry storedEntry(int uid) {
+        ShizukuConfig.PackageEntry checked;
+        long revision;
         synchronized (this) {
-            ShizukuConfig.PackageEntry entry = findLocked(uid);
-            if (entry == null || !entry.isAllowed() || !unconfirmedUids.contains(uid)) {
-                return entry;
-            }
-            long now = SystemClock.uptimeMillis();
+            checked = findLocked(uid);
+            if (checked == null || !checked.isAllowed()) return checked;
             Long last = lastRecheck.get(uid);
-            if (last != null && now - last < RECHECK_INTERVAL) {
-                return withheld(entry);
+            if (last != null && SystemClock.uptimeMillis() - last < RECHECK_INTERVAL) {
+                return withheld(checked);
             }
-            lastRecheck.put(uid, now);
+            revision = checked.revision;
         }
         // Package manager IPC, outside the lock.
         List<String> packages = UidPackages.of(null, () -> PackageManagerApis.getPackagesForUid(uid));
@@ -453,12 +450,14 @@ public class ShizukuConfigManager extends ConfigManager {
         Check result;
         synchronized (this) {
             ShizukuConfig.PackageEntry entry = findLocked(uid);
-            if (entry == null || !unconfirmedUids.contains(uid)) {
-                // The operator decided for this uid while the check ran.
-                return entry;
+            if (entry != checked || entry.revision != revision) {
+                // A newer operator decision wins. A later lookup can verify its identity.
+                return entry == null || !entry.isAllowed() ? entry : withheld(entry);
             }
             result = check(entry, packages, () -> signers);
             if (result == Check.UNKNOWN) {
+                unconfirmedUids.add(uid);
+                lastRecheck.put(uid, SystemClock.uptimeMillis());
                 return withheld(entry);
             }
             if (result == Check.KEEP || result == Check.UPDATED) {
@@ -565,12 +564,8 @@ public class ShizukuConfigManager extends ConfigManager {
             LOGGER.w("remove config for uid %d since its packages are no longer signed by the key it was granted to", uid);
             return Check.SIGNER_CHANGED;
         }
-        boolean recorded = entry.signers != null && !entry.signers.isEmpty();
         boolean known = signers != null && !signers.isEmpty();
-        // Below Android 9 the signers are never read, so recorded ones (an entry carried over from
-        // a newer release of Android) have nothing to be compared with: kept, as for an entry that
-        // recorded none.
-        if (recorded && !known && signersReadable()) {
+        if (!known && entry.isAllowed()) {
             LOGGER.w("cannot read the signers of uid %d; keeping its config, unconfirmed", uid);
             return Check.UNKNOWN;
         }
@@ -654,10 +649,6 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
-    /** Signers are read on API 28 and later only; a seam, since tests run with SDK_INT 0. */
-    static boolean signersReadable() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
-    }
 
     // A trusted signer is always allowed: a stored revoke or deny (including one written before
     // this rule, or by a client other than the manager's list) does not take it away. Taking the
@@ -746,8 +737,7 @@ public class ShizukuConfigManager extends ConfigManager {
      *
      * Find and the permission checks call this synchronously, so {@link TrustedSignerCache}
      * bounds the work: a positive is re-validated against the uid's current package set on every
-     * hit (a package-name list and one flag-less getPackageInfo per package, no certificates or
-     * hashing), concurrent callers for one uid share one lookup, a negative suppresses further
+     * hit (including the current signer of each installed package), concurrent callers for one uid share one lookup, a negative suppresses further
      * full lookups for that uid for a second after it completed, and {@code query} decides
      * whether a full lookup is charged to the global budget or not run at all.
      */
@@ -794,15 +784,15 @@ public class ShizukuConfigManager extends ConfigManager {
                 trusted = true;
             }
         }
+        if (!complete) return Trust.LOOKUP_FAILED;
         if (trusted) {
-            // Only a complete read describes the uid's package set well enough to re-validate.
-            String fingerprint = complete ? packageSetFingerprint(uid, verified) : null;
+            String fingerprint = packageSetFingerprint(uid, verified);
             if (fingerprint != null) {
                 trustCache.putPositive(uid, fingerprint);
             }
             return Trust.TRUSTED;
         }
-        return complete ? Trust.NOT_TRUSTED : Trust.LOOKUP_FAILED;
+        return Trust.NOT_TRUSTED;
     }
 
     @Nullable
@@ -810,7 +800,7 @@ public class ShizukuConfigManager extends ConfigManager {
         try {
             List<PackageInfo> infos = new ArrayList<>();
             for (String packageName : PackageManagerApis.getPackagesForUidNoThrow(uid)) {
-                infos.add(Android17Compat.getPackageInfo(packageName, 0, userId));
+                infos.add(Android17Compat.getPackageInfo(packageName, ManagerFlavours.signerFlags(), userId));
             }
             return packageSetFingerprint(uid, infos);
         } catch (Throwable t) {
@@ -820,9 +810,7 @@ public class ShizukuConfigManager extends ConfigManager {
 
     /**
      * Identifies the exact set of package installs under {@code uid}, or null if the set is empty
-     * or any member is missing or not installed under that uid. Re-signing needs an update or a
-     * reinstall, either of which changes an install/update time, so an equal fingerprint means
-     * the same APKs, and so the same signers, as when it was taken.
+     * or any member is missing, belongs to another uid, or has unreadable signers.
      */
     @Nullable
     static String packageSetFingerprint(int uid, List<PackageInfo> infos) {
@@ -835,7 +823,11 @@ public class ShizukuConfigManager extends ConfigManager {
                 return null;
             }
             long version = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
-            parts.add(pi.packageName + '/' + version + '/' + pi.firstInstallTime + '/' + pi.lastUpdateTime);
+            Set<String> signers = ManagerFlavours.signerDigests(pi);
+            if (signers == null) return null;
+            List<String> sortedSigners = new ArrayList<>(signers);
+            Collections.sort(sortedSigners);
+            parts.add(pi.packageName + '/' + version + '/' + pi.firstInstallTime + '/' + pi.lastUpdateTime + '/' + sortedSigners);
         }
         Collections.sort(parts);
         StringBuilder sb = new StringBuilder().append(uid);
@@ -913,28 +905,32 @@ public class ShizukuConfigManager extends ConfigManager {
      * SHA-256 digests (lowercase hex) of every signer of {@code names}, the packages installed
      * under {@code uid}: the APK's signers plus, for a single-signer APK, the earlier certificates
      * of its signing lineage, so a rotated key still matches the digest recorded before it.
-     * Null when they cannot be read completely (below API 28, a package missing or not installed
+     * Null when they cannot be read completely (a package missing or not installed
      * under that uid, any error): unknown, never "no signer".
      */
     @Nullable
+    @SuppressWarnings("deprecation")
     static List<String> currentSigners(int uid, @Nullable List<String> names) {
-        if (names == null || names.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+        if (names == null || names.isEmpty()) {
             return null;
         }
         try {
             int userId = UserHandleCompat.getUserId(uid);
             Set<String> digests = new LinkedHashSet<>();
             for (String packageName : names) {
-                PackageInfo pi = Android17Compat.getPackageInfo(
-                        packageName, PackageManager.GET_SIGNING_CERTIFICATES, userId);
-                if (!isInstalledUnderUid(pi, uid) || pi.signingInfo == null) {
-                    return null;
-                }
+                PackageInfo pi = Android17Compat.getPackageInfo(packageName, ManagerFlavours.signerFlags(), userId);
+                if (!isInstalledUnderUid(pi, uid)) return null;
                 List<Signature> signatures = new ArrayList<>();
-                Collections.addAll(signatures, pi.signingInfo.getApkContentsSigners());
-                if (!pi.signingInfo.hasMultipleSigners() && pi.signingInfo.hasPastSigningCertificates()) {
-                    Collections.addAll(signatures, pi.signingInfo.getSigningCertificateHistory());
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    if (pi.signingInfo == null) return null;
+                    Collections.addAll(signatures, pi.signingInfo.getApkContentsSigners());
+                    if (!pi.signingInfo.hasMultipleSigners() && pi.signingInfo.hasPastSigningCertificates()) {
+                        Collections.addAll(signatures, pi.signingInfo.getSigningCertificateHistory());
+                    }
+                } else if (pi.signatures != null) {
+                    Collections.addAll(signatures, pi.signatures);
                 }
+                if (signatures.isEmpty()) return null;
                 for (Signature signature : signatures) {
                     String digest = signature == null ? null : TrustedSigners.sha256Hex(signature.toByteArray());
                     if (digest == null) {
@@ -999,6 +995,10 @@ public class ShizukuConfigManager extends ConfigManager {
                 ? currentSigners(uid, packages != null && !packages.isEmpty()
                         ? packages : PackageManagerApis.getPackagesForUidNoThrow(uid))
                 : null;
+        if ((mask & values & ConfigManager.FLAG_ALLOWED) != 0 && (signers == null || signers.isEmpty())) {
+            LOGGER.w("cannot record a durable grant for uid %d without its signing identity", uid);
+            return;
+        }
         synchronized (this) {
             boolean changed = updateLocked(uid, packages, mask, values, signers);
             if ((mask & ConfigManager.MASK_PERMISSION) != 0) {
@@ -1008,6 +1008,7 @@ public class ShizukuConfigManager extends ConfigManager {
                 unconfirmedUids.remove(uid);
                 lastRecheck.remove(uid);
                 ShizukuConfig.PackageEntry entry = findLocked(uid);
+                if (entry != null) entry.revision++;
                 if (entry != null && signers != null && !signers.isEmpty() && !signers.equals(entry.signers)) {
                     entry.signers = signers;
                     changed = true;

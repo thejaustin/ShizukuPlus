@@ -101,7 +101,6 @@ class ConfigWriteTimingTest {
         every { PackageManagerApis.getPackagesForUid(any()) } answers { arrayOf(packageOf(firstArg())) }
         every { PackageManagerApis.getPackagesForUidNoThrow(any()) } answers { listOf(packageOf(firstArg())) }
         every { ShizukuConfigManager.currentSigners(any(), any()) } returns listOf(OURS)
-        every { ShizukuConfigManager.signersReadable() } returns true
         every { Android17Compat.checkPermission(any<String>(), any<Int>()) } returns PackageManager.PERMISSION_DENIED
         every { Android17Compat.getPackageInfo(any(), any(), any()) } returns null
         every { PermissionDefiners.isTrusted(any(), any()) } returns true

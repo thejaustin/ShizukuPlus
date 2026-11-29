@@ -255,6 +255,8 @@ object AdbStarter {
                             log?.invoke("Successfully connected on port $activePort ($connectedHost)...")
                             log?.invoke("\nRestarting in TCP mode port: $tcpPort")
 
+                            // The Wi-Fi network or the setting may have changed during authorization.
+                            if (NetworkTrust.shouldBlockTcp(context) || !ShizukuSettings.getTcpMode()) return@dial
                             activePort = tcpPort
                             activeHost = "127.0.0.1"
                             HeadlessLogger.i(LOG, "connected on $port; switching adbd to tcp port $tcpPort (tcpip)")
@@ -278,8 +280,8 @@ object AdbStarter {
                         client.runCommand("shell:pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
                     }.onFailure { Timber.tag(TAG).w(it, "Failed to auto-elevate privileges on ADB start") }
                     // The TCP port outlives a USB disconnect only if adbd's properties name it.
-                    if (tcpMode || ShizukuSettings.isOnDeviceAdbTcpEnabled()) {
-                        val desiredTcpPort = if (tcpMode) ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555 else 5555
+                    val desiredTcpPort = NetworkTrust.permittedAdbTcpPort(context)
+                    if (desiredTcpPort != null) {
                         runCatching {
                             client.runCommand("shell:setprop service.adb.tcp.port $desiredTcpPort")
                             client.runCommand("shell:setprop persist.adb.tcp.port $desiredTcpPort")

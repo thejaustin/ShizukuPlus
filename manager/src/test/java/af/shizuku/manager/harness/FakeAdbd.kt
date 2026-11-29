@@ -55,6 +55,7 @@ class FakeAdbd(
     private val fixedKey: Boolean = false,
     private val omitTlsCnxn: Boolean = false,
     private val silentHello: Boolean = false,
+    private val refuseService: Boolean = false,
     // Answers every A_OPEN with this chunk as output, again and again every [outputGapMs], until the
     // client hangs up: a command that never ends.
     private val endlessOutput: ByteArray? = null,
@@ -229,6 +230,10 @@ class FakeAdbd(
                 if (message.command == A_AUTH && message.arg0 == ADB_AUTH_RSAPUBLICKEY) offerCount.incrementAndGet()
                 if (message.command != A_OPEN) continue
                 val command = message.data?.let { String(it).trimEnd('\u0000') }.orEmpty()
+                if (refuseService) {
+                    write(output, AdbMessage(A_CLSE, 0, message.arg0, ByteArray(0)))
+                    continue
+                }
                 if (command.startsWith("shell:")) onShell(command)
                 if (command.startsWith("tcpip:")) onTcpip(command.removePrefix("tcpip:").toIntOrNull() ?: 0)
                 write(output, AdbMessage(A_OKAY, REMOTE_ID, message.arg0, ByteArray(0)))

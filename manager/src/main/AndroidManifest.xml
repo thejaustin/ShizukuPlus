@@ -530,6 +530,7 @@
 
         <receiver
             android:name=".receiver.BootCompleteReceiver"
+            android:permission="android.permission.REBOOT"
             android:enabled="true"
             android:exported="true"
             android:directBootAware="true">

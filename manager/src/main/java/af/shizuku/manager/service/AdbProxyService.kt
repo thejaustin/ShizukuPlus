@@ -1,7 +1,9 @@
 package af.shizuku.manager.service
 
+import af.shizuku.manager.ShizukuApplication
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.NetworkTrust
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
@@ -73,6 +75,7 @@ class AdbProxyService : Service() {
 
         /** Configures adbd TCP mode via Shizuku or Root. */
         fun enableAdbTcp(port: Int = 5555): Boolean {
+            if (NetworkTrust.shouldBlockTcp(ShizukuApplication.appContext)) return false
             if (!Shizuku.pingBinder() &&
                 !com.topjohnwu.superuser.Shell
                     .getShell()
@@ -184,15 +187,7 @@ class AdbProxyService : Service() {
          */
         fun reapplyPersistedTcpSettings(context: android.content.Context) {
             try {
-                val tcpMode =
-                    ShizukuSettings.getTcpMode() &&
-                        !af.shizuku.manager.utils.NetworkTrust
-                            .shouldBlockTcp(context)
-                val onDeviceAdbTcp = ShizukuSettings.isOnDeviceAdbTcpEnabled()
-                if (tcpMode || onDeviceAdbTcp) {
-                    val desiredPort = if (tcpMode) ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555 else 5555
-                    enableAdbTcp(desiredPort)
-                }
+                NetworkTrust.permittedAdbTcpPort(context)?.let { enableAdbTcp(it) }
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "TCP mode auto-apply failed")
             }

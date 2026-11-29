@@ -101,12 +101,14 @@ class TrustedSignerTest {
         name: String,
         uid: Int,
         version: Int = 1,
+        key: Byte = 1,
         firstInstall: Long = 1_000L,
         lastUpdate: Long = 1_000L,
         installed: Boolean = true,
     ): PackageInfo =
         packageUnder(uid, installed).apply {
             packageName = name
+            signatures = arrayOf(signer(byteArrayOf(key)))
             versionCode = version
             firstInstallTime = firstInstall
             lastUpdateTime = lastUpdate
@@ -122,6 +124,7 @@ class TrustedSignerTest {
             mapOf(
                 "updated" to install("org.example.agent", uid, lastUpdate = 2_000L),
                 "reinstalled" to install("org.example.agent", uid, firstInstall = 2_000L, lastUpdate = 2_000L),
+                "different signer with identical metadata" to install("org.example.agent", uid, key = 2),
                 "new version" to install("org.example.agent", uid, version = 2),
                 "other package under a reused uid" to install("org.example.other", uid),
             )

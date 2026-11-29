@@ -1,13 +1,21 @@
 package af.shizuku.manager.harness
 
 import af.shizuku.manager.R
+import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.WirelessDebugging
 import af.shizuku.manager.fleet.FleetAccess
 import af.shizuku.manager.utils.HeadlessLogger
+import af.shizuku.manager.utils.NetworkTrust
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiInfo
 import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +59,28 @@ class TcpRestoreScenariosTest {
 
     @After
     fun tearDown() = world.close()
+
+    @Test
+    fun `on-device TCP follows the same network protection as TCP mode`() {
+        val context = mockk<Context>()
+        val cm = mockk<ConnectivityManager>()
+        val caps = mockk<NetworkCapabilities>(relaxed = true)
+        val wifi = mockk<WifiInfo>()
+        every { context.getSystemService(ConnectivityManager::class.java) } returns cm
+        every { cm.activeNetwork } returns mockk()
+        every { cm.getNetworkCapabilities(any()) } returns caps
+        every { caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } returns true
+        every { caps.transportInfo } returns wifi
+        every { wifi.ssid } returns "visitor"
+        every { wifi.currentSecurityType } returns WifiInfo.SECURITY_TYPE_PSK
+        world.prefs.edit().putString(NetworkTrust.KEY_MODE, NetworkTrust.MODE_TRUSTED).commit()
+        assertNull(NetworkTrust.permittedAdbTcpPort(context))
+        ShizukuSettings.setTcpMode(false)
+        world.prefs.edit().putBoolean(ShizukuSettings.Keys.KEY_ON_DEVICE_ADB_TCP, true).commit()
+        assertNull(NetworkTrust.permittedAdbTcpPort(context))
+        NetworkTrust.setTrustedSsids(setOf("visitor"))
+        assertEquals(5555, NetworkTrust.permittedAdbTcpPort(context))
+    }
 
     private fun scenario(block: Scenario.() -> Unit) = world.scenario(block)
 

@@ -50,8 +50,6 @@ class GrantReconcileTest {
         every { PackageManagerApis.getPackagesForUid(APP_UID) } returns arrayOf(APP_PACKAGE)
         every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns listOf(APP_PACKAGE)
         every { ShizukuConfigManager.currentSigners(APP_UID, any()) } returns listOf(OURS)
-        // As on Android 9 and later, where signers are read; the JVM's android.jar reports SDK_INT 0.
-        every { ShizukuConfigManager.signersReadable() } returns true
         every { Android17Compat.checkPermission(any<String>(), any<Int>()) } returns PackageManager.PERMISSION_DENIED
         every { Android17Compat.getPackageInfo(any(), any(), any()) } returns null
         every { Android17Compat.getPackageInfo(APP_PACKAGE, any(), 0) } answers {
@@ -162,12 +160,15 @@ class GrantReconcileTest {
     }
 
     @Test
-    fun `a grant by the operator confirms an unconfirmed entry`() {
+    fun `an operator grant needs a readable identity before it is honored`() {
         grant()
         every { ShizukuConfigManager.currentSigners(APP_UID, any()) } returns null
         val manager = start()
         assertFalse(allowed(manager))
         manager.update(APP_UID, listOf(APP_PACKAGE), ConfigManager.MASK_PERMISSION, ConfigManager.FLAG_ALLOWED)
+        assertFalse(allowed(manager))
+        every { ShizukuConfigManager.currentSigners(APP_UID, any()) } returns listOf(OURS)
+        now += RECHECK_AFTER
         assertTrue(allowed(manager))
     }
 
@@ -248,16 +249,34 @@ class GrantReconcileTest {
     }
 
     @Test
-    fun `below Android 9 a grant that recorded signers is kept and honoured`() {
-        // The JVM's android.jar reports SDK_INT 0, so the real signer read answers "unknown" here
-        // as it does on Android 7 and 8, where it never reads signers.
+    fun `a reused uid loses its confirmed grant before the next client attaches`() {
         grant()
-        every { ShizukuConfigManager.signersReadable() } answers { callOriginal() }
-        every { ShizukuConfigManager.currentSigners(APP_UID, any()) } answers { callOriginal() }
         val manager = start()
         assertTrue(allowed(manager))
-        assertEquals(listOf(APP_UID), manager.allowedUids)
-        assertEquals(listOf(OURS), stored.packages.single().signers)
+        every { ShizukuConfigManager.currentSigners(APP_UID, any()) } returns listOf(THEIRS)
+        assertFalse(allowed(manager))
+        assertTrue(stored.packages.isEmpty())
+    }
+
+    @Test
+    fun `a different package reusing a granted uid does not inherit its grant`() {
+        grant()
+        val manager = start()
+        every { PackageManagerApis.getPackagesForUid(APP_UID) } returns arrayOf("com.example.replacement")
+        assertFalse(allowed(manager))
+        assertTrue(stored.packages.isEmpty())
+    }
+
+    @Test
+    fun `legacy Android verifies the current package certificate`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        val cert = mockk<android.content.pm.Signature>()
+        every { cert.toByteArray() } returns bytes
+        @Suppress("DEPRECATION")
+        installed = listOf(app().apply { signatures = arrayOf(cert) })
+        grant(signers = listOf(af.shizuku.common.util.TrustedSigners.sha256Hex(bytes)!!))
+        every { ShizukuConfigManager.currentSigners(APP_UID, any()) } answers { callOriginal() }
+        assertTrue(allowed(start()))
     }
 
     private fun grant(packages: List<String> = listOf(APP_PACKAGE), signers: List<String>? = listOf(OURS)) {

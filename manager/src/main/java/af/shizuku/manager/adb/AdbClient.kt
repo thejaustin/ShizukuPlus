@@ -28,7 +28,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLSocket
 
 private const val TAG = "AdbClient"
-private const val MAX_PAYLOAD = 1024 * 1024
 
 /** adbd's own upper bound for one message payload. */
 private const val MAX_PAYLOAD = 1024 * 1024
@@ -336,14 +335,13 @@ class AdbClient(
             close()
             throw AdbCommandLimitException("${cmd.substringBefore(':')} command stopped: $reason")
         }
+        val restartPin = if (cmd.startsWith("tcpip:") || cmd == "usb:") pinStore.snapshot() else null
         write(A_OPEN, localId, 0, cmd)
-        // These services restart adbd; invalidate only once the command has been sent successfully.
-        // A failed write keeps the existing pin so a retry does not trust a changed key blindly.
-        if (cmd.startsWith("tcpip:") || cmd == "usb:") pinStore.clear()
-
         var message = read()
         when (message.command) {
             A_OKAY -> {
+                // A refused request or disconnect gives no evidence that adbd accepted a restart.
+                if (restartPin != null) pinStore.clearIfUnchanged(restartPin)
                 while (true) {
                     message = read()
                     checkBounds()

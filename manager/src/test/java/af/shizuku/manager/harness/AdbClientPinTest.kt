@@ -56,6 +56,18 @@ class AdbClientPinTest {
         }
     }
 
+    @Test fun refusedRestartKeepsPin() {
+        FakeAdbd(tls = true, refuseService = true).use { server ->
+            AdbClient("127.0.0.1", server.port, key).use {
+                it.connect()
+                val before = AdbServerPin.store().snapshot()
+                it.command("usb:")
+                assertNotNull(before.pin)
+                assertEquals(before, AdbServerPin.store().snapshot())
+            }
+        }
+    }
+
     @Test fun usbCommandClearsPinForNextTlsConnection() {
         FakeAdbd(tls = true).use { server ->
             AdbClient("127.0.0.1", server.port, key).use {

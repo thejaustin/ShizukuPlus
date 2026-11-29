@@ -161,6 +161,17 @@ class AdbServerPinTest {
         assertEquals(AdbServerPin.of(first), pins.connectPin)
     }
 
+    @Test fun failedOrUnconfirmedSettingWriteKeepsPin() {
+        val setting = Settings.Global.ADB_ENABLED
+        Settings.Global.putInt(world.app.contentResolver, setting, 0)
+        trust().commitFirstUse()
+        val before = pins.snapshot()
+        assertFalse(AdbServerPin.putSetting(world.app, setting, 1) { _, _, _ -> false })
+        assertEquals(before, pins.snapshot())
+        assertTrue(AdbServerPin.putSetting(world.app, setting, 1) { _, _, _ -> true })
+        assertEquals(before, pins.snapshot())
+    }
+
     @Test fun enablingUsbClearsPinButUnchangedUsbDoesNot() {
         Settings.Global.putInt(world.app.contentResolver, Settings.Global.ADB_ENABLED, 0)
         trust().commitFirstUse()

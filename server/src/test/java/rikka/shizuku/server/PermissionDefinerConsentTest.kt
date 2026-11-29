@@ -60,6 +60,7 @@ class PermissionDefinerConsentTest {
         mockkStatic(PackageManagerApis::class)
         every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns listOf(APP_PACKAGE)
         every { PackageManagerApis.getPackagesForUidNoThrow(neq(APP_UID)) } returns emptyList()
+        every { PackageManagerApis.getPackagesForUidNoThrow(MANAGER_UID) } returns listOf(MANAGER_PACKAGE)
 
         mockkStatic(ActivityManagerApis::class)
         every { ActivityManagerApis.checkPermission(any(), any(), any()) } returns PackageManager.PERMISSION_DENIED
@@ -248,6 +249,13 @@ class PermissionDefinerConsentTest {
     }
 
     @Test
+    fun `an attach with no package ownership evidence is rejected`() {
+        every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns emptyList()
+        every { Android17Compat.getPackageInfo(APP_PACKAGE, any(), any()) } returns null
+        kotlin.test.assertFailsWith<SecurityException> { attach(newService(SHELL_UID)) }
+    }
+
+    @Test
     fun `the other flavour's package signed by another key does not become the manager`() {
         installOtherFlavour(THEIRS)
         mockkStatic(SystemClock::class)
@@ -336,6 +344,7 @@ class PermissionDefinerConsentTest {
         mockkStatic(SystemClock::class)
         every { SystemClock.uptimeMillis() } returns 60_000L
 
+        every { PackageManagerApis.getPackagesForUidNoThrow(OTHER_FLAVOUR_UID) } returns listOf(OTHER_FLAVOUR_PACKAGE)
         assertTrue(ManagerFlavours.chooseAtStartUp(DROPIN_APK))
         assertEquals(OTHER_FLAVOUR_PACKAGE, ServerConstants.MANAGER_APPLICATION_ID)
         for (serverUid in serverUids) {

@@ -45,6 +45,9 @@ public class ShizukuConfig {
         @SerializedName("signers")
         public List<String> signers;
 
+        // Changes when an operator writes this entry while a live identity lookup is in flight.
+        transient long revision;
+
         public PackageEntry(int uid, int flags) {
             this.uid = uid;
             this.flags = flags;
