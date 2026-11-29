@@ -178,6 +178,14 @@ object FleetProfileApplier {
             reset.remove(ShizukuSettings.Keys.KEY_AUTO_UPDATE_ENABLED)
             reset.remove(ShizukuSettings.Keys.KEY_UPDATE_CHANNEL)
             if (!reset.commit()) return Result(false, 0, 0, listOf("Settings write failed"), "Could not reset fleet preferences")
+            // Removing a preference does not change PackageManager component overrides, stop
+            // a service or cancel its alarm. Use the normal setters for omitted runtime controls.
+            try {
+                if (!profile.has("start_on_boot")) ShizukuSettings.setStartOnBoot(context, true) // Manifest default.
+                if (!profile.has("watchdog")) ShizukuSettings.setWatchdog(context, ShizukuSettings.getWatchdog())
+            } catch (e: RuntimeException) {
+                return Result(false, 0, 0, listOf(e.javaClass.simpleName), "Could not reset fleet services")
+            }
         }
         val editor = prefs.edit()
 

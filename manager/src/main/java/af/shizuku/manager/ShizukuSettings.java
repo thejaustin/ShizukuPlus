@@ -1055,6 +1055,8 @@ public class ShizukuSettings {
     }
 
     public static void setWatchdog(Context context, boolean enable) {
+        // The alarm scheduler and service both check this setting before they start.
+        getPreferences().edit().putBoolean(Keys.KEY_WATCHDOG, enable).apply();
         if (enable) {
             WatchdogService.start(context);
             af.shizuku.manager.receiver.WatchdogAlarmReceiver.schedule(context);
@@ -1071,8 +1073,6 @@ public class ShizukuSettings {
             WatchdogService.stop(context);
             af.shizuku.manager.receiver.WatchdogAlarmReceiver.cancel(context);
         }
-        getPreferences().edit().putBoolean(Keys.KEY_WATCHDOG, enable).apply();
-        return;
     }
 
     /**
