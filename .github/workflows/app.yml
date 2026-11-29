@@ -9,6 +9,21 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/pull_request_template.md'
+      - '.github/CODEOWNERS'
+      - '.github/FUNDING.yml'
+      - '.github/dependabot.yml'
+      # Workflows other than this one don't change the app. Edits to app.yml itself still build.
+      - '.github/workflows/pr-check.yml'
+      - '.github/workflows/crowdin-sync.yml'
+      - '.github/workflows/dependency-submission.yml'
+      - '.github/workflows/fixed-notice.yml'
+      - '.github/workflows/gitguardian.yaml'
+      - '.github/workflows/issue-auto-label.yml'
+      - '.github/workflows/needs-info-reminder.yml'
+      - '.github/workflows/release-smoke.yml'
+      - '.github/workflows/security.yml'
+      - '.github/workflows/sentry-gh-sync.yml'
+      - 'scripts/dev/**'
       - 'LICENSE*'
   workflow_dispatch:
     inputs:
@@ -504,8 +519,11 @@ jobs:
          !startsWith(github.event.head_commit.message, 'Ci') &&
          !startsWith(github.event.head_commit.message, 'Style') &&
          !startsWith(github.event.head_commit.message, 'Refactor') &&
-         !contains(github.event.head_commit.message, 'README') &&
-         !contains(github.event.head_commit.message, 'readme') &&
+         !startsWith(github.event.head_commit.message, 'test') &&
+         !startsWith(github.event.head_commit.message, 'Test') &&
+         !startsWith(github.event.head_commit.message, 'build(deps') &&
+         !startsWith(github.event.head_commit.message, 'Update README') &&
+         !startsWith(github.event.head_commit.message, 'README') &&
          !contains(github.event.head_commit.message, '[skip release]') &&
          !contains(github.event.head_commit.message, '[skip ci]')) ||
         (github.event_name == 'push' && github.ref_name == 'master' &&
@@ -678,7 +696,7 @@ jobs:
             if [ -n "$OTHER" ]; then echo "### Other"; echo "$OTHER"; echo; fi
             if [ -z "$WHATS_NEW" ] && [ -z "$SECURITY" ] && [ -z "$BREAKING" ] && [ -z "$ADDED" ] && [ -z "$FIXED" ] && [ -z "$OTHER" ]; then
               echo "### Performance & Stability"
-              echo "- Internal system optimizations, compatibility refinements, and core service stability updates."
+              echo "- Maintenance build: the changelog lists no user-facing changes for it."
               echo
             fi
             if [ -n "$WHATS_NEW" ]; then echo "</details>"; echo; fi
