@@ -1,6 +1,5 @@
 package af.shizuku.manager.settings
 
-import af.shizuku.common.util.TrustedSigners
 import af.shizuku.manager.R
 import android.content.pm.PackageManager
 import android.os.Build
@@ -15,8 +14,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import moe.shizuku.server.IShizukuService
-import rikka.shizuku.Shizuku
 
 class TrustedCertificatesFragment : BaseSettingsFragment() {
     private lateinit var enrolled: PreferenceCategory
@@ -64,55 +61,51 @@ class TrustedCertificatesFragment : BaseSettingsFragment() {
         if (!writeInProgress) refresh()
     }
 
-    private fun service(): IShizukuService = IShizukuService.Stub.asInterface(requireNotNull(Shizuku.getBinder()))
-
-    private fun list(service: IShizukuService): List<String> {
-        val raw = requireNotNull(service.getPlusSetting(TrustedSigners.POLICY_LIST))
-        if (raw.isEmpty()) return emptyList()
-        return raw.split(',').also { digests -> require(digests.all { it.matches(Regex("[0-9a-f]{64}")) }) }
-    }
-
-    private suspend fun readPolicy(): List<String>? =
-        withContext(Dispatchers.IO) {
+    private suspend fun readPolicy(): RuntimeSignerPolicy.State? {
+        val context = requireContext().applicationContext
+        return withContext(Dispatchers.IO) {
             try {
-                list(service())
+                RuntimeSignerPolicy.reconcile(context)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 null
             }
         }
+    }
 
     private fun refresh() {
         val revision = ++policyRevision
         viewLifecycleOwner.lifecycleScope.launch {
-            val digests = if (Build.VERSION.SDK_INT >= 28) readPolicy() else null
-            if (revision == policyRevision) render(digests)
+            val state = if (Build.VERSION.SDK_INT >= 28) readPolicy() else null
+            if (revision == policyRevision) render(state)
         }
     }
 
-    private fun render(digests: List<String>?) {
-        pickApp.isEnabled = digests != null
-        importCert.isEnabled = digests != null
+    private fun render(state: RuntimeSignerPolicy.State?) {
+        val confirmed = state?.confirmed == true
+        pickApp.isEnabled = confirmed
+        importCert.isEnabled = confirmed
         enrolled.removeAll()
-        if (digests.isNullOrEmpty()) {
+        if (!confirmed || state?.desired.isNullOrEmpty()) {
             val row = Preference(requireContext())
             row.setTitle(
                 when {
                     Build.VERSION.SDK_INT < 28 -> R.string.cert_android_required
-                    digests == null -> R.string.cert_unavailable
+                    !confirmed -> R.string.cert_unavailable
                     else -> R.string.cert_empty
                 },
             )
-            row.isSelectable = digests == null && Build.VERSION.SDK_INT >= 28
+            row.isSelectable = !confirmed && Build.VERSION.SDK_INT >= 28
             row.setOnPreferenceClickListener {
                 refresh()
                 true
             }
             enrolled.addPreference(row)
-            return
         }
-        for (digest in digests) {
+        // The list is always the local desired policy. A pending revocation must never be
+        // reversed by repopulating it from a stale server snapshot.
+        for (digest in state?.desired.orEmpty()) {
             enrolled.addPreference(
                 Preference(requireContext()).apply {
                     title = SigningCertificate.display(digest)
@@ -194,12 +187,11 @@ class TrustedCertificatesFragment : BaseSettingsFragment() {
         enrolled.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val result =
-                    withContext(Dispatchers.IO) {
-                        val server = service()
-                        server.setPlusSetting(if (enroll) TrustedSigners.POLICY_ADD else TrustedSigners.POLICY_REMOVE, digest)
-                        list(server).also { check((digest in it) == enroll) }
-                    }
+                val context = requireContext().applicationContext
+                val result = withContext(Dispatchers.IO) { RuntimeSignerPolicy.change(context, digest, enroll) }
+                if (!result.confirmed) {
+                    Toast.makeText(requireContext(), R.string.cert_pending, Toast.LENGTH_LONG).show()
+                }
                 render(result)
             } catch (e: CancellationException) {
                 throw e

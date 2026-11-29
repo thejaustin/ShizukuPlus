@@ -716,6 +716,10 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
+    // The manager owns the durable list in its per-profile private no-backup storage. The
+    // shell-writable server config is never accepted as an enrollment authority.
+    private final Map<String, Set<String>> runtimePolicies = new HashMap<>();
+
     // Only records processes/packages that actually used runtime policy. Never serialized.
     private final Map<String, Map<Integer, Set<String>>> runtimeRecipients = new HashMap<>();
 
@@ -728,8 +732,7 @@ public class ShizukuConfigManager extends ConfigManager {
     }
 
     private Set<String> runtimeSignersLocked(String profile) {
-        if (config.clientSignerPolicies == null) return Collections.emptySet();
-        Set<String> signers = config.clientSignerPolicies.get(profile);
+        Set<String> signers = runtimePolicies.get(profile);
         return signers == null ? Collections.emptySet() : signers;
     }
 
@@ -740,36 +743,27 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
-    /** Publish only a durable edit. Lock order is the same as writePending(). */
-    boolean changeRuntimeSigner(int userId, String digest, boolean add) {
-        if (digest == null || !digest.matches("[0-9a-f]{64}")) {
-            throw new IllegalArgumentException("Expected a 64-character lowercase SHA-256 digest");
+    void replaceRuntimeSigners(int userId, String value) {
+        if (value == null) throw new IllegalArgumentException("Missing signer policy");
+        Set<String> next = new HashSet<>();
+        if (!value.isEmpty()) {
+            for (String digest : value.split(",", -1)) {
+                if (!digest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid signing certificate");
+                next.add(digest);
+            }
         }
         String profile = profileKey(userId);
-        synchronized (CONFIG_FILE) {
-            synchronized (this) {
-                Set<String> next = new HashSet<>(runtimeSignersLocked(profile));
-                if (!(add ? next.add(digest) : next.remove(digest))) return false;
-                Map<String, Set<String>> previous = config.clientSignerPolicies;
-                Map<String, Set<String>> updated = previous == null ? new HashMap<>() : new HashMap<>(previous);
-                if (next.isEmpty()) updated.remove(profile);
-                else updated.put(profile, Collections.unmodifiableSet(next));
-                config.clientSignerPolicies = updated;
-                try {
-                    writeJson(GSON_OUT.toJson(config));
-                } catch (IOException | RuntimeException e) {
-                    config.clientSignerPolicies = previous;
-                    throw new IllegalStateException("Cannot save the signer policy", e);
-                }
-                return true;
-            }
+        synchronized (this) {
+            if (next.equals(runtimeSignersLocked(profile))) return;
+            if (next.isEmpty()) runtimePolicies.remove(profile);
+            else runtimePolicies.put(profile, Collections.unmodifiableSet(next));
         }
     }
 
     /** Every installed package sharing this full uid must have only enrolled current signers. */
     boolean runtimeSignerAllows(int uid, boolean usingAccess) {
         synchronized (this) {
-            if (config.clientSignerPolicies == null || config.clientSignerPolicies.isEmpty()) return false;
+            if (runtimePolicies.isEmpty()) return false;
         }
         int userId = UserHandleCompat.getUserId(uid);
         long token = android.os.Binder.clearCallingIdentity();
@@ -803,11 +797,22 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
-    Map<Integer, Set<String>> takeRecipientsInProfile(int userId) {
+    Map<Integer, Set<String>> recipientsInProfile(int userId) {
         String profile = profileKey(userId);
         synchronized (this) {
-            Map<Integer, Set<String>> captured = runtimeRecipients.remove(profile);
-            return captured == null ? Collections.emptyMap() : captured;
+            Map<Integer, Set<String>> recipients = runtimeRecipients.get(profile);
+            return recipients == null ? Collections.emptyMap() : new HashMap<>(recipients);
+        }
+    }
+
+    void finishRecipientTeardown(int userId, int uid, Set<String> snapshot) {
+        String profile = profileKey(userId);
+        synchronized (this) {
+            Map<Integer, Set<String>> recipients = runtimeRecipients.get(profile);
+            if (recipients != null && recipients.get(uid) == snapshot) {
+                recipients.remove(uid);
+                if (recipients.isEmpty()) runtimeRecipients.remove(profile);
+            }
         }
     }
 

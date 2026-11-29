@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import rikka.hidden.compat.PackageManagerApis
 import rikka.hidden.compat.UserManagerApis
-import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -35,7 +34,6 @@ class RuntimeSignerPolicyTest {
         mockkStatic(ShizukuConfigManager::class, UserManagerApis::class, Android17Compat::class, PackageManagerApis::class)
         every { UserManagerApis.getUserIdsNoThrow() } returns emptyList()
         every { ShizukuConfigManager.load() } answers { Gson().fromJson(disk, ShizukuConfig::class.java) }
-        every { ShizukuConfigManager.writeJson(any()) } answers { disk = firstArg() }
         profile(0, 0)
         profile(10, 100)
         install(name, uid, cert)
@@ -49,14 +47,18 @@ class RuntimeSignerPolicyTest {
     @Test
     fun `policy grants independently of ordinary permissions and revokes immediately`() {
         assertFalse(manager.runtimeSignerAllows(uid, true))
-        assertTrue(manager.changeRuntimeSigner(0, digest, true))
+        manager.replaceRuntimeSigners(0, digest)
         assertEquals(digest, manager.listRuntimeSigners(0))
         assertTrue(manager.runtimeSignerAllows(uid, true))
-        assertEquals(mapOf(uid to setOf(name)), manager.takeRecipientsInProfile(0))
+        assertEquals(mapOf(uid to setOf(name)), manager.recipientsInProfile(0))
         assertTrue(Gson().fromJson(disk, ShizukuConfig::class.java).packages.isEmpty())
+        // Neither an existing shell config nor an edited one can populate enrollments at boot.
+        disk = """{"clientSignerPolicies":{"0/0":["$digest"]}}"""
         val restarted = ShizukuConfigManager { false }
+        assertFalse(restarted.runtimeSignerAllows(uid, true))
+        restarted.replaceRuntimeSigners(0, digest)
         assertTrue(restarted.runtimeSignerAllows(uid, true))
-        assertTrue(restarted.changeRuntimeSigner(0, digest, false))
+        restarted.replaceRuntimeSigners(0, "")
         assertFalse(restarted.runtimeSignerAllows(uid, true))
         assertEquals("", ShizukuConfigManager { false }.listRuntimeSigners(0))
     }
@@ -66,20 +68,20 @@ class RuntimeSignerPolicyTest {
         val workUid = uid + 1_000_000
         install(name, workUid, cert)
         every { PackageManagerApis.getPackagesForUidNoThrow(workUid) } returns listOf(name)
-        manager.changeRuntimeSigner(10, digest, true)
+        manager.replaceRuntimeSigners(10, digest)
         assertTrue(manager.runtimeSignerAllows(workUid, true))
         assertFalse(manager.runtimeSignerAllows(uid, true))
         profile(10, 101)
         assertEquals("", manager.listRuntimeSigners(10))
         assertFalse(manager.runtimeSignerAllows(workUid, true))
-        assertTrue(manager.takeRecipientsInProfile(10).isEmpty())
+        assertTrue(manager.recipientsInProfile(10).isEmpty())
     }
 
     @Test
     fun `every package under a shared uid must have current enrolled signers`() {
         val sibling = "org.example.sibling"
         every { PackageManagerApis.getPackagesForUidNoThrow(uid) } returns listOf(name, sibling)
-        manager.changeRuntimeSigner(0, digest, true)
+        manager.replaceRuntimeSigners(0, digest)
         install(sibling, uid, cert)
         assertTrue(manager.runtimeSignerAllows(uid, true))
         install(sibling, uid, byteArrayOf(9))
@@ -89,15 +91,31 @@ class RuntimeSignerPolicyTest {
     }
 
     @Test
-    fun `a failed write never activates an enrollment or acknowledges removal`() {
-        assertFailsWith<IllegalArgumentException> { manager.changeRuntimeSigner(0, "invalid", true) }
-        every { ShizukuConfigManager.writeJson(any()) } throws IOException("storage unavailable")
-        assertFailsWith<IllegalStateException> { manager.changeRuntimeSigner(0, digest, true) }
+    fun `removal is idempotent and pending cleanup survives retries until acknowledged`() {
+        manager.replaceRuntimeSigners(0, digest)
+        assertTrue(manager.runtimeSignerAllows(uid, true))
+        manager.replaceRuntimeSigners(0, "")
+        val pending = manager.recipientsInProfile(0)
+        manager.replaceRuntimeSigners(0, "")
+        assertEquals(pending, manager.recipientsInProfile(0))
+        manager.finishRecipientTeardown(0, uid, pending.getValue(uid))
+        assertTrue(manager.recipientsInProfile(0).isEmpty())
+    }
+
+    @Test
+    fun `user-service class names and explicit tags are isolated by the server-assigned profile`() {
+        val tag = ShizukuUserServiceManager.profileTag(0, "Example", null)
+        assertEquals(tag, ShizukuUserServiceManager.profileTag(0, "Ignored", "Example"))
+        assertFalse(tag == ShizukuUserServiceManager.profileTag(10, "Example", null))
+        assertFalse(tag == ShizukuUserServiceManager.profileTag(10, "Ignored", tag))
+    }
+
+    @Test
+    fun `an invalid replacement cannot partially activate an enrollment`() {
+        assertFailsWith<IllegalArgumentException> { manager.replaceRuntimeSigners(0, "$digest,invalid") }
         assertFalse(manager.runtimeSignerAllows(uid, true))
-        every { ShizukuConfigManager.writeJson(any()) } answers { disk = firstArg() }
-        manager.changeRuntimeSigner(0, digest, true)
-        every { ShizukuConfigManager.writeJson(any()) } throws IOException("storage unavailable")
-        assertFailsWith<IllegalStateException> { manager.changeRuntimeSigner(0, digest, false) }
+        manager.replaceRuntimeSigners(0, digest)
+        assertFailsWith<IllegalArgumentException> { manager.replaceRuntimeSigners(0, "$digest,") }
         assertTrue(manager.runtimeSignerAllows(uid, true))
     }
 

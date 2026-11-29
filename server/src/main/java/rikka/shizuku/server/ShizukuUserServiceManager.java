@@ -1,6 +1,9 @@
 package rikka.shizuku.server;
 
+import android.content.ComponentName;
 import android.content.pm.PackageInfo;
+import android.os.Binder;
+import android.os.Bundle;
 import android.util.ArrayMap;
 
 import java.io.File;
@@ -11,7 +14,7 @@ import java.util.Map;
 
 import af.shizuku.starter.ServiceStarter;
 import af.shizuku.common.compat.Android17Compat;
-import rikka.hidden.compat.UserManagerApis;
+import rikka.shizuku.ShizukuApiConstants;
 import af.shizuku.common.util.UserHandleCompat;
 
 public class ShizukuUserServiceManager extends UserServiceManager {
@@ -27,19 +30,42 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     }
 
     @Override
-    public int addUserService(moe.shizuku.server.IShizukuServiceConnection conn, android.os.Bundle options, int callingApiVersion) {
+    public synchronized int addUserService(moe.shizuku.server.IShizukuServiceConnection conn, android.os.Bundle options, int callingApiVersion) {
         int callingUid = android.os.Binder.getCallingUid();
         if (shellScopeDisabled.test(callingUid)) {
             throw new SecurityException("Permission denied: an API scope is off for this app in Shizuku+, so it can't start a user service");
         }
-        return super.addUserService(conn, options, callingApiVersion);
+        return super.addUserService(conn, profileOptions(options), callingApiVersion);
     }
 
     @Override
-    public String getUserServiceStartCmd(
+    public int removeUserService(moe.shizuku.server.IShizukuServiceConnection conn, Bundle options) {
+        return super.removeUserService(conn, profileOptions(options));
+    }
+
+    // The shared API keys records by package plus tag (defaulting to the class name).
+    // Build a separate key space for each profile for bind, peek, unbind, and removal.
+    static String profileTag(int userId, String className, String tag) {
+        return userId + "/" + (tag == null ? className : tag);
+    }
+
+    private static Bundle profileOptions(Bundle options) {
+        ComponentName component = java.util.Objects.requireNonNull(
+                options.getParcelable(ShizukuApiConstants.USER_SERVICE_ARG_COMPONENT), "component is null");
+        Bundle copy = new Bundle(options);
+        copy.putString(ShizukuApiConstants.USER_SERVICE_ARG_TAG, profileTag(
+                UserHandleCompat.getUserId(Binder.getCallingUid()), component.getClassName(),
+                options.getString(ShizukuApiConstants.USER_SERVICE_ARG_TAG)));
+        return copy;
+    }
+
+    @Override
+    public synchronized String getUserServiceStartCmd(
             UserServiceRecord record, String key, String token, String packageName,
             String classname, String processNameSuffix, int callingUid, boolean use32Bits, boolean debug) {
 
+        // The shared executor can pick up a launch after the record has been removed.
+        if (!apkChangedListeners.containsKey(record)) return "exit 0";
         // A client that doesn't name its process passes no suffix (null). The Kotlin starter below
         // can't take null, and with R8's null checks stripped it crashed in CharSequence.length()
         // instead of starting the service (seen from Duo Fold Live). Upstream ended up with the
@@ -66,15 +92,8 @@ public class ShizukuUserServiceManager extends UserServiceManager {
         ApkChangedListener listener = new ApkChangedListener() {
             @Override
             public void onApkChanged() {
-                String newSourceDir = null;
-
-                for (int userId : UserManagerApis.getUserIdsNoThrow()) {
-                    PackageInfo pi = Android17Compat.getPackageInfo(packageName, 0, userId);
-                    if (pi != null && pi.applicationInfo != null && pi.applicationInfo.sourceDir != null) {
-                        newSourceDir = pi.applicationInfo.sourceDir;
-                        break;
-                    }
-                }
+                PackageInfo pi = Android17Compat.getPackageInfo(packageName, 0, record.userId);
+                String newSourceDir = pi != null && pi.applicationInfo != null ? pi.applicationInfo.sourceDir : null;
 
                 if (newSourceDir == null) {
                     LOGGER.v("remove record %s because package %s has been removed", record.token, packageName);

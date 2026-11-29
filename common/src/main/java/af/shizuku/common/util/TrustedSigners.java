@@ -27,8 +27,7 @@ public final class TrustedSigners {
 
     /** Manager-only operations on the calling Android profile's runtime policy. */
     public static final String POLICY_LIST = "client_signer_policy_list";
-    public static final String POLICY_ADD = "client_signer_policy_add";
-    public static final String POLICY_REMOVE = "client_signer_policy_remove";
+    public static final String POLICY_REPLACE = "client_signer_policy_replace";
 
     /**
      * Current APK signing certificates whose apps receive persistent client access on a managed

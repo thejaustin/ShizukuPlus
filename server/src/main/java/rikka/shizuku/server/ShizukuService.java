@@ -589,6 +589,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // shell, it's refused while "shell" or any tool scope is off for the app (#648: aShell
         // suspended apps through its user service with package_manager off).
         return new ShizukuUserServiceManager(uid -> {
+            // Recheck under the user-service record lock. A revocation that ran after the
+            // public Binder entry point either denies this bind or removes the resulting record.
+            enforceCallingPermission("addUserService");
             if (isAppScopeDisabled(uid, null, "shell")) return true;
             for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
                 if (isAppScopeDisabled(uid, null, scope)) return true;
@@ -1432,15 +1435,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
         if (TrustedSigners.POLICY_LIST.equals(key)) throw new IllegalArgumentException("Read-only policy key");
-        if (TrustedSigners.POLICY_ADD.equals(key) || TrustedSigners.POLICY_REMOVE.equals(key)) {
-            int userId = UserHandleCompat.getUserId(Binder.getCallingUid());
+        if (TrustedSigners.POLICY_REPLACE.equals(key)) {
+            int userId = signerPolicyProfile();
             long token = Binder.clearCallingIdentity();
             try {
-                boolean add = TrustedSigners.POLICY_ADD.equals(key);
                 synchronized (runtimeSignerEditLock) {
-                    if (configManager.changeRuntimeSigner(userId, value, add) && !add) {
-                        revokeRuntimeClients(userId);
-                    }
+                    configManager.replaceRuntimeSigners(userId, value);
+                    revokeRuntimeClients(userId);
                 }
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -3018,7 +3019,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else {
                     record.allowed = false;
                     ActivityManagerApis.forceStopPackageNoThrow(record.packageName, UserHandleCompat.getUserId(record.uid));
-                    onPermissionRevoked(record.packageName);
+                    getUserServiceManager().removeProfileServices(record.packageName, userId);
                 }
             }
 
@@ -3054,7 +3055,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     } catch (Throwable e) {
                         LOGGER.w(e, "revokeRuntimePermission failed for %s (%s)", permToGrant, packageName);
                     }
-                    onPermissionRevoked(packageName);
+                    getUserServiceManager().removeProfileServices(packageName, userId);
                 }
             }
         }
@@ -3069,25 +3070,46 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         configManager.update(uid, packagesForUid, mask, value);
     }
 
-    private final Object runtimeSignerEditLock = new Object();
-
-    private void revokeRuntimeClients(int userId) {
-        for (java.util.Map.Entry<Integer, java.util.Set<String>> recipient : configManager.takeRecipientsInProfile(userId).entrySet()) {
-            int uid = recipient.getKey();
-            if (configManager.runtimeSignerAllows(uid, true)
-                    || (getFlagsForUidInternal(uid, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) != 0) continue;
-            // A client with an independent one-time consent still has that grant for this session.
-            if (clientManager.findClients(uid).stream().anyMatch(record -> record.allowed)) continue;
-            for (String name : recipient.getValue()) {
-                getUserServiceManager().removeProfileServices(name, userId);
-                ApplicationInfo current = Android17Compat.getApplicationInfo(name, 0, userId);
-                if (current != null && current.uid == uid) ActivityManagerApis.forceStopPackageNoThrow(name, userId);
+    // Each flavor owns a different no-backup file. Only the manager whose APK started this
+    // server may reconcile policy; a second installed flavor must not replay its own snapshot.
+    private int signerPolicyProfile() {
+        int uid = Binder.getCallingUid();
+        long token = Binder.clearCallingIdentity();
+        try {
+            ApplicationInfo primary = getManagerApplicationInfo();
+            if (primary == null || UserHandleCompat.getAppId(primary.uid) != UserHandleCompat.getAppId(uid)) {
+                throw new SecurityException("Signer policy belongs to the serving manager flavor");
             }
+            return UserHandleCompat.getUserId(uid);
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
     }
 
-    private void onPermissionRevoked(String packageName) {
-        getUserServiceManager().removeUserServicesForPackage(packageName);
+    private final Object runtimeSignerEditLock = new Object();
+
+    private void revokeRuntimeClients(int userId) {
+        IllegalStateException failure = null;
+        for (java.util.Map.Entry<Integer, java.util.Set<String>> recipient : configManager.recipientsInProfile(userId).entrySet()) {
+            int uid = recipient.getKey();
+            try {
+                if (configManager.runtimeSignerAllows(uid, false)) continue;
+                boolean independent = (getFlagsForUidInternal(uid, ConfigManager.MASK_PERMISSION, true)
+                        & ConfigManager.FLAG_ALLOWED) != 0;
+                if (!independent && clientManager.findClients(uid).stream().noneMatch(record -> record.allowed)) {
+                    for (String name : recipient.getValue()) {
+                        getUserServiceManager().removeProfileServices(name, userId);
+                        ApplicationInfo current = Android17Compat.getApplicationInfo(name, 0, userId);
+                        if (current == null || current.uid == uid) ActivityManagerApis.forceStopPackage(name, userId);
+                    }
+                }
+                configManager.finishRecipientTeardown(userId, uid, recipient.getValue());
+            } catch (Exception e) {
+                LOGGER.w(e, "cannot finish signer-policy teardown for uid %d", uid);
+                failure = new IllegalStateException("Policy applied; retry synchronization to finish stopping affected clients", e);
+            }
+        }
+        if (failure != null) throw failure;
     }
 
     private ParcelableListSlice<PackageInfo> getApplications(int userId, ShizukuConfigManager.TrustQuery trustQuery) {
@@ -3941,7 +3963,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public String getPlusSetting(String key) {
         if (TrustedSigners.POLICY_LIST.equals(key)) {
             enforceManagerPermission("getPlusSetting");
-            int userId = UserHandleCompat.getUserId(Binder.getCallingUid());
+            int userId = signerPolicyProfile();
             long token = Binder.clearCallingIdentity();
             try {
                 return configManager.listRuntimeSigners(userId);

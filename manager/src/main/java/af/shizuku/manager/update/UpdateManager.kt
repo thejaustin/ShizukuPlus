@@ -602,7 +602,7 @@ class UpdateManager(
     /** Stream the verified private file to the package installer without placing it on shared shell storage. */
     private fun installViaRoot(file: File): Boolean {
         val path = file.absolutePath.replace("'", "'\\''")
-        val result = Shell.cmd("pm install -r -S ${file.length()} - < '$path'").exec()
+        val result = Shell.cmd("pm install -r -S ${file.length()} < '$path'").exec()
         return if (result.isSuccess) {
             Timber.tag(TAG).i("Silent install via root succeeded")
             true
@@ -830,7 +830,7 @@ class UpdateManager(
     private fun installViaShizukuStdin(file: File): String? {
         return try {
             val process =
-                Shizuku.newProcess(arrayOf("pm", "install", "-r", "-S", file.length().toString(), "-"), null, null)
+                Shizuku.newProcess(arrayOf("pm", "install", "-r", "-S", file.length().toString()), null, null)
                     ?: return "Shizuku install failed"
             val output: String
             val exitCode: Int

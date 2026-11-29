@@ -7,7 +7,7 @@
     <string name="cert_import_detail">Select one X.509 certificate in PEM or DER format. Keep private keys and keystores private.</string>
     <string name="cert_enrolled">Certificates you trust in this profile</string>
     <string name="cert_empty">No signing certificates enrolled</string>
-    <string name="cert_unavailable">Certificate policy unavailable. Start a compatible Shizuku server, then tap to retry.</string>
+    <string name="cert_unavailable">Policy sync pending. Start this manager’s compatible Shizuku server and tap to retry. Server access may still differ from the certificates saved here.</string>
     <string name="cert_android_required">Certificate enrollment requires Android 9 or later.</string>
     <string name="cert_unreadable">Could not read a single public X.509 certificate.</string>
     <string name="cert_no_apps">No installed apps with readable signing certificates.</string>
@@ -21,5 +21,6 @@
     <string name="cert_remove">Remove certificate</string>
     <string name="cert_remove_body">SHA-256\n%1$s\n\nEnd automatic access from this certificate enrollment in this Android profile. Separate app grants and managed policies still apply.</string>
     <string name="cert_tap_to_remove">Tap to remove this enrollment</string>
+    <string name="cert_pending">Saved on this device. The server has not confirmed the change. Tap the pending policy row to retry.</string>
     <string name="cert_write_failed">Could not confirm the policy change with the server.</string>
 </resources>

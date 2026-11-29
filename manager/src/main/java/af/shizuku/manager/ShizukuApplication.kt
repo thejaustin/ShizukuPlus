@@ -845,6 +845,19 @@ class ShizukuApplication :
         ShizukuSettings.decideSecurityDefaultsIfNeeded(this)
         ShizukuSettings.clearSeededCustomAppNameOnce()
 
+        rikka.shizuku.Shizuku.addBinderReceivedListenerSticky {
+            appScope.launch {
+                repeat(4) { attempt ->
+                    if (attempt > 0) kotlinx.coroutines.delay(1_000L shl (attempt - 1))
+                    if (!rikka.shizuku.Shizuku.pingBinder()) return@launch
+                    val state =
+                        af.shizuku.manager.settings.RuntimeSignerPolicy
+                            .reconcile(this@ShizukuApplication)
+                    if (state.confirmed) return@launch
+                }
+            }
+        }
+
         // 0. Initialize Timber
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())

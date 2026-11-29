@@ -262,12 +262,24 @@ class PermissionDefinerConsentTest {
     }
 
     @Test
+    fun `the authenticated secondary manager cannot replace the serving manager policy`() {
+        installOtherFlavour(OURS)
+        val service = newService(SHELL_UID, secondaryManagerUid = OTHER_FLAVOUR_UID)
+        callingUid = OTHER_FLAVOUR_UID
+        callingPid = OTHER_FLAVOUR_PID
+        assertTrue(service.checkCallerManagerPermission("test", callingUid, callingPid))
+        kotlin.test.assertFailsWith<SecurityException> { service.getPlusSetting(TrustedSigners.POLICY_LIST) }
+        kotlin.test.assertFailsWith<SecurityException> { service.setPlusSetting(TrustedSigners.POLICY_REPLACE, "") }
+        verify(exactly = 0) { configManager.replaceRuntimeSigners(any(), any()) }
+    }
+
+    @Test
     fun `a regular client cannot list or change signer enrollments`() {
         val service = newService(SHELL_UID)
         attach(service)
         kotlin.test.assertFailsWith<SecurityException> { service.getPlusSetting(TrustedSigners.POLICY_LIST) }
-        kotlin.test.assertFailsWith<SecurityException> { service.setPlusSetting(TrustedSigners.POLICY_ADD, "ab".repeat(32)) }
-        verify(exactly = 0) { configManager.changeRuntimeSigner(any(), any(), any()) }
+        kotlin.test.assertFailsWith<SecurityException> { service.setPlusSetting(TrustedSigners.POLICY_REPLACE, "ab".repeat(32)) }
+        verify(exactly = 0) { configManager.replaceRuntimeSigners(any(), any()) }
     }
 
     @Test
