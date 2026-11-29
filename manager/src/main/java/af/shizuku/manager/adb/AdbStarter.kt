@@ -60,7 +60,10 @@ object AdbStarter {
             (listen.isBlank() || listen.split(',').any { it.trim() == "tcp:$port" })
     }
 
-    internal fun canUseLegacyAuth(host: String, port: Int): Boolean = (host == "127.0.0.1" || host == "::1") && isLegacyAuthPort(port)
+    internal fun canUseLegacyAuth(
+        host: String,
+        port: Int,
+    ): Boolean = (host == "127.0.0.1" || host == "::1") && isLegacyAuthPort(port)
 
     @VisibleForTesting
     internal var isLegacyAuthPort: (Int) -> Boolean = realIsLegacyAuthPort
