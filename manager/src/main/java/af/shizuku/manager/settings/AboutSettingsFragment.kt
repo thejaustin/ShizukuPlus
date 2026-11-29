@@ -162,7 +162,14 @@ class AboutSettingsFragment : BaseSettingsFragment() {
 
     private fun updateFleetProfileSummary() {
         val pref = findPreference<Preference>("fleet_profile_status") ?: return
-        val last = if (af.shizuku.manager.fleet.FleetAccess.isEnabled(requireContext())) FleetApplyReport.read(requireContext()) else null
+        val last =
+            if (af.shizuku.manager.fleet.FleetAccess
+                    .isEnabled(requireContext())
+            ) {
+                FleetApplyReport.read(requireContext())
+            } else {
+                null
+            }
         setChildAvailable(pref, last != null)
         if (last == null) return
         val ago =

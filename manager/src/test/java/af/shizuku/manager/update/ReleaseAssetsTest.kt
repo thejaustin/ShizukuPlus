@@ -2,8 +2,8 @@ package af.shizuku.manager.update
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReleaseAssetsTest {
@@ -30,6 +30,7 @@ class ReleaseAssetsTest {
         assertEquals(standard, UpdateVerifier.assetNameOf(assetUrl))
         assertNull(UpdateVerifier.checksumsUrlFor("$release/foo%2Fbar.apk"))
     }
+
     @Test
     fun chosenAssetMustMatchThisBuildsRepositoryReleaseAndFlavour() {
         val asset = "$release/Shizuku%2B-Drop-In-$tag.apk"
@@ -41,5 +42,4 @@ class ReleaseAssetsTest {
         assertEquals("${ReleaseUrls.PAGE}/tag/$tag", ReleaseUrls.tagPage(tag))
         assertEquals(ReleaseUrls.PAGE, ReleaseUrls.tagPage("../elsewhere"))
     }
-
 }

@@ -87,7 +87,11 @@ object UpdateVerifier {
         val matching = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.singleOrNull { it.optString("name") == name } ?: return null
         if (matching.optString("browser_download_url") != downloadUrl) return null
         val digest = matching.optString("digest")
-        return Regex("sha256:([a-fA-F0-9]{64})").matchEntire(digest)?.groupValues?.get(1)?.lowercase()
+        return Regex("sha256:([a-fA-F0-9]{64})")
+            .matchEntire(digest)
+            ?.groupValues
+            ?.get(1)
+            ?.lowercase()
     }
 
     /**

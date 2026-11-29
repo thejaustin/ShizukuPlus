@@ -154,14 +154,15 @@ object FleetProfileApplier {
         for (key in profile.keys()) {
             if (key.startsWith("_")) continue
             val value = profile.get(key)
-            val valid = runCatching {
-                when (key) {
-                    "mode" -> parseLaunchMode(value) in ShizukuSettings.LaunchMethod.UNKNOWN..ShizukuSettings.LaunchMethod.ADB
-                    "tcp_port" -> parseTcpPort(value).isNotEmpty()
-                    "update_mode" -> parseUpdateMode(value) in setOf("off", "stable", "beta", "dev")
-                    else -> key in knownKeys && value is Boolean
-                }
-            }.getOrDefault(false)
+            val valid =
+                runCatching {
+                    when (key) {
+                        "mode" -> parseLaunchMode(value) in ShizukuSettings.LaunchMethod.UNKNOWN..ShizukuSettings.LaunchMethod.ADB
+                        "tcp_port" -> parseTcpPort(value).isNotEmpty()
+                        "update_mode" -> parseUpdateMode(value) in setOf("off", "stable", "beta", "dev")
+                        else -> key in knownKeys && value is Boolean
+                    }
+                }.getOrDefault(false)
             if (!valid) return Result(false, 0, 1, listOf("Invalid profile key or value"), "Invalid fleet profile")
         }
 

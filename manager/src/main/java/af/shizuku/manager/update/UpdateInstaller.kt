@@ -3,7 +3,6 @@ package af.shizuku.manager.update
 import android.content.Context
 import android.os.Environment
 import rikka.shizuku.Shizuku
-import timber.log.Timber
 import java.io.File
 
 object UpdateInstaller {

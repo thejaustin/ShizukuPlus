@@ -168,9 +168,12 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         val context = requireContext()
 
         findPreference<androidx.preference.TwoStatePreference>("fleet_access")?.apply {
-            isChecked = af.shizuku.manager.fleet.FleetAccess.isEnabled(context)
+            isChecked =
+                af.shizuku.manager.fleet.FleetAccess
+                    .isEnabled(context)
             setOnPreferenceChangeListener { _, value ->
-                af.shizuku.manager.fleet.FleetAccess.setEnabled(context, value == true)
+                af.shizuku.manager.fleet.FleetAccess
+                    .setEnabled(context, value == true)
             }
         }
 

@@ -48,7 +48,8 @@ class UpdateManager(
             incoming: Set<android.content.pm.Signature>,
             incomingLineage: Set<android.content.pm.Signature>,
         ): Boolean =
-            installed.isNotEmpty() && incoming.isNotEmpty() &&
+            installed.isNotEmpty() &&
+                incoming.isNotEmpty() &&
                 (installed == incoming || (installed.size == 1 && incoming.size == 1 && installed.single() in incomingLineage))
 
         private const val PARTIAL_DOWNLOAD_GRACE_MS = 60 * 60 * 1000L
