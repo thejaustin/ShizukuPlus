@@ -64,6 +64,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Shorter What's new labels** — sections read New, Fixes, Polish and Changes (docs changes fold into Changes), and a long section opens on its first four lines with "Show more" for the rest.
 - **Library updates read as one short line** — release notes now say "Updated N libraries" and a tap on it shows which ones changed, instead of a bare "update dependencies". Older releases fold their version bumps into the same line.
 - **Dhizuku mode can take over device ownership** — the "Provided target does not support ownership transfer" error is gone (#718).
 - **Navigation bar labels aren't cut off by tall fonts** — the bar now sizes itself to the font's real line height, so descenders in "Apps" and "Settings" show fully (#700).

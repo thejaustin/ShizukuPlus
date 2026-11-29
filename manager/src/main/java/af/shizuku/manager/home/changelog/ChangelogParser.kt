@@ -172,7 +172,7 @@ object ChangelogParser {
                 "fix", "revert" -> ChangeKind.FIX
                 "feat" -> if (uiScope) ChangeKind.UI else ChangeKind.FEATURE
                 "style" -> ChangeKind.UI
-                "docs" -> ChangeKind.DOCS
+                "docs" -> ChangeKind.OTHER
                 "perf" -> ChangeKind.FIX
                 else -> if (uiScope) ChangeKind.UI else ChangeKind.OTHER
             }
@@ -187,7 +187,7 @@ object ChangelogParser {
             FIX_WORDS.containsMatchIn(t) -> ChangeKind.FIX
             UI_WORDS.containsMatchIn(t) -> ChangeKind.UI
             FEATURE_WORDS.containsMatchIn(t) -> ChangeKind.FEATURE
-            DOCS_WORDS.containsMatchIn(t) -> ChangeKind.DOCS
+            DOCS_WORDS.containsMatchIn(t) -> ChangeKind.OTHER
             else -> ChangeKind.OTHER
         }
     }
@@ -199,7 +199,7 @@ object ChangelogParser {
             "fix" in h || "bug" in h || "crash" in h -> ChangeKind.FIX
             "feat" in h || "added" in h || "new" in h || "enhanc" in h || "✨" in h -> ChangeKind.FEATURE
             "ui" in h || "visual" in h || "design" in h || "polish" in h || "🎨" in h -> ChangeKind.UI
-            "doc" in h || "📖" in h || "📚" in h -> ChangeKind.DOCS
+            "doc" in h || "📖" in h || "📚" in h -> ChangeKind.OTHER
             h == "other" || h == "misc" -> null
             else -> null
         }
