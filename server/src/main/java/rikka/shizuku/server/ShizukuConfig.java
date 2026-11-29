@@ -27,6 +27,11 @@ public class ShizukuConfig {
     @SerializedName("autoGrantedPermissions")
     public List<String> autoGrantedPermissions = new ArrayList<>();
 
+    // Server-owned policy. Keys identify a profile by both Android user id and serial number,
+    // so recreating a deleted profile cannot inherit its predecessor's authorizations.
+    @SerializedName("clientSignerPolicies")
+    public java.util.Map<String, java.util.Set<String>> clientSignerPolicies = new java.util.HashMap<>();
+
     public static class PackageEntry extends ConfigPackageEntry {
 
         @SerializedName("uid")

@@ -780,7 +780,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 clientRecord.allowed = true;
                 return true;
             }
-            return false;
+            return configManager.runtimeSignerAllows(callingUid, true);
         }
         if (checkCallingPermission() == PackageManager.PERMISSION_GRANTED) {
             return true;
@@ -794,7 +794,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if ((getFlagsForUidInternal(callingUid, ConfigManager.MASK_PERMISSION, false) & ConfigManager.FLAG_ALLOWED) == ConfigManager.FLAG_ALLOWED) {
             return true;
         }
-        return false;
+        return configManager.runtimeSignerAllows(callingUid, true);
     }
 
     @Override
@@ -970,7 +970,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     record.allowed = true;
                 }
             }
-            reply.putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, record.allowed);
+            reply.putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, record.allowed || configManager.runtimeSignerAllows(callingUid, true));
             reply.putBoolean(BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, false);
             try {
                 if (getManagerApplicationInfo() != null) {
@@ -1431,6 +1431,22 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (TrustedSigners.POLICY_LIST.equals(key)) throw new IllegalArgumentException("Read-only policy key");
+        if (TrustedSigners.POLICY_ADD.equals(key) || TrustedSigners.POLICY_REMOVE.equals(key)) {
+            int userId = UserHandleCompat.getUserId(Binder.getCallingUid());
+            long token = Binder.clearCallingIdentity();
+            try {
+                boolean add = TrustedSigners.POLICY_ADD.equals(key);
+                synchronized (runtimeSignerEditLock) {
+                    if (configManager.changeRuntimeSigner(userId, value, add) && !add) {
+                        revokeRuntimeClients(userId);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+            return;
+        }
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous = plusSettingsMap.put(key, value);
         if ("adb_auth_timeout".equals(key) && !java.util.Objects.equals(previous, value)) {
@@ -2708,6 +2724,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // confirmPermission then turns into Allow. Reached when attach-time lookup failed
         // transiently and left this record unallowed. Any other answer here, including UNCHECKED
         // from a spent lookup budget, still asks: it is not trusted for this decision.
+        if (configManager.runtimeSignerAllows(callingUid, true)) {
+            clientRecord.dispatchRequestPermissionResult(requestCode, true);
+            return;
+        }
         ShizukuConfigManager.Trust trust = configManager.trustOf(callingUid);
         if (trust == ShizukuConfigManager.Trust.TRUSTED) {
             LOGGER.i("showPermissionConfirmation: uid %d is signed by a trusted key; allowing without asking", callingUid);
@@ -2796,6 +2816,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // tell the requester the truth and leave its other processes and the config alone. Trust
         // is judged here, against whoever holds the uid now, because the manager only relays
         // the user's tap. Only a confirmed TRUSTED overrides: a failed lookup honours the deny.
+        if (configManager.runtimeSignerAllows(requestUid, true)) {
+            for (ClientRecord record : clientManager.findClients(requestUid)) {
+                if (record.pid == requestPid) record.dispatchRequestPermissionResult(requestCode, true);
+            }
+            return allowed ? TrustedSigners.CONFIRMATION_ALLOWED : TrustedSigners.CONFIRMATION_DENY_OVERRIDDEN;
+        }
         int outcome = allowed
                 ? TrustedSigners.CONFIRMATION_ALLOWED
                 : ShizukuConfigManager.denyOutcome(configManager.trustOf(requestUid, ShizukuConfigManager.TrustQuery.MANAGER));
@@ -2918,6 +2944,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             LOGGER.w("updateFlagsForUid is allowed to be called only from the manager");
             return 0;
         }
+        if (configManager.runtimeSignerAllows(uid, false)) {
+            return getFlagsForUidInternal(configManager.find(uid, true), uid, mask, false)
+                    | (mask & TrustedSigners.FLAG_ALWAYS_ALLOWED);
+        }
         if ((mask & TrustedSigners.FLAG_ALWAYS_ALLOWED) == 0) {
             return getFlagsForUidInternal(configManager.find(uid, ShizukuConfigManager.TrustQuery.MANAGER), uid, mask, true);
         }
@@ -2939,6 +2969,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (!isManagerAppId(UserHandleCompat.getAppId(Binder.getCallingUid()))) {
             LOGGER.w("updateFlagsForUid is allowed to be called only from the manager");
             return;
+        }
+
+        if ((mask & ConfigManager.MASK_PERMISSION) != 0 && configManager.runtimeSignerAllows(uid, false)) {
+            mask &= ~ConfigManager.MASK_PERMISSION;
+            if (mask == 0) return;
         }
 
         // find() keeps a trusted signer allowed whatever is stored, so a revoke here would only
@@ -3034,6 +3069,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         configManager.update(uid, packagesForUid, mask, value);
     }
 
+    private final Object runtimeSignerEditLock = new Object();
+
+    private void revokeRuntimeClients(int userId) {
+        for (java.util.Map.Entry<Integer, java.util.Set<String>> recipient : configManager.takeRecipientsInProfile(userId).entrySet()) {
+            int uid = recipient.getKey();
+            if (configManager.runtimeSignerAllows(uid, true)
+                    || (getFlagsForUidInternal(uid, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) != 0) continue;
+            // A client with an independent one-time consent still has that grant for this session.
+            if (clientManager.findClients(uid).stream().anyMatch(record -> record.allowed)) continue;
+            for (String name : recipient.getValue()) {
+                getUserServiceManager().removeProfileServices(name, userId);
+                ApplicationInfo current = Android17Compat.getApplicationInfo(name, 0, userId);
+                if (current != null && current.uid == uid) ActivityManagerApis.forceStopPackageNoThrow(name, userId);
+            }
+        }
+    }
+
     private void onPermissionRevoked(String packageName) {
         getUserServiceManager().removeUserServicesForPackage(packageName);
     }
@@ -3071,7 +3123,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     flags = entry.flags & ConfigManager.MASK_PERMISSION;
                 }
 
-                if (flags != 0) {
+                if (flags != 0 || (trustQuery == ShizukuConfigManager.TrustQuery.MANAGER
+                        && configManager.runtimeSignerAllows(uid, false))) {
                     list.add(pi);
                 } else if (pi.requestedPermissions != null && (
                         ArraysKt.contains(pi.requestedPermissions, PERMISSION) ||
@@ -3214,6 +3267,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             int outcome = confirmPermission(requestUid, requestPid, requestCode, result);
             reply.writeNoException();
             reply.writeInt(outcome);
+            return true;
+        }
+        // A signer decision stays derived: never set ClientRecord.allowed or write an ordinary
+        // Android runtime permission in response to an enrollment.
+        if ((code == IBinder.FIRST_CALL_TRANSACTION + 14 || code == IBinder.FIRST_CALL_TRANSACTION + 15)
+                && configManager.runtimeSignerAllows(Binder.getCallingUid(), true)) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            if (code == IBinder.FIRST_CALL_TRANSACTION + 14) {
+                ClientRecord record = clientManager.requireClient(Binder.getCallingUid(), Binder.getCallingPid());
+                record.dispatchRequestPermissionResult(data.readInt(), true);
+                reply.writeNoException();
+            } else {
+                reply.writeNoException();
+                reply.writeInt(1);
+            }
             return true;
         }
         if (code == IBinder.FIRST_CALL_TRANSACTION + 15 /* checkSelfPermission */) {
@@ -3871,6 +3939,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public String getPlusSetting(String key) {
+        if (TrustedSigners.POLICY_LIST.equals(key)) {
+            enforceManagerPermission("getPlusSetting");
+            int userId = UserHandleCompat.getUserId(Binder.getCallingUid());
+            long token = Binder.clearCallingIdentity();
+            try {
+                return configManager.listRuntimeSigners(userId);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         enforceCallingPermission("getPlusSetting");
         // The user's private choices about other apps stay with the manager.
         if (key != null && MANAGER_ONLY_PLUS_SETTINGS.contains(key)

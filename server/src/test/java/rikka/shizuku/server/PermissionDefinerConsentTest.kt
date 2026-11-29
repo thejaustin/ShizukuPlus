@@ -249,6 +249,28 @@ class PermissionDefinerConsentTest {
     }
 
     @Test
+    fun `runtime signer enrollment never becomes a cached or ordinary client grant`() {
+        val service = newService(SHELL_UID)
+        every { configManager.runtimeSignerAllows(APP_UID, true) } returns true
+        attach(service)
+        val record = service.clientManager.findClient(APP_UID, APP_PID)!!
+        assertFalse(record.allowed)
+        assertTrue(service.checkCallerPermission("newProcess", APP_UID, APP_PID, record))
+        every { configManager.runtimeSignerAllows(APP_UID, true) } returns false
+        assertFalse(service.checkCallerPermission("newProcess", APP_UID, APP_PID, record))
+        verify(exactly = 0) { configManager.update(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a regular client cannot list or change signer enrollments`() {
+        val service = newService(SHELL_UID)
+        attach(service)
+        kotlin.test.assertFailsWith<SecurityException> { service.getPlusSetting(TrustedSigners.POLICY_LIST) }
+        kotlin.test.assertFailsWith<SecurityException> { service.setPlusSetting(TrustedSigners.POLICY_ADD, "ab".repeat(32)) }
+        verify(exactly = 0) { configManager.changeRuntimeSigner(any(), any(), any()) }
+    }
+
+    @Test
     fun `an attach with no package ownership evidence is rejected`() {
         every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns emptyList()
         every { Android17Compat.getPackageInfo(APP_PACKAGE, any(), any()) } returns null

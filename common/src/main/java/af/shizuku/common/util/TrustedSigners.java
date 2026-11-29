@@ -25,6 +25,11 @@ import java.util.Set;
  */
 public final class TrustedSigners {
 
+    /** Manager-only operations on the calling Android profile's runtime policy. */
+    public static final String POLICY_LIST = "client_signer_policy_list";
+    public static final String POLICY_ADD = "client_signer_policy_add";
+    public static final String POLICY_REMOVE = "client_signer_policy_remove";
+
     /**
      * Current APK signing certificates whose apps receive persistent client access on a managed
      * build. The official distribution ships an empty policy. See docs/managed-signer-policy.md.

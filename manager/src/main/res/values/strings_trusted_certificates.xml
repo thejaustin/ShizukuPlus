@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cert_settings_title">Trusted signing certificates</string>
+    <string name="cert_settings_summary">Manage signing keys that automatically grant apps Shizuku access in this Android profile.</string>
+    <string name="cert_pick_app">Select an installed app</string>
+    <string name="cert_import">Import a public certificate</string>
+    <string name="cert_import_detail">Select one X.509 certificate in PEM or DER format. Keep private keys and keystores private.</string>
+    <string name="cert_enrolled">Certificates you trust in this profile</string>
+    <string name="cert_empty">No signing certificates enrolled</string>
+    <string name="cert_unavailable">Certificate policy unavailable. Start a compatible Shizuku server, then tap to retry.</string>
+    <string name="cert_android_required">Certificate enrollment requires Android 9 or later.</string>
+    <string name="cert_unreadable">Could not read a single public X.509 certificate.</string>
+    <string name="cert_no_apps">No installed apps with readable signing certificates.</string>
+    <string name="cert_choose_signer">Select a current signing certificate</string>
+    <string name="cert_from_app">Installed package: %1$s</string>
+    <string name="cert_from_file">Public certificate selected in the file picker</string>
+    <string name="cert_confirm_title">Trust this signing certificate?</string>
+    <string name="cert_trust">Trust certificate</string>
+    <string name="cert_confirm_body">%1$s\n\nSHA-256\n%2$s\n\nEvery current and future app signed with this certificate will automatically receive Shizuku access in this Android profile, without a per-app approval prompt. This grants shell privileges in ADB mode and root privileges in root mode.</string>
+    <string name="cert_remove_title">Remove trust for this certificate?</string>
+    <string name="cert_remove">Remove certificate</string>
+    <string name="cert_remove_body">SHA-256\n%1$s\n\nEnd automatic access from this certificate enrollment in this Android profile. Separate app grants and managed policies still apply.</string>
+    <string name="cert_tap_to_remove">Tap to remove this enrollment</string>
+    <string name="cert_write_failed">Could not confirm the policy change with the server.</string>
+</resources>

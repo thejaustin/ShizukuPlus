@@ -1,6 +1,12 @@
-# Managed client signer policy
+# Client signer policies
 
-Official ShizukuPlus builds ship with an empty signer policy. On those builds a signing certificate grants no automatic client access. Android apps use the usual Shizuku permission dialog and the user can revoke a grant.
+ShizukuPlus starts with no enrolled client certificates. In the manager, the user can enroll the current SHA-256 signing certificate of an app for their Android profile. All apps signed by an enrolled certificate in that profile can request Shizuku access without a per-app prompt. All current signers of every package sharing the UID must be enrolled.
+
+The server persists enrollments separately from per-app grants. Each decision verifies current signer and package ownership. Removing a certificate withdraws access derived from it on subsequent API calls, including calls from connected clients. The server stops affected client packages and tears down their user services in the relevant profile. An independent per-app, Android runtime, or managed-build grant can still authorize the same app. Commands already executed by a privileged client cannot be undone by revoking consent.
+
+The server accepts enrollment and removal only from the authenticated manager. Each request uses the calling profile's immutable Android serial number and user ID. Copying manager preferences or restoring a settings backup cannot enroll a certificate. Runtime enrollment grants ordinary client access and does not confer manager identity.
+
+## Managed distributions
 
 A distributor building ShizukuPlus for devices it manages can supply the Gradle project property `shizukuManagedSignerSha256`. Set its value to the SHA-256 digest of a dedicated managed client's APK signing certificate, as 64 lowercase hex characters. Separate multiple digests with commas and no whitespace. Omit the property to build without managed grants. Gradle rejects malformed entries.
 
@@ -12,4 +18,4 @@ Obtain the certificate digest from the signed client APK with `apksigner verify 
 
 On Android 9 and later, an app signed with a configured key receives persistent Shizuku client access. This applies to every app that key signs and every package sharing its Android UID. Shizuku grants access at the server's privilege level, including root on a rooted server. Use a dedicated client key. A managed grant takes precedence over a denial or revocation while that signing certificate is trusted. Managed client keys confer no manager identity. Both manager flavors must be signed like the manager APK that started the server.
 
-The policy is part of the signed build. A fleet profile, broadcast or client cannot add certificates at runtime. To remove a certificate, rebuild and deploy the manager with the updated policy, restart the server, and review any ordinary grants and Android runtime permissions that the app holds separately.
+The managed build policy is part of the signed build. A fleet profile, broadcast or client cannot add certificates at runtime. To remove a certificate, rebuild and deploy the manager with the updated policy, restart the server, and review any ordinary grants and Android runtime permissions that the app holds separately.

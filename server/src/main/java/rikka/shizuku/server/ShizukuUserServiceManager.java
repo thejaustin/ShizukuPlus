@@ -59,7 +59,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     }
 
     @Override
-    public void onUserServiceRecordCreated(UserServiceRecord record, PackageInfo packageInfo) {
+    public synchronized void onUserServiceRecordCreated(UserServiceRecord record, PackageInfo packageInfo) {
         super.onUserServiceRecordCreated(record, packageInfo);
 
         String packageName = packageInfo.packageName;
@@ -91,8 +91,14 @@ public class ShizukuUserServiceManager extends UserServiceManager {
         apkChangedListeners.put(record, listener);
     }
 
+    synchronized void removeProfileServices(String packageName, int userId) {
+        for (UserServiceRecord record : new ArrayList<>(apkChangedListeners.keySet())) {
+            if (record.userId == userId && record.packageName.equals(packageName)) record.removeSelf();
+        }
+    }
+
     @Override
-    public void onUserServiceRecordRemoved(UserServiceRecord record) {
+    public synchronized void onUserServiceRecordRemoved(UserServiceRecord record) {
         super.onUserServiceRecordRemoved(record);
         ApkChangedListener listener = apkChangedListeners.get(record);
         if (listener != null) {

@@ -73,10 +73,16 @@ class TcpRestoreScenariosTest {
         every { caps.transportInfo } returns wifi
         every { wifi.ssid } returns "visitor"
         every { wifi.currentSecurityType } returns WifiInfo.SECURITY_TYPE_PSK
-        world.prefs.edit().putString(NetworkTrust.KEY_MODE, NetworkTrust.MODE_TRUSTED).commit()
+        world.prefs
+            .edit()
+            .putString(NetworkTrust.KEY_MODE, NetworkTrust.MODE_TRUSTED)
+            .commit()
         assertNull(NetworkTrust.permittedAdbTcpPort(context))
         ShizukuSettings.setTcpMode(false)
-        world.prefs.edit().putBoolean(ShizukuSettings.Keys.KEY_ON_DEVICE_ADB_TCP, true).commit()
+        world.prefs
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_ON_DEVICE_ADB_TCP, true)
+            .commit()
         assertNull(NetworkTrust.permittedAdbTcpPort(context))
         NetworkTrust.setTrustedSsids(setOf("visitor"))
         assertEquals(5555, NetworkTrust.permittedAdbTcpPort(context))

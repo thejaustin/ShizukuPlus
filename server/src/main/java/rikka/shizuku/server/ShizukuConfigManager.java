@@ -716,6 +716,101 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
+    // Only records processes/packages that actually used runtime policy. Never serialized.
+    private final Map<String, Map<Integer, Set<String>>> runtimeRecipients = new HashMap<>();
+
+    private static String profileKey(int userId) {
+        android.content.pm.UserInfo info = UserManagerApis.getUserInfo(userId);
+        if (info == null || info.id != userId || info.serialNumber < 0) {
+            throw new IllegalStateException("Cannot verify the Android profile");
+        }
+        return userId + "/" + info.serialNumber;
+    }
+
+    private Set<String> runtimeSignersLocked(String profile) {
+        if (config.clientSignerPolicies == null) return Collections.emptySet();
+        Set<String> signers = config.clientSignerPolicies.get(profile);
+        return signers == null ? Collections.emptySet() : signers;
+    }
+
+    String listRuntimeSigners(int userId) {
+        String profile = profileKey(userId);
+        synchronized (this) {
+            return runtimeSignersLocked(profile).stream().sorted().collect(java.util.stream.Collectors.joining(","));
+        }
+    }
+
+    /** Publish only a durable edit. Lock order is the same as writePending(). */
+    boolean changeRuntimeSigner(int userId, String digest, boolean add) {
+        if (digest == null || !digest.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("Expected a 64-character lowercase SHA-256 digest");
+        }
+        String profile = profileKey(userId);
+        synchronized (CONFIG_FILE) {
+            synchronized (this) {
+                Set<String> next = new HashSet<>(runtimeSignersLocked(profile));
+                if (!(add ? next.add(digest) : next.remove(digest))) return false;
+                Map<String, Set<String>> previous = config.clientSignerPolicies;
+                Map<String, Set<String>> updated = previous == null ? new HashMap<>() : new HashMap<>(previous);
+                if (next.isEmpty()) updated.remove(profile);
+                else updated.put(profile, Collections.unmodifiableSet(next));
+                config.clientSignerPolicies = updated;
+                try {
+                    writeJson(GSON_OUT.toJson(config));
+                } catch (IOException | RuntimeException e) {
+                    config.clientSignerPolicies = previous;
+                    throw new IllegalStateException("Cannot save the signer policy", e);
+                }
+                return true;
+            }
+        }
+    }
+
+    /** Every installed package sharing this full uid must have only enrolled current signers. */
+    boolean runtimeSignerAllows(int uid, boolean usingAccess) {
+        synchronized (this) {
+            if (config.clientSignerPolicies == null || config.clientSignerPolicies.isEmpty()) return false;
+        }
+        int userId = UserHandleCompat.getUserId(uid);
+        long token = android.os.Binder.clearCallingIdentity();
+        try {
+            String profile = profileKey(userId);
+            Set<String> enrolled;
+            synchronized (this) {
+                enrolled = runtimeSignersLocked(profile);
+                if (enrolled.isEmpty()) return false;
+            }
+            List<String> names = PackageManagerApis.getPackagesForUidNoThrow(uid);
+            if (names.isEmpty()) return false;
+            for (String name : names) {
+                PackageInfo pi = Android17Compat.getPackageInfo(name, ManagerFlavours.signerFlags(), userId);
+                if (!isInstalledUnderUid(pi, uid) || !name.equals(pi.packageName)) return false;
+                Set<String> actual = ManagerFlavours.signerDigests(pi);
+                if (actual == null || !enrolled.containsAll(actual)) return false;
+            }
+            synchronized (this) {
+                // A removal during package-manager IPC wins. Published policy sets are replaced
+                // on edit and never mutated.
+                if (runtimeSignersLocked(profile) != enrolled) return false;
+                if (usingAccess) runtimeRecipients.computeIfAbsent(profile, ignored -> new HashMap<>()).put(uid, new HashSet<>(names));
+                return true;
+            }
+        } catch (Throwable error) {
+            LOGGER.w(error, "cannot verify signer policy for uid %d", uid);
+            return false;
+        } finally {
+            android.os.Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    Map<Integer, Set<String>> takeRecipientsInProfile(int userId) {
+        String profile = profileKey(userId);
+        synchronized (this) {
+            Map<Integer, Set<String>> captured = runtimeRecipients.remove(profile);
+            return captured == null ? Collections.emptyMap() : captured;
+        }
+    }
+
     private final TrustedSignerCache trustCache = new TrustedSignerCache();
 
     boolean isTrustedSignerUid(int uid) {
@@ -768,7 +863,7 @@ public class ShizukuConfigManager extends ConfigManager {
         }
         List<PackageInfo> verified = new ArrayList<>();
         boolean complete = true;
-        boolean trusted = false;
+        boolean trusted = true;
         for (String packageName : names) {
             PackageInfo pi = Android17Compat.getPackageInfo(
                     packageName, PackageManager.GET_SIGNING_CERTIFICATES, userId);
@@ -780,9 +875,9 @@ public class ShizukuConfigManager extends ConfigManager {
                 continue;
             }
             verified.add(pi);
-            if (TrustedSigners.isSignedByTrustedKey(pi)) {
-                trusted = true;
-            }
+            Set<String> actual = ManagerFlavours.signerDigests(pi);
+            if (actual == null) complete = false;
+            else if (!TrustedSigners.SHA256.containsAll(actual)) trusted = false;
         }
         if (!complete) return Trust.LOOKUP_FAILED;
         if (trusted) {

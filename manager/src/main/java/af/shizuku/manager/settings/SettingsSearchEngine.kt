@@ -28,6 +28,7 @@ object SettingsSearchEngine {
         mapOf(
             R.xml.settings_personalization to "af.shizuku.manager.settings.PersonalizationSettingsFragment",
             R.xml.settings_behavior to "af.shizuku.manager.settings.BehaviorSettingsFragment",
+            R.xml.settings_trusted_certificates to "af.shizuku.manager.settings.TrustedCertificatesFragment",
             R.xml.settings_advanced to "af.shizuku.manager.settings.AdvancedSettingsFragment",
             R.xml.settings_developer_options to "af.shizuku.manager.settings.DeveloperOptionsFragment",
             R.xml.settings_experimental to "af.shizuku.manager.settings.ExperimentalSettingsFragment",
