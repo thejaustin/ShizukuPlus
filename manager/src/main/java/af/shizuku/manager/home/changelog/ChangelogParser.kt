@@ -32,6 +32,17 @@ object ChangelogParser {
     private const val SHORT_ENTRY = 150
     private val NOISE_WORDS = Regex("""\b(readme(\.md)?|crowdin|dependabot|translation[s]?)\b""", RegexOption.IGNORE_CASE)
 
+    // Formatter and lint-layout commits change no behaviour, so they say nothing to a user.
+    private val FORMATTING_ONLY = Regex("""\b(spotless|ktlint)\b""", RegexOption.IGNORE_CASE)
+
+    // Version-bump commits: "Update dependencies to latest", "chore(deps): Bump ...", "Group Gradle build-tooling bumps".
+    private val DEPENDENCY_BUMP =
+        Regex("""\b(dependenc\w*|bumps?|bumped|build-tooling)\b|^(chore|build)\(deps""", RegexOption.IGNORE_CASE)
+    private val CC_KEEP = Regex("""^\s*(fix|feat)\b""", RegexOption.IGNORE_CASE)
+    private val CURATED_LIBRARIES = Regex("""^\*\*Updated \d+ librar""")
+    private const val LIBRARIES_UPDATED =
+        "**Libraries updated** \u2014 Routine updates to the libraries and build tools the app is made with."
+
     fun parse(body: String): List<ChangeSection> {
         val hasCuratedNotes =
             body.contains("## What's new") &&
@@ -73,7 +84,12 @@ object ChangelogParser {
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
                     // Filter out README and bot housekeeping from user-facing changes.
-                    if (NOISE_WORDS.containsMatchIn(piece)) continue
+                    if (NOISE_WORDS.containsMatchIn(piece) || FORMATTING_ONLY.containsMatchIn(piece)) continue
+                    // Several bumps in one release read as one line with the explanation behind a tap.
+                    if (DEPENDENCY_BUMP.containsMatchIn(piece) && !piece.trimStart().startsWith("**") && !CC_KEEP.containsMatchIn(piece)) {
+                        classified.add(ChangeKind.OTHER to LIBRARIES_UPDATED)
+                        continue
+                    }
                     classified.add(classify(piece, headingKind) to clean(piece))
                 }
             }
@@ -118,6 +134,12 @@ object ChangelogParser {
 
         if (classified.isEmpty()) {
             classified.add(ChangeKind.OTHER to "Maintenance and stability updates")
+        }
+
+        // The release body carries both the curated "Updated N libraries" line and the raw commit
+        // list; keep the specific one.
+        if (classified.any { CURATED_LIBRARIES.containsMatchIn(it.second) }) {
+            classified.removeAll { it.second == clean(LIBRARIES_UPDATED) }
         }
 
         val order = ChangeKind.values()
