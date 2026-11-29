@@ -13,10 +13,18 @@ plugins {
     id "com.diffplug.spotless"
 }
 
+// Release origin is an APK build property. It cannot be changed by a fleet profile or restored settings.
+def releaseRepository = providers.gradleProperty("shizukuReleaseRepository").getOrElse("thejaustin/ShizukuPlus")
+if (!(releaseRepository ==~ /[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}/) ||
+        releaseRepository.tokenize('/').last() in ['.', '..']) {
+    throw new GradleException("shizukuReleaseRepository must be a GitHub owner/repository slug")
+}
+
 android {
     namespace = "af.shizuku.manager"
     defaultConfig {
         applicationId = "af.shizuku.plus.api"
+        buildConfigField "String", "RELEASE_REPOSITORY", "\"${releaseRepository}\""
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName
         def sentryDsn = project.findProperty('SENTRY_DSN') ?: ''

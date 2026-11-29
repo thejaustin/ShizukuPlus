@@ -1,6 +1,8 @@
 package af.shizuku.manager.update
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -9,7 +11,7 @@ class ReleaseAssetsTest {
     private val standard = "Shizuku+-$tag.apk"
     private val dropIn = "Shizuku+-Drop-In-$tag.apk"
     private val abis = arrayOf("arm64-v8a")
-    private val release = "https://github.com/thejaustin/ShizukuPlus/releases/download/$tag"
+    private val release = "${ReleaseUrls.PAGE}/download/$tag"
 
     @Test
     fun officialAndManagedAssetsStayInTheirFlavour() {
@@ -28,4 +30,16 @@ class ReleaseAssetsTest {
         assertEquals(standard, UpdateVerifier.assetNameOf(assetUrl))
         assertNull(UpdateVerifier.checksumsUrlFor("$release/foo%2Fbar.apk"))
     }
+    @Test
+    fun chosenAssetMustMatchThisBuildsRepositoryReleaseAndFlavour() {
+        val asset = "$release/Shizuku%2B-Drop-In-$tag.apk"
+        val otherRepo = if (af.shizuku.manager.BuildConfig.RELEASE_REPOSITORY == "thejaustin/ShizukuPlus") "frdminc/ShizukuPlus" else "thejaustin/ShizukuPlus"
+        assertTrue(UpdateVerifier.isExpectedAsset(asset, tag, dropIn))
+        assertFalse(UpdateVerifier.isExpectedAsset(asset, tag, standard))
+        assertFalse(UpdateVerifier.isExpectedAsset(asset, "v13.6.0.r0", dropIn))
+        assertFalse(UpdateVerifier.isExpectedAsset(asset.replace(af.shizuku.manager.BuildConfig.RELEASE_REPOSITORY, otherRepo), tag, dropIn))
+        assertEquals("${ReleaseUrls.PAGE}/tag/$tag", ReleaseUrls.tagPage(tag))
+        assertEquals(ReleaseUrls.PAGE, ReleaseUrls.tagPage("../elsewhere"))
+    }
+
 }

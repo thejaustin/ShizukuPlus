@@ -14,6 +14,8 @@ import java.util.*
 object ServiceStarter {
 
     private const val TAG = "ShizukuServiceStarter"
+    const val CHECK_LAUNCH_TRANSACTION = 10007
+    private const val CHECK_LAUNCH_ARG = "--check-launch-token"
     private const val EXTRA_BINDER = "af.shizuku.plus.api.intent.extra.BINDER"
 
     // Fallback only: used if a caller built the command line without --manager= (e.g. an
@@ -35,7 +37,7 @@ object ServiceStarter {
 
     private const val USER_SERVICE_CMD_FORMAT = "(CLASSPATH='%s' %s%s /system/bin " +
             "--nice-name='%s' af.shizuku.starter.ServiceStarter " +
-            "--token='%s' --package='%s' --class='%s' --uid=%d --manager='%s'%s </dev/null >/dev/null 2>&1)&"
+            "--token='%s' --package='%s' --class='%s' --uid=%d --manager='%s'%s $CHECK_LAUNCH_ARG </dev/null >/dev/null 2>&1)&"
 
     @JvmStatic
     @Volatile
@@ -77,6 +79,19 @@ object ServiceStarter {
             Looper.prepareMainLooper()
         }
 
+        val managerPackageName = args.firstOrNull { it.startsWith("--manager=") }
+            ?.substring("--manager=".length)
+            ?: DEFAULT_MANAGER_PACKAGE_NAME
+        // Check at the process boundary, before loading any code from the client APK.
+        // An old server may have built the command using its earlier starter contract.
+        if (CHECK_LAUNCH_ARG in args) {
+            val token = args.firstOrNull { it.startsWith("--token=") }?.substringAfter('=')
+            if (token.isNullOrEmpty() || !isLaunchTokenActive(managerPackageName, token)) {
+                Log.w(TAG, "User-service launch is no longer active")
+                return
+            }
+        }
+
         UserService.setTag(TAG)
         val result = UserService.create(args)
 
@@ -87,9 +102,6 @@ object ServiceStarter {
 
         val service = result.first
         val token = result.second
-        val managerPackageName = args.firstOrNull { it.startsWith("--manager=") }
-            ?.substring("--manager=".length)
-            ?: DEFAULT_MANAGER_PACKAGE_NAME
 
         runBlocking {
             if (!sendBinder(service, token, managerPackageName)) {
@@ -101,6 +113,34 @@ object ServiceStarter {
         System.exit(0)
 
         Log.i(TAG, "service exited")
+    }
+
+    private fun isLaunchTokenActive(managerPackageName: String, token: String): Boolean {
+        val authority = "$managerPackageName.shizuku"
+        val provider = try {
+            ActivityManagerApis.getContentProviderExternal(authority, 0, null, authority)
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot reach serving manager", e)
+            return false
+        } ?: return false
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            val server = IContentProviderCompat.call(provider, null, null, authority, "getBinder", null, Bundle())
+                ?.getBinder("binder") ?: return false
+            data.writeInterfaceToken(ShizukuApiConstants.BINDER_DESCRIPTOR)
+            data.writeString(token)
+            if (!server.transact(CHECK_LAUNCH_TRANSACTION, data, reply, 0)) return false
+            reply.readException()
+            return reply.readInt() != 0
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot validate user-service launch", e)
+            return false
+        } finally {
+            reply.recycle()
+            data.recycle()
+            ActivityManagerApis.removeContentProviderExternal(authority, null)
+        }
     }
 
     private suspend fun sendBinder(

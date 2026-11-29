@@ -99,7 +99,7 @@ object UpdateDialogHelper {
                             .setTitle(R.string.update_download_failed_title)
                             .setMessage(state.message)
                             .setPositiveButton(R.string.update_view_on_github) { _, _ ->
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/thejaustin/ShizukuPlus/releases"))
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(ReleaseUrls.PAGE))
                                 activity.startActivity(intent)
                             }.setNegativeButton(android.R.string.cancel, null)
                             .show()

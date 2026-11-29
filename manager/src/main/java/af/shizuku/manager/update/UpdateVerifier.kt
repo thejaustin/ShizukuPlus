@@ -23,7 +23,7 @@ import java.security.MessageDigest
  */
 object UpdateVerifier {
     private const val TAG = "UpdateVerifier"
-    private const val RELEASE_DOWNLOAD_PREFIX = "https://github.com/thejaustin/ShizukuPlus/releases/download/"
+    private const val RELEASE_DOWNLOAD_PREFIX = "${ReleaseUrls.PAGE}/download/"
     private const val CHECKSUMS_ASSET = "SHA256SUMS"
     private const val MAX_CHECKSUMS_BYTES = 64 * 1024
     private const val MAX_RELEASE_METADATA_BYTES = 1024 * 1024
@@ -42,6 +42,14 @@ object UpdateVerifier {
         if (!SAFE_SEGMENT.matches(parts[1].replace("%2B", "+", ignoreCase = true))) return null
         return RELEASE_DOWNLOAD_PREFIX + parts[0] + "/" + CHECKSUMS_ASSET
     }
+
+    /** Match both the selected release tag and filename before starting the download. */
+    internal fun isExpectedAsset(
+        downloadUrl: String,
+        tag: String,
+        fileName: String?,
+    ): Boolean =
+        fileName != null && checksumsUrlFor(downloadUrl) == "${RELEASE_DOWNLOAD_PREFIX}$tag/$CHECKSUMS_ASSET" && assetNameOf(downloadUrl) == fileName
 
     /** The asset file name of [downloadUrl], percent-decoded (matches the name in SHA256SUMS). */
     fun assetNameOf(downloadUrl: String): String? =
@@ -104,7 +112,7 @@ object UpdateVerifier {
                     parseDigest(sums, name)
                 } catch (_: FileNotFoundException) {
                     val tag = checksumsUrl.removePrefix(RELEASE_DOWNLOAD_PREFIX).substringBefore('/')
-                    val metadata = fetchText("https://api.github.com/repos/thejaustin/ShizukuPlus/releases/tags/$tag", MAX_RELEASE_METADATA_BYTES)
+                    val metadata = fetchText("${ReleaseUrls.API}/tags/$tag", MAX_RELEASE_METADATA_BYTES)
                     metadata?.let { releaseDigest(JSONObject(it), downloadUrl) }
                 } ?: return reject("no unique SHA-256 digest for $name")
 

@@ -723,7 +723,7 @@ public class ShizukuConfigManager extends ConfigManager {
     // Only records processes/packages that actually used runtime policy. Never serialized.
     private final Map<String, Map<Integer, Set<String>>> runtimeRecipients = new HashMap<>();
 
-    private static String profileKey(int userId) {
+    static String profileKey(int userId) {
         android.content.pm.UserInfo info = UserManagerApis.getUserInfo(userId);
         if (info == null || info.id != userId || info.serialNumber < 0) {
             throw new IllegalStateException("Cannot verify the Android profile");

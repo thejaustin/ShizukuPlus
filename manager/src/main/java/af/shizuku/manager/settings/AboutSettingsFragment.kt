@@ -6,6 +6,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.AppContextManager
 import af.shizuku.manager.fleet.FleetApplyReport
 import af.shizuku.manager.home.ChangelogDialogFragment
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.update.UpdateDialogHelper
 import af.shizuku.manager.update.UpdateManager
@@ -28,7 +29,7 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         private const val TAG = "AboutSettingsFragment"
         private const val KEY_CHECK_FOR_UPDATE = "check_for_update"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
-        private const val RELEASES_URL = "https://github.com/thejaustin/ShizukuPlus/releases"
+        private const val RELEASES_URL = ReleaseUrls.PAGE
     }
 
     private val updateManager: UpdateManager by inject()

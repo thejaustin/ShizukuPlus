@@ -3167,6 +3167,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+        if (code == af.shizuku.starter.ServiceStarter.CHECK_LAUNCH_TRANSACTION) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            if (Binder.getCallingUid() != android.os.Process.myUid()) {
+                throw new SecurityException("Only the privileged starter can validate a launch");
+            }
+            String token = data.readString();
+            synchronized (runtimeSignerEditLock) {
+                boolean active = getUserServiceManager().isLaunchTokenActive(token);
+                reply.writeNoException();
+                reply.writeInt(active ? 1 : 0);
+            }
+            return true;
+        }
         if (isFeatureEnabled("binder_logging")) {
             // Resolve the method name from the AIDL-generated TRANSACTION_* constant via reflection.
             rikka.shizuku.server.util.BinderCallLogger.log(

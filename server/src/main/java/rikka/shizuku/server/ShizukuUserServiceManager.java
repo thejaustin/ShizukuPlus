@@ -20,6 +20,7 @@ import af.shizuku.common.util.UserHandleCompat;
 public class ShizukuUserServiceManager extends UserServiceManager {
 
     private final Map<UserServiceRecord, ApkChangedListener> apkChangedListeners = new ArrayMap<>();
+    private final Map<UserServiceRecord, String> ownerProfiles = new ArrayMap<>();
 
     private final java.util.function.IntPredicate shellScopeDisabled;
 
@@ -45,8 +46,8 @@ public class ShizukuUserServiceManager extends UserServiceManager {
 
     // The shared API keys records by package plus tag (defaulting to the class name).
     // Build a separate key space for each profile for bind, peek, unbind, and removal.
-    static String profileTag(int userId, String className, String tag) {
-        return userId + "/" + (tag == null ? className : tag);
+    static String profileTag(String profile, String className, String tag) {
+        return profile + "/" + (tag == null ? className : tag);
     }
 
     private static Bundle profileOptions(Bundle options) {
@@ -54,7 +55,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
                 options.getParcelable(ShizukuApiConstants.USER_SERVICE_ARG_COMPONENT), "component is null");
         Bundle copy = new Bundle(options);
         copy.putString(ShizukuApiConstants.USER_SERVICE_ARG_TAG, profileTag(
-                UserHandleCompat.getUserId(Binder.getCallingUid()), component.getClassName(),
+                ShizukuConfigManager.profileKey(UserHandleCompat.getUserId(Binder.getCallingUid())), component.getClassName(),
                 options.getString(ShizukuApiConstants.USER_SERVICE_ARG_TAG)));
         return copy;
     }
@@ -87,6 +88,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     @Override
     public synchronized void onUserServiceRecordCreated(UserServiceRecord record, PackageInfo packageInfo) {
         super.onUserServiceRecordCreated(record, packageInfo);
+        ownerProfiles.put(record, ShizukuConfigManager.profileKey(record.userId));
 
         String packageName = packageInfo.packageName;
         ApkChangedListener listener = new ApkChangedListener() {
@@ -110,6 +112,17 @@ public class ShizukuUserServiceManager extends UserServiceManager {
         apkChangedListeners.put(record, listener);
     }
 
+    synchronized boolean isLaunchTokenActive(String token) {
+        if (token == null || token.isEmpty()) return false;
+        for (Map.Entry<UserServiceRecord, String> entry : ownerProfiles.entrySet()) {
+            UserServiceRecord record = entry.getKey();
+            if (token.equals(record.token)) {
+                return entry.getValue().equals(ShizukuConfigManager.profileKey(record.userId));
+            }
+        }
+        return false;
+    }
+
     synchronized void removeProfileServices(String packageName, int userId) {
         for (UserServiceRecord record : new ArrayList<>(apkChangedListeners.keySet())) {
             if (record.userId == userId && record.packageName.equals(packageName)) record.removeSelf();
@@ -119,6 +132,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     @Override
     public synchronized void onUserServiceRecordRemoved(UserServiceRecord record) {
         super.onUserServiceRecordRemoved(record);
+        ownerProfiles.remove(record);
         ApkChangedListener listener = apkChangedListeners.get(record);
         if (listener != null) {
             ApkChangedObservers.stop(listener);

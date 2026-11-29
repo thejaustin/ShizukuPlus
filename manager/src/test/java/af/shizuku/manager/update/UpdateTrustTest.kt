@@ -19,7 +19,7 @@ class UpdateTrustTest {
     @Test
     fun metadataDigestMustBelongToThisExactReleaseAndAsset() {
         val tag = "v13.6.0.r2551"
-        val url = "https://github.com/thejaustin/ShizukuPlus/releases/download/$tag/Shizuku%2B-$tag.apk"
+        val url = "${ReleaseUrls.PAGE}/download/$tag/Shizuku%2B-$tag.apk"
         val digest = "a".repeat(64)
         val asset =
             JSONObject()

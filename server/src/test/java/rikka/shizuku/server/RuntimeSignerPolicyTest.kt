@@ -104,10 +104,12 @@ class RuntimeSignerPolicyTest {
 
     @Test
     fun `user-service class names and explicit tags are isolated by the server-assigned profile`() {
-        val tag = ShizukuUserServiceManager.profileTag(0, "Example", null)
-        assertEquals(tag, ShizukuUserServiceManager.profileTag(0, "Ignored", "Example"))
-        assertFalse(tag == ShizukuUserServiceManager.profileTag(10, "Example", null))
-        assertFalse(tag == ShizukuUserServiceManager.profileTag(10, "Ignored", tag))
+        val tag = ShizukuUserServiceManager.profileTag("0/0", "Example", null)
+        assertEquals(tag, ShizukuUserServiceManager.profileTag("0/0", "Ignored", "Example"))
+        assertFalse(tag == ShizukuUserServiceManager.profileTag("10/101", "Example", null))
+        assertFalse(tag == ShizukuUserServiceManager.profileTag("10/101", "Ignored", tag))
+        assertFalse(ShizukuUserServiceManager.profileTag("10/100", "Example", null) ==
+            ShizukuUserServiceManager.profileTag("10/101", "Example", null))
     }
 
     @Test

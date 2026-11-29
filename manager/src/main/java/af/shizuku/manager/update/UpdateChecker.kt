@@ -25,13 +25,12 @@ import javax.net.ssl.SSLException
 
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
-    private const val RELEASES_URL = "https://api.github.com/repos/thejaustin/ShizukuPlus/releases"
+    private const val RELEASES_URL = ReleaseUrls.API
     private const val LATEST_URL = "$RELEASES_URL/latest"
 
     // Fallback: GitHub's Atom feed is served from github.com CDN — different IP range
     // than api.github.com, so routing issues specific to that host don't affect it.
-    private val SAFE_TAG = Regex("^v?[0-9][0-9A-Za-z._-]{0,63}$")
-    private const val ATOM_URL = "https://github.com/thejaustin/ShizukuPlus/releases.atom"
+    private const val ATOM_URL = "${ReleaseUrls.PAGE}.atom"
     private const val CONNECT_TIMEOUT_MS = 5_000
     private const val READ_TIMEOUT_MS = 8_000
     private const val RETRY_DELAY_MS = 2_000L
@@ -155,7 +154,7 @@ object UpdateChecker {
         val tagName = json.getString("tag_name")
         // The tag ends up in a file name and a notification. Git allows shell metacharacters in
         // tag names, so accept only the shapes CI produces and ignore anything else.
-        if (!SAFE_TAG.matches(tagName)) {
+        if (!ReleaseUrls.isTag(tagName)) {
             Timber.tag(TAG).w("Ignoring release with unexpected tag name")
             return CheckResult.UpToDate
         }
@@ -177,6 +176,10 @@ object UpdateChecker {
         val downloadUrl =
             targetAsset?.getString("browser_download_url")
                 ?: return CheckResult.UpToDate
+        if (!UpdateVerifier.isExpectedAsset(downloadUrl, tagName, targetName)) {
+            Timber.tag(TAG).w("Release metadata supplied an unexpected asset URL")
+            return CheckResult.NetworkError
+        }
 
         val versionCode = parseVersionCode(versionName)
         val currentVersionCode = parseVersionCode(BuildConfig.VERSION_NAME)
@@ -224,6 +227,7 @@ object UpdateChecker {
      */
     suspend fun fetchReleaseNotesForTag(tag: String): String? =
         withContext(Dispatchers.IO) {
+            if (!ReleaseUrls.isTag(tag)) return@withContext null
             try {
                 val json = fetchJson("$RELEASES_URL/tags/$tag") as? JSONObject
                 val body = json?.optString("body", "")?.takeIf { it.isNotBlank() }
@@ -471,7 +475,7 @@ object UpdateChecker {
             while (eventType != XmlPullParser.END_DOCUMENT) {
                 if (eventType == XmlPullParser.START_TAG && parser.name == "link") {
                     val href = parser.getAttributeValue(null, "href") ?: ""
-                    if (href.contains("/releases/tag/")) {
+                    if (href.startsWith("${ReleaseUrls.PAGE}/tag/") && ReleaseUrls.isTag(href.removePrefix("${ReleaseUrls.PAGE}/tag/"))) {
                         val tagName = href.substringAfterLast("/releases/tag/")
                         val versionName = tagName.removePrefix("v")
                         val versionCode = parseVersionCode(versionName)
