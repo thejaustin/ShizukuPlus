@@ -1,6 +1,5 @@
 package af.shizuku.manager.harness
 
-import af.shizuku.manager.fleet.FleetAccess
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbClient
 import af.shizuku.manager.adb.AdbKey
@@ -9,6 +8,7 @@ import af.shizuku.manager.adb.AdbServerPin
 import af.shizuku.manager.adb.AdbStarter
 import af.shizuku.manager.adb.PreferenceAdbKeyStore
 import af.shizuku.manager.adb.WirelessDebugging
+import af.shizuku.manager.fleet.FleetAccess
 import android.app.Application
 import android.content.Context
 import kotlinx.coroutines.async

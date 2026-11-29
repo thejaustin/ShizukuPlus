@@ -1,8 +1,8 @@
 package af.shizuku.manager.harness
 
-import af.shizuku.manager.fleet.FleetAccess
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.*
+import af.shizuku.manager.fleet.FleetAccess
 import android.app.Application
 import android.provider.Settings
 import kotlinx.coroutines.runBlocking

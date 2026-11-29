@@ -19,7 +19,7 @@
     <string name="cert_confirm_body">%1$s\n\nSHA-256\n%2$s\n\nEvery current and future app signed with this certificate will automatically receive Shizuku access in this Android profile, without a per-app approval prompt. This grants shell privileges in ADB mode and root privileges in root mode.</string>
     <string name="cert_remove_title">Remove trust for this certificate?</string>
     <string name="cert_remove">Remove certificate</string>
-    <string name="cert_remove_body">SHA-256\n%1$s\n\nEnd automatic access from this certificate enrollment in this Android profile. Separate app grants and managed policies still apply.</string>
+    <string name="cert_remove_body">SHA-256\n%1$s\n\nRemove this enrollment from the current Android profile. If the server is disconnected, the removal takes effect on reconnect. Before clearing this app’s data, revoke while connected or restart the server to clear its live policy. Separate app grants and managed policies still apply.</string>
     <string name="cert_tap_to_remove">Tap to remove this enrollment</string>
     <string name="cert_pending">Saved on this device. The server has not confirmed the change. Tap the pending policy row to retry.</string>
     <string name="cert_write_failed">Could not confirm the policy change with the server.</string>
