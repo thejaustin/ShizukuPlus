@@ -4,14 +4,14 @@ There are two signing identities to check. Android uses the **manager APK signer
 
 ## Choose how to distribute the manager
 
-The published standard ShizukuTendCF 13.7.0.r2895 and Shizuku+ 13.7.0.r3460 APKs both declare `af.shizuku.plus.api`. Their verified signing certificates differ.
+The published standard ShizukuTendCF 13.7.0.r2895 and Shizuku+ 13.7.0.r3460 APKs both declare `af.shizuku.plus.api`. The Drop-In builds used by fleets declare `moe.shizuku.privileged.api`. The same certificate difference was verified on both flavours.
 
-| Published standard APK | Manager certificate SHA-256 |
+| Published APKs (standard and Drop-In) | Manager certificate SHA-256 |
 | --- | --- |
 | ShizukuTendCF r2895 | `18a40a45fb5919eec915049231ea5bbc6bf1ec5d7d7cd1b70409a000091ce431` |
 | Shizuku+ r3460 | `317c5ecad91285fc0f3cfd2c91775825d57541a6db253e94b15413264d055b80` |
 
-Neither checked APK contains an APK signing lineage linking these identities. Verify package ID, version code and signer of the particular installed and target APKs before each rollout, including Drop-In and Compat packages.
+None of the four checked APKs contains an APK signing lineage linking these identities. Verify package ID, version code and signer of the particular installed and target APKs before each rollout, including Drop-In and Compat packages.
 
 1. To preserve the installed manager and its data, build ShizukuPlus from the upstream source with the existing TendCF release signing identity. Keep the existing package ID and satisfy Android's version requirements. Deliver subsequent builds through the fleet's own update channel. The official release feed serves APKs signed by the upstream maintainer.
 2. To use an official release with a different signer, plan an attended replacement on one canary. Verify the new APK and recovery access, retain the known-good old APK, and record nonsecret settings and package grants before uninstalling. Uninstall clears local state. Recreate authorization, ADB pairing where needed, fleet access consent, and signer enrollment on the new installation. A rollback across those signing identities also requires replacement and reprovisioning.

@@ -25,4 +25,4 @@ Transfer only the PEM certificate to the device. The private key and keystore pa
 
 ## Manage access
 
-Open the trusted signing certificates screen in ShizukuPlus, select the installed app or import the public certificate, check the SHA-256 fingerprint, and confirm the grant. Repeat enrollment on each Android profile that should trust the signer. Remove the certificate when retiring the key or if it is compromised. Review any permissions you separately granted to individual apps.
+Open **Settings → Trusted signing certificates** in ShizukuPlus, select the installed app or import the public certificate, check the SHA-256 fingerprint, and confirm the grant. Repeat enrollment on each Android profile that should trust the signer. Remove the certificate when retiring the key or if it is compromised. Review any permissions you separately granted to individual apps.
