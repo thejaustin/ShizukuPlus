@@ -77,6 +77,8 @@ Nothing leaves your device except update checks, a public app-compatibility list
 
 ## ✨ What Shizuku+ Adds
 
+Not sure how finished something is? [Feature status](docs/feature-status.md) lists each feature's maturity and known gaps, and [How Shizuku+ compares](docs/compare.md) sets it next to other managers and forks.
+
 ### Help when something goes wrong
 *   **Service Doctor**: Finds out why the service won't start or keeps stopping (wireless debugging and port discovery, battery optimization, Samsung Auto Blocker and Maximum Restrictions, Xiaomi/HyperOS, ColorOS/OxygenOS and TCL autostart, the phantom process killer and more) and offers a fix. During first-run setup you pick how much it does on its own: **Off** (security warnings only), **Quiet** (tells you, never acts), **Balanced** (tips and safe auto-fixes) or **Active** (also notifies for every problem). You can change it later in Settings → Startup & behavior → Service Doctor assistance.
 *   **Watchdog**: Restarts the service when it stops unexpectedly, including when an OEM "sleeping apps" feature freezes the whole app. New installs turn it on the first time the service starts; an update keeps whatever you had before.
