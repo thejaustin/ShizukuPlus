@@ -450,7 +450,7 @@ open class HomeActivity :
                     ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ADB &&
                     checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
                 ) {
-                    val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                    val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                     val discoveredPort = withState(homeModel) { s -> s.discoveredAdbPort }
                     val hasLivePort = sysPropPort in 1..65535 || discoveredPort in 1..65535
                     if (hasLivePort) {

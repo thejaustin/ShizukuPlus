@@ -61,7 +61,7 @@ class StartWirelessAdbViewHolder(
             discoveredPort: Int = -1,
         ) {
             scope.launch {
-                val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                 val activeLoopbackPort =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         af.shizuku.manager.adb.AdbPortProber
@@ -128,7 +128,7 @@ class StartWirelessAdbViewHolder(
                             .putGlobalSafely(context, "adb_allowed_connection_time", 0L)
                     }
                 }
-                val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                 val discoveredPort = withState(homeModel) { it.discoveredAdbPort }
                 val tcpMode = ShizukuSettings.getTcpMode()
                 val lastPort = ShizukuSettings.getLastPort()
