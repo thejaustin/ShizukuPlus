@@ -9,6 +9,7 @@ import af.shizuku.manager.service.WatchdogService
 import af.shizuku.manager.settings.BehaviorSettingsFragment
 import af.shizuku.manager.utils.ActivityLogSettingsImpl
 import af.shizuku.manager.utils.LiveActivityNotificationManager
+import af.shizuku.manager.utils.ManagerActivityLog
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.ShizukuStateMachine.State
@@ -20,6 +21,8 @@ import android.content.Context
 import android.os.Looper
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.TwoStatePreference
+import io.mockk.mockkObject
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -568,16 +571,18 @@ class WatchdogFollowUpScenariosTest {
             elapse(grace + 1_000)
             assertEquals("starts queued", 1, startsQueued())
 
-            // The first recovery window expires. The watchdog retries once before alerting.
-            elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
+            // Other scenarios also log "restart #1". Count this watchdog's calls during its
+            // two recovery windows, independent of the process-wide activity log's history.
             val retry = "Watchdog: restart #1 never came back, trying once more"
-            assertEquals(1, ActivityLogManager.logs.value.count { it.action == retry })
-            assertNull("no crash heads-up while the second attempt can recover", crashIssue())
+            mockkObject(ManagerActivityLog) {
+                elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
+                verify(exactly = 1) { ManagerActivityLog.log(app, retry) }
+                assertNull("no crash heads-up while the second attempt can recover", crashIssue())
 
-            elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
-            assertEquals(1, ActivityLogManager.logs.value.count { it.action == retry })
-            // Crash heads-up (1002) MUST be posted
-            assertNotNull("crash heads-up 1002 posted when server does not come back", crashIssue())
+                elapse(WatchdogService.RECOVERY_WAIT_MS + 1_000)
+                verify(exactly = 1) { ManagerActivityLog.log(app, retry) }
+                assertNotNull("crash heads-up 1002 posted when server does not come back", crashIssue())
+            }
         }
 
     @Test
