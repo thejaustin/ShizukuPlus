@@ -62,6 +62,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     private const val DEFAULT_TAB_ORDER = "home,apps,hub,settings"
     private const val COMPACT_MAX_WIDTH_DP = 300
 
+    /** Roboto's line height over its text size, the baseline the bar heights were tuned for. */
+    private const val ROBOTO_LINE_RATIO = 1.17f
+
     const val STYLE_FLOATING = "floating"
     const val STYLE_DOCKED = "docked"
     const val STYLE_COMPACT = "compact"
@@ -636,6 +639,20 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /**
+     * Extra dp a label line needs when the system font is taller per line than Roboto (some OEM and
+     * user-chosen fonts are), which clips descenders at a normal font scale.
+     */
+    private fun fontLineExtraDp(): Float {
+        val paint =
+            android.graphics.Paint().apply {
+                typeface = android.graphics.Typeface.DEFAULT
+                textSize = 100f
+            }
+        val ratio = (paint.descent() - paint.ascent()) / 100f
+        return (16f * (ratio - ROBOTO_LINE_RATIO)).coerceIn(0f, 12f)
+    }
+
     /** The bar's own height for a style, without the system navigation bar under a docked one. */
     private fun barHeightDp(
         context: Context,
@@ -651,7 +668,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             if (unlabeled) {
                 0
             } else {
-                (16 * (context.resources.configuration.fontScale - 1f)).coerceAtLeast(0f).toInt()
+                val scaled = 16 * (context.resources.configuration.fontScale - 1f).coerceAtLeast(0f)
+                (scaled + fontLineExtraDp()).toInt()
             }
         return when (style) {
             STYLE_COMPACT -> if (unlabeled) 58 else 72 + labelGrowth

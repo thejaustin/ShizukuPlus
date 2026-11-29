@@ -64,6 +64,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Dhizuku mode can take over device ownership** — the "Provided target does not support ownership transfer" error is gone (#718).
+- **Navigation bar labels aren't cut off by tall fonts** — the bar now sizes itself to the font's real line height, so descenders in "Apps" and "Settings" show fully (#700).
 - **Start via Wireless Debugging after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on after a restart. It looks for the real port or opens pairing instead.
 - **Wireless ADB comes back after a reboot** — Wi-Fi debugging is turned back on when Wi-Fi reconnects, a leftover TCP port setting no longer makes Shizuku+ think Wi-Fi is required, and starting wirelessly by hand no longer insists on USB debugging being on ([#667](https://github.com/thejaustin/ShizukuPlus/issues/667)).
 - **Auto-disable USB debugging works after a reboot** — the setting is applied again once the phone has started.
