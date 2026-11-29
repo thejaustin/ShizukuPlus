@@ -20,7 +20,17 @@ import af.shizuku.common.util.UserHandleCompat;
 public class ShizukuUserServiceManager extends UserServiceManager {
 
     private final Map<UserServiceRecord, ApkChangedListener> apkChangedListeners = new ArrayMap<>();
-    private final Map<UserServiceRecord, String> ownerProfiles = new ArrayMap<>();
+    private final Map<UserServiceRecord, LaunchOwner> owners = new ArrayMap<>();
+
+    private static final class LaunchOwner {
+        final String profile;
+        final int uid;
+
+        LaunchOwner(String profile, int uid) {
+            this.profile = profile;
+            this.uid = uid;
+        }
+    }
 
     private final java.util.function.IntPredicate shellScopeDisabled;
 
@@ -88,7 +98,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     @Override
     public synchronized void onUserServiceRecordCreated(UserServiceRecord record, PackageInfo packageInfo) {
         super.onUserServiceRecordCreated(record, packageInfo);
-        ownerProfiles.put(record, ShizukuConfigManager.profileKey(record.userId));
+        owners.put(record, new LaunchOwner(ShizukuConfigManager.profileKey(record.userId), packageInfo.applicationInfo.uid));
 
         String packageName = packageInfo.packageName;
         ApkChangedListener listener = new ApkChangedListener() {
@@ -112,15 +122,18 @@ public class ShizukuUserServiceManager extends UserServiceManager {
         apkChangedListeners.put(record, listener);
     }
 
-    synchronized boolean isLaunchTokenActive(String token) {
-        if (token == null || token.isEmpty()) return false;
-        for (Map.Entry<UserServiceRecord, String> entry : ownerProfiles.entrySet()) {
+    synchronized int uidForLaunchToken(String token) {
+        if (token == null || token.isEmpty()) return -1;
+        for (Map.Entry<UserServiceRecord, LaunchOwner> entry : owners.entrySet()) {
             UserServiceRecord record = entry.getKey();
             if (token.equals(record.token)) {
-                return entry.getValue().equals(ShizukuConfigManager.profileKey(record.userId));
+                LaunchOwner owner = entry.getValue();
+                if (!owner.profile.equals(ShizukuConfigManager.profileKey(record.userId))) return -1;
+                PackageInfo current = Android17Compat.getPackageInfo(record.packageName, 0, record.userId);
+                return ShizukuConfigManager.isInstalledUnderUid(current, owner.uid) ? owner.uid : -1;
             }
         }
-        return false;
+        return -1;
     }
 
     synchronized void removeProfileServices(String packageName, int userId) {
@@ -132,7 +145,7 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     @Override
     public synchronized void onUserServiceRecordRemoved(UserServiceRecord record) {
         super.onUserServiceRecordRemoved(record);
-        ownerProfiles.remove(record);
+        owners.remove(record);
         ApkChangedListener listener = apkChangedListeners.get(record);
         if (listener != null) {
             ApkChangedObservers.stop(listener);

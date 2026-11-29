@@ -126,8 +126,10 @@ object ServiceStarter {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
-            val server = IContentProviderCompat.call(provider, null, null, authority, "getBinder", null, Bundle())
-                ?.getBinder("binder") ?: return false
+            val result = IContentProviderCompat.call(provider, null, null, authority, "getBinder", null, Bundle())
+                ?: return false
+            result.classLoader = BinderContainer::class.java.classLoader
+            val server = result.getBinder("binder") ?: return false
             data.writeInterfaceToken(ShizukuApiConstants.BINDER_DESCRIPTOR)
             data.writeString(token)
             if (!server.transact(CHECK_LAUNCH_TRANSACTION, data, reply, 0)) return false
@@ -139,7 +141,11 @@ object ServiceStarter {
         } finally {
             reply.recycle()
             data.recycle()
-            ActivityManagerApis.removeContentProviderExternal(authority, null)
+            try {
+                ActivityManagerApis.removeContentProviderExternal(authority, null)
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot release serving manager provider", e)
+            }
         }
     }
 

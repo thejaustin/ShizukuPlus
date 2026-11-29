@@ -23,8 +23,7 @@ internal object RuntimeSignerPolicy {
         val confirmed: Boolean,
     )
 
-    private fun file(context: Context): AtomicFile =
-        AtomicFile(File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "trusted-signing-certificates"))
+    private fun file(context: Context): AtomicFile = AtomicFile(File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "trusted-signing-certificates"))
 
     private fun decode(text: String): Set<String> {
         if (text.isEmpty()) return emptySet()

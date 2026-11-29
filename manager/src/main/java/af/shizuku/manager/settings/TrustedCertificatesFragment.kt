@@ -123,7 +123,11 @@ class TrustedCertificatesFragment : BaseSettingsFragment() {
     private fun selectInstalledApp() {
         val pm = requireContext().packageManager
         runRead(R.string.cert_no_apps, {
-            pm.getInstalledApplications(0).map { it.packageName }.sorted().also { require(it.isNotEmpty()) }
+            pm
+                .getInstalledApplications(0)
+                .map { it.packageName }
+                .sorted()
+                .also { require(it.isNotEmpty()) }
         }) { packages ->
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.cert_pick_app)

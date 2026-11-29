@@ -3174,7 +3174,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             String token = data.readString();
             synchronized (runtimeSignerEditLock) {
-                boolean active = getUserServiceManager().isLaunchTokenActive(token);
+                int owner = getUserServiceManager().uidForLaunchToken(token);
+                boolean active = owner >= 0 && (owner == android.os.Process.myUid()
+                        || isManagerAppId(UserHandleCompat.getAppId(owner))
+                        || configManager.runtimeSignerAllows(owner, true)
+                        || (getFlagsForUidInternal(owner, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) != 0
+                        || clientManager.findClients(owner).stream().anyMatch(record -> record.allowed));
                 reply.writeNoException();
                 reply.writeInt(active ? 1 : 0);
             }

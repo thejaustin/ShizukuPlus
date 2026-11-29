@@ -42,7 +42,11 @@ class RuntimeSignerPolicyTest {
     fun localAdditionAndRemovalRemainDurableWhileServerIsUnavailable() {
         val context: Context = RuntimeEnvironment.getApplication()
         val cert = "b".repeat(64)
-        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString(TrustedSigners.POLICY_LIST, cert).commit()
+        context
+            .getSharedPreferences("settings", Context.MODE_PRIVATE)
+            .edit()
+            .putString(TrustedSigners.POLICY_LIST, cert)
+            .commit()
         assertTrue(RuntimeSignerPolicy.reconcile(context).desired.isEmpty())
         val saved = RuntimeSignerPolicy.change(context, cert, true)
         assertEquals(setOf(cert), saved.desired)
