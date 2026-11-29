@@ -39,6 +39,18 @@ class UpdateManager(
 ) {
     companion object {
         private const val TAG = "UpdateManager"
+
+        /** Android's installer ultimately enforces signing capabilities. Only try a privileged install
+         * for matching current signers or forward rotation from the installed single signer.
+         */
+        internal fun acceptsUpdateSigner(
+            installed: Set<android.content.pm.Signature>,
+            incoming: Set<android.content.pm.Signature>,
+            incomingLineage: Set<android.content.pm.Signature>,
+        ): Boolean =
+            installed.isNotEmpty() && incoming.isNotEmpty() &&
+                (installed == incoming || (installed.size == 1 && incoming.size == 1 && installed.single() in incomingLineage))
+
         private const val PARTIAL_DOWNLOAD_GRACE_MS = 60 * 60 * 1000L
         private const val STAGED_PREFIX = "update-"
         private const val NOTIFICATION_CHANNEL_ID = "update_channel"
@@ -136,11 +148,6 @@ class UpdateManager(
         object Success : InstallResult()
 
         data class NeedsSystemInstaller(
-            val file: File,
-        ) : InstallResult()
-
-        /** Not produced by this fork: a mismatch is never migrated by uninstalling (see [performSmartInstall]). */
-        data class SignatureMismatchCanMigrate(
             val file: File,
         ) : InstallResult()
 
@@ -465,7 +472,6 @@ class UpdateManager(
                     }.getOrNull()
                 val result = staged?.let { UpdateVerifier.verifyAndStage(file, downloadUrl, it) }
                 file.delete()
-                result?.setReadable(true, false)
                 result
             }
         if (verified == null) {
@@ -522,9 +528,7 @@ class UpdateManager(
                             showInstallNotification(readyApk, versionName)
                         }
                     }
-                    is InstallResult.SignatureMismatchCanMigrate,
-                    is InstallResult.SignatureMismatchManualRequired,
-                    -> {
+                    is InstallResult.SignatureMismatchManualRequired -> {
                         showInstallNotification(readyApk, versionName)
                     }
                 }
@@ -561,17 +565,18 @@ class UpdateManager(
         withContext(Dispatchers.IO) {
             try {
                 _state.value = UpdateState.Installing(file.name)
-                val isRoot =
-                    runCatching {
-                        Shell.getShell().isRoot
-                    }.getOrDefault(false)
-                val hasShizuku = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
                 val signaturesMatch = checkSignaturesMatch(file)
 
                 if (!signaturesMatch) {
                     Timber.tag(TAG).w("Update signature mismatch detected.")
                     return@withContext InstallResult.SignatureMismatchManualRequired(file)
                 }
+
+                val isRoot =
+                    runCatching {
+                        Shell.getShell().isRoot
+                    }.getOrDefault(false)
+                val hasShizuku = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
                 // 60 s covers piping a multi-MB APK over Shizuku stdin + pm install processing.
                 withTimeoutOrNull(60_000) {
@@ -594,19 +599,10 @@ class UpdateManager(
             }
         }
 
-    /**
-     * The verified copy is in app-private storage, which system_server (the process that opens a
-     * path given to pm) cannot read. Copy it as root to /data/local/tmp first. The source path is
-     * cacheDir plus a generated name, so nothing from the release is interpolated into the command.
-     * No downgrade flag, and deliberately no uninstall-and-reinstall fallback.
-     */
+    /** Stream the verified private file to the package installer without placing it on shared shell storage. */
     private fun installViaRoot(file: File): Boolean {
-        val tmp = "/data/local/tmp/update.apk"
-        val result =
-            Shell
-                .cmd("cp '${file.absolutePath}' $tmp && chmod 644 $tmp && pm install -r $tmp")
-                .exec()
-                .also { Shell.cmd("rm -f $tmp").exec() }
+        val path = file.absolutePath.replace("'", "'\\''")
+        val result = Shell.cmd("pm install -r -S ${file.length()} - < '$path'").exec()
         return if (result.isSuccess) {
             Timber.tag(TAG).i("Silent install via root succeeded")
             true
@@ -646,50 +642,30 @@ class UpdateManager(
     /**
      * Compares the signing certificate of the downloaded APK with the installed app.
      */
-    fun checkSignaturesMatch(apkFile: File): Boolean =
-        try {
+    @Suppress("DEPRECATION")
+    fun checkSignaturesMatch(apkFile: File): Boolean {
+        return try {
             val pm = context.packageManager
-            val installedSignatures =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val pi = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-                    val info = pi.signingInfo
-                    if (info != null) {
-                        if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
-                    } else {
-                        emptyArray()
-                    }
-                } else {
-                    @Suppress("DEPRECATION")
-                    val pi = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
-                    @Suppress("DEPRECATION")
-                    pi.signatures ?: emptyArray()
-                }
-
-            val apkSignatures =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val pi = pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-                    val info = pi?.signingInfo
-                    if (info != null) {
-                        if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
-                    } else {
-                        emptyArray()
-                    }
-                } else {
-                    @Suppress("DEPRECATION")
-                    val pi = pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
-                    @Suppress("DEPRECATION")
-                    pi?.signatures ?: emptyArray()
-                }
-
-            if (installedSignatures.isEmpty() || apkSignatures.isEmpty()) {
-                true
+            val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+            val flags = if (modern) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val installed = pm.getPackageInfo(context.packageName, flags)
+            val incoming = pm.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return false
+            if (incoming.packageName != context.packageName) return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val old = installed.signingInfo ?: return false
+                val new = incoming.signingInfo ?: return false
+                val oldSigners = old.apkContentsSigners.orEmpty().toSet()
+                val newSigners = new.apkContentsSigners.orEmpty().toSet()
+                acceptsUpdateSigner(oldSigners, newSigners, new.signingCertificateHistory.orEmpty().toSet())
             } else {
-                installedSignatures.any { inst -> apkSignatures.any { apk -> inst == apk } }
+                val oldSigners = installed.signatures.orEmpty().toSet()
+                acceptsUpdateSigner(oldSigners, incoming.signatures.orEmpty().toSet(), emptySet())
             }
         } catch (e: Exception) {
-            Timber.tag(TAG).w(e, "Signature comparison failed; assuming match")
-            true
+            Timber.tag(TAG).w(e, "Could not verify the update signer")
+            false
         }
+    }
 
     /**
      * Show notification to install the update.
@@ -853,25 +829,18 @@ class UpdateManager(
     // Returns null on success, else the "Failure ..." line pm printed.
     private fun installViaShizukuStdin(file: File): String? {
         return try {
-            val apkBytes = file.readBytes()
-            val script =
-                "cat > /data/local/tmp/update.apk && chmod 644 /data/local/tmp/update.apk" +
-                    " && pm install -r /data/local/tmp/update.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/update.apk"
             val process =
-                Shizuku.newProcess(arrayOf("sh", "-c", script), null, null)
-                    ?: run {
-                        Timber.tag(TAG).w("Shizuku.newProcess returned null")
-                        return "Shizuku install failed"
-                    }
-            process.outputStream.use { it.write(apkBytes) }
-            val output = process.inputStream.bufferedReader().readText()
-            process.waitFor()
-            val exitCode =
-                Regex("EXIT:(\\d+)")
-                    .find(output)
-                    ?.groupValues
-                    ?.get(1)
-                    ?.toIntOrNull()
+                Shizuku.newProcess(arrayOf("pm", "install", "-r", "-S", file.length().toString(), "-"), null, null)
+                    ?: return "Shizuku install failed"
+            val output: String
+            val exitCode: Int
+            try {
+                process.outputStream.use { target -> file.inputStream().use { it.copyTo(target) } }
+                output = process.inputStream.bufferedReader().use { it.readText() }
+                exitCode = process.waitFor()
+            } finally {
+                process.destroy()
+            }
             val success = exitCode == 0
             if (success) {
                 Timber.tag(TAG).i("Shizuku stdin install succeeded")

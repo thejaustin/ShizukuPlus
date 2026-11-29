@@ -17,9 +17,7 @@ object UpdateInstaller {
     fun reinstallBackupFile(context: Context): File = File(REINSTALL_BACKUP_DIR, "settings_backup_${context.packageName}.json")
 
     /**
-     * Where the force-update script hands the settings over across its uninstall/reinstall. Only
-     * locations other apps can't write: /data/local/tmp (shell/root only) and this app's own
-     * external dir. Restored with privileged settings applied as stored.
+     * Settings left by older updaters. A path in this list identifies a restore candidate only.
      */
     fun handoffBackupCandidates(context: Context): List<File> =
         listOfNotNull(
@@ -28,7 +26,7 @@ object UpdateInstaller {
             context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { File(it, AUTO_BACKUP_FILENAME) },
         )
 
-    fun trustedBackupCandidates(context: Context): List<File> = handoffBackupCandidates(context) + reinstallBackupFile(context)
+    fun reinstallBackupCandidates(context: Context): List<File> = handoffBackupCandidates(context) + reinstallBackupFile(context)
 
     /**
      * Public Downloads copies (older builds wrote one there). Any app with storage access can
@@ -42,12 +40,7 @@ object UpdateInstaller {
             File("/storage/emulated/0/Download", AUTO_BACKUP_FILENAME),
         )
 
-    private fun File.usable(): Boolean = runCatching { isFile && length() > 0 }.getOrDefault(false)
-
     const val KEY_RESTORED_BACKUP_FINGERPRINT = "restored_backup_fingerprint"
-
-    // The force-update script relaunches the app right after reinstalling it.
-    private const val AUTO_RESTORE_MAX_AGE_MS = 10 * 60 * 1000L
 
     private fun fingerprint(file: File): String = "${file.length()}:${file.lastModified()}"
 
@@ -85,20 +78,6 @@ object UpdateInstaller {
     }
 
     /**
-     * Whether a restore from [file] may apply privileged settings as stored: only a force-update
-     * handoff written minutes ago by this app. The reinstall copy can be written by any app
-     * authorized for Shizuku (shell), and public copies by any app, so those ask first.
-     */
-    fun isTrustedBackupLocation(
-        context: Context,
-        file: File,
-    ): Boolean {
-        val path = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
-        val isHandoff = handoffBackupCandidates(context).any { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) == path }
-        return isHandoff && System.currentTimeMillis() - file.lastModified() in 0L..AUTO_RESTORE_MAX_AGE_MS
-    }
-
-    /**
      * After a restore, remove every copy: a leftover one was restored again on the next launch
      * (reverting changes made since), and copies hold settings such as scanner API keys.
      */
@@ -114,21 +93,5 @@ object UpdateInstaller {
                 Shizuku.newProcess(arrayOf("rm", "-f") + shellOwned.map { it.absolutePath }, null, null).waitFor()
             }
         }
-    }
-
-    /**
-     * The former "force update" path (uninstall this package, then install whatever APK it was
-     * given) is removed in this fork: it bypassed Android's same-signer rule for updates, which is
-     * what the updater's authenticity rests on (see [UpdateVerifier]), and HomeActivity's exported
-     * migrate action could hand it any file. Kept as a refusing stub so callers still compile;
-     * a signature mismatch is resolved by the user reinstalling by hand.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun forceUpdateWithShizuku(
-        context: Context,
-        apkFile: File,
-    ): Boolean {
-        Timber.tag(TAG).w("Force update (uninstall and reinstall) is disabled; reinstall manually.")
-        return false
     }
 }

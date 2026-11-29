@@ -1509,7 +1509,7 @@
     <string name="update_install_blocked_unknown_app">another app</string>
     <string name="update_signature_mismatch_title">Signature Mismatch</string>
     <string name="update_signature_mismatch_migrate_message">Your currently installed app is signed with a different key than this official release (such as a local debug build). Android prevents standard in-place updates when signing keys differ.\n\nSince Shizuku is active, Shizuku+ can back up your settings, reinstall the update, and restore your configuration automatically.\n\nMigrate now?</string>
-    <string name="update_signature_mismatch_manual_message">The downloaded update is signed with the official release key, but your currently installed app has a different signing key (such as a local debug build). Android prevents in-place updates when keys differ.\n\nTo update, back up your settings in Settings → Backup &amp; Restore, uninstall this version, and install the new update.</string>
+    <string name="update_signature_mismatch_manual_message">The signing certificates could not be verified for an in-place update. Check the publisher and signing certificate before reinstalling.\n\nBefore you uninstall, export a plain settings backup to a location you control. An encrypted backup depends on this installation’s key and cannot be restored after uninstall. The plain backup excludes credentials.</string>
     <string name="update_migrate_now">Migrate Now</string>
     <string name="update_open_backup_settings">Backup &amp; Restore</string>
 

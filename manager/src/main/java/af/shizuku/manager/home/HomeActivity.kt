@@ -1026,14 +1026,8 @@ open class HomeActivity :
                 return@launch
             }
             if (isFinishing || isDestroyed) return@launch
-            when (action) {
-                UpdateManager.ACTION_MIGRATE_UPDATE -> {
-                    UpdateDialogHelper.showSignatureMismatchMigrateDialog(this@HomeActivity, file, hash)
-                }
-                UpdateManager.ACTION_SIGNATURE_MISMATCH -> {
-                    UpdateDialogHelper.showSignatureMismatchManualDialog(this@HomeActivity)
-                }
-            }
+            // Older builds sent MIGRATE_UPDATE. Both actions now lead to the manual backup path.
+            UpdateDialogHelper.showSignatureMismatchManualDialog(this@HomeActivity)
         }
     }
 
