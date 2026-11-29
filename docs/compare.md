@@ -110,13 +110,12 @@ A debloater: it uninstalls apps without root, using Shizuku, and mentions the th
 
 This is the part where I'd rather be plain. What we run today:
 
-- **Pull request check:** formatting (Spotless), Android lint and a debug build.
+- **Pull request check:** formatting (Spotless), Android lint, the JVM unit tests and a debug build.
 - **Main build workflow:** JVM unit tests for the manager, server and database modules (about 35 files under test directories in total, run as one step; two Robolectric suites run only in CI), instrumented JNI and screen smoke tests on an emulator, and a separate workflow that runs the R8-minified release build on an emulator so a missing keep rule crashes in CI before it crashes for you.
 - **Secret scanning** (Gitleaks and TruffleHog), Dependabot, a CODEOWNERS file, a pre-push guard script, and bot workflows for labelling, needs-info reminders and syncing crash reports.
 
 What we lack, compared to the others above:
 
-- Unit tests aren't part of the pull request check; they run in the main build workflow instead. So a pull request can go green on lint and a build without running tests.
 - Detekt is configured in the build but isn't run in CI, and it isn't clean yet, so it can't gate anything. ShizukuX's narrow ruleset is a good model.
 - Our check for R8 problems is an emulator smoke test, not ShizukuX's JNI-symbol check. They might catch different things. I haven't compared them.
 - No published checksums per release and no build provenance attestation.
