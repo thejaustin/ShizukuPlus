@@ -159,10 +159,6 @@ class StartWirelessAdbViewHolder(
                             .putGlobalSafely(context, "adb_allowed_connection_time", 0L)
                     }
                 }
-                if (!EnvironmentUtils.isAdbEnabled()) {
-                    WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
-                    return@launch
-                }
                 val sysPropPort = EnvironmentUtils.getAdbTcpPort()
                 val discoveredPort = withState(homeModel) { it.discoveredAdbPort }
                 val tcpMode = ShizukuSettings.getTcpMode()
@@ -184,6 +180,14 @@ class StartWirelessAdbViewHolder(
                                 .pendingPortForCurrentBoot(),
                         lastPort = lastPort,
                     )
+                // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
+                // wireless debugging can still be on. Only block when nothing indicates it is usable.
+                val wirelessDebuggingOn =
+                    runCatching { Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) != 0 }.getOrDefault(false)
+                if (!EnvironmentUtils.isAdbEnabled() && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
+                    WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
+                    return@launch
+                }
 
                 if (validPort <= 0 && !EnvironmentUtils.isTlsSupported()) {
                     WadbNotEnabledDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
@@ -302,6 +306,13 @@ class StartWirelessAdbViewHolder(
                 af.shizuku.manager.adb.AdbPairingClient.nativeLoadError
                     ?.let { "\n\n($it)" }
                     .orEmpty()
+            runCatching {
+                af.shizuku.manager.database.ActivityLogManager.log(
+                    "Shizuku",
+                    activity.packageName,
+                    "Native pairing unavailable: " + (af.shizuku.manager.adb.AdbPairingClient.nativeLoadError ?: "libadb.so loaded but available() is false"),
+                )
+            }
             com.google.android.material.dialog
                 .MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.adb_pairing_fallback_title)
@@ -312,8 +323,8 @@ class StartWirelessAdbViewHolder(
                     Toast
                         .makeText(
                             activity,
-                            activity.getString(R.string.recommendation_tcp_mode_enabled_toast),
-                            Toast.LENGTH_SHORT,
+                            activity.getString(R.string.adb_pairing_fallback_tcp_toast),
+                            Toast.LENGTH_LONG,
                         ).show()
                     AdbDialogFragment.forUserGesture().show(activity.supportFragmentManager)
                 }.setNeutralButton(R.string.home_adb_button_view_command) { _, _ ->

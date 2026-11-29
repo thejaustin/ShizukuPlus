@@ -63,7 +63,7 @@ object EnvironmentUtils {
 
     fun isWifiRequired(allowNetworkProbe: Boolean = true): Boolean {
         if (ShizukuSettings.getTcpMode()) return false
-        if (getAdbTcpPort() > 0) return false
+        if (getLiveAdbTcpPort() > 0) return false
         if (!allowNetworkProbe) return true
         // adbd answering on loopback (5555, or the port the last start used) needs no Wi-Fi. The
         // start work's enqueue asks from a receiver's main thread, where a socket of its own
@@ -346,6 +346,17 @@ object EnvironmentUtils {
     fun isAdbEnabled(): Boolean {
         if (Settings.Global.getInt(appContext.contentResolver, Settings.Global.ADB_ENABLED, 0) > 0) return true
         return Build.VERSION.SDK_INT >= 37
+    }
+
+    /**
+     * The port adbd is listening on right now. Unlike [getAdbTcpPort] this ignores
+     * persist.adb.tcp.port, which survives a reboot while adbd does not re-open it, so a stale
+     * value would make [isWifiRequired] report that Wi-Fi is not needed.
+     */
+    fun getLiveAdbTcpPort(): Int {
+        var port = SystemProperties.getInt("service.adb.tcp.port", -1)
+        if (port == -1 && isTelevision() && !isTlsSupported()) port = ShizukuSettings.getTcpPort()
+        return port
     }
 
     fun getAdbTcpPort(): Int {

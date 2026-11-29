@@ -183,6 +183,9 @@ class MdnsFallbackScenariosTest {
         val real = AdbStarter.realIsLegacyAuthPort
         ShizukuSettings.setTcpMode(false)
         assertFalse(real(5555))
+        org.robolectric.shadows.ShadowSystemProperties
+            .override("persist.adb.tcp.port", "5555")
+        assertFalse(real(5555))
         world.adbdReportsTcpPort(5555)
         assertFalse(real(5555))
         ShizukuSettings.setTcpMode(true)
@@ -194,6 +197,9 @@ class MdnsFallbackScenariosTest {
         assertFalse(real(37123))
         org.robolectric.shadows.ShadowSystemProperties
             .override("service.adb.listen_addrs", "tcp:5556")
+        assertFalse(real(5555))
+        org.robolectric.shadows.ShadowSystemProperties
+            .override("service.adb.listen_addrs", "tcp:192.0.2.1:5555")
         assertFalse(real(5555))
         org.robolectric.shadows.ShadowSystemProperties
             .override("service.adb.listen_addrs", "tcp:5556,tcp:5555")

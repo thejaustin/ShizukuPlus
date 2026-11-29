@@ -128,6 +128,9 @@ class BootCompleteReceiver : BroadcastReceiver() {
             } else {
                 Timber.tag("BootCompleteReceiver").d("Start on boot disabled or user stopped; skipping boot start")
                 HeadlessLogger.i("Boot", "no start: start on boot is off (user_stopped=${UserStopFlag.isSet()})")
+                // A reboot kills the process before ShizukuStateMachine can run its STOPPING hook, so
+                // the "auto-disable USB debugging" preference would otherwise never be applied.
+                if (action == Intent.ACTION_BOOT_COMPLETED) disableUsbDebuggingIfRequested(context)
             }
             // The direct start above is one shot; on slow or unattended devices (FBE unlock,
             // network authorization, pairing) it fails and nothing retries until the next
@@ -195,6 +198,21 @@ class BootCompleteReceiver : BroadcastReceiver() {
                     pending.finish()
                 }
             }
+        }
+    }
+
+    private fun disableUsbDebuggingIfRequested(context: Context) {
+        if (!ShizukuSettings.getAutoDisableUsbDebugging()) return
+        if (context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        try {
+            af.shizuku.manager.adb.AdbServerPin
+                .putSetting(context, android.provider.Settings.Global.ADB_ENABLED, 0)
+        } catch (e: Exception) {
+            Timber.tag("BootCompleteReceiver").w(e, "Boot-time USB debugging disable failed")
         }
     }
 }

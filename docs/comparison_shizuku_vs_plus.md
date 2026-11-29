@@ -1,6 +1,6 @@
 # Shizuku vs. Shizuku+
 
-Shizuku+ is a fork of Shizuku. Apps written for Shizuku keep working with it, and it adds a few things on top. This page explains how the two differ under the hood; the [README](../README.md) has the user-facing feature list.
+Shizuku+ is a fork of Shizuku. Apps written for Shizuku keep working with it, and it adds a few things on top. This page explains how the two differ under the hood; the [README](../README.md) has the user-facing feature list. For how finished each feature is, see [feature-status.md](feature-status.md), and for other managers and forks see [compare.md](compare.md).
 
 ## 1. Core Privilege Architecture
 
