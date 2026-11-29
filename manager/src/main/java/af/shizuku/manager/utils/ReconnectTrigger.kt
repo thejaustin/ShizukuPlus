@@ -138,7 +138,11 @@ object ReconnectTrigger {
                     !ShizukuSettings.getAutoDisableUsbDebugging()
             }.getOrDefault(false)
         if (!wanted) return
-        val current = runCatching { android.provider.Settings.Global.getInt(context.contentResolver, WIFI_KEY, 0) }.getOrDefault(0)
+        val current =
+            runCatching {
+                android.provider.Settings.Global
+                    .getInt(context.contentResolver, WIFI_KEY, 0)
+            }.getOrDefault(0)
         if (current == 1) return
         // A refused write (Android 17 without Shizuku) must not be retried on every callback.
         val now = System.currentTimeMillis()
