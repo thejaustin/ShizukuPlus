@@ -41,6 +41,7 @@ class ServerStatusViewHolder(
     }
 
     private var prevBgColor: Int? = null
+    private var bgAnimator: android.animation.ValueAnimator? = null
 
     init {
         cardView.applySpringTouch()
@@ -173,16 +174,20 @@ class ServerStatusViewHolder(
         // Animate background color transition when service state changes (running ↔ stopped)
         val prevBg = prevBgColor
         prevBgColor = bgColor
+        // A state flip inside the 450ms window must not be painted over by the earlier animation.
+        bgAnimator?.cancel()
         if (prevBg != null && prevBg != bgColor) {
-            android.animation.ValueAnimator
-                .ofArgb(prevBg, bgColor)
-                .apply {
-                    duration =
-                        af.shizuku.manager.ShizukuSettings
-                            .scaledAnimationDuration(450)
-                    interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-                    addUpdateListener { cardView.setCardBackgroundColor(it.animatedValue as Int) }
-                }.start()
+            bgAnimator =
+                android.animation.ValueAnimator
+                    .ofArgb(prevBg, bgColor)
+                    .apply {
+                        duration =
+                            af.shizuku.manager.ShizukuSettings
+                                .scaledAnimationDuration(450)
+                        interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                        addUpdateListener { cardView.setCardBackgroundColor(it.animatedValue as Int) }
+                        start()
+                    }
         } else {
             cardView.setCardBackgroundColor(bgColor)
         }

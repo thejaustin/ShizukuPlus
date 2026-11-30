@@ -1599,6 +1599,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // having a live binder reference, with the permission check only gating the *return value*.
         // Enforce here, first, so no caller-supplied cmd is ever inspected/executed pre-authorization.
         enforceCallingPermission("newProcess");
+        if (cmd == null || cmd.length == 0) throw new IllegalArgumentException("cmd is empty");
 
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
@@ -3179,8 +3180,25 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             // Binder writes the exception into the reply for the caller and logs nothing on this
             // side, so the client sees e.g. IllegalStateException with no server-side trace.
             LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
-            throw e;
+            if (isReplyableException(e)) throw e;
+            // Parcel.writeException rethrows any other type on this binder thread, and the default
+            // uncaught-exception handler then stops the whole server. One bad call from one client
+            // must not take every client's Shizuku down: answer it with an IllegalStateException.
+            if ((flags & IBinder.FLAG_ONEWAY) == 0 && reply != null) {
+                reply.setDataSize(0);
+                reply.setDataPosition(0);
+                reply.writeException(new IllegalStateException(e.getClass().getSimpleName()));
+            }
+            return true;
         }
+    }
+
+    /** The exception types Parcel.writeException can carry to the caller instead of rethrowing. */
+    private static boolean isReplyableException(RuntimeException e) {
+        return e instanceof IllegalArgumentException
+                || e instanceof NullPointerException
+                || e instanceof IllegalStateException
+                || e instanceof UnsupportedOperationException;
     }
 
     void sendBinderToClient() {
