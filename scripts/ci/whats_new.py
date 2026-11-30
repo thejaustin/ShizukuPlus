@@ -73,18 +73,19 @@ def pretty(name):
 
 
 def libraries_entry(frm, to):
-    """One CHANGELOG-style line for the catalog versions that changed, or None."""
+    """One CHANGELOG-style entry, a headline over one bullet per library, or None."""
     if not frm:
         return None
     before, after = catalog_versions(frm), catalog_versions(to)
     changed = [(n, before[n], v) for n, v in after.items() if n in before and before[n] != v]
     if not changed:
         return None
-    shown = ", ".join(f"{pretty(n)} {old} \u2192 {new}" for n, old, new in changed[:SHOWN_LIBRARIES])
+    bullets = [f"  - {pretty(n)} {old} \u2192 {new}" for n, old, new in changed[:SHOWN_LIBRARIES]]
     rest = len(changed) - SHOWN_LIBRARIES
-    detail = shown + (f" and {rest} more" if rest > 0 else "") + "."
+    if rest > 0:
+        bullets.append(f"  - and {rest} more")
     noun = "library" if len(changed) == 1 else "libraries"
-    return f"- **Updated {len(changed)} {noun}** \u2014 {detail}"
+    return f"- **Updated {len(changed)} {noun}**\n" + "\n".join(bullets)
 
 
 def section_of(changelog_lines):

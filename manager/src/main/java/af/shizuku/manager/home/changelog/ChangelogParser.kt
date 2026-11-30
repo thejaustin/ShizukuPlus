@@ -105,7 +105,10 @@ object ChangelogParser {
             }
             if (line.startsWith("# ")) continue
             val b = BULLET.matchEntire(line)
-            if (b != null) {
+            if (b != null && pending != null && line.startsWith("  ")) {
+                // A nested "- item" stays its own line so a list reads as a list.
+                pending!!.append("\n\u2022 ").append(b.groupValues[1].trim())
+            } else if (b != null) {
                 flushPending()
                 pending = StringBuilder(b.groupValues[1])
             } else if (pending != null && line.isNotBlank() && line.startsWith("  ")) {

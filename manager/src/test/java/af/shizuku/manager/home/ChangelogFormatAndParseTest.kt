@@ -163,6 +163,25 @@ class ChangelogFormatAndParseTest {
     }
 
     @Test
+    fun parse_keepsNestedLibraryBulletsAsSeparateLines() {
+        val raw =
+            """
+            ## What's new
+
+            ### Under the hood
+            - **Updated 2 libraries**
+              - Mockk 1.14.11 → 1.14.12
+              - Sentry 8.62.0 → 8.66.0
+            """.trimIndent()
+
+        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        assertEquals(
+            listOf("**Updated 2 libraries**\n\u2022 Mockk 1.14.11 \u2192 1.14.12\n\u2022 Sentry 8.62.0 \u2192 8.66.0"),
+            items,
+        )
+    }
+
+    @Test
     fun parse_curatedLibrariesLineWinsOverFoldedCommits() {
         val raw =
             """
