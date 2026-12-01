@@ -1,5 +1,8 @@
 blank_issues: false
 contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/thejaustin/ShizukuPlus/security/advisories/new
+    about: Report suspected security issues in ShizukuPlus or ShizukuPlus-API to the maintainers.
   - name: Help and Documentation
     url: https://github.com/thejaustin/ShizukuPlus/wiki
     about: Please read the wiki before creating a bug report.
