@@ -2,6 +2,7 @@ package af.shizuku.manager.home
 
 import af.shizuku.manager.home.changelog.ChangeKind
 import af.shizuku.manager.home.changelog.ChangelogParser
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -128,5 +129,76 @@ class ChangelogFormatAndParseTest {
         val items = ChangelogParser.parse(raw).flatMap { it.items }
         assertTrue(items.any { it == "**Choose what each app can do** — Limit an app to what it needs." })
         assertTrue(items.any { it == "**Long one** — Plain first sentence here." })
+    }
+
+    @Test
+    fun parse_foldsDependencyBumpsIntoOneExpandableLine() {
+        val raw =
+            """
+            # 13.7.0.r3458
+
+            ### Other
+            - Update dependencies to latest (Nov 2026) (#711) (621a51b6)
+            - Group Gradle build-tooling bumps separately from libraries (#709) (48cf14b3)
+            - Apply spotless formatting (5d802180)
+            """.trimIndent()
+
+        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        assertEquals("Both bumps fold into one line and the formatting commit is dropped", 1, items.size)
+        assertTrue(items.single().startsWith("**Libraries updated**"))
+    }
+
+    @Test
+    fun parse_keepsCuratedLibrariesEntryAsWritten() {
+        val raw =
+            """
+            ## What's new
+
+            ### Under the hood
+            - **Updated 9 libraries** — Sentry 8.62.0 → 8.66.0 and 8 more.
+            """.trimIndent()
+
+        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        assertEquals(listOf("**Updated 9 libraries** \u2014 Sentry 8.62.0 \u2192 8.66.0 and 8 more."), items)
+    }
+
+    @Test
+    fun parse_keepsNestedLibraryBulletsAsSeparateLines() {
+        val raw =
+            """
+            ## What's new
+
+            ### Under the hood
+            - **Updated 2 libraries**
+              - Mockk 1.14.11 → 1.14.12
+              - Sentry 8.62.0 → 8.66.0
+            """.trimIndent()
+
+        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        assertEquals(
+            listOf("**Updated 2 libraries**\n\u2022 Mockk 1.14.11 \u2192 1.14.12\n\u2022 Sentry 8.62.0 \u2192 8.66.0"),
+            items,
+        )
+    }
+
+    @Test
+    fun parse_curatedLibrariesLineWinsOverFoldedCommits() {
+        val raw =
+            """
+            ## What's new
+
+            ### Under the hood
+            - **Updated 9 libraries** — Mockk 1.14.11 → 1.14.12, Lifecycle 2.11.0 → 2.11.1, Sentry 8.62.0 → 8.66.0, Bouncycastle 1.86 → 1.87, Serialization 1.12.0 → 1.13.0 and 4 more.
+            <details><summary>All commits in this release</summary>
+
+            ### Other
+            - Update dependencies to latest (Nov 2026) (#711) (621a51b6)
+
+            </details>
+            """.trimIndent()
+
+        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        assertEquals(1, items.size)
+        assertTrue("Detail must not be cut at a version dot", items.single().endsWith("and 4 more."))
     }
 }

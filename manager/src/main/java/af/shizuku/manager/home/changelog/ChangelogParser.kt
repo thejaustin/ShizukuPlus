@@ -32,6 +32,17 @@ object ChangelogParser {
     private const val SHORT_ENTRY = 150
     private val NOISE_WORDS = Regex("""\b(readme(\.md)?|crowdin|dependabot|translation[s]?)\b""", RegexOption.IGNORE_CASE)
 
+    // Formatter and lint-layout commits change no behaviour, so they say nothing to a user.
+    private val FORMATTING_ONLY = Regex("""\b(spotless|ktlint)\b""", RegexOption.IGNORE_CASE)
+
+    // Version-bump commits: "Update dependencies to latest", "chore(deps): Bump ...", "Group Gradle build-tooling bumps".
+    private val DEPENDENCY_BUMP =
+        Regex("""\b(dependenc\w*|bumps?|bumped|build-tooling)\b|^(chore|build)\(deps""", RegexOption.IGNORE_CASE)
+    private val CC_KEEP = Regex("""^\s*(fix|feat)\b""", RegexOption.IGNORE_CASE)
+    private val CURATED_LIBRARIES = Regex("""^\*\*Updated \d+ librar""")
+    private const val LIBRARIES_UPDATED =
+        "**Libraries updated** \u2014 Routine updates to the libraries and build tools the app is made with."
+
     fun parse(body: String): List<ChangeSection> {
         val hasCuratedNotes =
             body.contains("## What's new") &&
@@ -73,7 +84,12 @@ object ChangelogParser {
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
                     // Filter out README and bot housekeeping from user-facing changes.
-                    if (NOISE_WORDS.containsMatchIn(piece)) continue
+                    if (NOISE_WORDS.containsMatchIn(piece) || FORMATTING_ONLY.containsMatchIn(piece)) continue
+                    // Several bumps in one release read as one line with the explanation behind a tap.
+                    if (DEPENDENCY_BUMP.containsMatchIn(piece) && !piece.trimStart().startsWith("**") && !CC_KEEP.containsMatchIn(piece)) {
+                        classified.add(ChangeKind.OTHER to LIBRARIES_UPDATED)
+                        continue
+                    }
                     classified.add(classify(piece, headingKind) to clean(piece))
                 }
             }
@@ -89,7 +105,10 @@ object ChangelogParser {
             }
             if (line.startsWith("# ")) continue
             val b = BULLET.matchEntire(line)
-            if (b != null) {
+            if (b != null && pending != null && line.startsWith("  ")) {
+                // A nested "- item" stays its own line so a list reads as a list.
+                pending!!.append("\n\u2022 ").append(b.groupValues[1].trim())
+            } else if (b != null) {
                 flushPending()
                 pending = StringBuilder(b.groupValues[1])
             } else if (pending != null && line.isNotBlank() && line.startsWith("  ")) {
@@ -118,6 +137,12 @@ object ChangelogParser {
 
         if (classified.isEmpty()) {
             classified.add(ChangeKind.OTHER to "Maintenance and stability updates")
+        }
+
+        // The release body carries both the curated "Updated N libraries" line and the raw commit
+        // list; keep the specific one.
+        if (classified.any { CURATED_LIBRARIES.containsMatchIn(it.second) }) {
+            classified.removeAll { it.second == clean(LIBRARIES_UPDATED) }
         }
 
         val order = ChangeKind.values()
@@ -150,7 +175,7 @@ object ChangelogParser {
                 "fix", "revert" -> ChangeKind.FIX
                 "feat" -> if (uiScope) ChangeKind.UI else ChangeKind.FEATURE
                 "style" -> ChangeKind.UI
-                "docs" -> ChangeKind.DOCS
+                "docs" -> ChangeKind.OTHER
                 "perf" -> ChangeKind.FIX
                 else -> if (uiScope) ChangeKind.UI else ChangeKind.OTHER
             }
@@ -165,7 +190,7 @@ object ChangelogParser {
             FIX_WORDS.containsMatchIn(t) -> ChangeKind.FIX
             UI_WORDS.containsMatchIn(t) -> ChangeKind.UI
             FEATURE_WORDS.containsMatchIn(t) -> ChangeKind.FEATURE
-            DOCS_WORDS.containsMatchIn(t) -> ChangeKind.DOCS
+            DOCS_WORDS.containsMatchIn(t) -> ChangeKind.OTHER
             else -> ChangeKind.OTHER
         }
     }
@@ -177,7 +202,7 @@ object ChangelogParser {
             "fix" in h || "bug" in h || "crash" in h -> ChangeKind.FIX
             "feat" in h || "added" in h || "new" in h || "enhanc" in h || "✨" in h -> ChangeKind.FEATURE
             "ui" in h || "visual" in h || "design" in h || "polish" in h || "🎨" in h -> ChangeKind.UI
-            "doc" in h || "📖" in h || "📚" in h -> ChangeKind.DOCS
+            "doc" in h || "📖" in h || "📚" in h -> ChangeKind.OTHER
             h == "other" || h == "misc" -> null
             else -> null
         }

@@ -522,9 +522,9 @@ class ChangelogTimelineAdapter(
     }
 
     companion object {
-        // Headline rows are short, so a section can show more of them before "Show more".
-        private const val PREVIEW_LIMIT = 9
-        private const val PREVIEW_SIZE = 8
+        // Short lines, but a long section still opens on its first few; the rest sit behind "Show more".
+        private const val PREVIEW_LIMIT = 6
+        private const val PREVIEW_SIZE = 4
 
         private fun ctxOf(v: View) = v.context
 

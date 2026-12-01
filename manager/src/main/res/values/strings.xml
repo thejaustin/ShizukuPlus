@@ -1562,11 +1562,11 @@
     <string name="changelog_style_sheet_hint">You can change this anytime in Settings → Personalization.</string>
     <string name="changelog_style_sheet_confirm">Use this style</string>
     <string name="changelog_style_timeline">Timeline</string>
-    <string name="changelog_kind_features">Features</string>
+    <string name="changelog_kind_features">New</string>
     <string name="changelog_kind_fixes">Fixes</string>
-    <string name="changelog_kind_ui">UI &amp; polish</string>
+    <string name="changelog_kind_ui">Polish</string>
     <string name="changelog_kind_docs">Docs</string>
-    <string name="changelog_kind_other">Other</string>
+    <string name="changelog_kind_other">Changes</string>
     <string name="changelog_filter_all">All</string>
     <string name="changelog_filter_empty">No changes match this filter.</string>
     <string name="changelog_sort_newest">Newest first</string>

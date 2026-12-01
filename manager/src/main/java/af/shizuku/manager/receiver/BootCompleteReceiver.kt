@@ -150,27 +150,29 @@ class BootCompleteReceiver : BroadcastReceiver() {
         // ShizukuStateMachine RUNNING collector in ShizukuApplication: a root-started adbd never
         // fires that collector (no Shizuku binder involved), so without this it stayed off until
         // the user manually re-toggled the setting after every reboot.
-        af.shizuku.manager.service.AdbProxyService
-            .reapplyPersistedTcpSettings(context)
-        if (action == Intent.ACTION_MY_PACKAGE_REPLACED && ShizukuSettings.isSuBridgeEnabled()) {
-            // The su/rish_shizuku.dex bridge deployed to /data/local/tmp is version-specific
-            // bytecode compiled against this exact APK build; previously it was only ever
-            // refreshed when the user manually reopened Root Compatibility settings, so an app
-            // update left every existing SU Bridge user running a stale dex against the new
-            // server until they happened to revisit that screen (#423 - "script" callers started
-            // getting a null newProcess() result after updating). Re-deploy on every self-update
-            // for users who already opted into the bridge; deployBridgeToTmp() no-ops safely if
-            // Shizuku isn't up yet (best-effort, same as the starter/watchdog calls above).
-            val appContext = context.applicationContext
-            val pending = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    RootCompatHelper.deployBridgeToTmp(appContext)
-                } catch (e: Exception) {
-                    Timber.tag("BootCompleteReceiver").w(e, "SU bridge redeploy skipped")
-                } finally {
-                    pending.finish()
+        // The TCP re-apply runs libsu and several shell commands, so it goes off the main thread: a
+        // slow su at boot would otherwise run past the receiver's time limit and show as an ANR.
+        // One goAsync() covers both jobs, since a second call in the same onReceive returns null.
+        val appContext = context.applicationContext
+        val redeployBridge = action == Intent.ACTION_MY_PACKAGE_REPLACED && ShizukuSettings.isSuBridgeEnabled()
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                af.shizuku.manager.service.AdbProxyService
+                    .reapplyPersistedTcpSettings(appContext)
+                if (redeployBridge) {
+                    // The su/rish_shizuku.dex bridge in /data/local/tmp is bytecode compiled against
+                    // this exact APK build; without a redeploy on self-update, existing SU Bridge
+                    // users ran a stale dex against the new server (#423). No-ops safely if Shizuku
+                    // isn't up yet.
+                    try {
+                        RootCompatHelper.deployBridgeToTmp(appContext)
+                    } catch (e: Exception) {
+                        Timber.tag("BootCompleteReceiver").w(e, "SU bridge redeploy skipped")
+                    }
                 }
+            } finally {
+                pending.finish()
             }
         }
     }
