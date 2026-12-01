@@ -1509,7 +1509,7 @@
     <string name="update_install_blocked_unknown_app">another app</string>
     <string name="update_signature_mismatch_title">Signature Mismatch</string>
     <string name="update_signature_mismatch_migrate_message">Your currently installed app is signed with a different key than this official release (such as a local debug build). Android prevents standard in-place updates when signing keys differ.\n\nSince Shizuku is active, Shizuku+ can back up your settings, reinstall the update, and restore your configuration automatically.\n\nMigrate now?</string>
-    <string name="update_signature_mismatch_manual_message">The downloaded update is signed with the official release key, but your currently installed app has a different signing key (such as a local debug build). Android prevents in-place updates when keys differ.\n\nTo update, back up your settings in Settings → Backup &amp; Restore, uninstall this version, and install the new update.</string>
+    <string name="update_signature_mismatch_manual_message">The signing certificates could not be verified for an in-place update. Check the publisher and signing certificate before reinstalling.\n\nBefore you uninstall, export a plain settings backup to a location you control. An encrypted backup depends on this installation’s key and cannot be restored after uninstall. The plain backup excludes credentials.</string>
     <string name="update_migrate_now">Migrate Now</string>
     <string name="update_open_backup_settings">Backup &amp; Restore</string>
 
@@ -2280,4 +2280,37 @@
     <string name="settings_verify_group_local">Local</string>
     <string name="settings_verify_group_virustotal">VirusTotal</string>
     <string name="settings_verify_group_pithus">Pithus</string>
+
+    <string name="app_management_item_summary_trusted_signer">Always allowed: signed with a key trusted by the active policy</string>
+    <string name="app_management_item_state_trusted_signer">Always on while the signer is trusted</string>
+    <string name="app_management_enhancements">Enhancements</string>
+    <string name="app_management_enhancements_desc">Enable Plus features for this app to improve performance and compatibility.</string>
+    <string name="app_management_badge_enhanced">Enhanced</string>
+    <string name="app_management_badge_upgrade">Plus upgrade available</string>
+    <string name="adb_changed_cert_title">Wireless debugging key changed</string>
+    <string name="adb_changed_cert_message">Wireless debugging is presenting a different key from the one it used earlier this boot. This is expected only if wireless debugging or USB debugging was restarted. Use the new key?</string>
+    <string name="adb_changed_cert_message_with_fingerprint">Wireless debugging is presenting a different key from the one it used earlier this boot. This is expected only if wireless debugging or USB debugging was restarted.\n\nNew key fingerprint: %1$s\n\nUse the new key?</string>
+    <string name="adb_changed_cert_use_new">Use new key</string>
+    <string name="wadb_restore_no_wifi_title">Waiting for Wi-Fi</string>
+    <string name="wadb_restore_no_wifi_text">Connect to Wi-Fi once so Shizuku can restore its ADB connection. It continues by itself when Wi-Fi connects.</string>
+    <string name="wadb_restore_untrusted_title">Allow wireless debugging on this network</string>
+    <string name="wadb_restore_untrusted_text">Open Wireless debugging, choose \"Always allow on this network\" once, then tap Attempt now. If this network is already allowed, just tap Attempt now. Shizuku also continues by itself as soon as wireless debugging is turned on. After that Shizuku restores its ADB connection by itself after each restart.</string>
+    <string name="wadb_restore_locked_title">Unlock to restore Shizuku\'s ADB connection</string>
+    <string name="wadb_restore_locked_text">Wireless debugging went off while the phone was locked: this Wi-Fi network or access point is not allowed for it yet, and this phone asks only while unlocked. After the next unlock Shizuku tries once more; choose \"Always allow on this network\" when the system asks. Until then it retries quietly in case the phone moves to an access point that is allowed.</string>
+    <string name="wadb_restore_open_wireless_debugging">Open Wireless debugging</string>
+    <string name="update_verify_failed_message">The update could not be verified (missing or mismatched checksum) and was not installed.</string>
+    <string name="wadb_auth_fingerprint">Only accept a prompt showing the fingerprint %1$s</string>
+    <string name="settings_fleet_profile_title">Fleet profile</string>
+    <string name="settings_fleet_profile_applied">Applied %1$s</string>
+    <string name="settings_fleet_profile_failed">Failed %1$s: %2$s</string>
+    <string name="permission_always_allowed_by_policy">Always allowed by trusted-signer policy</string>
+    <string name="app_management_item_state_unresolved">Permission state unavailable, tap to retry</string>
+    <string name="adb_first_cert_title">Record wireless debugging key?</string>
+    <string name="adb_first_cert_message">No wireless debugging key is recorded for this boot yet. Record the key shown by this connection and start?\n\nNew key: %1$s</string>
+    <string name="adb_pin_missing_notice">No key recorded for this boot yet. Wireless debugging was left on so you can open the app and tap Start to confirm the key.</string>
+    <string name="adb_pin_changed_notice">Wireless debugging’s key changed. Wireless debugging was left on so you can open the app and tap Start to confirm it.</string>
+    <string name="activity_log_self_name" translatable="false">Shizuku</string>
+    <string name="live_activity_channel_name">Shizuku Live Status</string>
+    <string name="live_activity_channel_description">Shows live Shizuku activity</string>
+    <string name="live_activity_notification_title">Shizuku Active</string>
 </resources>

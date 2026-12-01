@@ -1,6 +1,7 @@
 package af.shizuku.manager.home
 
 import af.shizuku.manager.R
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.utils.CustomTabsHelper
 import af.shizuku.manager.utils.HapticUtils
@@ -477,7 +478,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                         } else if (isAdded && !isDetached) {
                             CustomTabsHelper.launchUrlOrCopy(
                                 requireContext(),
-                                "https://github.com/thejaustin/ShizukuPlus/releases/tag/$targetTag",
+                                ReleaseUrls.tagPage(targetTag),
                             )
                         }
                     } catch (e: Exception) {
@@ -514,7 +515,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 startActivity(
                     Intent(
                         Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/thejaustin/ShizukuPlus/releases/tag/$currentSelectedTag"),
+                        Uri.parse(ReleaseUrls.tagPage(currentSelectedTag)),
                     ),
                 )
             } catch (e: Exception) {
@@ -609,7 +610,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             val tag = controller.selectedTag.ifBlank { tagName }
             try {
                 startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/thejaustin/ShizukuPlus/releases/tag/$tag")),
+                    Intent(Intent.ACTION_VIEW, Uri.parse(ReleaseUrls.tagPage(tag))),
                 )
             } catch (e: Exception) {
                 Timber.w(e, "Failed to open release page for $tag")

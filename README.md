@@ -71,6 +71,10 @@ Shizuku+ installs under its own package (`af.shizuku.plus.api`) so it can coexis
 
 Alternatively, install the **Drop-In** build, which registers as `moe.shizuku.privileged.api` directly (do not install it alongside stock Shizuku).
 
+### Trust apps you sign
+
+Open **Settings → Trusted signing certificates** to enroll an installed app's public certificate or import a public certificate file. Every app signed by that key in the current Android profile can then request Shizuku access without a per-app prompt. Review the fingerprint before approving a key. [Create and enroll a signing certificate](docs/enroll-app-signer.md) · [Managed build policy](docs/managed-signer-policy.md) · [Migrating from ShizukuTendCF](docs/migrate-from-tendcf.md)
+
 ## 🔒 Privacy & Backups
 
 Nothing leaves your device except update checks, a public app-compatibility list from this repo and, only if you opt in, crash reports (with addresses and other apps' commands stripped) and the safety check's VirusTotal or Pithus hash lookups. Backups never carry your ADB key or the list of apps you allowed, your scanner API keys and trusted Wi-Fi names stay out of cloud backups, plain exports and the reinstall copy (only the encrypted export and the on-device sync with the Drop-In carry them), and the risky APIs for other apps are off until you turn them on. The details, with links to the code, are in [docs/PRIVACY.md](docs/PRIVACY.md).

@@ -11,6 +11,7 @@ import af.shizuku.manager.ktx.toHtml
 import af.shizuku.manager.management.AppsViewModel
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.settings.SettingsActivity
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.update.UpdateDialogHelper
 import af.shizuku.manager.update.UpdateManager
@@ -1026,14 +1027,8 @@ open class HomeActivity :
                 return@launch
             }
             if (isFinishing || isDestroyed) return@launch
-            when (action) {
-                UpdateManager.ACTION_MIGRATE_UPDATE -> {
-                    UpdateDialogHelper.showSignatureMismatchMigrateDialog(this@HomeActivity, file, hash)
-                }
-                UpdateManager.ACTION_SIGNATURE_MISMATCH -> {
-                    UpdateDialogHelper.showSignatureMismatchManualDialog(this@HomeActivity)
-                }
-            }
+            // Older builds sent MIGRATE_UPDATE. Both actions now lead to the manual backup path.
+            UpdateDialogHelper.showSignatureMismatchManualDialog(this@HomeActivity)
         }
     }
 
@@ -1298,7 +1293,7 @@ open class HomeActivity :
                 android.content
                     .Intent(
                         android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/thejaustin/ShizukuPlus/releases"),
+                        android.net.Uri.parse(ReleaseUrls.PAGE),
                     ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }

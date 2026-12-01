@@ -126,6 +126,13 @@ object NetworkTrust {
     @JvmStatic
     fun shouldBlockTcp(context: Context): Boolean = mode() != MODE_OFF && assess(context).verdict == Verdict.UNTRUSTED
 
+    /** Both TCP options configure the system adbd listener, including the on-device option. */
+    fun permittedAdbTcpPort(context: Context): Int? {
+        val tcpMode = ShizukuSettings.getTcpMode()
+        if ((!tcpMode && !ShizukuSettings.isOnDeviceAdbTcpEnabled()) || shouldBlockTcp(context)) return null
+        return if (tcpMode) ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555 else 5555
+    }
+
     private fun isOpenNetwork(info: WifiInfo?): Boolean {
         if (info == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         return info.currentSecurityType == WifiInfo.SECURITY_TYPE_OPEN

@@ -191,7 +191,7 @@ class OnboardingActivity : AppActivity() {
         }
 
     private fun findAvailableBackupFile(): File? {
-        val candidates = UpdateInstaller.trustedBackupCandidates(this) + UpdateInstaller.publicBackupCandidates()
+        val candidates = UpdateInstaller.reinstallBackupCandidates(this) + UpdateInstaller.publicBackupCandidates()
         for (candidate in candidates) {
             try {
                 if (candidate.exists() &&
@@ -1003,10 +1003,9 @@ class OnboardingActivity : AppActivity() {
                     lifecycleScope.launch {
                         try {
                             val json = withContext(Dispatchers.IO) { foundBackup.readText() }
-                            // A copy in public Downloads may have been written by another app: hold
-                            // its privileged settings back so they ask, as for a picked file.
-                            val trusted = UpdateInstaller.isTrustedBackupLocation(this@OnboardingActivity, foundBackup)
-                            if (SettingsBackupManager.importAndCommit(this@OnboardingActivity, json, trustPrivileged = trusted)) {
+                            // Legacy handoffs can be written by other shell-authorized apps. Restore
+                            // ordinary settings and ask separately before enabling privileged ones.
+                            if (SettingsBackupManager.importAndCommit(this@OnboardingActivity, json, trustPrivileged = false)) {
                                 onBackupRestored(foundBackup)
                             } else {
                                 Toast.makeText(this@OnboardingActivity, getString(R.string.restore_failed_generic, getString(R.string.onboarding_restore_invalid)), Toast.LENGTH_SHORT).show()

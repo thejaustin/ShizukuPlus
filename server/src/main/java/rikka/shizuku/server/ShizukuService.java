@@ -19,7 +19,6 @@ import android.content.IContentProvider;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.content.pm.Signature;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.ddm.DdmHandleAppName;
@@ -79,45 +78,28 @@ import rikka.shizuku.ShizukuApiConstants;
 import rikka.shizuku.server.api.IContentProviderUtils;
 import rikka.shizuku.server.util.HandlerUtil;
 import rikka.shizuku.server.util.Logger;
+import af.shizuku.common.util.TrustedSigners;
 import af.shizuku.common.util.UserHandleCompat;
 import rikka.shizuku.server.ClientManager;
 import rikka.shizuku.server.ClientRecord;
 
 public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuClientManager, ShizukuConfigManager> {
 
-    // Held for the life of the process; the kernel releases the abstract socket name on exit.
-    @SuppressWarnings("unused")
-    private static android.net.LocalServerSocket instanceLock;
-
-    /**
-     * One server at a time. Two starters running close together (the manager's auto-restart
-     * reacting to a restart started from adb, a PC or automation) each kill the old server
-     * before either new one exists, and both new servers then ran, each sending its binder to
-     * every client. The second one now waits briefly (the old server may still be dying after
-     * the starter's kill) and exits if another live server keeps the name.
-     */
-    private static boolean acquireInstanceLock() {
-        long deadline = android.os.SystemClock.uptimeMillis() + 3_000;
-        while (true) {
-            try {
-                instanceLock = new android.net.LocalServerSocket("shizuku_plus_server.instance");
-                return true;
-            } catch (java.io.IOException e) {
-                if (android.os.SystemClock.uptimeMillis() >= deadline) return false;
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException ie) {
-                    return false;
-                }
-            }
-        }
-    }
-
     public static void main(String[] args) {
         DdmHandleAppName.setAppName("shizuku_plus_server", 0);
-        if (!acquireInstanceLock()) {
-            LOGGER.w("Another shizuku_plus_server is already running; exiting this duplicate (pid %d)", android.os.Process.myPid());
+        // Before the config is loaded or a binder registered: two starters running close together
+        // (the watchdog's and one from outside the app) could each start a server, and both would
+        // then rewrite the same config file. The second one leaves here instead.
+        if (!SingleInstanceGuard.acquireForProcess()) {
+            LOGGER.w("another shizuku_plus_server holds the single-instance guard; pid %d exits", android.os.Process.myPid());
             System.exit(0);
+            return;
+        }
+        // Before the config is loaded: its start-up import already asks who the manager is.
+        waitSystemService("package");
+        if (!ManagerFlavours.chooseAtStartUp(System.getProperty("java.class.path"))) {
+            LOGGER.e("no installed manager app in user 0 started this server, exiting...");
+            System.exit(ServerConstants.MANAGER_APP_NOT_FOUND);
             return;
         }
         RishConfig.setLibraryPath(System.getProperty("shizuku.library.path"));
@@ -138,89 +120,17 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    // Signers of the manager APK this server was started from (its java.class.path), pinned on
-    // first lookup. The manager is otherwise chosen by package name, so any app installed under
-    // the other flavor's id (or a same-name replacement signed with another key) would become the
-    // manager. Null when the pin couldn't be worked out; then the old name-only lookup applies.
-    private static volatile java.util.Set<Signature> pinnedManagerSigners;
-    private static volatile boolean managerPinResolved;
-
-    private static synchronized void pinManagerFromClassPath() {
-        if (managerPinResolved) return;
-        String classPath = System.getProperty("java.class.path");
-        if (classPath == null || classPath.isEmpty()) {
-            managerPinResolved = true;
-            return;
-        }
-        boolean lookedUp = false;
-        for (String id : new String[]{ServerConstants.PLUS_APPLICATION_ID, ServerConstants.DROPIN_APPLICATION_ID}) {
-            ApplicationInfo ai;
-            try {
-                ai = Android17Compat.getApplicationInfo(id, 0, 0);
-            } catch (Throwable e) {
-                continue;
-            }
-            if (ai == null) continue;
-            lookedUp = true;
-            if (!classPath.equals(ai.sourceDir)) continue;
-            Signature[] signers;
-            try {
-                signers = currentSigners(id);
-            } catch (Throwable e) {
-                signers = null;
-            }
-            if (signers == null || signers.length == 0) break;
-            pinnedManagerSigners = new java.util.HashSet<>(java.util.Arrays.asList(signers));
-            // The flavor that actually started this server is the manager, whatever else is installed.
-            MANAGER_APPLICATION_ID = id;
-            LOGGER.i("Manager pinned to %s (started from its APK)", id);
-            break;
-        }
-        // A lookup that found no package at all may have raced the package manager; try again later.
-        if (lookedUp) managerPinResolved = true;
-        if (lookedUp && pinnedManagerSigners == null) {
-            LOGGER.w("Manager signers not pinned: %s is not an installed manager APK", classPath);
-        }
-    }
-
-    /** False only when [packageName]'s signers are known and share nothing with the pinned ones. */
-    private static boolean matchesPinnedSigners(String packageName) {
-        java.util.Set<Signature> pin = pinnedManagerSigners;
-        if (pin == null) return true;
-        Signature[] actual;
-        try {
-            actual = currentSigners(packageName);
-        } catch (Throwable e) {
-            return true;
-        }
-        if (actual == null || actual.length == 0) return true;
-        // Overlap, not equality: a key rotation adds to the signing history.
-        return !java.util.Collections.disjoint(pin, java.util.Arrays.asList(actual));
-    }
-
+    /**
+     * The manager package in user 0, or null when it cannot be found now. Only the flavor chosen
+     * at start-up (ManagerFlavours.chooseAtStartUp) is looked up.
+     */
     public static ApplicationInfo getManagerApplicationInfo() {
-        pinManagerFromClassPath();
-        String manager = MANAGER_APPLICATION_ID;
-        ApplicationInfo ai = Android17Compat.getApplicationInfo(manager, 0, 0);
-        if (ai != null) {
-            if (matchesPinnedSigners(manager)) return ai;
-            LOGGER.w("%s is not signed like the APK this server started from; not trusting it", manager);
+        try {
+            return ManagerFlavours.primary();
+        } catch (Throwable t) {
+            LOGGER.w(t, "cannot look up the manager %s", MANAGER_APPLICATION_ID);
+            return null;
         }
-
-        // MANAGER_APPLICATION_ID defaults to the Plus flavor's id. On a Drop-In-only install that
-        // lookup finds nothing, so fall back to the Drop-In id and, if found, correct the constant
-        // so every other usage in this class (binder sending, permission grants, isManager checks,
-        // the request-permission broadcast, ...) resolves to whichever flavor is actually running.
-        // With pinned signers either flavor may take over, as long as it is signed the same.
-        String other = ServerConstants.DROPIN_APPLICATION_ID.equals(manager)
-                ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
-        if (pinnedManagerSigners == null && !ServerConstants.DROPIN_APPLICATION_ID.equals(other)) return null;
-        ApplicationInfo otherAi = Android17Compat.getApplicationInfo(other, 0, 0);
-        if (otherAi != null && matchesPinnedSigners(other)) {
-            MANAGER_APPLICATION_ID = other;
-            return otherAi;
-        }
-        return null;
     }
 
     @SuppressWarnings({"FieldCanBeLocal"})
@@ -231,9 +141,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final int MAX_SERVER_LOGS = 100;
     private final ShizukuConfigManager configManager;
     private volatile int managerAppId;
-    // uid of the OTHER manager flavor (Plus vs Drop-In), if it's also installed; -1 if not. See
-    // isManagerAppId() - both flavors are the same signed codebase, so trusting either is safe.
+    // uid of the OTHER manager flavor (Plus vs Drop-In) when it is also installed and signed like
+    // the manager; -1 otherwise. See ManagerFlavours and isManagerAppId().
     private volatile int secondaryManagerAppId;
+    // The other flavor's APK being watched, and the listener that re-resolves it when it changes.
+    private String watchedSecondaryApk;
+    private ApkChangedListener secondaryApkListener;
     // uptimeMillis of the last on-demand manager-appId re-resolve (throttle; see checkCallerManagerPermission).
     private volatile long lastManagerAppIdRefresh;
     // Created on first use: none of these is needed to start serving, and loading all fifteen
@@ -292,14 +205,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 if (pi == null || pi.requestedPermissions == null) continue;
 
                 String permToGrant = null;
-                if (ArraysKt.contains(pi.requestedPermissions, PERMISSION)) {
+                if (ArraysKt.contains(pi.requestedPermissions, PERMISSION)
+                        && PermissionDefiners.isTrusted(PERMISSION, this::isManagerAppId)) {
                     permToGrant = PERMISSION;
-                } else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_ORIGINAL)) {
+                } else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_ORIGINAL)
+                        && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_ORIGINAL, this::isManagerAppId)) {
                     permToGrant = ServerConstants.PERMISSION_ORIGINAL;
-                } else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_LEGACY)) {
+                } else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_LEGACY)
+                        && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_LEGACY, this::isManagerAppId)) {
                     permToGrant = ServerConstants.PERMISSION_LEGACY;
                 }
                 if (permToGrant == null) continue;
+                ShizukuConfig.PackageEntry live = configManager.find(uid, false);
+                if (live == null || !live.isAllowed() || !live.packages.contains(packageName)) continue;
 
                 try {
                     Android17Compat.grantRuntimePermission(packageName, permToGrant, userId);
@@ -323,8 +241,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             };
             for (String pkg : managerIds) {
                 if (pkg == null) continue;
-                // WRITE_SECURE_SETTINGS and DUMP only go to the manager and a same-signed flavor.
-                if (!isSignedLikeManager(pkg)) continue;
+                // The other flavor's package only while it is signed like the manager, checked
+                // again now, and only under the uid that check found.
+                if (pkg.equals(MANAGER_APPLICATION_ID)) {
+                    if (getManagerApplicationInfo() == null) continue;
+                } else {
+                    int checkedUid = recheckSecondaryManager();
+                    if (checkedUid < 0) continue;
+                    ApplicationInfo current = Android17Compat.getApplicationInfo(pkg, 0, userId);
+                    if (current == null || UserHandleCompat.getAppId(current.uid) != UserHandleCompat.getAppId(checkedUid)) {
+                        LOGGER.i("%s changed while it was checked; not granting it manager permissions", pkg);
+                        continue;
+                    }
+                }
                 try {
                     Android17Compat.grantRuntimePermission(pkg, WRITE_SECURE_SETTINGS, userId);
                     Android17Compat.grantRuntimePermission(pkg, "android.permission.DUMP", userId);
@@ -347,62 +276,109 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     private void disablePhantomProcessKiller() {
         if (Build.VERSION.SDK_INT < 31) return; // Only needed on Android 12+
-        try {
-            int userId = UserHandleCompat.getUserId(android.os.Process.myUid());
+        int uid = android.os.Process.myUid();
+        if (uid != 0 && uid != 2000) {
+            LOGGER.i("phantom killer: skipped (requires root or shell uid)");
+            return;
+        }
 
-            // 1. Disable phantom-process monitor (Android 13+) via settings ContentProvider.
-            //    This replaces `settings put global settings_enable_monitor_phantom_procs false`
-            //    which exec()s a shell and fails silently on Samsung SELinux.
-            IContentProvider settingsProvider = ActivityManagerApis.getContentProviderExternal(
-                    "settings", userId, null, "com.android.shell");
+        // Match SettingsService's attribution; a null package fails AppOps.checkPackage.
+        String callingPackage = uid == 0 ? "root" : "com.android.shell";
+        IContentProvider settingsProvider = null;
+        try {
+            // app_process has no AMS application record: DeviceConfig's ContentResolver
+            // cannot acquire this provider. Use the external-provider protocol instead.
+            settingsProvider = ActivityManagerApis.getContentProviderExternal(
+                    "settings", 0, null, "com.android.shell");
+            if (settingsProvider == null) {
+                LOGGER.i("phantom killer: skipped (settings provider unavailable)");
+                return;
+            }
+
+            // Android 12L+ checks this flag for both count trimming and phantom CPU kills.
+            // Settings.Global takes precedence over the SELinux-restricted system property.
+            if (Build.VERSION.SDK_INT >= 32) {
+                try {
+                    if (putPhantomProcessSetting(settingsProvider, callingPackage, "global",
+                            "settings_enable_monitor_phantom_procs", "false")) {
+                        LOGGER.i("phantom killer: monitor disabled");
+                        return; // No need to disable DeviceConfig sync device-wide.
+                    }
+                    LOGGER.i("phantom killer: monitor setting unavailable (readback mismatch)");
+                } catch (Exception e) {
+                    logPhantomProcessFailure("monitor setting", e);
+                }
+            }
+
+            // Android 12 (or a rejected monitor setting): prevent count-based trimming.
+            // ActivityManagerConstants reads activity_manager, NOT activity_manager_native_boot.
+            // Keep DeviceConfig types out of this class's bytecode for pre-29 ART (#527).
+            try {
+                if (!putPhantomProcessSetting(settingsProvider, callingPackage, "config",
+                        "activity_manager/max_phantom_processes", "2147483647")) {
+                    LOGGER.i("phantom killer: process limit unavailable (readback mismatch)");
+                    return;
+                }
+            } catch (Exception e) {
+                logPhantomProcessFailure("process limit", e);
+                return;
+            }
+            LOGGER.i("phantom killer: process limit raised (CPU monitoring unchanged)");
+
+            // DeviceConfig.setSyncDisabled on 31/32, setSyncDisabledMode on 33+.
+            // Use their provider calls, avoiding the unregistered ContentResolver again.
+            try {
+                Bundle extras = new Bundle();
+                extras.putInt("_disabled_mode", 1); // PERSISTENT = 1; UNTIL_REBOOT = 2.
+                IContentProviderUtils.callCompat(settingsProvider, callingPackage, "settings",
+                        Build.VERSION.SDK_INT >= 33
+                                ? "SET_SYNC_DISABLED_MODE_config" : "SET_SYNC_DISABLED_config",
+                        null, extras);
+                Bundle result = IContentProviderUtils.callCompat(settingsProvider, callingPackage,
+                        "settings", "GET_global", "device_config_sync_disabled", null);
+                if (result != null && "1".equals(result.getString("value"))) {
+                    LOGGER.i("phantom killer: DeviceConfig sync disabled persistently");
+                } else {
+                    LOGGER.i("phantom killer: sync disable unavailable (readback mismatch)");
+                }
+            } catch (Exception e) {
+                logPhantomProcessFailure("sync disable", e);
+            }
+        } catch (Throwable e) {
+            // Throwable: a LinkageError on an unusual framework must not stop the server starting.
+            logPhantomProcessFailure("settings provider", e);
+        } finally {
             if (settingsProvider != null) {
                 try {
-                    Bundle extras = new Bundle();
-                    extras.putString("value", "false");
-                    IContentProviderUtils.callCompat(
-                            settingsProvider, null, "settings",
-                            "PUT_global", "settings_enable_monitor_phantom_procs", extras);
-                } catch (Exception e) {
-                    LOGGER.w("phantom killer: settings ContentProvider write failed", e);
+                    ActivityManagerApis.removeContentProviderExternal("settings", null);
+                } catch (Throwable e) {
+                    logPhantomProcessFailure("provider release", e);
                 }
             }
-
-            // 2. Disable device_config sync so phantom-process limit can't be reset by DeviceConfig push.
-            //    Replaces `device_config set_sync_disabled_for_tests persistent`.
-            //    SYNC_DISABLED_MODE_PERSISTENT = 2 in android.provider.DeviceConfig
-            try {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    java.lang.reflect.Method method = android.provider.DeviceConfig.class
-                            .getMethod("setGlobalSyncDisabledForTests", int.class);
-                    int mode = 2; // DeviceConfig.SYNC_DISABLED_MODE_PERSISTENT
-                    try {
-                        mode = android.provider.DeviceConfig.class
-                                .getField("SYNC_DISABLED_MODE_PERSISTENT").getInt(null);
-                    } catch (Exception ignored) {}
-                    method.invoke(null, mode);
-                }
-            } catch (Exception e) {
-                LOGGER.w("phantom killer: DeviceConfig sync disable failed", e);
-            }
-
-            // 3. Raise max_phantom_processes to INT_MAX.
-            //    Replaces `device_config put activity_manager max_phantom_processes 2147483647`.
-            //    Uses reflection (no direct class reference) so ART on API < 29 does not throw
-            //    NoClassDefFoundError during class verification (#527).
-            try {
-                Class<?> dc = Class.forName("android.provider.DeviceConfig");
-                java.lang.reflect.Method setProperty = dc.getMethod("setProperty",
-                        String.class, String.class, String.class, boolean.class);
-                setProperty.invoke(null, "activity_manager", "max_phantom_processes",
-                        "2147483647", false);
-            } catch (Exception e) {
-                LOGGER.w("phantom killer: DeviceConfig setProperty failed", e);
-            }
-
-            LOGGER.i("Phantom Process Killer mitigation applied");
-        } catch (Exception e) {
-            LOGGER.w("Failed to mitigate Phantom Process Killer", e);
         }
+    }
+
+    private boolean putPhantomProcessSetting(IContentProvider provider, String callingPackage,
+                                            String table, String key, String value)
+            throws RemoteException {
+        Bundle extras = new Bundle();
+        extras.putInt("_user", 0);
+        extras.putString("value", value);
+        IContentProviderUtils.callCompat(provider, callingPackage, "settings",
+                "PUT_" + table, key, extras);
+        Bundle getExtras = new Bundle();
+        getExtras.putInt("_user", 0);
+        Bundle result = IContentProviderUtils.callCompat(provider, callingPackage, "settings",
+                "GET_" + table, key, getExtras);
+        // PUT returns null even on success; read back rather than claiming it was applied.
+        return result != null && value.equals(result.getString("value"));
+    }
+
+    private void logPhantomProcessFailure(String mechanism, Throwable error) {
+        String reason = error instanceof SecurityException ? "permission denied"
+                : error instanceof RemoteException ? "provider IPC failed"
+                : error.getClass().getSimpleName();
+        LOGGER.i("phantom killer: %s unavailable (%s)", mechanism, reason);
     }
 
     /**
@@ -512,11 +488,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // ever picks ONE as MANAGER_APPLICATION_ID, so if the other flavor is also installed, its
         // clients would otherwise fail every checkCallerManagerPermission() check with "is not
         // manager" (SHIZUKUPLUS-7C) even though it's the developer's own signed app, not a third
-        // party. Track its uid too so isManagerAppId() can trust either.
-        String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
-                ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
-        ApplicationInfo secondaryAi = Android17Compat.getApplicationInfo(otherApplicationId, 0, 0);
-        secondaryManagerAppId = secondaryAi != null && isSignedLikeManager(otherApplicationId) ? secondaryAi.uid : -1;
+        // party. Track its uid too so isManagerAppId() can trust either; the other flavor counts
+        // only while it is signed like the manager.
+        applySecondaryManager(ManagerFlavours.resolveSecondary(), false);
 
         configManager = getConfigManager();
         clientManager = getClientManager();
@@ -615,6 +589,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // shell, it's refused while "shell" or any tool scope is off for the app (#648: aShell
         // suspended apps through its user service with package_manager off).
         return new ShizukuUserServiceManager(uid -> {
+            // Recheck under the user-service record lock. A revocation that ran after the
+            // public Binder entry point either denies this bind or removes the resulting record.
+            enforceCallingPermission("addUserService");
             if (isAppScopeDisabled(uid, null, "shell")) return true;
             for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
                 if (isAppScopeDisabled(uid, null, scope)) return true;
@@ -630,7 +607,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public ShizukuConfigManager onCreateConfigManager() {
-        return new ShizukuConfigManager();
+        // Called from super(), before managerAppId and secondaryManagerAppId are initialized.
+        return new ShizukuConfigManager(appId -> {
+            ApplicationInfo primary = getManagerApplicationInfo();
+            if (primary == null) return false;
+            if (appId == UserHandleCompat.getAppId(primary.uid)) return true;
+            int secondary = ManagerFlavours.secondaryManagerUid();
+            return secondary >= 0 && appId == UserHandleCompat.getAppId(secondary);
+        });
     }
 
     @Override
@@ -651,46 +635,17 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
-    /**
-     * Whether {@code packageName} is the running manager or is signed with the same certificate.
-     * Plus and Drop-In are one codebase under two ids and may be installed side by side; trusting
-     * the other id by name alone would make any app sideloaded under it (or stock Shizuku, which
-     * uses the Drop-In id) a manager with WRITE_SECURE_SETTINGS and every API unprompted.
-     */
-    private static boolean isSignedLikeManager(String packageName) {
-        String manager = MANAGER_APPLICATION_ID;
-        if (manager == null || packageName == null) return false;
-        if (manager.equals(packageName)) return matchesPinnedSigners(packageName);
-        try {
-            Signature[] expected = currentSigners(manager);
-            Signature[] actual = currentSigners(packageName);
-            if (expected == null || actual == null || expected.length == 0) return false;
-            return new java.util.HashSet<>(java.util.Arrays.asList(expected))
-                    .equals(new java.util.HashSet<>(java.util.Arrays.asList(actual)));
-        } catch (Throwable e) {
-            LOGGER.w(e, "signature check failed for %s", packageName);
-            return false;
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static Signature[] currentSigners(String packageName) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES, 0);
-            if (pi == null || pi.signingInfo == null) return null;
-            return pi.signingInfo.hasMultipleSigners()
-                    ? pi.signingInfo.getApkContentsSigners()
-                    : pi.signingInfo.getSigningCertificateHistory();
-        }
-        PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_SIGNATURES, 0);
-        return pi != null ? pi.signatures : null;
-    }
-
     private boolean isManagerAppId(int appId) {
         int cleanAppId = UserHandleCompat.getAppId(appId);
         int cleanManagerAppId = UserHandleCompat.getAppId(managerAppId);
-        int cleanSecondaryAppId = secondaryManagerAppId != -1 ? UserHandleCompat.getAppId(secondaryManagerAppId) : -1;
-        return cleanAppId == cleanManagerAppId || (cleanSecondaryAppId != -1 && cleanAppId == cleanSecondaryAppId);
+        int secondary = secondaryManagerAppId;
+        int cleanSecondaryAppId = secondary >= 0 ? UserHandleCompat.getAppId(secondary) : -1;
+        if (cleanAppId == cleanManagerAppId) {
+            ApplicationInfo primary = getManagerApplicationInfo();
+            return primary != null && UserHandleCompat.getAppId(primary.uid) == cleanAppId;
+        }
+        return cleanSecondaryAppId != -1 && cleanAppId == cleanSecondaryAppId
+                && recheckSecondaryManager() == secondary;
     }
 
     // Re-resolve the manager (and secondary flavor) uids at most once every few seconds, to recover
@@ -707,10 +662,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             return false;
         }
         managerAppId = ai.uid;
-        String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
-                ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
-        ApplicationInfo secondaryAi = Android17Compat.getApplicationInfo(otherApplicationId, 0, 0);
-        secondaryManagerAppId = secondaryAi != null && isSignedLikeManager(otherApplicationId) ? secondaryAi.uid : -1;
+        applySecondaryManager(ManagerFlavours.resolveSecondary(), true);
         LOGGER.i("Re-resolved manager appId=%d secondary=%d", managerAppId, secondaryManagerAppId);
         return true;
     }
@@ -735,65 +687,65 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }, MANAGER_APK_SETTLE_MS));
     }
 
-    // Packages allowed to define a Shizuku API permission: the two manager flavors, the second of
-    // which shares its package name with the Compat Hub and stock Shizuku.
-    private static final String[] PERMISSION_DEFINERS = {
-            ServerConstants.PLUS_APPLICATION_ID, ServerConstants.DROPIN_APPLICATION_ID
-    };
-    private static final long TRUSTED_PERMISSION_TTL_MS = 10_000;
-    private static final long UNTRUSTED_PERMISSION_TTL_MS = 1_000;
-    private final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
-     * Whether [name] is defined, as a dangerous (user-granted) permission, by a package in
-     * {@link #PERMISSION_DEFINERS}. Cached briefly: it runs on every binder call's permission check.
+     * Records what resolving the other flavor found and watches its APK, so a change re-resolves
+     * it. A result that could not be read keeps the current value when {@code keepOnUnknown}
+     * (a refresh), and clears it otherwise (start-up, or after its APK changed).
      */
-    private boolean isTrustedPermission(String name) {
-        long now = android.os.SystemClock.elapsedRealtime();
-        long[] cached = trustedPermissionCache.get(name);
-        // "Not trusted" is kept only briefly: a lookup during a package update can miss the
-        // definer, and a long negative cache would deny every legitimate client meanwhile.
-        if (cached != null && now - cached[1] < (cached[0] == 1 ? TRUSTED_PERMISSION_TTL_MS : UNTRUSTED_PERMISSION_TTL_MS))
-            return cached[0] == 1;
-        boolean trusted = false;
-        for (String pkg : PERMISSION_DEFINERS) {
-            // Our own permission must come from a package signed like the manager this server
-            // started from. Stock Shizuku's permission keeps the name-only check: stock Shizuku
-            // shares the Drop-In's package name and is signed differently.
-            if (ServerConstants.PERMISSION.equals(name) && !matchesPinnedSigners(pkg)) continue;
-            try {
-                PackageInfo pi = Android17Compat.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS, 0);
-                if (pi == null || pi.permissions == null) continue;
-                for (android.content.pm.PermissionInfo p : pi.permissions) {
-                    if (name.equals(p.name) &&
-                        (p.protectionLevel & android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS) {
-                        trusted = true;
-                        break;
-                    }
-                }
-            } catch (Throwable tr) {
-                LOGGER.w(tr, "isTrustedPermission %s in %s", name, pkg);
+    private synchronized void applySecondaryManager(ManagerFlavours.Secondary found, boolean keepOnUnknown) {
+        if (found.uid == ManagerFlavours.UNKNOWN) {
+            if (keepOnUnknown) {
+                return;
             }
-            if (trusted) break;
+            secondaryManagerAppId = -1;
+        } else {
+            secondaryManagerAppId = found.uid;
         }
-        trustedPermissionCache.put(name, new long[] {trusted ? 1 : 0, now});
-        return trusted;
+        String apk = secondaryManagerAppId >= 0 ? found.sourceDir : null;
+        if (apk != null && apk.equals(watchedSecondaryApk)) {
+            return;
+        }
+        if (secondaryApkListener == null) {
+            secondaryApkListener = this::onSecondaryApkChanged;
+        }
+        ApkChangedObservers.stop(secondaryApkListener);
+        if (watchedSecondaryApk != null) {
+            LOGGER.i("stopped watching %s, the other manager flavor's APK", watchedSecondaryApk);
+        }
+        watchedSecondaryApk = apk;
+        if (apk != null) {
+            ApkChangedObservers.start(apk, secondaryApkListener);
+            LOGGER.i("watching %s, the other manager flavor's APK", apk);
+        }
+    }
+
+    private void onSecondaryApkChanged() {
+        LOGGER.i("the other manager flavor's APK changed; checking it again");
+        synchronized (this) {
+            watchedSecondaryApk = null;
+        }
+        applySecondaryManager(ManagerFlavours.resolveSecondary(), false);
+    }
+
+    /** Resolves the other flavor again; its uid when it counts as the manager now, else negative. */
+    private int recheckSecondaryManager() {
+        ManagerFlavours.Secondary found = ManagerFlavours.resolveSecondary();
+        applySecondaryManager(found, true);
+        return found.uid;
     }
 
     private int checkCallingPermission() {
         try {
             int pid = Binder.getCallingPid();
             int uid = Binder.getCallingUid();
-            // An OS grant only counts when one of our packages (or stock Shizuku) defines the
-            // permission as dangerous. A permission no trusted package defines can be declared by
-            // any app as "normal" and is then granted at install, which was a silent
-            // authorization. PERMISSION_LEGACY is defined by nothing, so it is never accepted.
-            if (isTrustedPermission(ServerConstants.PERMISSION) &&
-                ActivityManagerApis.checkPermission(ServerConstants.PERMISSION, pid, uid) == PackageManager.PERMISSION_GRANTED)
+            if (ActivityManagerApis.checkPermission(ServerConstants.PERMISSION, pid, uid) == PackageManager.PERMISSION_GRANTED
+                    && PermissionDefiners.isTrusted(ServerConstants.PERMISSION, this::isManagerAppId))
                 return PackageManager.PERMISSION_GRANTED;
-            if (isTrustedPermission(ServerConstants.PERMISSION_ORIGINAL) &&
-                ActivityManagerApis.checkPermission(ServerConstants.PERMISSION_ORIGINAL, pid, uid) == PackageManager.PERMISSION_GRANTED)
+            if (ActivityManagerApis.checkPermission(ServerConstants.PERMISSION_LEGACY, pid, uid) == PackageManager.PERMISSION_GRANTED
+                    && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_LEGACY, this::isManagerAppId))
+                return PackageManager.PERMISSION_GRANTED;
+            if (ActivityManagerApis.checkPermission(ServerConstants.PERMISSION_ORIGINAL, pid, uid) == PackageManager.PERMISSION_GRANTED
+                    && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_ORIGINAL, this::isManagerAppId))
                 return PackageManager.PERMISSION_GRANTED;
             return PackageManager.PERMISSION_DENIED;
         } catch (Throwable tr) {
@@ -831,7 +783,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 clientRecord.allowed = true;
                 return true;
             }
-            return false;
+            return configManager.runtimeSignerAllows(callingUid, true);
         }
         if (checkCallingPermission() == PackageManager.PERMISSION_GRANTED) {
             return true;
@@ -845,7 +797,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if ((getFlagsForUidInternal(callingUid, ConfigManager.MASK_PERMISSION, false) & ConfigManager.FLAG_ALLOWED) == ConfigManager.FLAG_ALLOWED) {
             return true;
         }
-        return false;
+        return configManager.runtimeSignerAllows(callingUid, true);
     }
 
     @Override
@@ -952,32 +904,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         ClientRecord clientRecord = null;
 
         List<String> packages = PackageManagerApis.getPackagesForUidNoThrow(callingUid);
-        if (!packages.isEmpty() && !packages.contains(requestPackageName)) {
-            // Only enforce the UID→package check when PackageManager returned a non-empty list.
-            // On Samsung OneUI 8 (and other OEMs with aggressive process caching), PM can return
-            // an empty list during the brief window after a reboot before the package scan completes.
-            // Throwing here in that case prevents attachApplication from adding a ClientRecord,
-            // so subsequent newProcess() calls fail the permission check with a null-message
-            // SecurityException that surfaces as "execViaShizuku failed: null" in client apps
-            // (#444, aShell You). Skipping the throw on an empty list is safe: the binder was
-            // already granted (BinderSender only sends to authorized UIDs), and clientRecord.allowed
-            // is the authoritative security gate once attached.
-            LOGGER.w("Request package " + requestPackageName + "does not belong to uid " + callingUid);
-            throw new SecurityException("Request package " + requestPackageName + "does not belong to uid " + callingUid);
+        if (!packages.contains(requestPackageName)) {
+            // The UID list can briefly be empty after boot. Verify the claimed package directly
+            // in that case before registering it as the caller's identity.
+            PackageInfo claimed = packages.isEmpty() ? Android17Compat.getPackageInfo(
+                    requestPackageName, 0, UserHandleCompat.getUserId(callingUid)) : null;
+            if (!ShizukuConfigManager.isInstalledUnderUid(claimed, callingUid)
+                    || !requestPackageName.equals(claimed.packageName)) {
+                throw new SecurityException("Cannot verify " + requestPackageName + " for uid " + callingUid);
+            }
         }
 
-        // Accept either manager flavor's applicationId - see secondaryManagerAppId's declaration.
-        // The other flavor's id only counts when it is the trusted secondary manager (same signing
-        // certificate) - anyone can install an app under that package name.
-        // When PackageManager returned no packages above, the uid→package check was skipped, so the
-        // primary id is only trusted if the uid is the manager's (re-resolved once if it looks stale).
-        int callingAppId = UserHandleCompat.getAppId(callingUid);
+        // Either manager flavor's applicationId, from a uid that is the manager: the other flavor
+        // counts only when signed like it - see secondaryManagerAppId's declaration.
         isManager = (MANAGER_APPLICATION_ID.equals(requestPackageName)
-                    && (!packages.isEmpty() || isManagerAppId(callingAppId)
-                        || (refreshManagerAppIdsThrottled() && isManagerAppId(callingAppId))))
-                || ((ServerConstants.DROPIN_APPLICATION_ID.equals(requestPackageName)
-                        || ServerConstants.PLUS_APPLICATION_ID.equals(requestPackageName))
-                    && isManagerAppId(UserHandleCompat.getAppId(callingUid)));
+                || ServerConstants.DROPIN_APPLICATION_ID.equals(requestPackageName)
+                || ServerConstants.PLUS_APPLICATION_ID.equals(requestPackageName))
+                && checkCallerManagerPermission("attachApplication", callingUid, callingPid);
 
         if (isManager) {
             grantManagerEssentialPermissions();
@@ -985,6 +928,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         synchronized (this) {
             ClientRecord existing = clientManager.findClientExact(callingUid, callingPid);
+            if (existing != null && !Objects.equals(existing.client.asBinder(), application.asBinder())) {
+                // A reused pid or a replacement callback starts a fresh session. A late binder
+                // death callback only removes its own record.
+                clientManager.getClientRecords().remove(existing);
+                existing = null;
+            }
             if (existing == null) {
                 clientRecord = clientManager.addClient(callingUid, callingPid, application, requestPackageName, apiVersion);
                 if (clientRecord == null) {
@@ -1014,19 +963,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         reply.putInt(BIND_APPLICATION_SERVER_PATCH_VERSION, ShizukuApiConstants.SERVER_PATCH_VERSION);
         if (!isManager) {
             ClientRecord record = Objects.requireNonNull(clientRecord);
-            // Root mode asks like ADB mode does. It used to allow every attached client, and any
-            // app can obtain the binder, so every app on a rooted device got root silently.
+            // Root mode decides exactly as ADB mode does: allowed only by an existing grant (config
+            // entry, trusted signer, or the runtime permission). ShizukuPlus e3b2f7f2 allowed every
+            // client here when the server ran as uid 0, which gave any app privileged access with
+            // no dialog; a client without a grant must call requestPermission() and get the dialog.
             if (!record.allowed) {
                 if (checkCallingPermission() == PackageManager.PERMISSION_GRANTED ||
                     (getFlagsForUidInternal(callingUid, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) == ConfigManager.FLAG_ALLOWED) {
                     record.allowed = true;
                 }
             }
-            reply.putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, record.allowed);
+            reply.putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, record.allowed || configManager.runtimeSignerAllows(callingUid, true));
             reply.putBoolean(BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, false);
             try {
-                Android17Compat.grantRuntimePermission(MANAGER_APPLICATION_ID,
-                        WRITE_SECURE_SETTINGS, UserHandleCompat.getUserId(callingUid));
+                if (getManagerApplicationInfo() != null) {
+                    Android17Compat.grantRuntimePermission(MANAGER_APPLICATION_ID,
+                            WRITE_SECURE_SETTINGS, UserHandleCompat.getUserId(callingUid));
+                }
             } catch (Throwable e) {
                 LOGGER.w(e, "grant WRITE_SECURE_SETTINGS");
             }
@@ -1481,6 +1434,20 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (TrustedSigners.POLICY_LIST.equals(key)) throw new IllegalArgumentException("Read-only policy key");
+        if (TrustedSigners.POLICY_REPLACE.equals(key)) {
+            int userId = signerPolicyProfile();
+            long token = Binder.clearCallingIdentity();
+            try {
+                synchronized (runtimeSignerEditLock) {
+                    configManager.replaceRuntimeSigners(userId, value);
+                    revokeRuntimeClients(userId);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+            return;
+        }
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous = plusSettingsMap.put(key, value);
         if ("adb_auth_timeout".equals(key) && !java.util.Objects.equals(previous, value)) {
@@ -2754,6 +2721,25 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
 @android.annotation.SuppressLint("NewApi")
     public void showPermissionConfirmation(int requestCode, @NonNull ClientRecord clientRecord, int callingUid, int callingPid, int userId) {
+        // A trusted signer is always allowed, so asking would offer a Deny that
+        // confirmPermission then turns into Allow. Reached when attach-time lookup failed
+        // transiently and left this record unallowed. Any other answer here, including UNCHECKED
+        // from a spent lookup budget, still asks: it is not trusted for this decision.
+        if (configManager.runtimeSignerAllows(callingUid, true)) {
+            clientRecord.dispatchRequestPermissionResult(requestCode, true);
+            return;
+        }
+        ShizukuConfigManager.Trust trust = configManager.trustOf(callingUid);
+        if (trust == ShizukuConfigManager.Trust.TRUSTED) {
+            LOGGER.i("showPermissionConfirmation: uid %d is signed by a trusted key; allowing without asking", callingUid);
+            clientRecord.allowed = true;
+            clientRecord.dispatchRequestPermissionResult(requestCode, true);
+            return;
+        }
+        if (trust != ShizukuConfigManager.Trust.NOT_TRUSTED) {
+            LOGGER.w("showPermissionConfirmation: signer lookup for uid %d was %s; asking the user", callingUid, trust);
+        }
+
         // ai may be null for a caller PackageManager can't resolve on this device/profile (same
         // class of PM-lookup gap already worked around for the shell-consent path, #391) - that
         // used to make this method bail silently, leaving the client's requestPermission() call
@@ -2802,13 +2788,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public void dispatchPermissionConfirmationResult(int requestUid, int requestPid, int requestCode, Bundle data) throws RemoteException {
+        confirmPermission(requestUid, requestPid, requestCode, data);
+    }
+
+    /**
+     * Applies the user's answer from the permission dialog and returns what actually took
+     * effect, as a TrustedSigners.CONFIRMATION_* value. The manager reads it from the reply of a
+     * synchronous dispatchPermissionConfirmationResult (see onTransact), so it never has to
+     * guess afterwards whether its Deny stood.
+     */
+    private int confirmPermission(int requestUid, int requestPid, int requestCode, Bundle data) {
         if (!isManagerAppId(UserHandleCompat.getAppId(Binder.getCallingUid()))) {
             LOGGER.w("dispatchPermissionConfirmationResult called not from the manager package");
-            return;
+            return TrustedSigners.CONFIRMATION_IGNORED;
         }
 
         if (data == null) {
-            return;
+            return TrustedSigners.CONFIRMATION_IGNORED;
         }
 
         boolean allowed = data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED);
@@ -2816,6 +2812,33 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         LOGGER.i("dispatchPermissionConfirmationResult: uid=%d, pid=%d, requestCode=%d, allowed=%s, onetime=%s",
                 requestUid, requestPid, requestCode, Boolean.toString(allowed), Boolean.toString(onetime));
+
+        // Same rule as updateFlagsForUid: a deny cannot take a trusted signer's access away, so
+        // tell the requester the truth and leave its other processes and the config alone. Trust
+        // is judged here, against whoever holds the uid now, because the manager only relays
+        // the user's tap. Only a confirmed TRUSTED overrides: a failed lookup honours the deny.
+        if (configManager.runtimeSignerAllows(requestUid, true)) {
+            for (ClientRecord record : clientManager.findClients(requestUid)) {
+                if (record.pid == requestPid) record.dispatchRequestPermissionResult(requestCode, true);
+            }
+            return allowed ? TrustedSigners.CONFIRMATION_ALLOWED : TrustedSigners.CONFIRMATION_DENY_OVERRIDDEN;
+        }
+        int outcome = allowed
+                ? TrustedSigners.CONFIRMATION_ALLOWED
+                : ShizukuConfigManager.denyOutcome(configManager.trustOf(requestUid, ShizukuConfigManager.TrustQuery.MANAGER));
+        if (outcome == TrustedSigners.CONFIRMATION_DENY_OVERRIDDEN) {
+            LOGGER.i("dispatchPermissionConfirmationResult: uid %d is signed by a trusted key; ignoring deny", requestUid);
+            for (ClientRecord record : clientManager.findClients(requestUid)) {
+                if (record.pid == requestPid) {
+                    record.allowed = true;
+                    record.dispatchRequestPermissionResult(requestCode, true);
+                }
+            }
+            return outcome;
+        }
+        if (outcome == TrustedSigners.CONFIRMATION_DENIED_UNVERIFIED) {
+            LOGGER.w("dispatchPermissionConfirmationResult: signer lookup for uid %d failed; honouring deny", requestUid);
+        }
 
         List<ClientRecord> records = clientManager.findClients(requestUid);
         List<String> packages = new ArrayList<>();
@@ -2879,10 +2902,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
             }
         }
+        return outcome;
     }
 
     private int  getFlagsForUidInternal(int uid, int mask, boolean allowRuntimePermission) {
-        ShizukuConfig.PackageEntry entry = configManager.find(uid);
+        return getFlagsForUidInternal(configManager.find(uid), uid, mask, allowRuntimePermission);
+    }
+
+    private int getFlagsForUidInternal(@Nullable ShizukuConfig.PackageEntry entry, int uid, int mask, boolean allowRuntimePermission) {
         if (entry != null) {
             return entry.flags & mask;
         }
@@ -2890,16 +2917,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (allowRuntimePermission && (mask & ConfigManager.MASK_PERMISSION) != 0) {
             int userId = UserHandleCompat.getUserId(uid);
             for (String packageName : PackageManagerApis.getPackagesForUidNoThrow(uid)) {
-                PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
-                if (pi == null || pi.requestedPermissions == null) {
-                    continue;
-                }
-
                 try {
-                    // Same trust rule as checkCallingPermission().
-                    if ((isTrustedPermission(PERMISSION) && Android17Compat.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED) ||
-                        (isTrustedPermission(ServerConstants.PERMISSION_ORIGINAL) &&
-                            Android17Compat.checkPermission(ServerConstants.PERMISSION_ORIGINAL, uid) == PackageManager.PERMISSION_GRANTED)) {
+                    PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS, userId);
+                    if (pi == null || pi.requestedPermissions == null) continue;
+                    if ((Android17Compat.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED
+                            && PermissionDefiners.isTrusted(PERMISSION, this::isManagerAppId)) ||
+                        (Android17Compat.checkPermission(ServerConstants.PERMISSION_LEGACY, uid) == PackageManager.PERMISSION_GRANTED
+                            && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_LEGACY, this::isManagerAppId)) ||
+                        (Android17Compat.checkPermission(ServerConstants.PERMISSION_ORIGINAL, uid) == PackageManager.PERMISSION_GRANTED
+                            && PermissionDefiners.isTrusted(ServerConstants.PERMISSION_ORIGINAL, this::isManagerAppId))) {
                         return ConfigManager.FLAG_ALLOWED;
                     }
                 } catch (Throwable e) {
@@ -2916,7 +2942,24 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             LOGGER.w("updateFlagsForUid is allowed to be called only from the manager");
             return 0;
         }
-        return getFlagsForUidInternal(uid, mask, true);
+        if (configManager.runtimeSignerAllows(uid, false)) {
+            return getFlagsForUidInternal(configManager.find(uid, true), uid, mask, false)
+                    | (mask & TrustedSigners.FLAG_ALWAYS_ALLOWED);
+        }
+        if ((mask & TrustedSigners.FLAG_ALWAYS_ALLOWED) == 0) {
+            return getFlagsForUidInternal(configManager.find(uid, ShizukuConfigManager.TrustQuery.MANAGER), uid, mask, true);
+        }
+        // One lookup decides both the grant and the lock, so the manager never sees "locked"
+        // next to a grant computed from a different answer.
+        boolean trusted = configManager.isTrustedSignerUid(uid, ShizukuConfigManager.TrustQuery.MANAGER);
+        int storedMask = mask & ~TrustedSigners.FLAG_ALWAYS_ALLOWED;
+        int flags = storedMask != 0
+                ? getFlagsForUidInternal(configManager.find(uid, trusted), uid, storedMask, true)
+                : 0;
+        if (trusted) {
+            flags |= TrustedSigners.FLAG_ALWAYS_ALLOWED;
+        }
+        return flags;
     }
 
     @Override
@@ -2924,6 +2967,22 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (!isManagerAppId(UserHandleCompat.getAppId(Binder.getCallingUid()))) {
             LOGGER.w("updateFlagsForUid is allowed to be called only from the manager");
             return;
+        }
+
+        if ((mask & ConfigManager.MASK_PERMISSION) != 0 && configManager.runtimeSignerAllows(uid, false)) {
+            mask &= ~ConfigManager.MASK_PERMISSION;
+            if (mask == 0) return;
+        }
+
+        // find() keeps a trusted signer allowed whatever is stored, so a revoke here would only
+        // force-stop the app and tear down its user services for nothing.
+        if (ShizukuConfigManager.clearsAllowed(mask, value)
+                && configManager.isTrustedSignerUid(uid, ShizukuConfigManager.TrustQuery.MANAGER)) {
+            LOGGER.i("updateFlagsForUid: uid %d is signed by a trusted key; ignoring revoke", uid);
+            mask &= ~ConfigManager.MASK_PERMISSION;
+            if (mask == 0) {
+                return;
+            }
         }
 
         int userId = UserHandleCompat.getUserId(uid);
@@ -2957,7 +3016,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else {
                     record.allowed = false;
                     ActivityManagerApis.forceStopPackageNoThrow(record.packageName, UserHandleCompat.getUserId(record.uid));
-                    onPermissionRevoked(record.packageName);
+                    getUserServiceManager().removeProfileServices(record.packageName, userId);
                 }
             }
 
@@ -2993,7 +3052,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     } catch (Throwable e) {
                         LOGGER.w(e, "revokeRuntimePermission failed for %s (%s)", permToGrant, packageName);
                     }
-                    onPermissionRevoked(packageName);
+                    getUserServiceManager().removeProfileServices(packageName, userId);
                 }
             }
         }
@@ -3008,11 +3067,49 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         configManager.update(uid, packagesForUid, mask, value);
     }
 
-    private void onPermissionRevoked(String packageName) {
-        getUserServiceManager().removeUserServicesForPackage(packageName);
+    // Each flavor owns a different no-backup file. Only the manager whose APK started this
+    // server may reconcile policy; a second installed flavor must not replay its own snapshot.
+    private int signerPolicyProfile() {
+        int uid = Binder.getCallingUid();
+        long token = Binder.clearCallingIdentity();
+        try {
+            ApplicationInfo primary = getManagerApplicationInfo();
+            if (primary == null || UserHandleCompat.getAppId(primary.uid) != UserHandleCompat.getAppId(uid)) {
+                throw new SecurityException("Signer policy belongs to the serving manager flavor");
+            }
+            return UserHandleCompat.getUserId(uid);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
-    private ParcelableListSlice<PackageInfo> getApplications(int userId) {
+    private final Object runtimeSignerEditLock = new Object();
+
+    private void revokeRuntimeClients(int userId) {
+        IllegalStateException failure = null;
+        for (java.util.Map.Entry<Integer, java.util.Set<String>> recipient : configManager.recipientsInProfile(userId).entrySet()) {
+            int uid = recipient.getKey();
+            try {
+                if (configManager.runtimeSignerAllows(uid, false)) continue;
+                boolean independent = (getFlagsForUidInternal(uid, ConfigManager.MASK_PERMISSION, true)
+                        & ConfigManager.FLAG_ALLOWED) != 0;
+                if (!independent && clientManager.findClients(uid).stream().noneMatch(record -> record.allowed)) {
+                    for (String name : recipient.getValue()) {
+                        getUserServiceManager().removeProfileServices(name, userId);
+                        ApplicationInfo current = Android17Compat.getApplicationInfo(name, 0, userId);
+                        if (current == null || current.uid == uid) ActivityManagerApis.forceStopPackage(name, userId);
+                    }
+                }
+                configManager.finishRecipientTeardown(userId, uid, recipient.getValue());
+            } catch (Exception e) {
+                LOGGER.w(e, "cannot finish signer-policy teardown for uid %d", uid);
+                failure = new IllegalStateException("Policy applied; retry synchronization to finish stopping affected clients", e);
+            }
+        }
+        if (failure != null) throw failure;
+    }
+
+    private ParcelableListSlice<PackageInfo> getApplications(int userId, ShizukuConfigManager.TrustQuery trustQuery) {
         List<PackageInfo> list = new ArrayList<>();
         List<Integer> users = new ArrayList<>();
         if (userId == -1) {
@@ -3034,7 +3131,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
                 
                 int flags = 0;
-                ShizukuConfig.PackageEntry entry = configManager.find(uid);
+                ShizukuConfig.PackageEntry entry = configManager.find(uid, trustQuery);
                 if (entry != null) {
                     // An empty packages list means no package name was ever recorded for this
                     // uid (e.g. an entry written before updateFlagsForUid started recording
@@ -3045,7 +3142,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     flags = entry.flags & ConfigManager.MASK_PERMISSION;
                 }
 
-                if (flags != 0) {
+                if (flags != 0 || (trustQuery == ShizukuConfigManager.TrustQuery.MANAGER
+                        && configManager.runtimeSignerAllows(uid, false))) {
                     list.add(pi);
                 } else if (pi.requestedPermissions != null && (
                         ArraysKt.contains(pi.requestedPermissions, PERMISSION) ||
@@ -3066,6 +3164,24 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+        if (code == af.shizuku.starter.ServiceStarter.CHECK_LAUNCH_TRANSACTION) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            if (Binder.getCallingUid() != android.os.Process.myUid()) {
+                throw new SecurityException("Only the privileged starter can validate a launch");
+            }
+            String token = data.readString();
+            synchronized (runtimeSignerEditLock) {
+                int owner = getUserServiceManager().uidForLaunchToken(token);
+                boolean active = owner >= 0 && (owner == android.os.Process.myUid()
+                        || isManagerAppId(UserHandleCompat.getAppId(owner))
+                        || configManager.runtimeSignerAllows(owner, true)
+                        || (getFlagsForUidInternal(owner, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) != 0
+                        || clientManager.findClients(owner).stream().anyMatch(record -> record.allowed));
+                reply.writeNoException();
+                reply.writeInt(active ? 1 : 0);
+            }
+            return true;
+        }
         if (isFeatureEnabled("binder_logging")) {
             // Resolve the method name from the AIDL-generated TRANSACTION_* constant via reflection.
             rikka.shizuku.server.util.BinderCallLogger.log(
@@ -3081,7 +3197,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("getApplications");
             int userId = data.readInt();
-            ParcelableListSlice<PackageInfo> result = getApplications(userId);
+            // One find() per installed package: any granted client may ask, so only the manager's
+            // list pays for signer lookups; others see trust only from a cached positive.
+            ShizukuConfigManager.TrustQuery trustQuery = isManagerAppId(UserHandleCompat.getAppId(Binder.getCallingUid()))
+                    ? ShizukuConfigManager.TrustQuery.MANAGER
+                    : ShizukuConfigManager.TrustQuery.CACHED_ONLY;
+            ParcelableListSlice<PackageInfo> result = getApplications(userId, trustQuery);
             reply.writeNoException();
             result.writeToParcel(reply, android.os.Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
             return true;
@@ -3147,13 +3268,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             reply.writeNoException();
             reply.writeInt(version);
             return true;
-        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 16 /* two different calls share this code */) {
+        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 16 /* 17: two different calls share this code */) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             // Told apart by the parcel, never by the caller. The generated
             // shouldShowRequestPermissionRationale() of every client library sends 17 with no
             // arguments. The ShizukuPlus client library's attachApplication sends a bare 17 with
             // (binder, int, Bundle) (api Shizuku.java attachApplicationV13): that one falls through
-            // to Service.onTransact, which rewinds the parcel and attaches.
+            // to Service.onTransact, which rewinds the parcel and attaches. Answering it as the
+            // rationale left every ShizukuPlus-library client, this manager and its rish shell
+            // included, unattached.
             if (data.dataAvail() == 0) {
                 boolean rationale = shouldShowRequestPermissionRationale();
                 reply.writeNoException();
@@ -3170,16 +3293,71 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             reply.writeNoException();
             return true;
         }
+        if (code == TrustedSigners.CONFIRMATION_TRANSACTION && (flags & IBinder.FLAG_ONEWAY) == 0) {
+            // The manager sends Deny without FLAG_ONEWAY to learn what took effect; the AIDL
+            // handler for this oneway method would run it but write no reply. Same parcel layout.
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            int requestUid = data.readInt();
+            int requestPid = data.readInt();
+            int requestCode = data.readInt();
+            Bundle result = data.readInt() != 0 ? Bundle.CREATOR.createFromParcel(data) : null;
+            int outcome = confirmPermission(requestUid, requestPid, requestCode, result);
+            reply.writeNoException();
+            reply.writeInt(outcome);
+            return true;
+        }
+        // A signer decision stays derived: never set ClientRecord.allowed or write an ordinary
+        // Android runtime permission in response to an enrollment.
+        if ((code == IBinder.FIRST_CALL_TRANSACTION + 14 || code == IBinder.FIRST_CALL_TRANSACTION + 15)
+                && configManager.runtimeSignerAllows(Binder.getCallingUid(), true)) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            if (code == IBinder.FIRST_CALL_TRANSACTION + 14) {
+                ClientRecord record = clientManager.requireClient(Binder.getCallingUid(), Binder.getCallingPid());
+                record.dispatchRequestPermissionResult(data.readInt(), true);
+                reply.writeNoException();
+            } else {
+                reply.writeNoException();
+                reply.writeInt(1);
+            }
+            return true;
+        }
+        if (code == IBinder.FIRST_CALL_TRANSACTION + 15 /* checkSelfPermission */) {
+            reconcileTrustedClients(Binder.getCallingUid());
+        }
         try {
             return super.onTransact(code, data, reply, flags);
         } catch (SecurityException e) {
-            // Permission denials are already logged by enforceCallingPermission().
+            // Denials are already logged where they are thrown.
             throw e;
         } catch (RuntimeException e) {
-            // Binder writes the exception into the reply for the caller and logs nothing on this
-            // side, so the client sees e.g. IllegalStateException with no server-side trace.
+            // Binder hands the exception back to the caller without logging it here, which
+            // leaves a client-side "IllegalStateException" with no server-side trace.
             LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
             throw e;
+        }
+    }
+
+    // Service.checkSelfPermission() is final and answers from the attached record's flag, which
+    // attach set once. If the signer lookup failed then, a trusted client that only polls would
+    // stay denied while the manager shows it locked on, so bring its records in line with find()
+    // first. Only unallowed records cost a lookup, and TrustedSignerCache rate-limits negatives
+    // and charges it to the global budget.
+    private void reconcileTrustedClients(int callingUid) {
+        if (callingUid == OsUtils.getUid()) {
+            return;
+        }
+        List<ClientRecord> unallowed = new ArrayList<>();
+        for (ClientRecord record : clientManager.findClients(callingUid)) {
+            if (!record.allowed) {
+                unallowed.add(record);
+            }
+        }
+        if (unallowed.isEmpty() || !configManager.isTrustedSignerUid(callingUid)) {
+            return;
+        }
+        LOGGER.i("checkSelfPermission: uid %d is signed by a trusted key; allowing its attached clients", callingUid);
+        for (ClientRecord record : unallowed) {
+            record.allowed = true;
         }
     }
 
@@ -3258,8 +3436,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         String other = ServerConstants.DROPIN_APPLICATION_ID.equals(MANAGER_APPLICATION_ID)
                 ? ServerConstants.PLUS_APPLICATION_ID
                 : ServerConstants.DROPIN_APPLICATION_ID;
-        ApplicationInfo ai = Android17Compat.getApplicationInfo(other, 0, 0);
-        return (ai != null && isSignedLikeManager(other)) ? other : null;
+        // Only while it counts as the manager (ManagerFlavours: signed like it).
+        return ManagerFlavours.resolveSecondary().uid >= 0 ? other : null;
     }
 
     /** Set by [sendBinderToUserApp] on this thread when its last call failed because a binder died mid-call. */
@@ -3674,7 +3852,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (packageName == null || packageName.isEmpty()) return;
 
         int callingUid = Binder.getCallingUid();
-        boolean isManager = (callingUid == managerAppId || (secondaryManagerAppId != -1 && callingUid == secondaryManagerAppId));
+        boolean isManager = (callingUid == managerAppId || callingUid == secondaryManagerAppId)
+                && isManagerAppId(callingUid);
         ClientRecord caller = clientManager.findClient(callingUid, Binder.getCallingPid());
         if (!isManager && (caller == null || !packageName.equals(caller.packageName))) {
             LOGGER.e("elevateApp: caller may only elevate its own package, requested: " + packageName);
@@ -3797,6 +3976,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public String getPlusSetting(String key) {
+        if (TrustedSigners.POLICY_LIST.equals(key)) {
+            enforceManagerPermission("getPlusSetting");
+            int userId = signerPolicyProfile();
+            long token = Binder.clearCallingIdentity();
+            try {
+                return configManager.listRuntimeSigners(userId);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
         enforceCallingPermission("getPlusSetting");
         // The user's private choices about other apps stay with the manager.
         if (key != null && MANAGER_ONLY_PLUS_SETTINGS.contains(key)
@@ -3847,13 +4036,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean isHidden(int uid) throws RemoteException {
-        ShizukuConfig.PackageEntry entry = configManager.find(uid);
-        if (entry != null) {
-            // Check if it's hidden in Shizuku+ terms (this might need to be linked to ShizukuSettings in the future,
-            // but for now the manager app handles the 'hidden' state via its own shared prefs).
-            // Actually, the server's 'isHidden' might be used for something else.
-            // Let's ensure it returns the correct state if we ever sync hidden state to server.
-        }
+        // Nothing is hidden server-side yet: the manager keeps its 'hidden' state in its own
+        // shared prefs. Any binder holder may call this for any uid, so if hidden state is ever
+        // synced here, read the stored entry, not find(), which can start a signer lookup.
         return false;
     }
 
