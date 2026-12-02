@@ -107,6 +107,25 @@ class UserListCompatTest {
         assertEquals(setOf(0, 10), UserListCompat.getUserIdsNoThrow(um, true, true, true).toSet())
     }
 
+    @Test
+    fun `an answer with no users at all is read as user 0 alone`() {
+        UserListCompat.sdkInt = 36
+        val um = mockk<IUserManager>()
+        every { um.getUsers(true, true, true) } returns emptyList()
+
+        assertEquals(setOf(0), UserListCompat.getUserIdsNoThrow(um, true, true, true).toSet())
+    }
+
+    @Test
+    fun `below api 30 the one-argument call is the first and only one tried`() {
+        UserListCompat.sdkInt = 28
+        val um = mockk<IUserManager>()
+        every { um.getUsers(true) } returns users
+
+        assertEquals(setOf(0, 10, 11), UserListCompat.getUserIdsNoThrow(um, true, true, true).toSet())
+        verify(exactly = 0) { um.getUsers(any(), any(), any()) }
+    }
+
     private fun user(id: Int): UserInfo = UserInfo().also { it.id = id }
 
     /** UserInfo with the public fields API 30+ has but the hidden-api stub lacks. */

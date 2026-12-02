@@ -118,6 +118,35 @@ class ProfileGrantRetentionTest {
         assertNull(flagsOf(PROFILE_UID))
     }
 
+    @Test
+    fun `an app that holds the undefined legacy permission is not allowed by start-up in any user`() {
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0, PROFILE)
+        installedOwner = listOf(holder(OWNER_UID, ServerConstants.PERMISSION_LEGACY))
+        installedProfile = listOf(holder(PROFILE_UID, ServerConstants.PERMISSION_LEGACY))
+        every { Android17Compat.checkPermission(ServerConstants.PERMISSION_LEGACY, any<Int>()) } returns PackageManager.PERMISSION_GRANTED
+
+        ShizukuConfigManager()
+        assertNull(flagsOf(OWNER_UID), "start-up allowed an owner app on a permission nobody defines")
+        assertNull(flagsOf(PROFILE_UID), "start-up allowed a profile app on a permission nobody defines")
+    }
+
+    @Test
+    fun `an OS grant of a permission no trusted package defines is not an allow in any user`() {
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0, PROFILE)
+        installedOwner = listOf(holder(OWNER_UID, ServerConstants.PERMISSION))
+        installedProfile = listOf(holder(PROFILE_UID, ServerConstants.PERMISSION))
+        every { Android17Compat.checkPermission(ServerConstants.PERMISSION, any<Int>()) } returns PackageManager.PERMISSION_GRANTED
+
+        ShizukuConfigManager { false }
+        assertNull(flagsOf(OWNER_UID))
+        assertNull(flagsOf(PROFILE_UID))
+
+        // Where a trusted package does define it, the same grant is the user's allow, per uid.
+        ShizukuConfigManager { it == ServerConstants.PERMISSION }
+        assertEquals(ConfigManager.FLAG_ALLOWED, flagsOf(OWNER_UID))
+        assertEquals(ConfigManager.FLAG_ALLOWED, flagsOf(PROFILE_UID))
+    }
+
     private fun store(uid: Int, flags: Int) {
         stored.packages.add(ShizukuConfig.PackageEntry(uid, flags).apply { packages.add(packageOf(uid)) })
     }

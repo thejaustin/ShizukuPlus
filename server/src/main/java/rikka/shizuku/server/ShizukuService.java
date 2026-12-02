@@ -630,7 +630,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public ShizukuConfigManager onCreateConfigManager() {
-        return new ShizukuConfigManager();
+        return new ShizukuConfigManager(ShizukuService::isTrustedPermission);
     }
 
     @Override
@@ -742,14 +742,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     };
     private static final long TRUSTED_PERMISSION_TTL_MS = 10_000;
     private static final long UNTRUSTED_PERMISSION_TTL_MS = 1_000;
-    private final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
+    private static final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
             new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Whether [name] is defined, as a dangerous (user-granted) permission, by a package in
      * {@link #PERMISSION_DEFINERS}. Cached briefly: it runs on every binder call's permission check.
      */
-    private boolean isTrustedPermission(String name) {
+    static boolean isTrustedPermission(String name) {
         long now = android.os.SystemClock.elapsedRealtime();
         long[] cached = trustedPermissionCache.get(name);
         // "Not trusted" is kept only briefly: a lookup during a package update can miss the

@@ -98,6 +98,10 @@ public final class UserListCompat {
             logFailure(tr);
             result.add(0);
         }
+        // A framework that answers no users at all is as unreadable as one that fails: user 0 exists.
+        if (result.isEmpty()) {
+            result.add(0);
+        }
         return result;
     }
 
