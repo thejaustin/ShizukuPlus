@@ -64,6 +64,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Android 17: apps in a work profile or second user get Shizuku+ again after a restart (#728)** — On Android 17 the system only offers the one-argument user list, so Shizuku+ saw user 0 alone and an app you had already allowed in a work profile or second user stayed disconnected after Shizuku+ restarted. It now reads the user list the way each Android version offers it. It lists the same users the system returns and changes nobody's allow or deny: each user's apps keep their own choice.
 - **Wireless ADB comes back after a reboot** — Wi-Fi debugging is turned back on when Wi-Fi reconnects, a leftover TCP port setting no longer makes Shizuku+ think Wi-Fi is required, and starting wirelessly by hand no longer insists on USB debugging being on ([#667](https://github.com/thejaustin/ShizukuPlus/issues/667)).
 - **Auto-disable USB debugging works after a reboot** — the setting is applied again once the phone has started.
 - **TCP mode tells you about the one-time `adb tcpip` step** — when the fallback needs it, the message now says so instead of failing quietly.
