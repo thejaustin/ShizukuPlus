@@ -244,16 +244,25 @@ open class HomeActivity :
      * comes (the server ignoring exit()) just leaves the Restart choice to the next launch.
      */
     private fun restartStaleServer() {
+        // Nothing to replace: the server is already stopping or stopped (a Restart tapped late, a
+        // Stop the user just pressed), or it is no longer old. stop() would return without ending
+        // anything and a listener left behind would later undo that Stop and force a start.
+        if (!ShizukuStateMachine.isRunning() || !ShizukuStateMachine.isServerVersionSkewed()) return
         val app = applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
         lateinit var listener: (ShizukuStateMachine.State) -> Unit
+        val giveUp = Runnable { ShizukuStateMachine.removeListener(listener) }
         listener = { state ->
             if (state == ShizukuStateMachine.State.STOPPED || state == ShizukuStateMachine.State.CRASHED) {
+                main.removeCallbacks(giveUp)
                 ShizukuStateMachine.removeListener(listener)
                 UserStopFlag.clear()
                 ShizukuReceiverStarter.start(app, true)
             }
         }
         ShizukuStateMachine.addListener(listener)
+        // A server that never reaches STOPPED must not leave the listener to act on a later stop.
+        main.postDelayed(giveUp, RESTART_WAIT_MS)
         ShizukuReceiverStarter.stop()
     }
 
@@ -293,9 +302,11 @@ open class HomeActivity :
             duration = Snackbar.LENGTH_INDEFINITE,
             actionText = getString(R.string.snackbar_action_restart),
             action = {
-                // Stop the stale server; the home UI then shows the normal Start flow, which
-                // launches a fresh server on the current build. Mirrors the existing Stop action.
-                ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPING)
+                // Setting STOPPING alone never ended the server: nothing calls exit() for that
+                // state, so the old build kept running while the prompt said it was restarting
+                // (seen on an emulator, #729). Stop it for real and start one on this build,
+                // once, with the user's normal start method.
+                restartStaleServer()
             },
         )
     }
@@ -1350,6 +1361,8 @@ open class HomeActivity :
         const val EXTRA_SHOW_PAIRING_DIALOG = "show_pairing_dialog"
         const val ACTION_SHOW_UPDATE = "af.shizuku.manager.action.SHOW_UPDATE"
         const val EXTRA_START_SERVICE_VIA_WADB = "start_service_via_wadb"
+        /** How long a Restart waits for the old server to stop before it stops acting on the state. */
+        private const val RESTART_WAIT_MS = 30_000L
     }
 }
 
