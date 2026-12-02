@@ -31,7 +31,6 @@ import java.util.Set;
 import kotlin.collections.ArraysKt;
 import af.shizuku.common.compat.Android17Compat;
 import af.shizuku.common.compat.InstalledPackagesCompat;
-import rikka.hidden.compat.UserManagerApis;
 import rikka.shizuku.server.ktx.HandlerKt;
 
 public class ShizukuConfigManager extends ConfigManager {
@@ -328,7 +327,7 @@ public class ShizukuConfigManager extends ConfigManager {
         Map<Integer, List<String>> packagesByUid = new HashMap<>();
         List<PackageInfo> allPackages = new ArrayList<>();
 
-        for (int userId : UserManagerApis.getUserIdsNoThrow()) {
+        for (int userId : UserListCompat.getUserIdsNoThrow()) {
             for (PackageInfo pi : InstalledPackagesCompat.getInstalledPackagesNoThrow(PackageManager.GET_PERMISSIONS, userId)) {
                 if (pi == null || pi.applicationInfo == null) continue;
                 allPackages.add(pi);
