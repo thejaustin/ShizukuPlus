@@ -1361,6 +1361,7 @@ open class HomeActivity :
         const val EXTRA_SHOW_PAIRING_DIALOG = "show_pairing_dialog"
         const val ACTION_SHOW_UPDATE = "af.shizuku.manager.action.SHOW_UPDATE"
         const val EXTRA_START_SERVICE_VIA_WADB = "start_service_via_wadb"
+
         /** How long a Restart waits for the old server to stop before it stops acting on the state. */
         private const val RESTART_WAIT_MS = 30_000L
     }
