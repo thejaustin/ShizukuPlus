@@ -43,6 +43,14 @@
             app:badgeType="experimental" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="experimental_settings_return"
+            android:title="@string/settings_experimental_settings_return_title"
+            android:summary="@string/settings_experimental_settings_return_summary"
+            android:icon="@drawable/ic_speed_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="experimental_screen_transitions"
             android:title="@string/settings_experimental_screen_transitions_title"
             android:summary="@string/settings_experimental_screen_transitions_summary"

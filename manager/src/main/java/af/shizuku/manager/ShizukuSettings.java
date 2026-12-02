@@ -218,6 +218,8 @@ public class ShizukuSettings {
         public static final String KEY_EXPERIMENTAL_COLOR_SCHEMES = "experimental_color_schemes";
         /** Experimental: M3 shared-axis transitions between screens and settings pages (off = Explode / cuts). */
         public static final String KEY_EXPERIMENTAL_SCREEN_TRANSITIONS = "experimental_screen_transitions";
+        /** Experimental: leaving Settings from the nav bar and coming back reopens the page and scroll position you left. */
+        public static final String KEY_EXPERIMENTAL_SETTINGS_RETURN = "experimental_settings_return";
         public static final String KEY_EXPRESSIVE_CONTROLS_PREVIEW = "expressive_controls_preview";
         /** Experimental: dropping a Home card you moved by holding it leaves edit mode again. */
         public static final String KEY_HOME_QUICK_MOVE = "home_quick_move";
@@ -2451,6 +2453,11 @@ public class ShizukuSettings {
      * hidden behind a Developer options toggle. Defaults to on only for people who already changed
      * the icon or name, so nobody is left with a camouflaged icon they can no longer switch back.
      */
+    public static boolean isExperimentalSettingsReturnEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_SETTINGS_RETURN, false);
+    }
+
     public static boolean isExperimentalScreenTransitionsEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_SCREEN_TRANSITIONS, false);

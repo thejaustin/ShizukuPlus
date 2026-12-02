@@ -348,6 +348,17 @@ class CollapsiblePreferenceCategory
             }
         }
 
+        val isExpanded: Boolean get() = expanded
+
+        fun collapse() {
+            if (collapsible && expanded) {
+                expanded = false
+                if (shouldPersist()) persistBoolean(false)
+                updateChildren()
+                notifyChanged()
+            }
+        }
+
         fun expand() {
             if (!expanded) {
                 expanded = true

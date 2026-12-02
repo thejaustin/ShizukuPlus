@@ -45,6 +45,9 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         private const val KEY_RV_SCROLL_STATE = "rv_scroll_state"
     }
 
+    // The unwrapped preference adapter: maps list positions to preferences and back.
+    private var prefAdapter: androidx.preference.PreferenceGroupAdapter? = null
+
     protected lateinit var batteryOptimizationListener: ActivityResultLauncher<Intent>
     protected var batteryOptimizationContinuation: CancellableContinuation<Boolean>? = null
     private val activeDialogs = mutableListOf<android.app.Dialog>()
@@ -290,7 +293,13 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        saveScrollAnchor()
+    }
+
     override fun onDestroyView() {
+        saveScrollAnchor()
         activeDialogs.forEach { if (it.isShowing) it.dismiss() }
         activeDialogs.clear()
         listView?.let { rv ->
@@ -319,13 +328,67 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
-        val savedScroll = savedInstanceState?.getParcelable<Parcelable>(KEY_RV_SCROLL_STATE) ?: return
-        listView?.layoutManager?.onRestoreInstanceState(savedScroll)
-        // Also post to ensure that once adapter population and header padding completes,
-        // the list doesn't get pushed back to position 0.
-        listView?.post {
+        val savedScroll = savedInstanceState?.getParcelable<Parcelable>(KEY_RV_SCROLL_STATE)
+        if (savedScroll != null) {
             listView?.layoutManager?.onRestoreInstanceState(savedScroll)
+            // Also post to ensure that once adapter population and header padding completes,
+            // the list doesn't get pushed back to position 0.
+            listView?.post {
+                listView?.layoutManager?.onRestoreInstanceState(savedScroll)
+            }
         }
+        restoreScrollAnchor()
+    }
+
+    /** Remembers the preference at the top of the list and how far it is scrolled. */
+    private fun saveScrollAnchor() {
+        val rv = listView ?: return
+        val lm = rv.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+        val pos = lm.findFirstVisibleItemPosition()
+        if (pos == RecyclerView.NO_POSITION) return
+        val offset = (lm.findViewByPosition(pos)?.top ?: rv.paddingTop) - rv.paddingTop
+        val key = runCatching { prefAdapter?.getItem(pos)?.key }.getOrNull()
+        SettingsScrollMemory.save(javaClass.name, SettingsScrollMemory.Anchor(key, pos, offset))
+    }
+
+    /**
+     * Puts the list back where it was last left, by preference rather than raw position so a
+     * dropdown or dependent row that came or went in between doesn't shift it. A page opened fresh
+     * from its parent forgets its anchor first (see [SettingsScrollMemory.forget]).
+     */
+    private fun restoreScrollAnchor() {
+        val anchor = SettingsScrollMemory.anchor(javaClass.name) ?: return
+        val rv = listView ?: return
+        fun apply() {
+            val lm = rv.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+            val count = rv.adapter?.itemCount ?: return
+            val byKey = anchor.prefKey?.let { prefAdapter?.getPreferenceAdapterPosition(it) } ?: -1
+            val pos = if (byKey >= 0) byKey else anchor.position
+            if (pos in 0 until count) lm.scrollToPositionWithOffset(pos, anchor.offset)
+        }
+        // Posted twice: once the adapter fills, and again after header padding settles.
+        rv.post {
+            apply()
+            rv.post { apply() }
+        }
+    }
+
+    /** Closes every open dropdown on this page. Returns whether any was open. */
+    fun collapseOpenCategories(): Boolean {
+        val screen = preferenceScreen ?: return false
+        var closed = false
+        fun walk(group: androidx.preference.PreferenceGroup) {
+            for (i in 0 until group.preferenceCount) {
+                val child = group.getPreference(i)
+                if (child is CollapsiblePreferenceCategory && child.isCollapsible && child.isExpanded) {
+                    child.collapse()
+                    closed = true
+                }
+                if (child is androidx.preference.PreferenceGroup) walk(child)
+            }
+        }
+        walk(screen)
+        return closed
     }
 
     /**
@@ -497,6 +560,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
     override fun onCreateAdapter(preferenceScreen: androidx.preference.PreferenceScreen): RecyclerView.Adapter<*> {
         val adapter = super.onCreateAdapter(preferenceScreen)
+        prefAdapter = adapter as? androidx.preference.PreferenceGroupAdapter
         return object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             init {
                 setHasStableIds(adapter.hasStableIds())

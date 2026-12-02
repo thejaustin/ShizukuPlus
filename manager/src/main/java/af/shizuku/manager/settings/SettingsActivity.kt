@@ -14,7 +14,8 @@ import androidx.preference.PreferenceFragmentCompat
 @OptIn(ExperimentalMaterial3Api::class)
 class SettingsActivity :
     AppActivity(),
-    PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
+    PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
+    af.shizuku.manager.widget.FloatingNavBar.ReselectHandler {
     private var currentTitle by mutableStateOf("")
     private var searchResults by mutableStateOf<List<SettingsSearchEngine.SettingItem>>(emptyList())
     var themeVersion by mutableStateOf(0)
@@ -41,6 +42,8 @@ class SettingsActivity :
                 themeVersion++
             }
         }
+
+    private var pagesToReturnTo: List<SettingsScrollMemory.Page> = emptyList()
 
     private var preferenceScrollState: TopAppBarState? = null
     private var _isScrollIdle by mutableStateOf(true)
@@ -137,7 +140,26 @@ class SettingsActivity :
             .getPreferences()
             ?.registerOnSharedPreferenceChangeListener(prefsListener)
 
+        // A recreate (savedInstanceState != null) keeps the remembered pages and scroll. A fresh
+        // open only reopens where you left when the experiment is on and you came from the nav bar.
+        if (savedInstanceState == null) {
+            val canReturn =
+                af.shizuku.manager.ShizukuSettings.isExperimentalSettingsReturnEnabled() &&
+                    af.shizuku.manager.widget.FloatingNavBar.openedFromNavBar() &&
+                    intent?.getStringExtra("highlight_key") == null &&
+                    SettingsScrollMemory.pages.isNotEmpty()
+            pagesToReturnTo = if (canReturn) SettingsScrollMemory.pages.toList() else emptyList()
+            if (!canReturn) {
+                SettingsScrollMemory.clearAnchors()
+                SettingsScrollMemory.pages.clear()
+            }
+        }
+
         supportFragmentManager.addOnBackStackChangedListener {
+            // Keep the page list in step with the back stack (Back, Up and nav-bar taps all pop it).
+            while (SettingsScrollMemory.pages.size > supportFragmentManager.backStackEntryCount) {
+                SettingsScrollMemory.pages.removeAt(SettingsScrollMemory.pages.lastIndex)
+            }
             af.shizuku.manager.widget.FloatingNavBar
                 .reveal(this)
             val currentFragment = supportFragmentManager.findFragmentById(R.id.fragment_container) as? BaseSettingsFragment
@@ -216,7 +238,12 @@ class SettingsActivity :
                         if (existing == null) {
                             val highlightKey = intent?.getStringExtra("highlight_key")
                             val initialItem = highlightKey?.let { SettingsSearchEngine.findItemByKey(this@SettingsActivity, it) }
-                            if (initialItem != null) {
+                            if (initialItem == null && pagesToReturnTo.isNotEmpty()) {
+                                val pages = pagesToReturnTo
+                                pagesToReturnTo = emptyList()
+                                restorePages(pages)
+                            } else if (initialItem != null) {
+                                SettingsScrollMemory.pages.add(SettingsScrollMemory.Page(initialItem.fragmentClass, Bundle().apply { putString("highlight_key", initialItem.key) }))
                                 intent?.removeExtra("highlight_key")
                                 val rootFrag = SettingsFragment()
                                 val targetFrag =
@@ -300,6 +327,54 @@ class SettingsActivity :
     // destroyed"); a commit then throws, so drop the navigation instead.
     private fun canNavigate() = !isFinishing && !isDestroyed && !supportFragmentManager.isDestroyed && !supportFragmentManager.isStateSaved
 
+    /** Rebuilds the Settings home with the pages that were open on top of it, so Back still steps out. */
+    private fun restorePages(pages: List<SettingsScrollMemory.Page>) {
+        runCatching {
+            supportFragmentManager
+                .beginTransaction()
+                .replace(R.id.fragment_container, SettingsFragment())
+                .commitNowAllowingStateLoss()
+            pages.forEach { page ->
+                val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, page.fragmentClass)
+                fragment.arguments = page.args?.let { Bundle(it) }
+                supportFragmentManager
+                    .beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.fragment_container, fragment)
+                    .addToBackStack(null)
+                    .commitAllowingStateLoss()
+            }
+            currentTitle = getString(R.string.settings_title)
+        }.onFailure {
+            SettingsScrollMemory.pages.clear()
+            runCatching {
+                supportFragmentManager
+                    .beginTransaction()
+                    .replace(R.id.fragment_container, SettingsFragment())
+                    .commitAllowingStateLoss()
+            }
+        }
+    }
+
+    /**
+     * Tapping the Settings tab while on it steps out one level each time: scroll to the top, then
+     * close open dropdowns, then back to the Settings home.
+     */
+    override fun onTabReselected(): Boolean {
+        val fragment = supportFragmentManager.findFragmentById(R.id.fragment_container) as? BaseSettingsFragment ?: return false
+        val rv = fragment.listView ?: return false
+        if (rv.canScrollVertically(-1)) {
+            rv.smoothScrollToPosition(0)
+            return true
+        }
+        if (fragment.collapseOpenCategories()) return true
+        if (canNavigate() && supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            return true
+        }
+        return false
+    }
+
     private fun navigateToSetting(item: SettingsSearchEngine.SettingItem) {
         if (!canNavigate()) return
         val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, item.fragmentClass)
@@ -307,6 +382,8 @@ class SettingsActivity :
             Bundle().apply {
                 putString("highlight_key", item.key)
             }
+        SettingsScrollMemory.forget(item.fragmentClass)
+        SettingsScrollMemory.pages.add(SettingsScrollMemory.Page(item.fragmentClass, fragment.arguments))
 
         applySharedAxis(fragment)
         supportFragmentManager
@@ -326,6 +403,8 @@ class SettingsActivity :
         if (!canNavigate()) return true
         val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, fragmentName)
         fragment.arguments = pref.extras
+        SettingsScrollMemory.forget(fragmentName)
+        SettingsScrollMemory.pages.add(SettingsScrollMemory.Page(fragmentName, pref.extras))
 
         applySharedAxis(fragment)
         supportFragmentManager

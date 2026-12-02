@@ -174,6 +174,20 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     private const val EXTRA_FROM_ITEM = "floating_nav_from_item"
 
     private const val TAG = "FloatingNavBar"
+
+    @Volatile
+    private var lastTabSwitchAt = 0L
+
+    /** True when the screen being created was opened by a nav bar tab tap just now (not a card, shortcut or link). */
+    fun openedFromNavBar(): Boolean = android.os.SystemClock.elapsedRealtime() - lastTabSwitchAt < 5_000
+
+    /**
+     * Lets a screen take the tap on its own, already-selected tab (e.g. Settings steps back through
+     * its own levels). Return false to fall back to scrolling to the top.
+     */
+    interface ReselectHandler {
+        fun onTabReselected(): Boolean
+    }
     private const val MAX_WIDTH_DP = 440
     private const val SIDE_MARGIN_DP = 24
     private const val BOTTOM_MARGIN_DP = 12
@@ -398,6 +412,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             af.shizuku.manager.utils.HapticUtils
                 .tap(nav)
             animateTabSelection(nav, item.itemId)
+            if ((activity as? ReselectHandler)?.onTabReselected() == true) return@setOnItemReselectedListener
             val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@setOnItemReselectedListener
             findRecyclerView(content)?.smoothScrollToPosition(0)
             findNestedScrollView(content)?.smoothScrollTo(0, 0)
@@ -1251,6 +1266,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         fromItem: Int,
     ) {
         val target = targetFor(itemId) ?: return
+        lastTabSwitchAt = android.os.SystemClock.elapsedRealtime()
         val intent = Intent(activity, target).putExtra(EXTRA_FROM_ITEM, fromItem)
         // Slide towards the tab that was tapped: screens to the right enter from the right.
         val order = currentOrder()
