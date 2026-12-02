@@ -1,0 +1,169 @@
+name: Android 17 local-network consent
+
+# Drives Android's real local-network prompt on a disposable API 37.0 emulator (issue #727):
+# prompt pending, Deny, explicit retry, Allow, authorized reconnect, and a denial Android will not
+# repeat. Two builds: targetSdk 37 (Android asks) and the shipping targetSdk 36 (Android grants a
+# legacy app implicitly). Manual, or when this test itself changes; it is not part of every PR.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'scripts/ci/android17_consent.py'
+      - 'scripts/ci/android17-run.sh'
+      - 'scripts/ci/target-sdk-37.init.gradle'
+      - '.github/workflows/android17-consent.yml'
+      - 'manager/src/main/java/af/shizuku/manager/adb/LocalNetworkConsent*.kt'
+      - 'manager/src/main/java/af/shizuku/manager/adb/LocalNetworkPermission.kt'
+      - 'manager/src/main/java/af/shizuku/manager/worker/AdbStartWorker.kt'
+      - 'manager/src/main/AndroidManifest.xml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android17-consent-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['36', '37']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # Throwaway key, same as release-smoke.yml: the APKs are never uploaded as releases.
+      - name: Create signing.properties (throwaway key)
+        run: |
+          cat <<'EOF' > signing.properties
+          KEYSTORE_PASSWORD=android
+          KEYSTORE_ALIAS=androiddebugkey
+          KEYSTORE_ALIAS_PASSWORD=android
+          KEYSTORE_FILE=../debug.jks
+          EOF
+          keytool -genkeypair -v -keystore debug.jks -storepass android \
+            -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Consent Test, O=CI, C=US" 2>/dev/null
+
+      # One Gradle build per job: two in one checkout trip over the first one's generated rish asset.
+      - name: Build the targetSdk ${{ matrix.target }} debug APK
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
+          mkdir -p apks
+          INIT=""
+          [ "${{ matrix.target }}" = 37 ] && INIT="-I scripts/ci/target-sdk-37.init.gradle"
+          ./gradlew $INIT :manager:assembleShizukuplusDebug --stacktrace
+          cp "$(ls manager/build/outputs/apk/shizukuplus/debug/*.apk | head -1)" "apks/target${{ matrix.target }}.apk"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apk-target${{ matrix.target }}
+          path: apks/target${{ matrix.target }}.apk
+
+  consent:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: apks
+          pattern: apk-target*
+          merge-multiple: true
+
+      - name: Enable KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # reactivecircus/android-emulator-runner cannot name API 37.0: it installs `platforms;android-37`,
+      # which does not exist (the package is android-37.0), and stops. So the image is installed and
+      # booted here. google_apis, not the Play image (no adb root there) and not ps16k (this is not a
+      # 16 KB page-size test). One step, so the emulator outlives nothing it should not.
+      - name: Boot API 37.0 and drive the consent prompt
+        env:
+          IMAGE: 'system-images;android-37.0;google_apis;x86_64'
+        run: |
+          set -eu
+          mkdir -p consent-logs
+          SDK="${ANDROID_HOME}"
+          export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          # The runner's cmdline-tools predate the repository XML version that lists API 37.0 images
+          # ("only understands SDK XML versions up to 3"); update them first, then everything else.
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "cmdline-tools;latest" > consent-logs/sdkmanager.log 2>&1
+          # sdkmanager cannot replace itself in place: the update lands beside it as latest-2.
+          CT="$SDK/cmdline-tools/latest"
+          [ -x "$SDK/cmdline-tools/latest-2/bin/avdmanager" ] && CT="$SDK/cmdline-tools/latest-2"
+          echo "using $CT" >> consent-logs/sdkmanager.log
+          "$CT/bin/sdkmanager" --sdk_root="$SDK" --install emulator platform-tools "$IMAGE" >> consent-logs/sdkmanager.log 2>&1
+          # avdmanager's custom-profile prompt crashes without a terminal ("Range [0, 0 + -1) out of
+          # bounds"), so the AVD is written directly: two small files the emulator reads.
+          AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$AVD_HOME/api37.avd"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/api37.avd\npath.rel=avd/api37.avd\ntarget=android-37.0\n' "$AVD_HOME" > "$AVD_HOME/api37.ini"
+          cat > "$AVD_HOME/api37.avd/config.ini" <<'AVD'
+          AvdId=api37
+          PlayStore.enabled=false
+          abi.type=x86_64
+          avd.ini.displayname=api37
+          hw.cpu.arch=x86_64
+          hw.device.name=pixel_6
+          hw.lcd.density=420
+          hw.lcd.height=2400
+          hw.lcd.width=1080
+          hw.ramSize=2048
+          hw.gpu.enabled=yes
+          hw.keyboard=yes
+          image.sysdir.1=system-images/android-37.0/google_apis/x86_64/
+          tag.id=google_apis
+          tag.display=Google APIs
+          disk.dataPartition.size=6G
+          AVD
+          sed -i 's/^          //' "$AVD_HOME/api37.avd/config.ini"
+          "$SDK/emulator/emulator" -list-avds | grep -x api37
+          setsid nohup "$SDK/emulator/emulator" -avd api37 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -no-metrics > consent-logs/emulator.log 2>&1 &
+          timeout 300 adb wait-for-device
+          booted=""
+          for i in $(seq 1 120); do
+            booted="$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$booted" = 1 ] && break
+            sleep 5
+          done
+          [ "$booted" = 1 ] || { echo "emulator did not finish booting"; tail -30 consent-logs/emulator.log; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+          bash scripts/ci/android17-run.sh
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android17-consent-evidence
+          path: consent-logs/

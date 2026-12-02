@@ -1,0 +1,10 @@
+// Experiment builds only (issue #727): builds the manager with targetSdk 37, which is what makes
+// Android 17 ask for ACCESS_LOCAL_NETWORK. The shipping build stays at 36 (build.gradle).
+//   ./gradlew -I scripts/ci/target-sdk-37.init.gradle :manager:assembleShizukuplusDebug
+allprojects { project ->
+    project.afterEvaluate {
+        if (project.plugins.hasPlugin('com.android.application')) {
+            project.android.defaultConfig.targetSdk = 37
+        }
+    }
+}

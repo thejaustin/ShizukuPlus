@@ -1142,6 +1142,12 @@
     <string name="wadb_mdns_blocked_title">mDNS discovery repeatedly failing</string>
     <string name="wadb_mdns_blocked_text">Port discovery keeps timing out. Your device may be blocking multicast traffic (common on Vivo/FunTouchOS). Try enabling TCP Mode in settings for a reliable connection without Wi-Fi.</string>
     <string name="wadb_mdns_switch_tcp_action">Open TCP Settings</string>
+    <string name="issue_local_network_title">Allow local network access</string>
+    <string name="issue_local_network_text">Android needs your permission before Shizuku+ can look for Wireless debugging on this network. Nothing was started.</string>
+    <string name="issue_local_network_denied_text">Local network access was not allowed, so Shizuku+ can\'t find Wireless debugging and has stopped looking. Allow it to try again.</string>
+    <string name="issue_local_network_settings_text">Android won\'t ask again. In App info, allow Nearby devices for Shizuku+, then start again.</string>
+    <string name="issue_local_network_allow">Allow</string>
+    <string name="issue_local_network_open_settings">Open App info</string>
     <string name="wadb_error_title">Error while starting on boot</string>
     <string name="wadb_error_cannot_connect">Could not reach ADB service — check Wireless Debugging is enabled</string>
     <string name="wadb_error_discovery_timeout">ADB discovery timed out — ensure Wi-Fi is connected and try again</string>

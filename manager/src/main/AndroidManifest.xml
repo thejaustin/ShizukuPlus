@@ -584,6 +584,15 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- Raises Android's local-network prompt for a start that is waiting on it. Translucent,
+             not NoDisplay: the prompt needs the activity to stay resumed. -->
+        <activity
+            android:name=".adb.LocalNetworkConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <receiver
             android:name=".receiver.NotifAttemptReceiver"
             android:exported="false" />
