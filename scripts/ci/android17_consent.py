@@ -220,6 +220,7 @@ def phase_target37():
 
     # 2. Deny: stays stopped, says so.
     logcat_start()
+    time.sleep(1.5)
     tap(find_button(nodes, "deny"))
     settle()
     granted, line = perm_state()
@@ -236,8 +237,19 @@ def phase_target37():
     nodes = wait_dialog("3-retry")
     check("retry: Android asks again after one denial", nodes is not None)
     if nodes is not None:
-        tap(find_button(nodes, "allow"))
-        settle(6)
+        # Allow once failed on CI with the prompt on screen (13/20, then 20/20 on the same head). A tap
+        # on a prompt still animating in may be dropped: let it settle, tap again while it shows.
+        for attempt in range(3):
+            time.sleep(1.5)
+            tap(find_button(nodes, "allow"))
+            settle(6)
+            granted, line = perm_state()
+            if granted:
+                break
+            again = wait_dialog(f"3-retry-again-{attempt}", timeout=6)
+            if again is None:
+                break
+            nodes = again
     granted, line = perm_state()
     observe("after_allow.permission", line)
     check("allow grants the permission", granted is True, line)
