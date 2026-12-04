@@ -1720,4 +1720,13 @@
     <string name="watchdog_status_running">Shizuku+ 正在執行</string>
     <string name="watchdog_status_stopped">Shizuku+ 未在執行</string>
     <string name="wss_permission_manual_command">Shizuku+ 無法自行取得 WRITE_SECURE_SETTINGS 權限。請在電腦上執行一次此 ADB 指令：\n\n%1$s</string>
+    <plurals name="app_management_bulk_allowed"><item quantity="other">已允許 %d 個應用程式</item></plurals>
+    <plurals name="app_management_bulk_denied"><item quantity="other">已拒絕 %d 個應用程式</item></plurals>
+    <plurals name="changelog_change_count"><item quantity="other">%d 項變更</item></plurals>
+    <plurals name="changelog_highlights_more"><item quantity="other">下方還有 +%d 項新功能</item></plurals>
+    <plurals name="issue_doctor_failed_title"><item quantity="other">自我修復無法修復 %d 個問題</item></plurals>
+    <plurals name="safety_check_installed_days"><item quantity="other">%1$d 天前安裝</item></plurals>
+    <plurals name="settings_dhizuku_allowed_apps_count"><item quantity="other">%d 個應用程式。點選以檢視或移除</item></plurals>
+    <plurals name="settings_shadow_binder_hidden_packages_count"><item quantity="other">已選取 %d 個應用程式</item></plurals>
+    <plurals name="settings_update_app_database_updated"><item quantity="other">應用程式資訊已更新（%d 個應用程式）</item></plurals>
 </resources>
