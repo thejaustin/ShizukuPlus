@@ -219,18 +219,22 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 
 ### 覆盖度
 
+数据以 `master` 分支为准，用仓库自带的脚本统计（`scripts/i18n/missing_keys.py`）。
+
 | 指标 | 数值 |
 |------|------|
-| 已收录字符串 | **2095 / 2095** |
-| 覆盖率 | **100.00%** |
-| 缺失（缺失译文） | 0 |
-| 阻塞（无法翻译） | 0 |
-| 警告 | 0 |
-| 已本地化文件 | `values-zh-rCN/strings.xml` 等 9 个文件 |
+| 英文基准字符串 | **2074** |
+| 已翻译（人工 + 机器草稿） | **1415**（68.2%） |
+| 其中人工复核 | 1188（57.3%） |
+| 其中机器草稿（待复核） | 227（10.9%） |
+| 尚未翻译（回落英文） | 659（31.8%） |
+| 已本地化文件 | 6 × `values-zh-rCN/*.xml` |
 
-已覆盖的模块目录：
+已本地化的模块目录：`manager`（4 个文件）、`core/ui`（1 个文件）、`compat`（1 个文件）。
 
-`manager`、`core/ui`、`compat`（兼容桩）、`common`、`app-process`、`database`、`server`、`shell`、`starter`、`api`、`core/common`、`core/data`
+繁体中文（`zh-rTW`）当前覆盖 **2074 / 2074（100%）**，其中人工复核 360 条、机器草稿 1714 条。
+
+> 机器草稿位于 `values-zh-rCN/strings_machine_translated.xml`，功能可用但尚未经母语者复核。复核后请把条目移入 `strings.xml` 并从机器草稿文件中删除（同一个 key 只能存在于一个文件，否则构建报重复资源错误）。详见上游 [`TRANSLATING.md`](TRANSLATING.md)。
 
 ### 尚未覆盖的内容
 
@@ -241,20 +245,22 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | 引用型数组（`@string/`） | 有意不翻译 | 仅引用其它字符串，随其指向的条目一并生效 |
 | 枚举型数组值（如 `none` / `open_app` / `DEFAULT`） | 有意不翻译 | 属于程序判定用的取值，翻译会破坏功能 |
 | 品牌与技术专名 | 有意保留原文 | 如 **Shizuku+**、**AMOLED+**、**Material You**、**ADB**、**Shizuku+**、**One UI**、**Hex Installer**、**Magisk**、**Dhizuku** 等 |
-| README / 文档 | 本文件已提供 | 本中文 README 由下游维护，与上游 `README.md` 内容同步 |
+| 英文文档 | 未翻译 | 上游的 `docs/`、`CHANGELOG.md` 等仍为英文；本文件提供中文 README 入口 |
 
 ### 术语与规范
 
-中文译文遵循机器可读术语表 `tools/glossary_zh_rCN.json` 与汉化规范 `tools/LOCALIZATION_SPEC_zh-rCN.md`，关键约束：
+中文译文的本地化约定：
 
-- **逐条翻译，禁止批量操作**：每一条译文都必须独立留痕（含选择理由、术语比对结果与自校验结果），无法留痕的改动会被质量门禁直接拒绝提交。
+- **逐条翻译**：每一条译文都需要独立核对，译文与英文基准逐 key 对应，不做整段批量替换。
 - **只汉化界面资源**：仅写入 `*/src/main/res/values-zh-rCN/*.xml`，不触碰 Kotlin/Java/Gradle/Manifest/CI 等文件。
 - **保留其它语言**：`values-<其它语言>/`、`values-night/`、`values-v31/` 等一律不改动，只做中文新增。
-- **占位符与转义原样保留**：`%1$s`、`%d`、字面 `\n`、CDATA、HTML 标签等不做改译。
-- **品牌加号不可丢失**：如 `Shizuku+` 的 `+`。
+- **占位符与转义原样保留**：`%1$s`、`%d`、字面 `\n`、`\'`、CDATA、HTML 标签等不做改译。校验脚本：`python3 scripts/i18n/check_translations.py manager/src/main/res core/ui/src/main/res compat/src/main/res`。
+- **品牌加号不可丢失**：如 `Shizuku+` 的 `+`；`Shizuku+`、`ADB`、`Wi-Fi`、`TCP`、`root`、`rish`、`Sentry` 等品牌与技术名词不翻译。
+- **不引入过期 key**：英文基准删除的 key，对应的译文也应一并删除，否则会与上游清理脱节。
 
 ### 反馈与贡献方式
 
-1. 到 **[Yizutt/ShizukuPlus](https://github.com/Yizutt/ShizukuPlus)** 提交 issue（描述问题界面与位置，最好附截图）。
-2. 或直接提 pull request 修改 `values-zh-rCN/*.xml`。
-3. 每日定时任务会检查新增反馈与提交，并同步上游英文变更后跟进处理。
+1. **推荐方式**：在 [Crowdin](https://crowdin.com/project/ShizukuPlus) 上参与翻译，每周会有自动化 PR 把新译文带回仓库，同时覆盖简体与繁体。
+2. 或到 **[Yizutt/ShizukuPlus](https://github.com/Yizutt/ShizukuPlus)** 提交 issue（描述问题界面与位置，最好附截图）。
+3. 或直接提 pull request 修改 `values-zh-rCN/*.xml`（请基于最新 `master`）。
+4. 每日定时任务会检查新增反馈与提交，并同步上游英文变更后跟进处理。
