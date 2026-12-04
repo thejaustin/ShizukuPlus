@@ -5,7 +5,10 @@
      BottomNavigationView keeps the pill indicator, 48dp+ touch targets and TalkBack semantics.
      itemGravity="center": FloatingNavBar sets the bar's height (64/80dp), and items keep their
      default top gravity otherwise, so icons sat high in the bar, most visibly with labels off or
-     on unselected tabs. -->
+     on unselected tabs.
+     padding*SystemWindowInsets="false": FloatingNavBar already handles the system bar inset (a
+     margin when floating, card content padding when docked). Left on, BottomNavigationView also
+     padded itself by the inset inside its fixed height, pushing items to the top of the bar. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -33,6 +36,10 @@
             android:background="@android:color/transparent"
             android:paddingHorizontal="6dp"
             app:itemGravity="center"
+            app:paddingBottomSystemWindowInsets="false"
+            app:paddingLeftSystemWindowInsets="false"
+            app:paddingRightSystemWindowInsets="false"
+            app:paddingTopSystemWindowInsets="false"
             app:itemPaddingTop="4dp"
             app:itemPaddingBottom="4dp"
             app:itemHorizontalTranslationEnabled="false"
