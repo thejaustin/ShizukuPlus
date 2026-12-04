@@ -255,6 +255,12 @@ fun SettingsScreen(
                     color =
                         androidx.compose.ui.graphics
                             .lerp(pageBackground, barScrolledColor, curvedFraction),
+                    // Pin the content colour. The value above is an interpolated colour that no
+                    // longer equals any colourScheme token, so Surface's default contentColorFor()
+                    // returns Unspecified and every child Text inherits Color.Black. In dark mode
+                    // that made the title, subtitle and icons go black for the frames where the
+                    // header sits between expanded and collapsed.
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box(
                         modifier =
@@ -395,6 +401,9 @@ fun SettingsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = pageBackground,
+                    // pageBackground is Color.Black under AMOLED, which is not a colourScheme
+                    // token either, so contentColorFor() falls back to black text here as well.
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box {
                         TopAppBar(
