@@ -1571,7 +1571,7 @@
     <string name="settings_storage_proxy_summary">為備份與清理應用程式提供快速的檔案存取。其他應用程式的私密資料則需要「無限制應用程式資料存取」開發人員選項。</string>
     <string name="settings_surface_corners_follow">跟隨圓角設定</string>
     <string name="settings_surface_corners_pill">膠囊</string>
-    <string name="settings_surface_corners_round">圓角</string>
+    <string name="settings_surface_corners_round">圓形</string>
     <string name="settings_surface_corners_sharp">直角</string>
     <string name="settings_surface_corners_soft">柔和</string>
     <string name="settings_surface_nav_bar_corners_title">導覽列圓角</string>
