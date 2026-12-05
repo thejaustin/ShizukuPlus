@@ -735,6 +735,8 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun revokeRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.revokeRuntimePermission(packageName, permission, callingUserId())
             true
@@ -746,6 +748,8 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun grantRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.grantRuntimePermission(packageName, permission, callingUserId())
             true
