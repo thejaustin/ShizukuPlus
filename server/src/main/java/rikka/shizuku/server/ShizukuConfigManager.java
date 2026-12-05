@@ -24,6 +24,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,7 +32,6 @@ import java.util.Set;
 import kotlin.collections.ArraysKt;
 import af.shizuku.common.compat.Android17Compat;
 import af.shizuku.common.compat.InstalledPackagesCompat;
-import rikka.hidden.compat.UserManagerApis;
 import rikka.shizuku.server.ktx.HandlerKt;
 
 public class ShizukuConfigManager extends ConfigManager {
@@ -315,7 +315,17 @@ public class ShizukuConfigManager extends ConfigManager {
     /** Writes that failed in a row; 0 after one that succeeded. */
     private int writeFailures = 0;
 
-    public ShizukuConfigManager() {
+    /** Whether an OS grant of the named permission may be taken as the user's allow (see the start-up scan). */
+    private final Predicate<String> trustedPermission;
+
+    /** For tests: every permission but the never-defined legacy one counts as trusted. */
+    @androidx.annotation.VisibleForTesting
+    ShizukuConfigManager() {
+        this(name -> !ServerConstants.PERMISSION_LEGACY.equals(name));
+    }
+
+    public ShizukuConfigManager(Predicate<String> trustedPermission) {
+        this.trustedPermission = trustedPermission;
         this.config = load();
 
         boolean changed = false;
@@ -328,7 +338,7 @@ public class ShizukuConfigManager extends ConfigManager {
         Map<Integer, List<String>> packagesByUid = new HashMap<>();
         List<PackageInfo> allPackages = new ArrayList<>();
 
-        for (int userId : UserManagerApis.getUserIdsNoThrow()) {
+        for (int userId : UserListCompat.getUserIdsNoThrow()) {
             for (PackageInfo pi : InstalledPackagesCompat.getInstalledPackagesNoThrow(PackageManager.GET_PERMISSIONS, userId)) {
                 if (pi == null || pi.applicationInfo == null) continue;
                 allPackages.add(pi);
@@ -410,10 +420,13 @@ public class ShizukuConfigManager extends ConfigManager {
                 continue;
             }
 
+                // An OS grant only counts as the user's allow when a trusted package defines the
+                // permission as dangerous: a permission nobody trusted defines can be declared by
+                // any app as "normal" and is granted at install, which would be a silent allow.
+                // The legacy name is defined by nothing and is never accepted (as checkCallingPermission).
                 String activePerm = null;
-                if (ArraysKt.contains(pi.requestedPermissions, PERMISSION)) activePerm = PERMISSION;
-                else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_LEGACY)) activePerm = ServerConstants.PERMISSION_LEGACY;
-                else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_ORIGINAL)) activePerm = ServerConstants.PERMISSION_ORIGINAL;
+                if (ArraysKt.contains(pi.requestedPermissions, PERMISSION) && trustedPermission.test(PERMISSION)) activePerm = PERMISSION;
+                else if (ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_ORIGINAL) && trustedPermission.test(ServerConstants.PERMISSION_ORIGINAL)) activePerm = ServerConstants.PERMISSION_ORIGINAL;
 
                 if (activePerm == null) continue;
 

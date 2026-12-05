@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import rikka.hidden.compat.PackageManagerApis
-import rikka.hidden.compat.UserManagerApis
 import rikka.shizuku.server.ktx.workerHandler
 import java.io.File
 import java.io.FileOutputStream
@@ -65,7 +64,7 @@ class ConfigWriteTimingTest {
     @BeforeEach
     fun setup() {
         mockkStatic(
-            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserManagerApis::class,
+            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserListCompat::class,
             PackageManagerApis::class, Android17Compat::class,
         )
         val handler = mockk<Handler>()
@@ -99,7 +98,7 @@ class ConfigWriteTimingTest {
                 it()
             }
         }
-        every { UserManagerApis.getUserIdsNoThrow() } returns listOf(0)
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0)
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), 0) } answers { installed }
         every { PackageManagerApis.getPackagesForUidNoThrow(any()) } answers { listOf(packageOf(firstArg())) }
         every { Android17Compat.checkPermission(any<String>(), any<Int>()) } returns PackageManager.PERMISSION_DENIED

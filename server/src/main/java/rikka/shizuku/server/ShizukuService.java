@@ -630,7 +630,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public ShizukuConfigManager onCreateConfigManager() {
-        return new ShizukuConfigManager();
+        return new ShizukuConfigManager(ShizukuService::isTrustedPermission);
     }
 
     @Override
@@ -742,14 +742,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     };
     private static final long TRUSTED_PERMISSION_TTL_MS = 10_000;
     private static final long UNTRUSTED_PERMISSION_TTL_MS = 1_000;
-    private final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
+    private static final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
             new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Whether [name] is defined, as a dangerous (user-granted) permission, by a package in
      * {@link #PERMISSION_DEFINERS}. Cached briefly: it runs on every binder call's permission check.
      */
-    private boolean isTrustedPermission(String name) {
+    static boolean isTrustedPermission(String name) {
         long now = android.os.SystemClock.elapsedRealtime();
         long[] cached = trustedPermissionCache.get(name);
         // "Not trusted" is kept only briefly: a lookup during a package update can miss the
@@ -3016,7 +3016,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         List<PackageInfo> list = new ArrayList<>();
         List<Integer> users = new ArrayList<>();
         if (userId == -1) {
-            users.addAll(UserManagerApis.getUserIdsNoThrow());
+            users.addAll(UserListCompat.getUserIdsNoThrow());
         } else {
             users.add(userId);
         }
@@ -3184,7 +3184,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     }
 
     void sendBinderToClient() {
-        for (int userId : UserManagerApis.getUserIdsNoThrow()) {
+        for (int userId : UserListCompat.getUserIdsNoThrow()) {
             sendBinderToClient(this, userId);
         }
     }
@@ -3286,7 +3286,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static void sendBinderToManager(Binder binder) {
         String secondaryPkg = getSecondaryManagerPackage();
         java.util.List<Integer> failedUserIds = new java.util.ArrayList<>();
-        for (int userId : UserManagerApis.getUserIdsNoThrow()) {
+        for (int userId : UserListCompat.getUserIdsNoThrow()) {
             boolean success = sendBinderToUserApp(binder, MANAGER_APPLICATION_ID, userId);
             if (!success && worthForceStoppingManager(userId)) {
                 failedUserIds.add(userId);
