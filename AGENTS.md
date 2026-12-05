@@ -53,9 +53,11 @@ Claude file is the most fleshed-out — start there if your guide is sparse.
 | Product | Display name | Repo | Package / coordinates | Upstream |
 |---------|-------------|------|------------------------|----------|
 | Shizuku+ | `Shizuku+` | `thejaustin/ShizukuPlus` | `af.shizuku.plus.api` (Plus flavor), `moe.shizuku.privileged.api` (Drop-In flavor) | thedjchi/Shizuku ← RikkaApps/Shizuku |
-| Shizuku+-API | `Shizuku+-API` | `thejaustin/ShizukuPlus-API` | Maven group `af.shizuku.plus`; JitPack `com.github.thejaustin:Shizuku+-API:<ver>-plus` | RikkaApps/Shizuku-API |
+| Shizuku+-API | `Shizuku+-API` | `thejaustin/ShizukuPlus-API` | The app [includes the API as Gradle projects](https://github.com/thejaustin/ShizukuPlus/blob/9dfc606f27cf222432430e0c8b52f16db0c2e6c4/settings.gradle#L59-L84) from its [pinned submodule](https://github.com/thejaustin/ShizukuPlus-API/tree/caaad6d7f6cd0331686e82f00a43b89a16005d98). | RikkaApps/Shizuku-API |
 | Obtainium+ | `Obtainium+` | `thejaustin/ObtainiumPlus` | `dev.thejaustin.obtainiumplus` | ImranR98/Obtainium |
 | SuperShade | `SuperShade` | `thejaustin/SuperShade` | `com.supershade` | original (no upstream) |
+
+For external apps, check the [API publication issue](https://github.com/thejaustin/ShizukuPlus-API/issues/18) and the [Getting Started documentation change](https://github.com/thejaustin/ShizukuPlus-API/pull/22) before recommending a JitPack dependency.
 
 Naming rules:
 - User-facing text uses the `+` form (`Shizuku+`, `Obtainium+`); repo names, URLs, and code identifiers spell it `Plus` (`ShizukuPlus`, `PlusSettingsProvider`). Never write "Shizuku Plus" or "ObtainiumPlus" in UI strings.
