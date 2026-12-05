@@ -22,7 +22,7 @@
     <string name="settings_edge_to_edge">Diseño de borde a borde</string>
     <string name="settings_blur_ui">Efecto de cristal esmerilado</string>
     <string name="settings_oneui_theme">Estilo One UI</string>
-    <string name="settings_oneui_theme_summary">Imita el lenguaje de diseño de One UI de Samsung: esquinas muy redondeadas y tipografía en negrita. El color no cambia; usa Material You o un acento personalizado arriba para eso.</string>
+    <string name="settings_oneui_theme_summary">Títulos grandes al estilo Samsung, esquinas más redondeadas y tipografía en negrita. Tus colores se mantendrán como se configuraron arriba.</string>
     <string name="settings_one_handed_mode">Modo de una mano</string>
     <string name="settings_one_handed_mode_summary">Desplaza el contenido interactivo hacia la parte inferior de la pantalla para alcanzarlo cómodamente con el pulgar</string>
     <string name="settings_bold_typography">Tipografía en negrita</string>
@@ -194,9 +194,9 @@
     <string name="settings_window_manager_plus_summary">Controla las ventanas y las Bubble Bars. Lo usan Taskbar y MacroDroid para gestionar ventanas de forma libre y superposiciones del sistema.</string>
     <string name="settings_overlay_manager_plus">↳ Puente de temas del sistema</string>
     <string name="settings_overlay_manager_plus_summary">Gestiona las superposiciones RRO del sistema. Necesario para que Hex Installer y los temas de Substratum funcionen sin root.</string>
-    <string name="settings_network_governor_plus_summary">Control de red privilegiado. Lo usa AFWall+ para un filtrado robusto en todo el sistema.</string>
+    <string name="settings_network_governor_plus_summary">Control de red privilegiado. Utilizado por AFWall+ para un filtrado robusto en todo el sistema.</string>
     <string name="settings_activity_manager_plus_summary">Control nativo de procesos. Permite a MacroDroid, Tasker y Naptime forzar la detención de aplicaciones en profundidad y establecer grupos de espera.</string>
-    <string name="settings_network_governor_plus_title">Gobernador de DNS</string>
+    <string name="settings_network_governor_plus_title">DNS Governor</string>
     <string name="settings_continuity_bridge_title">Puente de continuidad</string>
     <string name="settings_activity_manager_plus_title">Control de procesos</string>
     <string name="settings_status_bar_governor_plus_title">Control de la barra de estado</string>
@@ -291,7 +291,7 @@
     <string name="settings_adb_proxy">Servidor proxy ADB local</string>
     <string name="settings_adb_proxy_summary">Emula un servidor ADB en el puerto 15555 para admitir aplicaciones que requieren ADB inalámbrico sin mantener activa la función del sistema.</string>
     <string name="settings_on_device_adb_tcp">ADB sobre TCP en el dispositivo</string>
-    <string name="settings_on_device_adb_tcp_summary">Activa el modo ADB TCP (puerto 5555) directamente en el dispositivo. Requiere Shizuku con root. Útil para herramientas ADB sin Wi-Fi.</string>
+    <string name="settings_on_device_adb_tcp_summary">Habilita el modo ADB TCP (puerto 5555) directamente en el dispositivo. Requiere Shizuku con root. Útil para herramientas ADB sin Wi-Fi.</string>
     <string name="settings_force_start_wadb">Omitir comprobación de Wi-Fi para WADB</string>
     <string name="settings_force_start_wadb_summary">Intenta iniciar Shizuku mediante ADB TCP aunque el Wi-Fi esté desconectado. Útil para loopback local o ADB por datos móviles.</string>
     <string name="settings_fake_su">Puente SU (envoltorio de su)</string>
@@ -456,14 +456,14 @@
     <string name="settings_category_appearance">Apariencia</string>
     <string name="settings_main_category_personalization">Personalización</string>
     <string name="settings_main_category_system">Sistema</string>
-    <string name="settings_main_nav_root_compat_title">Root &amp; compatibilidad</string>
-    <string name="settings_main_nav_root_compat_summary">Conexión ADB, SU bridge, integración sin root y compatibilidad con Shizuku original</string>
-    <string name="settings_main_nav_appearance_summary">Tema, formas, iconos, movimiento, diseño de inicio e idioma</string>
+    <string name="settings_main_nav_root_compat_title">Root y compatibilidad</string>
+    <string name="settings_main_nav_root_compat_summary">SU bridge, Device Owner y compatibilidad con app original</string>
+    <string name="settings_main_nav_appearance_summary">Tema, iconos, gestos, interacciones y diseño</string>
     <string name="settings_main_nav_app_interactions_title">Interacciones con apps</string>
-    <string name="settings_main_nav_startup_behavior_title">Inicio &amp; comportamiento</string>
-    <string name="settings_main_nav_startup_behavior_summary">Opciones de arranque, watchdog, red, actividad y actualizaciones</string>
-    <string name="settings_main_nav_advanced_diagnostics_title">Avanzado &amp; diagnóstico</string>
-    <string name="settings_main_nav_about_summary">Versión, copia de seguridad &amp; restauración, licencias y opciones de desarrollador</string>
+    <string name="settings_main_nav_startup_behavior_title">Inicio y comportamiento</string>
+    <string name="settings_main_nav_startup_behavior_summary">Opciones de arranque, watchdog, ADB, cortafuegos y comprobaciones de instalación</string>
+    <string name="settings_main_nav_advanced_diagnostics_title">Avanzado y diagnóstico</string>
+    <string name="settings_main_nav_about_summary">Versión, registro de cambios, licencias y opciones de desarrollador</string>
     <string name="settings_accent_violet_applied">Violeta medianoche aplicado</string>
     <string name="settings_accent_green_applied">Verde bosque aplicado</string>
     <string name="settings_accent_crimson_applied">Rosa carmesí aplicado</string>
@@ -674,7 +674,7 @@
     <string name="home_companion_open">Abrir</string>
     <string name="watchdog_open_stock_shizuku">Abrir Shizuku original</string>
     <string name="settings_live_activity">Notificaciones de actividad en vivo</string>
-    <string name="settings_live_activity_summary">Muestra la actividad del servicio en tiempo real en la barra de estado</string>
+    <string name="settings_live_activity_summary">Mostrar actividad del servicio en tiempo real en la notificación de Watchdog</string>
     <string name="app_management_empty">No se encontraron apps</string>
     <string name="app_management_search_hint">Buscar apps</string>
     <string name="verify_virustotal_key_title">Clave de API de VirusTotal</string>
@@ -1239,8 +1239,8 @@
     <string name="home_layout_sim_activity_logs">Registros de actividad</string>
     <string name="home_layout_sim_developer_guide">Guía para desarrolladores</string>
     <string name="home_layout_sim_hint">Toca los bloques simulados en el dispositivo simulado para alternar instantáneamente su visibilidad en la pantalla de inicio principal.</string>
-    <string name="settings_legacy_rish_keepalive">Compatibilidad heredada de rish</string>
-    <string name="settings_legacy_rish_keepalive_summary">Mantén el gestor de Shizuku+ en segundo plano mientras el servidor se ejecuta, para que clientes heredados de rish como MT Manager puedan solicitar el binder shell. Muestra una notificación de baja prioridad.</string>
+    <string name="settings_legacy_rish_keepalive">Compatibilidad con rish heredado</string>
+    <string name="settings_legacy_rish_keepalive_summary">Mantiene el administrador de Shizuku+ en segundo plano mientras el servidor se ejecuta, permitiendo que clientes rish antiguos como MT Manager soliciten el shell binder. Muestra una notificación de baja prioridad.</string>
     <string name="legacy_rish_keepalive_channel_name">Compatibilidad heredada de rish</string>
     <string name="legacy_rish_keepalive_title">La compatibilidad heredada de rish está activa</string>
     <string name="legacy_rish_keepalive_text">Manteniendo Shizuku+ en segundo plano para que los clientes heredados de rish puedan solicitar el binder shell.</string>
@@ -1336,8 +1336,8 @@
     <string name="settings_reset_recommendations_toast">Recomendaciones descartadas restablecidas</string>
     <string name="settings_startup_scripts_title">Scripts de inicio y de Watchdog</string>
     <string name="settings_startup_scripts_summary">Gestiona fragmentos de shell que se ejecutan automáticamente al iniciar el servicio y al reiniciar el Watchdog</string>
-    <string name="settings_lock_home_layout">Bloquear diseño de la pantalla de inicio</string>
-    <string name="settings_lock_home_layout_summary">Evita que al mantener pulsadas las tarjetas de la pantalla de inicio se entre en el modo de reorganización</string>
+    <string name="settings_lock_home_layout">Bloquear diseño de pantalla de inicio</string>
+    <string name="settings_lock_home_layout_summary">Evita que al mantener pulsadas las tarjetas de la pantalla de inicio se active el modo de reorganización</string>
     <string name="settings_rearrange_home_cards">Reorganizar tarjetas de la pantalla de inicio</string>
     <string name="settings_rearrange_home_cards_summary">Abre la pantalla de inicio en el modo de reorganización de tarjetas</string>
     <string name="app_management_context_api_scopes">Acceso a la API y ámbitos…</string>
@@ -1382,4 +1382,9 @@
     <string name="settings_lp_select_multiple">Seleccionar varias</string>
     <string name="settings_lp_freeze_app">Congelar / Descongelar</string>
     <string name="settings_lp_freeform_resize">Cambio de tamaño en forma libre</string>
+    <string name="settings_main_nav_advanced_diagnostics_summary">Plus APIs, diagnósticos y copia de seguridad</string>
+    <string name="settings_numerical_pairing_keyboard">Teclado numérico de emparejamiento</string>
+    <string name="settings_numerical_pairing_keyboard_summary">Usar un teclado numérico dedicado al introducir códigos de emparejamiento inalámbrico</string>
+    <string name="settings_open_activity_log">Abrir registro de actividad</string>
+    <string name="settings_overlay_fs_proxy_summary_v2">Simula ante las aplicaciones que /system es editable; nada se vuelve a montar realmente. Solo tiene efecto cuando SU Bridge está activado. Se muestra aquí porque está activo o porque las opciones de desarrollador están desbloqueadas.</string>
 </resources>

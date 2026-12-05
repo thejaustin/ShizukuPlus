@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MACHINE-ASSISTED TRANSLATIONS (Armenian) - NEEDS NATIVE REVIEW.
+  Drafted with AI assistance to fill missing strings. If you are a native speaker, please review
+  and correct these, then move each corrected string into strings.xml (delete it here: a key
+  must live in only one file). Thank you! See TRANSLATING.md.
+-->
+<resources>
+    <string name="help_activity_manager_plus_detail">Գործընթացների խորը կառավարումը (Deep Process Control) սերվերին թույլ է տալիս շրջանցել հավելվածների նիրհի և սպասման ստանդարտ սահմանափակումները: Այն կարող է ստիպողաբար հավելվածները տեղափոխել RESTRICTED (սահմանափակված) սպասման ռեժիմ կամ կատարել իրական deepForceStop (դադարեցնելով բոլոր ծառայություններն ու ֆոնային առաջադրանքները), ինչն անհրաժեշտ է մարտկոցի խնայողության ագրեսիվ գործիքների համար:</string>
+    <string name="help_activity_manager_plus_title">Գործընթացների խորը կառավարման մասին</string>
+    <string name="help_dhizuku_detail">Dhizuku-ն թույլ է տալիս Shizuku-ին կիսել իր Սարքի տիրոջ (DevicePolicyManager) արտոնությունները երրորդ կողմի հավելվածների հետ: Սա կարևոր է այնպիսի հավելվածների համար, ինչպիսիք են Dhizuku Manager-ը կամ կրպակի ռեժիմի որոշակի գործիքներ, որոնք պետք է կառավարեն համակարգի քաղաքականությունները՝ առանց իրենք միակ Սարքի տերը լինելու:\n\nԵրբ որևէ հավելված հայցում է Dhizuku հասանելիություն, Shizuku+-ը ցուցադրում է «Թույլատրել/Մերժել» հարցումը: Dhizuku-ի հին գրադարանով կառուցված հավելվածները (օրինակ՝ Amarok 0.10.1) փնտրում են միայն պաշտոնական Dhizuku հավելվածը: Դրանց համար տեղադրեք կամընտիր Shizuku+ Dhizuku Compat APK-ն GitHub-ի թողարկումից: Այն չի կարող տեղադրվել իրական Dhizuku հավելվածի հետ միաժամանակ:</string>
+    <string name="help_dhizuku_title">Dhizuku ռեժիմի մասին</string>
+    <string name="help_network_governor_plus_detail">Ցանցային կառավարիչը տրամադրում է արտոնյալ հասանելիություն INetworkPolicyManager-ին և Մասնավոր DNS կարգավորումներին: Այն կարող է կիրառել POLICY_REJECT_ALL առանձին հավելվածների համար՝ ապահովելով հուսալի, համակարգային մակարդակի բրանդմաուեր, որն աշխատում է նույնիսկ Wi-Fi և 5G կապերի դեպքում՝ առանց ակտիվ VPN թունելի:</string>
+    <string name="help_network_governor_plus_title">Ցանցի և DNS կառավարչի մասին</string>
+    <string name="help_package_governor_plus_detail">Բացահայտում է փաթեթների կառավարման արտոնյալ գործողությունները, որոնք հասանելի են ADB/shell գործընթացին՝ գործարկման ժամանակի թույլտվությունների շնորհում/չեղարկում (pm grant/revoke), օգտատիրոջ մակարդակով համակարգային հավելվածների հեռացում (pm uninstall --user 0) և վերականգնում (pm install-existing), տվյալների անվտանգությամբ հավելվածների կասեցում (pm suspend/unsuspend) և APK-ի անձայն տեղադրում՝ թույլտվությունների ավտոմատ շնորհմամբ: Սրանք իրական root կարգի հնարավորություններ են, որոնք աշխատում են ցանկացած սարքում, որտեղ Shizuku-ն աշխատում է ADB-ի միջոցով՝ առանց իրական root հասանելիության անհրաժեշտության:</string>
+    <string name="help_package_governor_plus_title">Փաթեթների կառավարիչ</string>
+    <string name="help_root_auto_grant_detail">Հին root հավելվածները հաճախ փորձում են իրենք իրենց թույլտվություններ շնորհել shell-ի միջոցով: Այս կամուրջը որսում է \'pm grant\' կանչերը և օգտագործում Shizuku-ի բարձրացված արտոնությունները՝ դրանք ակնթարթորեն հաստատելու համար՝ խուսափելով թույլտվությունների ձեռքով կառավարումից:</string>
+    <string name="help_root_auto_grant_title">Ավտոհաստատման մասին</string>
+    <string name="help_root_build_prop_detail">Այս մոդուլն ավտոմատ կերպով ստեղծում է սկզբնական build.prop-ի ստվերային պատճենը օգտատիրոջ կողմից գրառելի ուղղու վրա և վերահասցեագրում է բոլոր գրառումները դեպի այն՝ թույլ տալով համակարգի կարգավորումներ փոփոխողներին անվտանգ կերպով փոփոխել համակարգի արժեքներն առանց root-ի:</string>
+    <string name="help_root_build_prop_title">build.prop վերահասցեագրման մասին</string>
+    <string name="help_root_busybox_detail">BusyBox-ը Unix կոմունալ ծրագրերի հավաքածու է, որը տարածված է root ունեցող սարքերում: Որոշ հին root հավելվածներ ստուգում են դրա առկայությունը նախքան իրենց տրամաբանությունը գործարկելը: Այս մոդուլը վերադարձնում է նմանակված հաջող պատասխան \'busybox\' հրամանի համար:</string>
+    <string name="help_root_busybox_title">BusyBox-ի նմանակման մասին</string>
+    <string name="help_root_file_interceptor_detail">Երբ հավելվածները ստանդարտ shell-ի միջոցով ֆայլեր են պատճենում /data/data թղթապանակում, նրանք հաճախ կորցնում են սեփականության իրավունքը և SELinux կոնտեքստները: Այս մոդուլն ավտոմատ կերպով ավելացնում է --preserve=all կարգավորումները՝ ֆայլերի ամբողջականությունը պահպանելու և հավելվածների խափանումները կանխելու համար:</string>
+    <string name="help_root_file_interceptor_title">Ֆայլերի որսիչի մասին</string>
+    <string name="help_root_iptables_detail">Կեղծում է iptables հրամանների կատարման հաջողությունը, երբ առանց root սահմանափակումները խոչընդոտում են իրական կանոնների սահմանմանը՝ թույլ տալով բրանդմաուեր հավելվածներին շարունակել աշխատանքը:</string>
+    <string name="help_root_iptables_title">Բրանդմաուերի նմանակման մասին</string>
+    <string name="help_root_magisk_detail">Շատ հավելվածներ ստուգում են root-ի առկայությունը՝ փնտրելով Magisk-ին բնորոշ հատկություններ կամ /sbin/.magisk թղթապանակը: Այս մոդուլը նմանակում է այդ տարրերը՝ թույլ տալով օգտագործել միայն root-ի համար նախատեսված գործառույթները այն հավելվածներում, որոնք հրաժարվում են գործարկվել առանց Magisk միջավայր հայտնաբերելու:</string>
+    <string name="help_root_magisk_title">Magisk-ի նմանակման մասին</string>
+    <string name="help_shell_interceptor_detail">Shell արագացուցիչը որսում է ստանդարտ shell հրամանները (am, pm, settings) և դրանք անմիջապես փոխակերպում Shizuku սերվերի API կանչերի: Սա խուսափում է յուրաքանչյուր հրամանի համար նոր /system/bin/sh գործընթաց գործարկելու մեծ ծախսից՝ MacroDroid-ում կամ Tasker-ում ավտոմատացումը դարձնելով զգալիորեն ավելի արագ և մարտկոցը խնայող:</string>
+    <string name="help_shell_interceptor_title">Shell արագացուցիչի մասին</string>
+    <string name="help_status_bar_governor_plus_detail">Տրամադրում է արտոնյալ հասանելիություն կարգավիճակի տողին և Արագ կարգավորումների վահանակին համակարգի statusbar ծառայության միջոցով: Հավելվածները և ավտոմատացումները կարող են ծալել կամ բացել ծանուցումների վահանակը, արգելափակել բացումը՝ կանխելով օգտատիրոջ հասանելիությունը, սեղմել առանձին QS սալիկներ և կարդալ կամ վերաշարադրել սալիկների ամբողջական ցանկը՝ առանց սարքի ապաարգելափակման կամ օգտատիրոջ ժեստերի անհրաժեշտության:</string>
+    <string name="help_status_bar_governor_plus_title">Կարգավիճակի տողի կառավարում</string>
+    <string name="help_stealth_mode_detail">Որսում է PackageManager հարցումները, որոնք հավելվածները կատարում են <b>Shizuku+-ի միջոցով</b>, և Shizuku+-ի ու Shizuku-ի փաթեթների համար վերադարձնում «տեղադրված չէ»: Հավելվածները, որոնք ուղղակիորեն դիմում են Android-ին (ներառյալ բանկային հավելվածները և DRM ստուգումները), չեն ազդվում. դրանցից Shizuku-ն թաքցնելու համար անհրաժեշտ են root կեռիկներ (LSPosed/Xposed): Մշակողի ընտրանքները և USB վրիպազերծումը տեսանելի են ցանկացած հավելվածի, որը ստուգում է Android-ի կարգավորումները:</string>
+    <string name="help_stealth_mode_title">Անտեսանելի ռեժիմ</string>
+    <string name="help_storage_proxy_detail">Պահոցի կամուրջը (Storage Bridge) լիազորված հավելվածներին տալիս է արագ հասանելիություն ընդհանուր պահոցին և միայն կարդալու հասանելիություն տեղադրված APK-ներին (/data/app/): Այլ հավելվածների անձնական տվյալները (/data/data/, Android/data և Android/obb) մնում են արգելափակված, քանի դեռ Մշակողի ընտրանքներում չեք միացրել «Անսահմանափակ հասանելիություն հավելվածների տվյալներին»: Neo Backup-ին և SD Maid-ին դա անհրաժեշտ է հավելվածների տվյալների համար:</string>
+    <string name="help_storage_proxy_title">Պահոցի կամրջի մասին</string>
+    <string name="home_companion_description">Հիմնական Shizuku-ն տեղադրված է: Միաժամանակ կարող է աշխատել միայն մեկ ծառայություն — հպեք՝ հիմնական Shizuku-ին անցնելու համար, երբ անհրաժեշտ են դա պահանջող հավելվածներ:</string>
+    <string name="home_companion_open">Բացել</string>
+</resources>

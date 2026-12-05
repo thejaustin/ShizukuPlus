@@ -7,6 +7,8 @@ Scope: every string referenced by settings_main/behavior/advanced/root_integrati
 Context given to the model: this locale's human translations (terminology), the English text."""
 import sys, re, json, subprocess, os, glob
 from i18n_lib import RES, base_strings, parse, placeholders, fix_escapes
+# One named Antigravity project so these runs group together instead of showing up as loose sessions.
+AGY = ['agy', '--dangerously-skip-permissions', '--project', 'ShizukuPlus i18n', '--effort', 'low', '-p']
 loc, lang = sys.argv[1], sys.argv[2]
 chunk = int(sys.argv[3]) if len(sys.argv) > 3 else 30
 SCREENS = ['main', 'behavior', 'advanced', 'root_integration', 'personalization']
@@ -36,7 +38,7 @@ for i in range(0, len(todo), chunk):
     payload = json.dumps({k: {'en': base[k], 'current': machine.get(k, '')} for k in part}, ensure_ascii=False)
     out = ''
     for _ in range(3):
-        r = subprocess.run(['agyp', PROMPT % (lang, gloss)], input=payload, capture_output=True, text=True)
+        r = subprocess.run(AGY + [PROMPT % (lang, gloss)], input=payload, capture_output=True, text=True)
         out = r.stdout + r.stderr
         if 'RESOURCE_EXHAUSTED' in out:
             print('Gemini quota exhausted - re-run later'); sys.exit(2)

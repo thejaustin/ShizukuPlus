@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MACHINE-ASSISTED TRANSLATIONS (Hungarian) - NEEDS NATIVE REVIEW.
+  Drafted with AI assistance to fill missing strings. If you are a native speaker, please review
+  and correct these, then move each corrected string into strings.xml (delete it here: a key
+  must live in only one file). Thank you! See TRANSLATING.md.
+-->
+<resources>
+    <string name="help_activity_manager_plus_detail">A Deep Process Control lehetővé teszi a szerver számára az alkalmazások normál hibernálási és készenléti korlátozásainak megkerülését. Képes az alkalmazásokat a RESTRICTED (korlátozott) készenléti kategóriába kényszeríteni, vagy valódi deepForceStop-ot (mély kényszerített leállítást) végrehajtani (minden szolgáltatás és háttérfeladat leállításával), ami elengedhetetlen az agresszív akkumulátorkímélő eszközök számára.</string>
+    <string name="help_activity_manager_plus_title">A Deep Process Control névjegye</string>
+    <string name="help_dhizuku_detail">A Dhizuku lehetővé teszi, hogy a Shizuku megossza az Eszköztulajdonos (DevicePolicyManager) jogosultságait harmadik féltől származó alkalmazásokkal. Ez elengedhetetlen az olyan alkalmazásokhoz, mint a Dhizuku Manager vagy bizonyos kioszk-módú eszközök, amelyeknek a rendszerirányelveket kell kezelniük anélkül, hogy ők maguk lennének a kizárólagos Eszköztulajdonosok.\n\nAmikor egy alkalmazás Dhizuku hozzáférést kér, a Shizuku+ megjelenít egy Engedélyezés/Elutasítás párbeszédpanelt. A régebbi Dhizuku könyvtárral készült alkalmazások (például Amarok 0.10.1) csak a hivatalos Dhizuku alkalmazást keresik. Ezekhez telepítse az opcionális Shizuku+ Dhizuku Compat APK-t a GitHub kiadásból. Nem telepíthető a valódi Dhizuku alkalmazás mellé.</string>
+    <string name="help_dhizuku_title">A Dhizuku mód névjegye</string>
+    <string name="help_network_governor_plus_detail">A Network Governor kiemelt hozzáférést biztosít az INetworkPolicyManager és a Privát DNS beállításaihoz. Képes kikényszeríteni a POLICY_REJECT_ALL szabályt az egyes alkalmazásoknál, robusztus, rendszerszintű tűzfalat biztosítva, amely Wi-Fi és 5G kapcsolaton is működik aktív VPN-alagút nélkül.</string>
+    <string name="help_network_governor_plus_title">A Network &amp; DNS Governor névjegye</string>
+    <string name="help_package_governor_plus_detail">Hozzáférést biztosít az ADB/shell folyamat számára elérhető kiemelt csomagkezelési műveletekhez: futásidejű engedélyek megadása/visszavonása (pm grant/revoke), felhasználói szintű rendszeralkalmazás-eltávolítás (pm uninstall --user 0) és visszaállítás (pm install-existing), adatbiztos alkalmazásfelfüggesztés (pm suspend/unsuspend), valamint csendes APK-telepítés automatikus engedélymegadással. Ezek valódi root-szintű képességek, amelyek bármely Shizukut ADB-n keresztül futtató eszközön működnek anélkül, hogy tényleges root hozzáférésre lenne szükség.</string>
+    <string name="help_package_governor_plus_title">Package Governor</string>
+    <string name="help_root_auto_grant_detail">A régebbi root alkalmazások gyakran próbálnak engedélyeket adni maguknak shellen keresztül. Ez a híd figyeli ezeket a \'pm grant\' hívásokat, és a Shizuku megemelt jogosultságait használja az azonnali jóváhagyásukhoz, elkerülve a manuális engedélykezelést.</string>
+    <string name="help_root_auto_grant_title">Az automatikus jóváhagyás névjegye</string>
+    <string name="help_root_build_prop_detail">Ez a modul automatikusan árnyékmásolatot készít az eredeti build.prop fájlról egy a felhasználó által írható helyre, és minden írást oda irányít át, lehetővé téve a rendszerértékek biztonságos, root nélküli módosítását.</string>
+    <string name="help_root_build_prop_title">A build.prop átirányítás névjegye</string>
+    <string name="help_root_busybox_detail">A BusyBox egy Unix segédprogramcsomag, amely gyakori a rootolt eszközökön. Néhány régebbi root alkalmazás ellenőrzi a létezését, mielőtt futtatná a logikáját. Ez a modul szimulált sikeres választ ad a \'busybox\' parancsra.</string>
+    <string name="help_root_busybox_title">A BusyBox-szimuláció névjegye</string>
+    <string name="help_root_file_interceptor_detail">Amikor az alkalmazások normál shell használatával másolnak fájlokat a /data/data könyvtárba, gyakran elveszítik a tulajdonjogot és a SELinux-kontextusokat. Ez a modul automatikusan hozzáad olyan jelzőket, mint a --preserve=all a fájl integritásának megőrzése és az alkalmazások összeomlásának megelőzése érdekében.</string>
+    <string name="help_root_file_interceptor_title">A Fájlelfogó névjegye</string>
+    <string name="help_root_iptables_detail">Sikeres végrehajtást színlel az iptables parancsokhoz, ha a root nélküli korlátok megakadályozzák a valódi szabályok beállítását, így a tűzfalalkalmazások továbbra is működhetnek.</string>
+    <string name="help_root_iptables_title">A tűzfal-szimuláció névjegye</string>
+    <string name="help_root_magisk_detail">Számos alkalmazás keresi a root meglétét a Magisk-specifikus tulajdonságok vagy a /sbin/.magisk mappa ellenőrzésével. Ez a modul szimulálja ezeket az elemeket, lehetővé téve a csak root joggal működő funkciók használatát olyan alkalmazásokban, amelyek elutasítják az indítást Magisk környezet hiányában.</string>
+    <string name="help_root_magisk_title">A Magisk-szimuláció névjegye</string>
+    <string name="help_shell_interceptor_detail">A Shell-gyorsító elfogja a szabványos shell parancsokat (am, pm, settings), és közvetlenül Shizuku szerver API-hívásokká alakítja őket. Ez elkerüli egy új /system/bin/sh folyamat indításának magas terhelését minden parancsnál, így az automatizálás a MacroDroidban vagy a Taskerben jelentősen gyorsabbá és akkumulátorkímélőbbé válik.</string>
+    <string name="help_shell_interceptor_title">A Shell-gyorsító névjegye</string>
+    <string name="help_status_bar_governor_plus_detail">Kiemelt hozzáférést biztosít az állapotsorhoz és a Gyorsbeállítások panelhez a rendszer statusbar szolgáltatásán keresztül. Az alkalmazások és automatizálások összecsukhatják vagy kibonthatják az értesítési panelt, zárolhatják a kibontást a felhasználói hozzáférés megakadályozására, rákattinthatnak az egyes gyorsbeállítás-csempékre, valamint beolvashatják vagy átírhatják a teljes csempelistát — mindezt az eszköz feloldása vagy felhasználói mozdulatok nélkül.</string>
+    <string name="help_status_bar_governor_plus_title">Állapotsor-vezérlés</string>
+    <string name="help_stealth_mode_detail">Elfogja azokat a PackageManager-lekérdezéseket, amelyeket az alkalmazások <b>a Shizuku+-on keresztül</b> végeznek, és „nincs telepítve” választ ad a Shizuku+ és a Shizuku csomagokra. Az Androidot közvetlenül megkérdező alkalmazásokra – beleértve a banki alkalmazásokat és a DRM-ellenőrzéseket – nincs hatással: a Shizuku elrejtéséhez ezek elől root hookokra (LSPosed/Xposed) van szükség. A Fejlesztői beállítások és az USB-hibakeresés minden olyan alkalmazás számára látható, amely ellenőrzi az Android beállításait.</string>
+    <string name="help_stealth_mode_title">Lopakodó mód</string>
+    <string name="help_storage_proxy_detail">A Tárolási híd gyors hozzáférést biztosít az engedélyezett alkalmazásoknak a megosztott tárhelyhez, valamint csak olvasható hozzáférést a telepített APK-khoz (/data/app/). Más alkalmazások privát adatai (/data/data/, Android/data és Android/obb) zárolva maradnak, hacsak be nem kapcsolja a Korlátlan alkalmazásadat-hozzáférés opciót a Fejlesztői beállításokban. A Neo Backup és az SD Maid alkalmazásoknak szükségük van rá az alkalmazásadatokhoz.</string>
+    <string name="help_storage_proxy_title">A Tárolási híd névjegye</string>
+    <string name="home_companion_description">A hivatalos Shizuku telepítve van. Egyszerre csak egy szolgáltatás futhat — koppintson ide a hivatalos Shizukura való váltáshoz, amikor olyan alkalmazásokra van szüksége, amelyek azt igénylik.</string>
+    <string name="home_companion_open">Megnyitás</string>
+</resources>

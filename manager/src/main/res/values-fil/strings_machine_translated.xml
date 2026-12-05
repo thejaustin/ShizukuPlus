@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MACHINE-ASSISTED TRANSLATIONS (Filipino) - NEEDS NATIVE REVIEW.
+  Drafted with AI assistance to fill missing strings. If you are a native speaker, please review
+  and correct these, then move each corrected string into strings.xml (delete it here: a key
+  must live in only one file). Thank you! See TRANSLATING.md.
+-->
+<resources>
+    <string name="settings_custom_app_name_summary">I-personalize ang header ng application at pamagat ng shortcut (%s)</string>
+    <string name="settings_custom_app_name_title">Pangalan ng Display ng App</string>
+    <string name="settings_custom_icon_studio_summary">Mag-upload ng sarili mong larawan, i-customize ang hugis, padding, at background, at i-pin ito bilang icon ng launcher</string>
+    <string name="settings_custom_icon_studio_title">Custom Icon Studio</string>
+    <string name="settings_custom_su_path">Custom na Path ng SU</string>
+    <string name="settings_custom_su_path_summary">Path na inilalantad ng SU Bridge bilang binary na \'su\'. Iwanang blangko upang awtomatikong matukoy mula sa mga karaniwang lokasyon.</string>
+    <string name="settings_dark_style_title">Madilim na estilo</string>
+    <string name="settings_device_hardening">Pampatibay ng device at keepalive</string>
+    <string name="settings_device_hardening_summary">Ibukod ang Shizuku at mga terminal client sa Doze, awtomatikong igawad ang WRITE_SECURE_SETTINGS, i-sync ang mga starter binary, at habang naka-on ang Tagapagbantay, alisin ang mga limitasyon sa background at baterya sa app na ito</string>
+    <string name="settings_dhizuku_allowed_apps">Mga app na pinapayagang gumamit ng Dhizuku</string>
+    <string name="settings_dhizuku_mode">Dhizuku mode</string>
+    <string name="settings_dhizuku_mode_summary">I-delegate ang mga pribilehiyo ng Device Owner (DevicePolicyManager) sa mga app na sumusuporta sa Dhizuku.</string>
+    <string name="settings_dhizuku_screencap_lockdown">Lockdown sa pag-capture ng screen</string>
+    <string name="settings_dhizuku_screencap_lockdown_summary">Huwag paganahin ang mga screenshot at pag-record ng screen sa buong device</string>
+    <string name="settings_dhizuku_suspended_packages">Mga suspendidong application</string>
+    <string name="settings_dhizuku_suspended_packages_summary">Pumili ng mga application na ifi-freeze at ganap na haharangin sa pagtakbo</string>
+    <string name="settings_dhizuku_usb_lockdown">Lockdown sa Data ng USB</string>
+    <string name="settings_dhizuku_usb_lockdown_summary">Huwag payagan ang paglilipat ng file sa USB (MTP) at i-secure ang device nang pisikal</string>
+    <string name="settings_diagnostics_enabled">Diagnostics ng Mga Setting</string>
+    <string name="settings_diagnostics_enabled_summary">Maagap na i-scan ang mga configuration para sa mga salungatan at anomalya</string>
+    <string name="settings_dpm_freeze_summary">Kapag ang Shizuku+ ang may-ari ng device o profile, sinususpinde ng pag-freeze ang app sa pamamagitan ng patakaran ng device sa halip na i-disable ito. Pinapanatili ng mga nasuspindeng app ang kanilang data at mananatili sa listahan para sa I-unfreeze.</string>
+    <string name="settings_dpm_freeze_title">I-freeze gamit ang May-ari ng Device</string>
+    <string name="settings_edge_to_edge">Edge-to-edge na layout</string>
+    <string name="settings_expanded_headers">Pinalawak na mga header ng seksyon</string>
+    <string name="settings_experimental_category_nav">Lumulutang na navigation bar</string>
+    <string name="settings_experimental_summary">Subukan ang mga feature na kasalukuyan pang pinapahusay</string>
+    <string name="settings_experimental_title">Mga eksperimental na feature</string>
+    <string name="settings_expressive_animations">Expressive na mga animation</string>
+    <string name="settings_expressive_animations_summary">Matalbog at expressive na galaw sa buong app. I-off para sa walang animation sa loob ng app</string>
+    <string name="settings_expressive_shapes">Expressive na mga hugis ng container</string>
+    <string name="settings_verify_pithus_key_row">Pithus API key</string>
+    <string name="settings_verify_virustotal_key_row">VirusTotal API key</string>
+    <string name="settings_watchdog_auto_restart">Awtomatikong mag-restart</string>
+    <string name="settings_watchdog_auto_restart_summary">Kapag naka-off, ipinapakita lang ng Watchdog ang notification ng status at ipinapaalam kung hihinto ang Shizuku+</string>
+    <string name="settings_wireless_adb_title">Wireless ADB</string>
+    <string name="swipe_actions_left_title">Mag-swipe pakaliwa</string>
+    <string name="swipe_actions_long_press_title">Menu ng matagal na pagpindot</string>
+    <string name="swipe_actions_right_title">Mag-swipe pakanan</string>
+</resources>

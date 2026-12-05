@@ -5,6 +5,8 @@ Resumable: re-run any time; only still-missing keys are translated. Output is va
 merged by merge_translations.py (placeholder/markup mismatches are rejected)."""
 import sys, json, subprocess, tempfile, os, re, time
 from i18n_lib import missing
+# One named Antigravity project so these runs group together instead of showing up as loose sessions.
+AGY = ['agy', '--dangerously-skip-permissions', '--project', 'ShizukuPlus i18n', '--effort', 'low', '-p']
 loc, lang = sys.argv[1], sys.argv[2]
 chunk = int(sys.argv[3]) if len(sys.argv) > 3 else 40
 PROMPT = ("Translate the JSON values from English to %s for an Android app UI (Shizuku+, a Shizuku manager). "
@@ -18,7 +20,7 @@ while True:
         print('done', loc); break
     payload = json.dumps(dict(items), ensure_ascii=False)
     for attempt in range(3):
-        r = subprocess.run(['agyp', PROMPT % lang], input=payload, capture_output=True, text=True)
+        r = subprocess.run(AGY + [PROMPT % lang], input=payload, capture_output=True, text=True)
         out = r.stdout
         if 'RESOURCE_EXHAUSTED' in (out + r.stderr):
             print('Gemini quota exhausted - re-run later (progress is saved).'); sys.exit(2)
