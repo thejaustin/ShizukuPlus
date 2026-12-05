@@ -49,3 +49,4 @@ manager/src/main/assets/dhizuku_compat.apk
 # Python bytecode
 __pycache__/
 *.pyc
+/.claude/worktrees/
