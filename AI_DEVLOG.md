@@ -120,6 +120,22 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-04 — i18n batch, PR merges, API repo, stale-server restart
+
+**Done**
+- i18n batch committed (`0f2d54a0`): agy invocation in `local_translate.py`/`review_important.py`, es/fr/fil/hu/hy drafts, coverage regenerated. Salvage of old scratch translations is in `~/i18n-salvage/` (cs/id/it/hu/hy/fr).
+- Merged on master: #725, #732, #731 (CHANGELOG conflict resolved, `cf2f466b`). #734 held, #722 postponed, #736/#737 awaiting contributors (AI-badged review posted).
+- API repo: merged PR #25 (JitPack fix + `ITaskManagerPlus`, so the pinned `caaad6d` is reachable from `master` 784e2935), tagged `13.2.0-plus`, JitPack builds (pom 200). Resolves #17/#18/#23 in substance; closing notes NOT yet posted.
+- `8581f008`: `clearAppData` refuses boot-critical packages, uses caller user id, returns false on timeout.
+- `011ac7bb`: "Restart after an update" only ran when Home was opened; now `StaleServerRestarter` runs from the binder-received hook (#729).
+
+**Where we left off**
+- Branch `feat/settings-scroll-memory` is 5 commits ahead of origin, nothing pushed. Compiles (`:manager:compileShizukuplusDebugKotlin`); NOT device-tested.
+- Next: build + install over the phone, test the update path with vscreen (lower-versioned build first, update over it with the option on, check the server restarts without opening the app), then push.
+- Pending: submodule pin bump to API master; API issue/PR cleanup (#17,#18,#22,#23 closing notes, #21/#19 drafts, #1-#13 done/duplicates); note on #729 (button fixed, automatic path verifying, build-identifier query deferred past stable).
+- Crowdin UI check still needed: pre-translation off, TM/MT auto-substitution off, export only approved.
+- Untracked empty stubs values-{af,az,cs,fa,fi,iw}/strings_machine_translated.xml: recommend delete. master's TranslationCoverage.kt is stale.
+
 ### 2026-11-23 — Claude (Sonnet 5.5) (temp-root crash review, server binder hardening) [fix/server-binder-hardening]
 
 - **What the 2026-11-22 crash was:** a system_server Watchdog kill ("Blocked in handler on ActivityManager:procStart ... 69s", thread in `AppZygote.startProcess` waiting on `webview_zygote`), then a reboot. Not the server, not the starter. Caused by a jam of WebView/Google-app launches under memory pressure (4.7 GB swap used, 2.8 GB free) and low CPU clocks.
