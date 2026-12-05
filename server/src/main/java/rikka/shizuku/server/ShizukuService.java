@@ -520,7 +520,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         configManager = getConfigManager();
         clientManager = getClientManager();
-        aiCorePlus = new AICorePlusImpl(clientManager, this);
+        aiCorePlus = new AICorePlusImpl(clientManager, this,
+                () -> isRiskyBinderAllowed("AICorePlus", FEATURE_UNRESTRICTED_PERSONAL_DATA));
 
         watchManagerApk(ai.sourceDir);
 
