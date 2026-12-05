@@ -483,6 +483,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public ShizukuService() {
         super();
 
+        // First, before anything can hand this binder to a client: the per-app scopes, the
+        // firewall and the unrestricted options as the manager last set them.
+        loadSecurityState(getConfigManager());
+
         Thread.setDefaultUncaughtExceptionHandler(this::onUncaughtException);
 
         HandlerUtil.setMainHandler(mainHandler);
@@ -1109,6 +1113,49 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private final java.util.Map<String, Boolean> featureEnabledMap = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, String> plusSettingsMap = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * The flags and settings that restrict clients, or lift a restriction, and so must not fall
+     * back to their defaults when the server restarts: they are stored in the config file as the
+     * manager pushes them and read back by {@link #loadSecurityState} before anyone is served.
+     * Flags are stored without the "_enabled" suffix ({@link #isFeatureEnabled} reads either).
+     * Everything else the manager pushes stays in memory only.
+     */
+    static final java.util.Set<String> PERSISTED_FEATURES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "binder_firewall", FEATURE_UNRESTRICTED_APP_DATA, FEATURE_UNRESTRICTED_PERSONAL_DATA)));
+    static final java.util.Set<String> PERSISTED_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "per_app_disabled_scopes", "firewall_blocked_descriptors")));
+
+    private static String featureKeyWithoutSuffix(String key) {
+        return key != null && key.endsWith("_enabled") ? key.substring(0, key.length() - "_enabled".length()) : key;
+    }
+
+    /**
+     * Applies the security state stored in the config file. Without it a server started at boot
+     * or by the watchdog ran with no per-app scopes and no firewall until the manager connected
+     * and pushed them, and a restricted client that attached first was unrestricted. The
+     * manager's push still overwrites each value (and stores the new one). A key in the file
+     * that is not one the server stores is ignored.
+     */
+    void loadSecurityState(ShizukuConfigManager config) {
+        try {
+            for (java.util.Map.Entry<String, Boolean> e : config.getSecurityFeatures().entrySet()) {
+                if (e.getValue() != null && PERSISTED_FEATURES.contains(e.getKey())) {
+                    featureEnabledMap.put(e.getKey(), e.getValue());
+                }
+            }
+            for (java.util.Map.Entry<String, String> e : config.getSecuritySettings().entrySet()) {
+                if (e.getValue() != null && PERSISTED_SETTINGS.contains(e.getKey())) {
+                    plusSettingsMap.put(e.getKey(), e.getValue());
+                }
+            }
+            LOGGER.i("security state from the config file: firewall=%b, per-app scope rules=%b, unrestricted app data=%b, personal data=%b",
+                    isFeatureEnabled("binder_firewall"), hasPerAppScopeRules(),
+                    isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA), isFeatureEnabled(FEATURE_UNRESTRICTED_PERSONAL_DATA));
+        } catch (Throwable tr) {
+            LOGGER.e(tr, "can't apply the stored security state; the server runs with its defaults until the manager syncs");
+        }
+    }
+
     private boolean isFeatureEnabled(String key) {
         // Hot path (several checks per transactRemote): one get per candidate key, no
         // containsKey + get double lookups or unboxing a value that could race to null.
@@ -1535,6 +1582,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         boolean isAutoGrantKey = "root_auto_grant".equals(key) || "root_auto_grant_enabled".equals(key);
         boolean wasAutoGrant = isAutoGrantKey && isFeatureEnabled("root_auto_grant");
         featureEnabledMap.put(key, enabled);
+        String storedKey = featureKeyWithoutSuffix(key);
+        if (PERSISTED_FEATURES.contains(storedKey)) {
+            configManager.setSecurityFeature(storedKey, enabled);
+        }
         // Also when this server never saw it on (turned off while the server was down, or grants left
         // from an older build): any tracked grant left over means it is still to be taken back.
         if (isAutoGrantKey && !enabled && (wasAutoGrant || !configManager.getAutoGrantedPermissions().isEmpty())) {
@@ -1547,6 +1598,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         enforceManagerPermission("setPlusSetting");
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous = plusSettingsMap.put(key, value);
+        if (PERSISTED_SETTINGS.contains(key)) {
+            configManager.setSecuritySetting(key, value);
+        }
         if ("per_app_disabled_scopes".equals(key) && !java.util.Objects.equals(previous, value)) {
             stopUserServicesWithoutShellAccess(value);
         }
