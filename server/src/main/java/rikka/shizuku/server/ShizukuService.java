@@ -611,16 +611,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public ShizukuUserServiceManager onCreateUserServiceManager() {
         // A user service runs the app's own code with Shizuku's access: it can run pm, am or
-        // settings without newProcess, so no scope can be checked inside it. Like an interactive
-        // shell, it's refused while "shell" or any tool scope is off for the app (#648: aShell
+        // settings without newProcess, so no scope can be checked inside it. Like any other shell,
+        // it's refused while "shell" or any tool scope is off for the app (#648: aShell
         // suspended apps through its user service with package_manager off).
-        return new ShizukuUserServiceManager(uid -> {
-            if (isAppScopeDisabled(uid, null, "shell")) return true;
-            for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
-                if (isAppScopeDisabled(uid, null, scope)) return true;
-            }
-            return false;
-        });
+        return new ShizukuUserServiceManager(uid -> shellBlockingScope(uid, null) != null);
     }
 
     @Override
@@ -1256,6 +1250,76 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
+    /**
+     * The per-app scopes that stand for a command-line tool: package_manager (pm), activity_manager
+     * (am), appops and system_settings (settings, svc). With any of them off the app gets no shell
+     * at all, see {@link #shellBlockingScope}.
+     */
+    static final List<String> TOOL_SCOPES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+            "package_manager", "activity_manager", "appops", "system_settings"));
+
+    /**
+     * The scope that takes shell access away from this caller: "shell", or the first tool scope
+     * that is off; null when it may run commands.
+     *
+     * <p>A tool scope used to be enforced on newProcess by looking for the tool's name in the
+     * command line. That cannot be made to hold: {@code cmd <service>}, content, dumpsys, wm,
+     * device_config, a glob (/system/bin/p?), a brace expansion or a script file reach the same
+     * services without the name ever appearing. So the rule is by caller, not by command: while
+     * any tool scope is off, every way of running a command for the app is refused (newProcess
+     * and the SU bridge inside it, rish, user services).
+     *
+     * @param callingPkg the caller's package when known, otherwise null (looked up by uid)
+     */
+    @Nullable
+    String shellBlockingScope(int uid, String callingPkg) {
+        if (isAppScopeDisabled(uid, callingPkg, "shell")) return "shell";
+        for (String scope : TOOL_SCOPES) {
+            if (isAppScopeDisabled(uid, callingPkg, scope)) return scope;
+        }
+        return null;
+    }
+
+    /**
+     * Throws when {@link #shellBlockingScope} names a scope for this caller.
+     *
+     * @param route what was asked for, for the log line: "newProcess", "rish"
+     */
+    void enforceShellAllowed(int uid, String callingPkg, String route) {
+        String scope = shellBlockingScope(uid, callingPkg);
+        if (scope == null) return;
+        String who = callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid;
+        LOGGER.w("%s refused for %s (UID=%d): its '%s' API scope is off, and with any scope off an app runs no shell commands",
+                route, who, uid, scope);
+        throw new SecurityException("Permission denied: shell commands are refused for " + who
+                + " while its '" + scope + "' API scope is off in Shizuku+");
+    }
+
+    /**
+     * Stops the user services of every package that {@code serialized} (per_app_disabled_scopes)
+     * leaves without shell access. addUserService refuses new ones; without this a service
+     * started before the scope was turned off would keep running the app's code as Shizuku+.
+     */
+    private void stopUserServicesWithoutShellAccess(String serialized) {
+        if (serialized == null || serialized.isEmpty()) return;
+        for (String entry : serialized.split(";")) {
+            int colon = entry.indexOf(':');
+            if (colon <= 0) continue;
+            String pkg = entry.substring(0, colon).trim();
+            for (String s : entry.substring(colon + 1).split("\\|")) {
+                String scope = s.trim();
+                if ("shell".equals(scope) || TOOL_SCOPES.contains(scope)) {
+                    try {
+                        getUserServiceManager().removeUserServicesForPackage(pkg);
+                    } catch (Throwable tr) {
+                        LOGGER.w(tr, "stopping user services of %s after a scope change", pkg);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
     @Override
     protected boolean isBinderCallBlocked(int uid, String descriptor, int code) {
         // The manager app (the owner of this service) is always allowed
@@ -1483,6 +1547,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         enforceManagerPermission("setPlusSetting");
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous = plusSettingsMap.put(key, value);
+        if ("per_app_disabled_scopes".equals(key) && !java.util.Objects.equals(previous, value)) {
+            stopUserServicesWithoutShellAccess(value);
+        }
         if ("adb_auth_timeout".equals(key) && !java.util.Objects.equals(previous, value)) {
             final String setting = value;
             new Thread(() -> {
@@ -1612,31 +1679,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // call visible regardless of which branch (if any) it hits.
         LOGGER.d("newProcess: %s -> %s", callingPkg, String.join(" ", cmd));
 
-        // Per-app granular API scope enforcement for shell/process execution (#645)
-        if (isAppScopeDisabled(callingUid, callingPkg, "shell")) {
-            LOGGER.w("newProcess blocked by per-app 'shell' scope for %s (UID=%d)", callingPkg, callingUid);
-            throw new SecurityException("Permission denied: Shell execution scope is disabled for " + callingPkg);
-        }
-        // Tools are matched as whole words anywhere in the command, so `sh -c "pm ..."`,
-        // `/system/bin/pm` and chained commands are caught too (#648).
-        for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.requiredScopes(cmd)) {
-            if (isAppScopeDisabled(callingUid, callingPkg, scope)) {
-                LOGGER.w("newProcess blocked by per-app '%s' scope for %s (UID=%d)", scope, callingPkg, callingUid);
-                throw new SecurityException("Permission denied: the '" + scope + "' API scope is disabled for " + callingPkg + " in Shizuku+");
-            }
-        }
-
-        // Scope rules can only be checked on a command they can read. For an app with any tool
-        // scope off, refuse shells fed on stdin, scripts and commands that build what they run.
-        if (rikka.shizuku.server.util.ScopeCommandMatcher.isOpaque(cmd)) {
-            for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
-                if (isAppScopeDisabled(callingUid, callingPkg, scope)) {
-                    LOGGER.w("newProcess blocked: uncheckable command from %s with '%s' scope off", callingPkg, scope);
-                    throw new SecurityException("Permission denied: " + callingPkg + " has the '" + scope
-                            + "' API scope off in Shizuku+, and this command can't be checked against it");
-                }
-            }
-        }
+        // Per-app API scopes (#645): no shell for an app with "shell" or any tool scope off.
+        enforceShellAllowed(callingUid, callingPkg, "newProcess");
 
         // Catastrophic Command Interceptor (Storage Safety)
         if (isCatastrophicCommand(cmd)) {
@@ -3064,6 +3108,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return new ParcelableListSlice<>(list);
     }
 
+    /**
+     * RishService's createHost: Service's constructor starts the rish codes at 30000
+     * ({@code RishConfig.init}), and createHost is the first.
+     */
+    static final int RISH_TRANSACTION_createHost = 30000;
+
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (isFeatureEnabled("binder_logging")) {
@@ -3077,6 +3127,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // method in Service.java. Without it, any process with a live IShizukuService binder could
         // read the full installed-package list (getApplications) or, worst case, receive the raw
         // DevicePolicyManager system binder (getDhizukuBinder) with zero authorization.
+        if (code == RISH_TRANSACTION_createHost) {
+            // rish is an interactive shell for the caller, answered by RishService in
+            // Service.onTransact; the per-app scopes apply to it as they do to newProcess.
+            enforceCallingPermission("createHost");
+            enforceShellAllowed(Binder.getCallingUid(), null, "rish");
+        }
         if (code == ServerConstants.BINDER_TRANSACTION_getApplications) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("getApplications");
