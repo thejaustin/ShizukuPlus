@@ -229,7 +229,9 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
     override fun installApk(apkPath: String?): Boolean {
         if (apkPath.isNullOrBlank()) return false
         if (!InputValidationUtils.isSafePath(apkPath)) return false
-        return ShellExecutor.execBool("pm", "install", "-g", apkPath)
+        // No -g: it granted the installed app every runtime permission it requests, with no
+        // prompt. A new app starts with none; an update keeps what the app already holds.
+        return ShellExecutor.execBool("pm", "install", apkPath)
     }
 
     override fun isAppDebuggable(packageName: String?): Boolean {
