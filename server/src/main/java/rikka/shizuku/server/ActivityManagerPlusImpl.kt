@@ -264,12 +264,15 @@ class ActivityManagerPlusImpl : IActivityManagerPlus.Stub() {
         }
         // Fallback: pm clear-cache (Android 13+) — targets the specific package
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        return ShellExecutor.execBool("pm", "clear-cache", "--user", "0", packageName)
+        return ShellExecutor.execBool("pm", "clear-cache", "--user", callingUserId().toString(), packageName)
     }
 
     override fun clearAppData(packageName: String?): Boolean {
         if (packageName == null) return false
         val userId = callingUserId()
+        // Wiping a boot-critical package (settings/provider/setup) can leave the device unable to boot
+        if (BootCriticalPackages.refuse(TAG, "clearAppData", packageName, userId)) return false
+        if (!InputValidationUtils.isValidPackageName(packageName)) return false
         // Primary: IPackageManager.clearApplicationUserData with a blocking observer
         try {
             val pm = packageManagerService() ?: error("no package service")
@@ -278,12 +281,11 @@ class ActivityManagerPlusImpl : IActivityManagerPlus.Stub() {
             val method = pm.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
                 ?: error("clearApplicationUserData not found")
             method.invoke(pm, packageName, observer, userId)
-            latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
-            return true
+            // false when the wipe did not finish in time, rather than reporting success
+            return latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
         } catch (e: Exception) {
             Log.w(TAG, "clearAppData IPC failed for $packageName, falling back to exec", e)
         }
-        if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        return ShellExecutor.execBool("pm", "clear", "--user", "0", packageName)
+        return ShellExecutor.execBool("pm", "clear", "--user", userId.toString(), packageName)
     }
 }
