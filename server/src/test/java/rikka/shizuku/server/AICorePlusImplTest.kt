@@ -20,7 +20,7 @@ class AICorePlusImplTest {
     private lateinit var shell: Process
     private val shellInput = ByteArrayOutputStream()
 
-    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service)
+    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service) { true }
 
     @Before
     fun setUp() {

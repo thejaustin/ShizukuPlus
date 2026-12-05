@@ -19,7 +19,12 @@ import java.util.concurrent.ConcurrentHashMap
  * 
  * @see <a href="https://source.android.com/docs/core/virtualization">Android Virtualization Framework</a>
  */
-class VirtualMachineManagerImpl : IVirtualMachineManager.Stub() {
+class VirtualMachineManagerImpl(private val allowed: java.util.function.BooleanSupplier) : IVirtualMachineManager.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "VirtualMachineManager")
+        return super.onTransact(code, data, reply, flags)
+    }
     companion object {
         private const val TAG = "VirtualMachineManagerImpl"
         private const val VIRTUAL_MACHINE_SERVICE_NAME = "virtualmachine"
