@@ -59,6 +59,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Safe clipboard copying** — Sensitive script outputs, logs, and crash reports are marked private to prevent display in Android clipboard previews.
 - **Manager identity pinned** — The service only trusts a manager app signed like the one that started it, so an app installed under the other flavor's name can't take over.
 - **Update prompts can't be spoofed** — Update and migrate prompts only act on APKs Shizuku+ downloaded itself and re-check the file right before installing.
+- **Per-app API scopes and the firewall survive a restart** — After Shizuku+ restarted (at boot or by Watchdog), an app you had restricted was unrestricted until the Shizuku+ app reconnected. The service now remembers your per-app scopes, the App Connection Firewall and the Unrestricted access options, and applies them before any app connects.
+- **Turning off any API scope blocks shell commands for that app** — A restricted app could still reach the same tools with commands the check didn't recognise (`cmd package`, `content`, `dumpsys` and others). With any scope off, the app now can't run shell commands, open an interactive shell (including rish) or keep its own background services running through Shizuku+. Apps that work through shell commands need every scope on.
 - **Dhizuku relay hardened** — Dhizuku clients can no longer relay calls into Shizuku+ itself.
 - **Private settings stay private** — Other apps can no longer read your hidden-apps list, per-app scope settings or custom su path from the service.
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
