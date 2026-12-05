@@ -219,22 +219,19 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 
 ### 覆盖度
 
-数据以 `master` 分支为准，用仓库自带的脚本统计（`scripts/i18n/missing_keys.py`）。
+具体数字会随每次翻译合并而变，因此不写死在本页。用仓库自带的脚本随时查：
 
-| 指标 | 数值 |
-|------|------|
-| 英文基准字符串 | **2074** |
-| 已翻译（人工 + 机器草稿） | **1415**（68.2%） |
-| 其中人工复核 | 1188（57.3%） |
-| 其中机器草稿（待复核） | 227（10.9%） |
-| 尚未翻译（回落英文） | 659（31.8%） |
-| 已本地化文件 | 6 × `values-zh-rCN/*.xml` |
+```bash
+python3 scripts/i18n/missing_keys.py zh-rCN   # 列出尚未翻译的 key
+python3 scripts/i18n/missing_keys.py zh-rTW
+python3 scripts/i18n/coverage.py             # 重新生成 TranslationCoverage.kt
+```
 
-已本地化的模块目录：`manager`（4 个文件）、`core/ui`（1 个文件）、`compat`（1 个文件）。
+已本地化的模块目录：`manager`、`core/ui`、`compat`，每个目录下各有 `strings.xml` 等文件；未经复核的机器草稿放在 `values-<locale>/strings_machine_translated.xml`。
 
-繁体中文（`zh-rTW`）当前覆盖 **2074 / 2074（100%）**，其中人工复核 360 条、机器草稿 1714 条。
+人工复核与机器草稿的比例可以在应用内“设置 → 参与翻译”处看到，它读的是 `TranslationCoverage.kt`（由 `scripts/i18n/coverage.py` 生成）。
 
-> 机器草稿位于 `values-zh-rCN/strings_machine_translated.xml`，功能可用但尚未经母语者复核。复核后请把条目移入 `strings.xml` 并从机器草稿文件中删除（同一个 key 只能存在于一个文件，否则构建报重复资源错误）。详见上游 [`TRANSLATING.md`](TRANSLATING.md)。
+> 机器草稿功能可用但尚未经母语者复核。复核后请把条目移入 `strings.xml` 并从机器草稿文件中删除（同一个 key 只能存在于一个文件，否则构建报重复资源错误）。详见上游 [`TRANSLATING.md`](TRANSLATING.md)。
 
 ### 尚未覆盖的内容
 
