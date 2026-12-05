@@ -10,10 +10,14 @@ import af.shizuku.server.IAICorePlus
 
 /**
  * Implementation of AICorePlus using Android's SurfaceControl and AI framework APIs.
+ *
+ * @param personalData the "Personal data & device control" developer option, or the caller is the
+ *     manager. Reading the screen and injecting input need it, not just the experimental flag.
  */
 class AICorePlusImpl(
     private val clientManager: ShizukuClientManager,
-    private val service: ShizukuService
+    private val service: ShizukuService,
+    private val personalData: java.util.function.BooleanSupplier,
 ) : IAICorePlus.Stub() {
     companion object {
         private const val TAG = "AICorePlusImpl"
@@ -33,8 +37,22 @@ class AICorePlusImpl(
         return true
     }
 
+    /**
+     * Reading pixels or the whole screen and injecting touches or text is the "personal data"
+     * class of access (screenshots, input), so it needs that developer option as the other
+     * binders of that class do; the manager is exempt. The experimental flag stays required.
+     */
+    private fun checkScreenAndInput(): Boolean {
+        if (!checkExperimental()) return false
+        if (!personalData.asBoolean) {
+            Log.w(TAG, "Screen capture and input injection need the personal data developer option.")
+            return false
+        }
+        return true
+    }
+
     override fun getPixelColor(x: Int, y: Int): Int {
-        if (!checkExperimental()) return Color.TRANSPARENT
+        if (!checkScreenAndInput()) return Color.TRANSPARENT
         return try {
             automationBridge?.getPixelColor(x, y) ?: getPixelColorViaSurfaceControl(x, y)
         } catch (e: Exception) {
@@ -72,7 +90,7 @@ class AICorePlusImpl(
     }
 
     override fun captureLayer(p0: Int): Bitmap? {
-        if (!checkExperimental()) return null
+        if (!checkScreenAndInput()) return null
         return try {
             automationBridge?.captureLayer(p0) ?: captureLayerViaSurfaceControl(p0)
         } catch (e: Exception) {
@@ -134,7 +152,7 @@ class AICorePlusImpl(
     }
 
     override fun simulateTouch(p0: Float, p1: Float): Boolean {
-        if (!checkExperimental()) return false
+        if (!checkScreenAndInput()) return false
         return try {
             automationBridge?.simulateTouch(p0, p1) ?: injectInput("input tap $p0 $p1")
         } catch (_: Exception) {
@@ -143,7 +161,7 @@ class AICorePlusImpl(
     }
 
     override fun simulateSwipe(p0: Float, p1: Float, p2: Float, p3: Float, p4: Int): Boolean {
-        if (!checkExperimental()) return false
+        if (!checkScreenAndInput()) return false
         return try {
             automationBridge?.simulateSwipe(p0, p1, p2, p3, p4) ?: injectInput("input swipe $p0 $p1 $p2 $p3 $p4")
         } catch (_: Exception) {
@@ -152,7 +170,7 @@ class AICorePlusImpl(
     }
 
     override fun simulateText(text: String?): Boolean {
-        if (!checkExperimental() || text == null) return false
+        if (!checkScreenAndInput() || text == null) return false
         return try {
             // argv exec avoids the persistent `sh` pipe so untrusted text can't break out of shell quoting
             automationBridge?.simulateText(text) ?: run {
@@ -166,6 +184,11 @@ class AICorePlusImpl(
 
     override fun getWindowHierarchy(): String? {
         if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("native_window_crawler")) return ""
+        // The hierarchy carries the on-screen text, the same data as a screenshot.
+        if (!personalData.asBoolean) {
+            Log.w(TAG, "The window hierarchy needs the personal data developer option.")
+            return ""
+        }
         return try {
             automationBridge?.windowHierarchy ?: ""
         } catch (_: Exception) {
