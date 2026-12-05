@@ -156,6 +156,11 @@ fun HomeScreen(
                 color =
                     androidx.compose.ui.graphics
                         .lerp(homePageBackground, homeBarScrolledColor, curvedFraction),
+                // Same reason as the settings header: an interpolated colour matches no
+                // colorScheme token, so contentColorFor() gives Unspecified and the title falls
+                // back to black mid-collapse. AMOLED is affected at rest as well, since the
+                // background is Color.Black there.
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 // Use pre-computed statusBarPadding (captured before the Scaffold) rather than
                 // windowInsetsPadding(WindowInsets.statusBars) inside the topBar slot. Scaffold

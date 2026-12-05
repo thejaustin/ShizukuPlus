@@ -1,5 +1,8 @@
 <resources>
     <string name="server_uptime">Server Uptime</string>
+    <!-- Uptime value: %1$d days, then hh:mm:ss. Keep the unit short enough for the stat tile. -->
+    <string name="server_uptime_format_days">%1$dd %2$02d:%3$02d:%4$02d</string>
+    <string name="server_uptime_format_short">%1$02d:%2$02d:%3$02d</string>
     <string name="active_connections">Active Connections</string>
     <string name="server_memory_usage">Server Memory Usage</string>
     <string name="server_memory_uncapped">Uncapped</string>

@@ -11,6 +11,7 @@ import af.shizuku.manager.utils.MotionUtils.cancelAllSprings
 import af.shizuku.manager.utils.MotionUtils.isSpringing
 import android.os.Build
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.RecyclerView
 import com.airbnb.mvrx.withState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,12 +95,16 @@ class HomeAdapter(
 
     private var lastRebuildArgs: RebuildArgs? = null
 
+    /** Held in a field so it can be unregistered: a lambda registered inline from init would keep
+     *  this adapter - and through it the activity's RecyclerView - alive in the singleton. */
+    private val editModeListener: () -> Unit = { updateData() }
+
     /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
     init {
         setHasStableIds(true)
-        HomeEditMode.onChanged = { updateData() }
+        HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
@@ -116,6 +121,11 @@ class HomeAdapter(
             }
             updateData()
         }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        HomeEditMode.removeListener(editModeListener)
     }
 
     /**
