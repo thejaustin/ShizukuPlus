@@ -16,12 +16,21 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
+ * @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]).
  * @param unrestricted the "Unrestricted app data access" developer option. Making an app
  *     debuggable lets the shell read and replace its private data, so starting a temp-debug
  *     session or moving data through one needs it on. Restoring the original APK never does,
  *     so turning the option off can't strand a patched app.
  */
-class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplier) : IApkPatcher.Stub() {
+class ApkPatcherImpl(
+    private val allowed: java.util.function.BooleanSupplier,
+    private val unrestricted: java.util.function.BooleanSupplier,
+) : IApkPatcher.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "ApkPatcher")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TMP_DIR = "/data/local/tmp/splus_td"

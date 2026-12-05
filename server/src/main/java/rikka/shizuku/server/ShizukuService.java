@@ -244,25 +244,72 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final String FEATURE_UNRESTRICTED_APP_DATA = "unrestricted_app_data";
     private static final String FEATURE_UNRESTRICTED_PERSONAL_DATA = "unrestricted_personal_data";
 
-    private final Lazy<VirtualMachineManagerImpl> virtualMachineManager = new Lazy<>(VirtualMachineManagerImpl::new);
+    /**
+     * What one sub-binder's getter checks before handing the binder out. The same rule is checked
+     * again on every call (RiskyBinderGate in each implementation's onTransact), because a client
+     * keeps the binder it was given: without the per-call check, removing an app's API scope or
+     * turning the feature off only stopped apps that had not fetched the binder yet.
+     */
+    static final class SubBinderRule {
+        final String name;
+        /** Per-app API scope the binder falls under, or null. */
+        final String scope;
+        /** Feature flag or developer option that must be on, or null. */
+        final String feature;
+        /** Whether the manager gets the binder while {@link #feature} is off. */
+        final boolean managerAlways;
+
+        SubBinderRule(String name, String scope, String feature, boolean managerAlways) {
+            this.name = name;
+            this.scope = scope;
+            this.feature = feature;
+            this.managerAlways = managerAlways;
+        }
+    }
+
+    static final SubBinderRule RULE_VIRTUAL_MACHINE_MANAGER = new SubBinderRule("VirtualMachineManager", null, "avf_manager", false);
+    static final SubBinderRule RULE_STORAGE_PROXY = new SubBinderRule("StorageProxy", null, "storage_proxy", false);
+    // The manager always gets AICore+ (System Hub reads getServerStats() through it).
+    static final SubBinderRule RULE_AI_CORE = new SubBinderRule("AICorePlus", null, "ai_core_plus", true);
+    static final SubBinderRule RULE_WINDOW_MANAGER = new SubBinderRule("WindowManagerPlus", null, "window_manager_plus", false);
+    static final SubBinderRule RULE_CONTINUITY_BRIDGE = new SubBinderRule("ContinuityBridge", null, "continuity_bridge", false);
+    static final SubBinderRule RULE_OVERLAY_MANAGER = new SubBinderRule("OverlayManagerPlus", null, "overlay_manager_plus", false);
+    static final SubBinderRule RULE_NETWORK_GOVERNOR = new SubBinderRule("NetworkGovernorPlus", "system_settings", "network_governor_plus", false);
+    static final SubBinderRule RULE_ACTIVITY_MANAGER = new SubBinderRule("ActivityManagerPlus", "activity_manager", "activity_manager_plus", false);
+    static final SubBinderRule RULE_TASK_MANAGER = new SubBinderRule("TaskManagerPlus", "activity_manager", "task_manager_plus", false);
+    static final SubBinderRule RULE_STATUS_BAR_GOVERNOR = new SubBinderRule("StatusBarGovernorPlus", "system_settings", "status_bar_governor_plus", false);
+    static final SubBinderRule RULE_PACKAGE_GOVERNOR = new SubBinderRule("PackageGovernorPlus", "package_manager", "package_governor_plus", false);
+    static final SubBinderRule RULE_DISPLAY_TUNER = new SubBinderRule("DisplayTunerPlus", "system_settings", "display_tuner_plus", false);
+    static final SubBinderRule RULE_APK_PATCHER = new SubBinderRule("ApkPatcher", "package_manager", null, false);
+    // The risky ones: the manager always gets them (its own backup screen uses BackupRestorePlus);
+    // third-party apps only while the user has turned on the matching developer option.
+    static final SubBinderRule RULE_APP_INSPECTOR = new SubBinderRule("AppInspector", "activity_manager", FEATURE_UNRESTRICTED_PERSONAL_DATA, true);
+    static final SubBinderRule RULE_PRIVILEGED_DATA_SOURCE = new SubBinderRule("PrivilegedDataSource", null, FEATURE_UNRESTRICTED_PERSONAL_DATA, true);
+    static final SubBinderRule RULE_BACKUP_RESTORE = new SubBinderRule("BackupRestorePlus", "package_manager", FEATURE_UNRESTRICTED_APP_DATA, true);
+    static final SubBinderRule RULE_DEVICE_CONTROL = new SubBinderRule("DeviceControlPlus", "system_settings", FEATURE_UNRESTRICTED_PERSONAL_DATA, true);
+
+    private final Lazy<VirtualMachineManagerImpl> virtualMachineManager = new Lazy<>(() -> new VirtualMachineManagerImpl(() -> isSubBinderAllowed(RULE_VIRTUAL_MACHINE_MANAGER)));
     private final Lazy<StorageProxyImpl> storageProxy = new Lazy<>(() -> new StorageProxyImpl(
+            () -> isSubBinderAllowed(RULE_STORAGE_PROXY),
             () -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA),
             () -> isRiskyBinderAllowed("StorageProxy.openContentUri", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
     private final AICorePlusImpl aiCorePlus;
-    private final Lazy<WindowManagerPlusImpl> windowManagerPlus = new Lazy<>(WindowManagerPlusImpl::new);
-    private final Lazy<ContinuityBridgeImpl> continuityBridge = new Lazy<>(ContinuityBridgeImpl::new);
-    private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(OverlayManagerPlusImpl::new);
-    private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(NetworkGovernorPlusImpl::new);
-    private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(ActivityManagerPlusImpl::new);
-    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(TaskManagerPlusImpl::new);
-    private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(StatusBarGovernorPlusImpl::new);
-    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(PackageGovernorPlusImpl::new);
-    private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(DisplayTunerPlusImpl::new);
-    private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isRiskyBinderAllowed("AppInspector", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
-    private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isRiskyBinderAllowed("PrivilegedDataSource", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
-    private final Lazy<BackupRestorePlusImpl> backupRestorePlus = new Lazy<>(() -> new BackupRestorePlusImpl(() -> isRiskyBinderAllowed("BackupRestorePlus", FEATURE_UNRESTRICTED_APP_DATA)));
-    private final Lazy<ApkPatcherImpl> apkPatcher = new Lazy<>(() -> new ApkPatcherImpl(() -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA)));
-    private final Lazy<DeviceControlPlusImpl> deviceControlPlus = new Lazy<>(() -> new DeviceControlPlusImpl(() -> isRiskyBinderAllowed("DeviceControlPlus", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
+    private final Lazy<WindowManagerPlusImpl> windowManagerPlus = new Lazy<>(() -> new WindowManagerPlusImpl(() -> isSubBinderAllowed(RULE_WINDOW_MANAGER)));
+    private final Lazy<ContinuityBridgeImpl> continuityBridge = new Lazy<>(() -> new ContinuityBridgeImpl(() -> isSubBinderAllowed(RULE_CONTINUITY_BRIDGE)));
+    private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(() -> new OverlayManagerPlusImpl(() -> isSubBinderAllowed(RULE_OVERLAY_MANAGER)));
+    private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(() -> new NetworkGovernorPlusImpl(() -> isSubBinderAllowed(RULE_NETWORK_GOVERNOR)));
+    private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(() -> new ActivityManagerPlusImpl(() -> isSubBinderAllowed(RULE_ACTIVITY_MANAGER)));
+    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(() -> isSubBinderAllowed(RULE_TASK_MANAGER)));
+    private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(() -> new StatusBarGovernorPlusImpl(() -> isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)));
+    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)));
+    private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(() -> new DisplayTunerPlusImpl(() -> isSubBinderAllowed(RULE_DISPLAY_TUNER)));
+    private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isSubBinderAllowed(RULE_APP_INSPECTOR)));
+    private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)));
+    private final Lazy<BackupRestorePlusImpl> backupRestorePlus = new Lazy<>(() -> new BackupRestorePlusImpl(() -> isSubBinderAllowed(RULE_BACKUP_RESTORE)));
+    private final Lazy<ApkPatcherImpl> apkPatcher = new Lazy<>(() -> new ApkPatcherImpl(
+            () -> isSubBinderAllowed(RULE_APK_PATCHER),
+            () -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA)));
+    private final Lazy<DeviceControlPlusImpl> deviceControlPlus = new Lazy<>(() -> new DeviceControlPlusImpl(() -> isSubBinderAllowed(RULE_DEVICE_CONTROL)));
 
     // One-time backfill: re-grants the OS-level runtime permission for every already-authorized app.
     // Prior to the 741df2f4 fix (2026-07-19), grantRuntimePermission silently failed because no
@@ -520,7 +567,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         configManager = getConfigManager();
         clientManager = getClientManager();
-        aiCorePlus = new AICorePlusImpl(clientManager, this);
+        aiCorePlus = new AICorePlusImpl(clientManager, this, () -> isSubBinderAllowed(RULE_AI_CORE));
 
         watchManagerApk(ai.sourceDir);
 
@@ -3529,125 +3576,124 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public IVirtualMachineManager getVirtualMachineManager() {
         enforceCallingPermission("getVirtualMachineManager");
-        if (!isFeatureEnabled("avf_manager")) return null;
+        if (!isSubBinderAllowed(RULE_VIRTUAL_MACHINE_MANAGER)) return null;
         return virtualMachineManager.get();
     }
 
     @Override
     public IStorageProxy getStorageProxy() {
         enforceCallingPermission("getStorageProxy");
-        if (!isFeatureEnabled("storage_proxy")) return null;
+        if (!isSubBinderAllowed(RULE_STORAGE_PROXY)) return null;
         return storageProxy.get();
     }
 
     @Override
     public IAICorePlus getAICorePlus() {
         enforceCallingPermission("getAICorePlus");
-        // The manager always gets it (System Hub reads getServerStats() through it); third-party
-        // clients only while the user has AICore+ enabled.
-        if (!isFeatureEnabled("ai_core_plus")
-                && !checkCallerManagerPermission("getAICorePlus", Binder.getCallingUid(), Binder.getCallingPid())) {
-            return null;
-        }
+        if (!isSubBinderAllowed(RULE_AI_CORE)) return null;
         return aiCorePlus;
     }
 
     @Override
     public IWindowManagerPlus getWindowManagerPlus() {
         enforceCallingPermission("getWindowManagerPlus");
-        if (!isFeatureEnabled("window_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_WINDOW_MANAGER)) return null;
         return windowManagerPlus.get();
     }
 
     @Override
     public IContinuityBridge getContinuityBridge() {
         enforceCallingPermission("getContinuityBridge");
-        if (!isFeatureEnabled("continuity_bridge")) return null;
+        if (!isSubBinderAllowed(RULE_CONTINUITY_BRIDGE)) return null;
         return continuityBridge.get();
     }
 
     @Override
     public IOverlayManagerPlus getOverlayManagerPlus() {
         enforceCallingPermission("getOverlayManagerPlus");
-        if (!isFeatureEnabled("overlay_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_OVERLAY_MANAGER)) return null;
         return overlayManagerPlus.get();
     }
 
     @Override
     public INetworkGovernorPlus getNetworkGovernorPlus() {
         enforceCallingPermission("getNetworkGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("network_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_NETWORK_GOVERNOR)) return null;
         return networkGovernorPlus.get();
     }
 
     @Override
     public IActivityManagerPlus getActivityManagerPlus() {
         enforceCallingPermission("getActivityManagerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isFeatureEnabled("activity_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_ACTIVITY_MANAGER)) return null;
         return activityManagerPlus.get();
     }
 
     @Override
     public ITaskManagerPlus getTaskManagerPlus() {
         enforceCallingPermission("getTaskManagerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isFeatureEnabled("task_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_TASK_MANAGER)) return null;
         return taskManagerPlus.get();
     }
 
     @Override
     public IStatusBarGovernorPlus getStatusBarGovernorPlus() {
         enforceCallingPermission("getStatusBarGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("status_bar_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)) return null;
         return statusBarGovernorPlus.get();
     }
 
     @Override
     public IPackageGovernorPlus getPackageGovernorPlus() {
         enforceCallingPermission("getPackageGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
-        if (!isFeatureEnabled("package_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)) return null;
         return packageGovernorPlus.get();
     }
 
     @Override
     public IDisplayTunerPlus getDisplayTunerPlus() {
         enforceCallingPermission("getDisplayTunerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("display_tuner_plus")) return null;
+        if (!isSubBinderAllowed(RULE_DISPLAY_TUNER)) return null;
         return displayTunerPlus.get();
     }
 
     @Override
     public IAppInspector getAppInspector() {
         enforceCallingPermission("getAppInspector");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isRiskyBinderAllowed("getAppInspector", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_APP_INSPECTOR)) return null;
         return appInspector.get();
     }
 
     @Override
     public IPrivilegedDataSource getPrivilegedDataSource() {
         enforceCallingPermission("getPrivilegedDataSource");
-        if (!isRiskyBinderAllowed("getPrivilegedDataSource", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)) return null;
         return privilegedDataSource.get();
     }
 
     @Override
     public IBackupRestorePlus getBackupRestorePlus() {
         enforceCallingPermission("getBackupRestorePlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
-        if (!isRiskyBinderAllowed("getBackupRestorePlus", FEATURE_UNRESTRICTED_APP_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_BACKUP_RESTORE)) return null;
         return backupRestorePlus.get();
     }
 
     /**
-     * The manager always gets the risky sub-binders (its own backup screen uses BackupRestorePlus);
-     * third-party apps only while the user has turned on the matching developer option.
+     * Whether {@code callingUid} may be handed, or may call into, the sub-binder {@code rule}
+     * describes. The scope check exempts the manager by itself (isAppScopeDisabled).
      */
+    boolean isSubBinderAllowed(SubBinderRule rule, int callingUid, int callingPid) {
+        if (rule.scope != null && isAppScopeDisabled(callingUid, null, rule.scope)) return false;
+        if (rule.feature == null || isFeatureEnabled(rule.feature)) return true;
+        return rule.managerAlways && checkCallerManagerPermission(rule.name, callingUid, callingPid);
+    }
+
+    /** For the binder caller: the getter's caller, or inside a sub-binder's onTransact its client. */
+    private boolean isSubBinderAllowed(SubBinderRule rule) {
+        return isSubBinderAllowed(rule, Binder.getCallingUid(), Binder.getCallingPid());
+    }
+
+    /** The developer option is on, or the caller is the manager. */
     private boolean isRiskyBinderAllowed(String func, String featureKey) {
         if (isFeatureEnabled(featureKey)) return true;
         return checkCallerManagerPermission(func, Binder.getCallingUid(), Binder.getCallingPid());
@@ -3656,15 +3702,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public IApkPatcher getApkPatcher() {
         enforceCallingPermission("getApkPatcher");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
+        if (!isSubBinderAllowed(RULE_APK_PATCHER)) return null;
         return apkPatcher.get();
     }
 
     @Override
     public IDeviceControlPlus getDeviceControlPlus() {
         enforceCallingPermission("getDeviceControlPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isRiskyBinderAllowed("getDeviceControlPlus", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_DEVICE_CONTROL)) return null;
         return deviceControlPlus.get();
     }
 
