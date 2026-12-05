@@ -9,7 +9,6 @@ import af.shizuku.manager.home.compose.HomeScreen
 import af.shizuku.manager.ktx.startWithSceneTransition
 import af.shizuku.manager.ktx.toHtml
 import af.shizuku.manager.management.AppsViewModel
-import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.settings.SettingsActivity
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.update.UpdateDialogHelper
@@ -238,25 +237,6 @@ open class HomeActivity :
         )
     }
 
-    /**
-     * Stops the old server, then starts one on the current build as soon as it is gone. The stop
-     * is not the user's, so it clears the stop flag the Watchdog honours, and a start that never
-     * comes (the server ignoring exit()) just leaves the Restart choice to the next launch.
-     */
-    private fun restartStaleServer() {
-        val app = applicationContext
-        lateinit var listener: (ShizukuStateMachine.State) -> Unit
-        listener = { state ->
-            if (state == ShizukuStateMachine.State.STOPPED || state == ShizukuStateMachine.State.CRASHED) {
-                ShizukuStateMachine.removeListener(listener)
-                UserStopFlag.clear()
-                ShizukuReceiverStarter.start(app, true)
-            }
-        }
-        ShizukuStateMachine.addListener(listener)
-        ShizukuReceiverStarter.stop()
-    }
-
     private fun maybeShowVersionSkewSnackbar() {
         if (versionSkewSnackbarShown) return
         if (!ShizukuStateMachine.isServerVersionSkewed()) return
@@ -275,7 +255,7 @@ open class HomeActivity :
             return
         }
         if (ShizukuSettings.isAutoRestartAfterUpdateEnabled()) {
-            restartStaleServer()
+            af.shizuku.manager.utils.StaleServerRestarter.restart(applicationContext)
             SnackbarHelper.show(
                 this,
                 findViewById(android.R.id.content) ?: window.decorView,

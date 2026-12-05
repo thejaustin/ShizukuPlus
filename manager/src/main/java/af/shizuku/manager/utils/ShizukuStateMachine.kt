@@ -108,6 +108,11 @@ object ShizukuStateMachine {
                 binderReceivedThisProcess.set(true)
                 serverRejectsManager = false
                 set(State.RUNNING)
+                // "Restart after an update": replace a server left behind by the old build now,
+                // not only when Home is next opened.
+                runCatching {
+                    StaleServerRestarter.restartIfStaleAndOptedIn(ShizukuApplication.appContext)
+                }
                 // Push the user's Plus feature flags as soon as the binder arrives - in the
                 // background too (watchdog, boot), not only when Home is open - so the server never
                 // runs with defaults the user changed.
