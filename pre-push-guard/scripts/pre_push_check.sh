@@ -18,6 +18,15 @@ step() {
     echo -n "[$STEP] $1... "
 }
 
+# Both BSD and GNU grep support NUL-delimited filenames. Keep each path intact
+# and avoid invoking grep on stdin when the first search had no matches.
+grep_paths() {
+    local path
+    while IFS= read -r -d '' path; do
+        grep "$@" -- "$path"
+    done
+}
+
 # 1. Check CMake Version
 step "Checking CMake version"
 CMAKE_FILE="manager/src/main/jni/CMakeLists.txt"
@@ -64,8 +73,8 @@ fi
 step "Checking for missing R imports in Kotlin"
 # Find Kotlin files using R but not importing af.shizuku.manager.R
 # Specifically look for R.layout, R.id, etc. and ignore android.R
-MISSING_R=$(grep -rl "[^a-zA-Z.]R\.[a-z]" manager/src/main/java --include="*.kt" | xargs grep -L "import af.shizuku.manager.R" | grep -v "android.R" | while read -r file; do
-    [ -z "$file" ] && continue
+MISSING_R=$(grep -rl --null "[^a-zA-Z.]R\.[a-z]" manager/src/main/java --include="*.kt" | grep_paths --null -L "import af.shizuku.manager.R" | while IFS= read -r -d '' file; do
+    [[ "$file" =~ android.R ]] && continue
     if ! grep -q "^package af.shizuku.manager$" "$file"; then
         echo "$file"
     fi
@@ -80,7 +89,7 @@ fi
 
 # 5. Check for Ambiguous Bundle Imports
 step "Checking for ambiguous Bundle imports"
-AMBIGUOUS_BUNDLE=$(grep -rl --exclude-dir={.ai,.git} "import android.os.Bundle" . | xargs grep -c "import android.os.Bundle" | grep -v ":1$" | grep -v ":0$")
+AMBIGUOUS_BUNDLE=$(grep -rl --null --exclude-dir={.ai,.git} "import android.os.Bundle" . | grep_paths -Hc "import android.os.Bundle" | grep -v ":1$" | grep -v ":0$")
 if [ ! -z "$AMBIGUOUS_BUNDLE" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET}"
     echo "$AMBIGUOUS_BUNDLE"
@@ -92,9 +101,9 @@ fi
 # 6. Check for Missing Coroutine Imports
 step "Checking for missing Coroutine imports"
 # Files using 'launch {' without importing kotlinx.coroutines.launch or kotlinx.coroutines.*
-MISSING_LAUNCH=$(grep -rl "launch {" manager/src/main/java --include="*.kt" | xargs grep -L -e "import kotlinx.coroutines.launch" -e "import kotlinx.coroutines.\*" 2>/dev/null)
+MISSING_LAUNCH=$(grep -rl --null "launch {" manager/src/main/java --include="*.kt" | grep_paths -L -e "import kotlinx.coroutines.launch" -e "import kotlinx.coroutines.\*" 2>/dev/null)
 if [ ! -z "$MISSING_LAUNCH" ]; then
-    MISSING_DISPATCHERS=$(grep -rl "Dispatchers\." manager/src/main/java --include="*.kt" | xargs grep -L -e "import kotlinx.coroutines.Dispatchers" -e "import kotlinx.coroutines.\*" 2>/dev/null)
+    MISSING_DISPATCHERS=$(grep -rl --null "Dispatchers\." manager/src/main/java --include="*.kt" | grep_paths -L -e "import kotlinx.coroutines.Dispatchers" -e "import kotlinx.coroutines.\*" 2>/dev/null)
     if [ ! -z "$MISSING_DISPATCHERS" ]; then
         echo -e "${COLOR_RED}FAIL${COLOR_RESET} (Missing Dispatchers import)"
         echo "$MISSING_DISPATCHERS"
@@ -108,7 +117,7 @@ fi
 
 # 7. Check for Missing lifecycleScope Imports
 step "Checking for missing lifecycleScope imports"
-MISSING_LIFECYCLESCOPE=$(grep -rl "lifecycleScope" manager/src/main/java --include="*.kt" | xargs grep -L "import androidx.lifecycle.lifecycleScope" 2>/dev/null)
+MISSING_LIFECYCLESCOPE=$(grep -rl --null "lifecycleScope" manager/src/main/java --include="*.kt" | grep_paths -L "import androidx.lifecycle.lifecycleScope" 2>/dev/null)
 if [ ! -z "$MISSING_LIFECYCLESCOPE" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET}"
     echo "$MISSING_LIFECYCLESCOPE"
@@ -167,7 +176,7 @@ fi
 # 11. Check for Unresolved colorPrimary in Kotlin
 step "Checking for unresolved colorPrimary"
 # Sometimes colorPrimary is used directly without R.attr or context.getColor
-COLOR_PRIMARY=$(grep -rn "\bcolorPrimary\b" manager/src/main/java --include="*.kt" | grep -v "R.attr" | grep -v "R.color" | grep -v "var " | grep -v "val ")
+COLOR_PRIMARY=$(grep -rnw "colorPrimary" manager/src/main/java --include="*.kt" | grep -v "R.attr" | grep -v "R.color" | grep -v "var " | grep -v "val ")
 if [ ! -z "$COLOR_PRIMARY" ]; then
     echo -e "${COLOR_YELLOW}WARN${COLOR_RESET} (Check if colorPrimary is properly referenced)"
     echo "$COLOR_PRIMARY"
@@ -177,7 +186,7 @@ fi
 
 # 12. Check for printStackTrace leftovers
 step "Checking for printStackTrace leftovers"
-STACK_TRACE=$(grep -rn --exclude-dir={.ai,.git} "printStackTrace" . | grep ".kt:\|.java:")
+STACK_TRACE=$(grep -rn --exclude-dir={.ai,.git} "printStackTrace" . | grep -e ".kt:" -e ".java:")
 if [ ! -z "$STACK_TRACE" ]; then
     echo -e "${COLOR_YELLOW}WARN${COLOR_RESET} (Use loge or Log.e instead)"
     echo "$STACK_TRACE"
@@ -235,7 +244,7 @@ fi
 # no longer re-exports appcompat's attrs, so these references fail to compile in CI.
 step "Checking for appcompat attrs read via material R"
 APPCOMPAT_ATTRS="colorPrimary|colorPrimaryDark|colorAccent|colorError|colorControlNormal|colorControlActivated|colorControlHighlight|colorButtonNormal"
-WRONG_R=$(grep -rnE "material\.R\.attr\.($APPCOMPAT_ATTRS)\b" --include="*.kt" --include="*.java" manager/src core/ 2>/dev/null)
+WRONG_R=$(grep -rnE "material\.R\.attr\.($APPCOMPAT_ATTRS)([^[:alnum:]_]|$)" --include="*.kt" --include="*.java" manager/src core/ 2>/dev/null)
 if [ ! -z "$WRONG_R" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (use androidx.appcompat.R.attr for these)"
     echo "$WRONG_R"
@@ -247,7 +256,8 @@ fi
 # 19. Styles with an implicit (dotted-name) parent that is neither defined in the
 # project nor a recognizable library style - aapt2 fails resource linking on these.
 step "Checking implicit style parents resolve"
-STYLE_PARENTS=$(python3 - <<'PYEOF'
+check_style_parents() {
+    python3 - <<'PYEOF'
 import re, glob
 defined, implicit = set(), []
 for f in glob.glob('manager/src/main/res/values*/*.xml') + glob.glob('core/*/src/main/res/values*/*.xml'):
@@ -263,7 +273,8 @@ for f, name in implicit:
     if parent not in defined and not LIB.match(parent) and not LIB.match(name):
         print(f'{f}: "{name}" implicitly inherits undefined style "{parent}"')
 PYEOF
-)
+}
+STYLE_PARENTS=$(check_style_parents)
 if [ ! -z "$STYLE_PARENTS" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (declare the parent style or set an explicit parent=\"\")"
     echo "$STYLE_PARENTS"
@@ -311,7 +322,8 @@ fi
 # have a <string name="foo"> entry in values/strings*.xml. aapt2 only catches this at
 # resource-link time (too late for the pre-push guard unless Gradle runs).
 step "Checking settings XML string references resolve"
-MISSING_STRINGS=$(python3 - <<'PYEOF'
+check_missing_strings() {
+    python3 - <<'PYEOF'
 import re, glob
 strings_xml = ''.join(open(f, encoding='utf-8').read() for f in glob.glob('manager/src/main/res/values/strings*.xml'))
 defined = set(re.findall(r'<string name="([^"]+)"', strings_xml))
@@ -323,7 +335,8 @@ for f in glob.glob('manager/src/main/res/xml/settings_*.xml'):
 for line in sorted(set(missing)):
     print(line)
 PYEOF
-)
+}
+MISSING_STRINGS=$(check_missing_strings)
 if [ ! -z "$MISSING_STRINGS" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (missing string resource references)"
     echo "$MISSING_STRINGS"
@@ -341,7 +354,8 @@ fi
 # generalized to scan every XML file under res/ since the same dangling-reference bug can
 # occur anywhere, not just adaptive-icon XML.
 step "Checking drawable/mipmap references resolve"
-MISSING_ICON_REFS=$(python3 - <<'PYEOF'
+check_missing_icon_refs() {
+    python3 - <<'PYEOF'
 import re, glob, os
 # mipmap and drawable are DISTINCT resource types in Android (R.mipmap vs R.drawable) - a
 # file under drawable/foo.xml does NOT satisfy an @mipmap/foo reference, even though they
@@ -367,7 +381,8 @@ for f in glob.glob('manager/src/main/res/**/*.xml', recursive=True) + glob.glob(
 for line in sorted(set(missing)):
     print(line)
 PYEOF
-)
+}
+MISSING_ICON_REFS=$(check_missing_icon_refs)
 if [ ! -z "$MISSING_ICON_REFS" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (missing drawable/mipmap resource references)"
     echo "$MISSING_ICON_REFS"
@@ -383,7 +398,8 @@ fi
 # as "defined". Unlike drawable/mipmap, color is a single resource type here so there's no
 # cross-type mismatch to guard against, just existence.
 step "Checking color references resolve"
-MISSING_COLOR_REFS=$(python3 - <<'PYEOF'
+check_missing_color_refs() {
+    python3 - <<'PYEOF'
 import re, glob, os
 defined = set()
 for f in glob.glob('manager/src/main/res/values*/colors.xml') + glob.glob('core/*/src/main/res/values*/colors.xml'):
@@ -400,7 +416,8 @@ for f in glob.glob('manager/src/main/res/**/*.xml', recursive=True) + glob.glob(
 for line in sorted(set(missing)):
     print(line)
 PYEOF
-)
+}
+MISSING_COLOR_REFS=$(check_missing_color_refs)
 if [ ! -z "$MISSING_COLOR_REFS" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (missing color resource references)"
     echo "$MISSING_COLOR_REFS"
@@ -417,7 +434,8 @@ fi
 # since we can't enumerate every library-provided style name and a naive check would false-
 # positive on nearly every Material3/Widget/TextAppearance/ShapeAppearance reference.
 step "Checking style references resolve"
-MISSING_STYLE_REFS=$(python3 - <<'PYEOF'
+check_missing_style_refs() {
+    python3 - <<'PYEOF'
 import re, glob
 defined = set()
 for f in glob.glob('manager/src/main/res/values*/*.xml') + glob.glob('core/*/src/main/res/values*/*.xml'):
@@ -433,7 +451,8 @@ for f in glob.glob('manager/src/main/res/**/*.xml', recursive=True) + glob.glob(
 for line in sorted(set(missing)):
     print(line)
 PYEOF
-)
+}
+MISSING_STYLE_REFS=$(check_missing_style_refs)
 if [ ! -z "$MISSING_STYLE_REFS" ]; then
     echo -e "${COLOR_RED}FAIL${COLOR_RESET} (missing style resource references)"
     echo "$MISSING_STYLE_REFS"
