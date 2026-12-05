@@ -230,6 +230,8 @@ public class ShizukuSettings {
         public static final String KEY_DHIZUKU_LIMITED_MODE = "dhizuku_limited_mode";
         /** Experimental: icons of switches that are off (and apps without access) turn greyscale. */
         public static final String KEY_GRAYSCALE_OFF_ICONS = "grayscale_off_icons";
+        /** Experimental: switches take the colour of the row icon's container. */
+        public static final String KEY_SWITCH_MATCH_ICON_COLOR = "switch_match_icon_color";
         public static final String KEY_FLOATING_NAV_LABEL_MODE = "floating_nav_label_mode";
         public static final String KEY_FLOATING_NAV_AUTOHIDE = "floating_nav_autohide";
         public static final String KEY_HIGH_CONTRAST = "high_contrast_mode";
@@ -2482,6 +2484,11 @@ public class ShizukuSettings {
     public static boolean isGrayscaleOffIconsEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_GRAYSCALE_OFF_ICONS, false);
+    }
+
+    public static boolean isSwitchMatchIconColorEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SWITCH_MATCH_ICON_COLOR, false);
     }
 
     /** Experimental: offer Profile Owner ("limited mode") when Device Owner is blocked by other profiles. */

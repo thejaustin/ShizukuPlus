@@ -2,6 +2,7 @@ package af.shizuku.manager.utils
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -22,7 +23,9 @@ object SwitchDesign {
         switch: MaterialSwitch,
         onKey: String? = null,
         offKey: String? = null,
+        colorKey: String? = null,
     ) {
+        applyIconColors(switch, colorKey)
         if (ShizukuSettings.getSwitchRowDesign() == SHAPE_THUMB) {
             if (switch.getTag(R.id.tag_switch_default_thumb) == null) {
                 switch.setTag(R.id.tag_switch_default_thumb, switch.thumbDrawable ?: NoDrawable)
@@ -42,6 +45,48 @@ object SwitchDesign {
         }
         // Standard M3E switch: check / close icon in the thumb.
         switch.setThumbIconResource(R.drawable.m3_switch_thumb_icon)
+    }
+
+    /**
+     * Experimental: while on, the track takes the colour of the row icon's container and the thumb
+     * its glyph colour, so the switch matches the icon (and its spinning shape) beside it. Off
+     * and with the option off, the switch's own tints come back.
+     */
+    private fun applyIconColors(
+        switch: MaterialSwitch,
+        colorKey: String?,
+    ) {
+        if (switch.getTag(R.id.tag_switch_default_track_tint) == null) {
+            switch.setTag(R.id.tag_switch_default_track_tint, switch.trackTintList ?: NoDrawable)
+            switch.setTag(R.id.tag_switch_default_thumb_tint, switch.thumbTintList ?: NoDrawable)
+        }
+        if (ShizukuSettings.isSwitchMatchIconColorEnabled()) {
+            val (container, glyph) =
+                IconStyleHelper.twoToneColors(switch.context, IconStyleHelper.currentColorMode(), colorKey)
+            val defaultTrack = switch.getTag(R.id.tag_switch_default_track_tint) as? ColorStateList
+            val defaultThumb = switch.getTag(R.id.tag_switch_default_thumb_tint) as? ColorStateList
+            switch.trackTintList = defaultTrack?.let { mergeChecked(it, container) }
+            switch.thumbTintList = defaultThumb?.let { mergeChecked(it, glyph) }
+        } else {
+            (switch.getTag(R.id.tag_switch_default_track_tint) as? ColorStateList)?.let { switch.trackTintList = it }
+            (switch.getTag(R.id.tag_switch_default_thumb_tint) as? ColorStateList)?.let { switch.thumbTintList = it }
+        }
+    }
+
+    /** [base] with its checked-and-enabled colour swapped for [color]; other states are unchanged. */
+    private fun mergeChecked(
+        base: ColorStateList,
+        color: Int,
+    ): ColorStateList {
+        val enabledChecked = intArrayOf(android.R.attr.state_enabled, android.R.attr.state_checked)
+        val checked = intArrayOf(android.R.attr.state_checked)
+        val fallback = intArrayOf()
+        val offColor = base.getColorForState(intArrayOf(android.R.attr.state_enabled), base.defaultColor)
+        val disabled = base.getColorForState(intArrayOf(-android.R.attr.state_enabled), base.defaultColor)
+        return ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), enabledChecked, checked, fallback),
+            intArrayOf(disabled, color, color, offColor),
+        )
     }
 
     private fun thumbKey(
