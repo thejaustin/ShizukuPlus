@@ -17,7 +17,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import rikka.hidden.compat.PackageManagerApis
-import rikka.hidden.compat.UserManagerApis
 import rikka.shizuku.server.ktx.workerHandler
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,13 +38,13 @@ class GrantReconcileTest {
     @BeforeEach
     fun setup() {
         mockkStatic(
-            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserManagerApis::class,
+            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserListCompat::class,
             PackageManagerApis::class, Android17Compat::class, PermissionDefiners::class, SystemClock::class,
         )
         mockkStatic("rikka.shizuku.server.ktx.HandlerKt")
         every { workerHandler } returns mockk<Handler>(relaxed = true)
         every { ShizukuConfigManager.load() } returns stored
-        every { UserManagerApis.getUserIdsNoThrow() } returns listOf(0)
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0)
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), 0) } answers { installed }
         every { PackageManagerApis.getPackagesForUid(APP_UID) } returns arrayOf(APP_PACKAGE)
         every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns listOf(APP_PACKAGE)

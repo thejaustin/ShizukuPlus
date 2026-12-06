@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import rikka.hidden.compat.PackageManagerApis
-import rikka.hidden.compat.UserManagerApis
 import rikka.shizuku.server.ktx.workerHandler
 import java.io.IOException
 import java.nio.file.Path
@@ -63,7 +62,7 @@ class ConfigWriteTimingTest {
     @BeforeEach
     fun setup() {
         mockkStatic(
-            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserManagerApis::class,
+            ShizukuConfigManager::class, InstalledPackagesCompat::class, UserListCompat::class,
             PackageManagerApis::class, Android17Compat::class, PermissionDefiners::class, SystemClock::class,
         )
         val handler = mockk<Handler>()
@@ -96,7 +95,7 @@ class ConfigWriteTimingTest {
                 it()
             }
         }
-        every { UserManagerApis.getUserIdsNoThrow() } returns listOf(0)
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0)
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), 0) } answers { installed }
         every { PackageManagerApis.getPackagesForUid(any()) } answers { arrayOf(packageOf(firstArg())) }
         every { PackageManagerApis.getPackagesForUidNoThrow(any()) } answers { listOf(packageOf(firstArg())) }

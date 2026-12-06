@@ -232,7 +232,8 @@ class PermissionDefinerConsentTest {
     @Test
     fun `startup still imports holders of a manager defined permission`() {
         definerPackage = MANAGER_PACKAGE
-        for (permission in permissions) {
+        // The legacy name is defined by nothing, so the start-up scan never accepts it (as upstream).
+        for (permission in permissions.filter { it != ServerConstants.PERMISSION_LEGACY }) {
             for (serverUid in serverUids) {
                 val imported = startupImport(serverUid, permission)
                 val entry = imported.packages.single()
@@ -514,7 +515,9 @@ class PermissionDefinerConsentTest {
 
                     // The start-up import.
                     val imported = startupImport(serverUid, permission)
-                    assertEquals(expected, imported.packages.isNotEmpty(), "import $cert $permission $serverUid")
+                    // The start-up scan never accepts the legacy name (defined by nothing), as upstream.
+                    val importExpected = expected && permission != ServerConstants.PERMISSION_LEGACY
+                    assertEquals(importExpected, imported.packages.isNotEmpty(), "import $cert $permission $serverUid")
                 }
             }
         }
@@ -599,9 +602,9 @@ class PermissionDefinerConsentTest {
 
     private fun startupImport(serverUid: Int, permission: String): ShizukuConfig {
         val imported = ShizukuConfig()
-        mockkStatic(ShizukuConfigManager::class, InstalledPackagesCompat::class)
+        mockkStatic(ShizukuConfigManager::class, InstalledPackagesCompat::class, UserListCompat::class)
         every { ShizukuConfigManager.load() } returns imported
-        every { UserManagerApis.getUserIdsNoThrow() } returns listOf(0)
+        every { UserListCompat.getUserIdsNoThrow() } returns listOf(0)
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), 0) } returns listOf(
             PackageInfo().apply {
                 packageName = APP_PACKAGE

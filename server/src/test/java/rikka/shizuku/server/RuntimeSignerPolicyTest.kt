@@ -31,8 +31,8 @@ class RuntimeSignerPolicyTest {
 
     @BeforeEach
     fun setUp() {
-        mockkStatic(ShizukuConfigManager::class, UserManagerApis::class, Android17Compat::class, PackageManagerApis::class)
-        every { UserManagerApis.getUserIdsNoThrow() } returns emptyList()
+        mockkStatic(ShizukuConfigManager::class, UserManagerApis::class, UserListCompat::class, Android17Compat::class, PackageManagerApis::class)
+        every { UserListCompat.getUserIdsNoThrow() } returns emptyList()
         every { ShizukuConfigManager.load() } answers { Gson().fromJson(disk, ShizukuConfig::class.java) }
         profile(0, 0)
         profile(10, 100)
