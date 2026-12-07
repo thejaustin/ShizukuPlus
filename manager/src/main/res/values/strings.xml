@@ -2313,6 +2313,7 @@
     <string name="settings_layout_delete">Delete</string>
     <string name="settings_layout_reject_too_large">That file is too large.</string>
     <string name="settings_layout_reject_not_layout">That isn\'t a settings layout file.</string>
+    <string name="settings_layout_import_names">Names in this layout: %1$s</string>
     <string name="settings_layout_reject_empty">That layout has nothing to import.</string>
     <string name="settings_layout_imported_name">Imported layout</string>
     <string name="settings_layout_import_newer">This file was made by a newer version of the app. Everything this version understands is imported; the rest is ignored.</string>
