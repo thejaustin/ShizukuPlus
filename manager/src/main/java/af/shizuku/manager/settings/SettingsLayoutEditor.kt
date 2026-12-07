@@ -40,6 +40,9 @@ object SettingsLayoutEditor {
     private fun editable(pref: Preference?): Boolean =
         pref != null && pref !is PreferenceGroup && !SettingsLayoutStore.isLocked(pref.key)
 
+    /** Section headers can be renamed (not moved or re-iconed). */
+    private fun renamable(pref: Preference?): Boolean = pref is PreferenceCategory && !SettingsLayoutStore.isLocked(pref.key)
+
     private fun walk(
         group: PreferenceGroup,
         visit: (Preference) -> Unit,
@@ -64,7 +67,7 @@ object SettingsLayoutEditor {
     ): Map<String, CharSequence?> {
         val pageId = SettingsPages.idOf(fragmentClass) ?: return emptyMap()
         val originals = HashMap<String, CharSequence?>()
-        walk(screen) { p -> if (editable(p)) originals[p.key] = p.title }
+        walk(screen) { p -> if (editable(p) || renamable(p)) originals[p.key] = p.title }
         val layout = SettingsLayoutStore.load()
         if (layout.isEmpty) return originals
 
@@ -329,7 +332,7 @@ object SettingsLayoutEditor {
                         val child = rv.findChildViewUnder(e.x, e.y) ?: return false
                         val pos = rv.getChildAdapterPosition(child)
                         val pref = if (pos >= 0) prefAtPosition(pos) else null
-                        if (editable(pref)) onEdit(pref!!)
+                        if (editable(pref) || renamable(pref)) onEdit(pref!!)
                         return true
                     }
                 },
@@ -363,6 +366,40 @@ object SettingsLayoutEditor {
         val label: String,
     )
 
+    private fun renameSection(
+        context: Context,
+        key: String,
+        pref: Preference,
+        originalTitle: CharSequence?,
+        onChanged: () -> Unit,
+    ) {
+        val input =
+            EditText(context).apply {
+                setText(pref.title)
+                hint = originalTitle
+                setSingleLine()
+                filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_TITLE))
+            }
+        AlertDialog
+            .Builder(context)
+            .setTitle(R.string.settings_layout_rename_section)
+            .setView(input)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.settings_layout_reset_item) { _, _ ->
+                SettingsLayoutStore.update { it.copy(sectionTitles = it.sectionTitles - key) }
+                onChanged()
+            }.setPositiveButton(R.string.settings_layout_save) { _, _ ->
+                val typed = input.text.toString().trim()
+                SettingsLayoutStore.update {
+                    it.copy(
+                        sectionTitles =
+                            if (typed.isEmpty() || typed == originalTitle?.toString()) it.sectionTitles - key else it.sectionTitles + (key to typed),
+                    )
+                }
+                onChanged()
+            }.show()
+    }
+
     fun showEditSheet(
         context: Context,
         fragmentClass: String,
@@ -373,6 +410,10 @@ object SettingsLayoutEditor {
     ) {
         val key = pref.key?.removePrefix(SettingsLayoutStore.SHORTCUT_PREFIX) ?: return
         val pageId = SettingsPages.idOf(fragmentClass) ?: return
+        if (pref is PreferenceCategory) {
+            renameSection(context, key, pref, originalTitle, onChanged)
+            return
+        }
         val dp = context.resources.displayMetrics.density
         val pad = (20 * dp).toInt()
         val layout = SettingsLayoutStore.load()
@@ -421,6 +462,18 @@ object SettingsLayoutEditor {
                 setSingleLine()
             }
         root.addView(nameField)
+
+        root.addView(label(R.string.settings_layout_description))
+        val originalSummary = if (layout.summaries[key] == null) pref.summary?.toString() else null
+        val summaryField =
+            EditText(context).apply {
+                setText(layout.summaries[key] ?: pref.summary)
+                hint = originalSummary
+                minLines = 1
+                maxLines = 4
+                filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_SUMMARY))
+            }
+        root.addView(summaryField)
 
         root.addView(label(R.string.settings_layout_icon))
         var chosenIcon = layout.iconNames[key]
@@ -530,9 +583,14 @@ object SettingsLayoutEditor {
                 setText(R.string.settings_layout_save)
                 setOnClickListener {
                     val typed = nameField.text.toString().trim()
+                    val typedSummary = summaryField.text.toString().trim()
                     SettingsLayoutStore.update { cur ->
                         var l = cur
                         l = l.copy(titles = if (typed.isEmpty() || typed == originalTitle?.toString()) l.titles - key else l.titles + (key to typed))
+                        val summaryUnchanged = typedSummary == (layout.summaries[key] ?: pref.summary?.toString().orEmpty())
+                        if (!summaryUnchanged) {
+                            l = l.copy(summaries = if (typedSummary.isEmpty()) l.summaries - key else l.summaries + (key to typedSummary))
+                        }
                         l = l.copy(iconNames = chosenIcon?.let { l.iconNames + (key to it) } ?: (l.iconNames - key))
                         newSectionName?.let { name ->
                             val id = System.currentTimeMillis().toString(36)

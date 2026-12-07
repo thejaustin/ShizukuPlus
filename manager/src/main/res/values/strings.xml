@@ -2313,6 +2313,8 @@
     <string name="settings_layout_delete">Delete</string>
     <string name="settings_layout_limit">You can keep up to 30 saved layouts.</string>
     <string name="settings_layout_none_saved">No saved layouts yet.</string>
+    <string name="settings_layout_description">Description</string>
+    <string name="settings_layout_rename_section">Rename section</string>
     <string name="settings_layout_save">Save</string>
     <string name="settings_layout_move_up">Move up</string>
     <string name="settings_layout_move_down">Move down</string>
