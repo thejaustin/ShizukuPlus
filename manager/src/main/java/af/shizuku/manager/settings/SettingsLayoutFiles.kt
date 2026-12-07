@@ -85,6 +85,7 @@ object SettingsLayoutFiles {
                 .ifBlank { "Imported" }
         val changes = l.titles.size + l.summaries.size + l.iconNames.size + l.moves.size + l.order.size + l.sections.size + l.sectionTitles.size + l.collapsed.size
         var msg = context.getString(R.string.settings_layout_import_message, changes, l.titles.size + l.sectionTitles.size, l.moves.size, l.sections.values.sumOf { it.size }, name)
+        if (result.newerSchema) msg += "\n\n" + context.getString(R.string.settings_layout_import_newer)
         if (result.dropped > 0) msg += "\n\n" + context.getString(R.string.settings_layout_import_dropped, result.dropped)
         AlertDialog
             .Builder(context)

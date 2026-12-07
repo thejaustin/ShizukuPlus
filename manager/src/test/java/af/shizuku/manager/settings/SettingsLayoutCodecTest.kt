@@ -23,6 +23,14 @@ class SettingsLayoutCodecTest {
         )
 
     @Test
+    fun newerSchemaIsReadBestEffort() {
+        val r = ok("""{"schemaVersion":99,"titles":{"ok":"Fine"},"futureField":{"x":1}}""")
+        assertTrue(r.newerSchema)
+        assertEquals(mapOf("ok" to "Fine"), r.layout.titles)
+        assertFalse(ok(SettingsLayoutCodec.encode(sample)).newerSchema)
+    }
+
+    @Test
     fun roundTrips() {
         val r = ok(SettingsLayoutCodec.encode(sample))
         assertEquals(sample, r.layout)
@@ -38,7 +46,6 @@ class SettingsLayoutCodecTest {
     fun rejectsGarbageMissingAndNewerVersion() {
         assertTrue(SettingsLayoutCodec.decode("nope", icons) is LayoutDecode.Rejected)
         assertTrue(SettingsLayoutCodec.decode("{\"titles\":{}}", icons) is LayoutDecode.Rejected)
-        assertTrue(SettingsLayoutCodec.decode("{\"schemaVersion\":99}", icons) is LayoutDecode.Rejected)
     }
 
     @Test

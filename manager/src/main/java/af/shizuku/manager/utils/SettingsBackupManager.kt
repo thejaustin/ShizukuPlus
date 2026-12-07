@@ -140,6 +140,23 @@ object SettingsBackupManager {
             ShizukuSettings.Keys.KEY_PLUS_LOG_SHOW_COMMANDS to R.string.settings_plus_log_show_commands_title,
         )
 
+    /** What the last restore could not bring back as-is (other-version backups); shown once in the restore summary. */
+    data class RestoreNotes(
+        val newerBackup: Boolean = false,
+        val skippedValues: Int = 0,
+        val layout: af.shizuku.manager.settings.LayoutRestoreNotes =
+            af.shizuku.manager.settings
+                .LayoutRestoreNotes(false, 0, 0),
+    ) {
+        val isEmpty get() = !newerBackup && skippedValues == 0 && layout.isEmpty
+    }
+
+    @Volatile
+    var restoreNotes: RestoreNotes = RestoreNotes()
+        private set
+
+    fun consumeRestoreNotes(): RestoreNotes = restoreNotes.also { restoreNotes = RestoreNotes() }
+
     /** Privileged values the last import held back instead of switching on. */
     @Volatile
     var heldBack: Map<String, Any> = emptyMap()
@@ -378,6 +395,7 @@ object SettingsBackupManager {
             val editor = prefs.edit()
 
             val held = mutableMapOf<String, Any>()
+            var skippedValues = 0
             val keys = obj.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
@@ -408,6 +426,8 @@ object SettingsBackupManager {
                         val set = (0 until v.length()).map { v.getString(it) }.toSet()
                         editor.putStringSet(key, set)
                     }
+                    // A value type this build can't store (a newer backup's setting): leave it out and say so.
+                    else -> skippedValues++
                 }
             }
             // A backup with no Watchdog setting is from a build that read absent as off (or from a
@@ -417,6 +437,16 @@ object SettingsBackupManager {
                 editor.putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG, false)
             }
             heldBack = held
+            restoreNotes =
+                RestoreNotes(
+                    newerBackup = version > BACKUP_VERSION,
+                    skippedValues = skippedValues,
+                    layout =
+                        af.shizuku.manager.settings.SettingsLayoutStore.inspectRestored(
+                            obj.optString(af.shizuku.manager.settings.SettingsLayoutStore.PREF_KEY).takeIf { it.isNotEmpty() },
+                            obj.optString(af.shizuku.manager.settings.SettingsLayoutStore.PROFILES_KEY).takeIf { it.isNotEmpty() },
+                        ),
+                )
             val written =
                 if (synchronous) {
                     editor.commit()

@@ -54,7 +54,7 @@ object SettingsLayoutStore {
 
     fun isLocked(key: String?): Boolean = SettingsLayoutRules.isLocked(key)
 
-    private const val PROFILES_KEY = "settings_layout_profiles"
+    const val PROFILES_KEY = "settings_layout_profiles"
     private const val ACTIVE_KEY = "settings_layout_active_profile"
     private const val MAX_PROFILES = 30
 
@@ -96,6 +96,44 @@ object SettingsLayoutStore {
 
     private fun decodeLocal(raw: String): SettingsLayout? =
         (SettingsLayoutCodec.decode(raw, icons.keys, maxBytes = Int.MAX_VALUE) as? LayoutDecode.Ok)?.layout
+
+    /** What a restore of these raw values can't fully bring back, for the restore summary. */
+    fun inspectRestored(
+        layoutRaw: String?,
+        profilesRaw: String?,
+    ): LayoutRestoreNotes {
+        var newer = false
+        var dropped = 0
+        var skipped = 0
+
+        fun check(raw: String) =
+            when (val r = SettingsLayoutCodec.decode(raw, icons.keys, maxBytes = Int.MAX_VALUE)) {
+                is LayoutDecode.Ok -> {
+                    newer = newer || r.newerSchema
+                    dropped += r.dropped
+                    true
+                }
+                is LayoutDecode.Rejected -> false
+            }
+        if (layoutRaw != null && !check(layoutRaw)) skipped++
+        if (profilesRaw != null) {
+            try {
+                val arr = JSONArray(profilesRaw)
+                for (i in 0 until arr.length()) {
+                    val ok =
+                        try {
+                            check(arr.getJSONObject(i).getJSONObject("layout").toString())
+                        } catch (_: Exception) {
+                            false
+                        }
+                    if (!ok) skipped++
+                }
+            } catch (_: Exception) {
+                skipped++
+            }
+        }
+        return LayoutRestoreNotes(newer, dropped, skipped)
+    }
 
     // ---- Saved profiles --------------------------------------------------------------------
 
@@ -210,4 +248,13 @@ object SettingsLayoutStore {
         val p = ShizukuSettings.getPreferences()
         if (p.getString(ACTIVE_KEY, null) == id) p.edit().remove(ACTIVE_KEY).apply()
     }
+}
+
+/** Layout parts a restore could not bring back as-is; see [SettingsLayoutStore.inspectRestored]. */
+data class LayoutRestoreNotes(
+    val newerSchema: Boolean,
+    val droppedEntries: Int,
+    val unreadable: Int,
+) {
+    val isEmpty get() = !newerSchema && droppedEntries == 0 && unreadable == 0
 }

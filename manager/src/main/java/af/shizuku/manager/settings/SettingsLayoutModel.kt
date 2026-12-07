@@ -90,6 +90,8 @@ sealed interface LayoutDecode {
     data class Ok(
         val layout: SettingsLayout,
         val dropped: Int,
+        /** Made by a newer app: known fields were read, anything this build doesn't know was ignored. */
+        val newerSchema: Boolean = false,
     ) : LayoutDecode
 
     data class Rejected(
@@ -141,7 +143,10 @@ object SettingsLayoutCodec {
             }
         val version = o.optInt("schemaVersion", -1)
         if (version < 1) return LayoutDecode.Rejected("Not a settings layout file")
-        if (version > SettingsLayoutRules.SCHEMA_VERSION) return LayoutDecode.Rejected("Made by a newer version of the app")
+        // A newer file is still read best-effort (unknown fields are ignored) so a restore or import
+        // from a newer build brings back everything this one understands. Older versions: add a
+        // migration step here when the schema changes; v1 is the only shape so far.
+        val newerSchema = version > SettingsLayoutRules.SCHEMA_VERSION
 
         var dropped = 0
 
@@ -239,7 +244,7 @@ object SettingsLayoutCodec {
                 sectionTitles = strings("sectionTitles", SettingsLayoutRules.MAX_TITLE),
                 collapsed = collapsed,
             )
-        return LayoutDecode.Ok(layout, dropped)
+        return LayoutDecode.Ok(layout, dropped, newerSchema)
     }
 
     /** [base] with [top] on top: the user's value wins per key, and a group's order list is replaced wholesale. */
