@@ -31,6 +31,13 @@ class SettingsLayoutCodecTest {
     }
 
     @Test
+    fun movesIntoUndefinedCustomSectionAreDropped() {
+        val r = ok("""{"schemaVersion":1,"moves":{"a":"custom:nope","b":"custom:real"},"sections":{"behavior":{"real":"Mine"}}}""")
+        assertEquals(mapOf("b" to "custom:real"), r.layout.moves)
+        assertEquals(1, r.dropped)
+    }
+
+    @Test
     fun roundTrips() {
         val r = ok(SettingsLayoutCodec.encode(sample))
         assertEquals(sample, r.layout)

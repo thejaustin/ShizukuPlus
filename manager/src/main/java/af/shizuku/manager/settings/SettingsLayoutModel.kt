@@ -95,8 +95,10 @@ sealed interface LayoutDecode {
     ) : LayoutDecode
 
     data class Rejected(
-        val reason: String,
+        val reason: RejectReason,
     ) : LayoutDecode
+
+    enum class RejectReason { TOO_LARGE, NOT_A_LAYOUT }
 }
 
 object SettingsLayoutCodec {
@@ -123,7 +125,7 @@ object SettingsLayoutCodec {
         allowedIcons: Set<String>,
         maxBytes: Int = SettingsLayoutRules.MAX_IMPORT_BYTES,
     ): LayoutDecode {
-        if (raw.toByteArray().size > maxBytes) return LayoutDecode.Rejected("File is too large")
+        if (raw.toByteArray().size > maxBytes) return LayoutDecode.Rejected(LayoutDecode.RejectReason.TOO_LARGE)
         // org.json recurses per bracket, so deep nesting can overflow the stack before any size check helps.
         var depth = 0
         var maxDepth = 0
@@ -134,15 +136,15 @@ object SettingsLayoutCodec {
                 depth--
             }
         }
-        if (maxDepth > 16) return LayoutDecode.Rejected("Not a settings layout file")
+        if (maxDepth > 16) return LayoutDecode.Rejected(LayoutDecode.RejectReason.NOT_A_LAYOUT)
         val o =
             try {
                 JSONObject(raw)
             } catch (_: Exception) {
-                return LayoutDecode.Rejected("Not a settings layout file")
+                return LayoutDecode.Rejected(LayoutDecode.RejectReason.NOT_A_LAYOUT)
             }
         val version = o.optInt("schemaVersion", -1)
-        if (version < 1) return LayoutDecode.Rejected("Not a settings layout file")
+        if (version < 1) return LayoutDecode.Rejected(LayoutDecode.RejectReason.NOT_A_LAYOUT)
         // A newer file is still read best-effort (unknown fields are ignored) so a restore or import
         // from a newer build brings back everything this one understands. Older versions: add a
         // migration step here when the schema changes; v1 is the only shape so far.
@@ -244,7 +246,15 @@ object SettingsLayoutCodec {
                 sectionTitles = strings("sectionTitles", SettingsLayoutRules.MAX_TITLE),
                 collapsed = collapsed,
             )
-        return LayoutDecode.Ok(layout, dropped, newerSchema)
+        // A move into a custom section nobody defines would make the row vanish: drop it.
+        val customIds = sections.values.flatMap { it.keys }.toSet()
+        val (liveMoves, deadMoves) =
+            layout.moves.entries.partition { (_, dest) ->
+                val g = dest.substringAfter('#')
+                !g.startsWith(SettingsLayoutStore.SECTION_PREFIX) || g.removePrefix(SettingsLayoutStore.SECTION_PREFIX) in customIds
+            }
+        dropped += deadMoves.size
+        return LayoutDecode.Ok(layout.copy(moves = liveMoves.associate { it.key to it.value }), dropped, newerSchema)
     }
 
     /** [base] with [top] on top: the user's value wins per key, and a group's order list is replaced wholesale. */

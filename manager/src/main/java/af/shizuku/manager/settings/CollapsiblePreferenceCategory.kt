@@ -296,6 +296,8 @@ class CollapsiblePreferenceCategory
             if (changed) updateChildren()
         }
 
+        fun isChildUnavailable(key: String): Boolean = unavailableChildKeys.contains(key)
+
         private fun updateChildren() {
             for (i in 0 until preferenceCount) applyAvailability(getPreference(i))
         }

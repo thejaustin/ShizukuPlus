@@ -2311,6 +2311,10 @@
     <string name="settings_layout_switch">Switch to this layout</string>
     <string name="settings_layout_update">Update with my current layout</string>
     <string name="settings_layout_delete">Delete</string>
+    <string name="settings_layout_reject_too_large">That file is too large.</string>
+    <string name="settings_layout_reject_not_layout">That isn\'t a settings layout file.</string>
+    <string name="settings_layout_reject_empty">That layout has nothing to import.</string>
+    <string name="settings_layout_imported_name">Imported layout</string>
     <string name="settings_layout_import_newer">This file was made by a newer version of the app. Everything this version understands is imported; the rest is ignored.</string>
     <string name="restore_notes_header">Not everything could be restored exactly:</string>
     <string name="restore_note_newer_backup">This backup is from a newer version of the app. Settings this version doesn\'t have are kept but have no effect.</string>

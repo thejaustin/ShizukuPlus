@@ -42,7 +42,17 @@ object SettingsLayoutFiles {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when (result) {
                     null -> fail(context, context.getString(R.string.settings_layout_export_failed))
-                    is LayoutDecode.Rejected -> fail(context, result.reason)
+                    is LayoutDecode.Rejected ->
+                        fail(
+                            context,
+                            context.getString(
+                                if (result.reason == LayoutDecode.RejectReason.TOO_LARGE) {
+                                    R.string.settings_layout_reject_too_large
+                                } else {
+                                    R.string.settings_layout_reject_not_layout
+                                },
+                            ),
+                        )
                     is LayoutDecode.Ok -> preview(context, uri, result, onChanged)
                 }
             }
@@ -59,7 +69,7 @@ object SettingsLayoutFiles {
             }
         } catch (_: Exception) {
             null
-        } ?: "Imported"
+        } ?: context.getString(R.string.settings_layout_imported_name)
 
     private fun fail(
         context: Context,
@@ -74,7 +84,7 @@ object SettingsLayoutFiles {
     ) {
         val l = result.layout
         if (l.isEmpty) {
-            fail(context, "Nothing to import")
+            fail(context, context.getString(R.string.settings_layout_reject_empty))
             return
         }
         val name =
@@ -82,7 +92,7 @@ object SettingsLayoutFiles {
                 .substringAfterLast('/')
                 .removeSuffix(".json")
                 .take(SettingsLayoutRules.MAX_PROFILE_NAME)
-                .ifBlank { "Imported" }
+                .ifBlank { context.getString(R.string.settings_layout_imported_name) }
         val changes = l.titles.size + l.summaries.size + l.iconNames.size + l.moves.size + l.order.size + l.sections.size + l.sectionTitles.size + l.collapsed.size
         var msg = context.getString(R.string.settings_layout_import_message, changes, l.titles.size + l.sectionTitles.size, l.moves.size, l.sections.values.sumOf { it.size }, name)
         if (result.newerSchema) msg += "\n\n" + context.getString(R.string.settings_layout_import_newer)

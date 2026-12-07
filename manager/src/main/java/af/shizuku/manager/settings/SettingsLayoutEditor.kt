@@ -119,10 +119,22 @@ object SettingsLayoutEditor {
             }
             val target = groups[dest.substringAfter('#')] as? PreferenceCategory ?: return@forEach
             if (pref.parent !== target) {
-                pref.parent?.removePreference(pref)
+                // Rows the page hid because they don't apply here must stay hidden after the move.
+                val oldParent = pref.parent
+                val unavailable =
+                    if (oldParent is CollapsiblePreferenceCategory) {
+                        pref.key?.let { oldParent.isChildUnavailable(it) } == true
+                    } else {
+                        !pref.isVisible
+                    }
+                oldParent?.removePreference(pref)
                 target.addPreference(pref)
-                // A collapsed section hides its rows; a plain one never un-hides them.
-                if (target !is CollapsiblePreferenceCategory) pref.isVisible = true
+                if (unavailable) {
+                    pref.setAvailable(false)
+                } else if (target !is CollapsiblePreferenceCategory) {
+                    // A collapsed section hides its rows; a plain one never un-hides them.
+                    pref.isVisible = true
+                }
             }
         }
         layout.moves.forEach { (k, dest) ->
