@@ -74,6 +74,7 @@ fun SettingsScreen(
     layoutEditing: Boolean = false,
     onToggleLayoutEdit: () -> Unit = {},
     onResetLayout: () -> Unit = {},
+    onLayouts: () -> Unit = {},
 ) {
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -291,7 +292,7 @@ fun SettingsScreen(
                                     contentDescription = stringResource(R.string.cd_settings_search),
                                 )
                             }
-                            LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout)
+                            LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout, onLayouts)
                         }
 
                         // Title and One UI subtitle: slides from center (expanded) → start (collapsed) via BiasAlignment just like HomeScreen.
@@ -428,7 +429,7 @@ fun SettingsScreen(
                                         contentDescription = stringResource(R.string.cd_settings_search),
                                     )
                                 }
-                                LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout)
+                                LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout, onLayouts)
                             },
                             colors =
                                 TopAppBarDefaults.topAppBarColors(
@@ -628,6 +629,7 @@ private fun LayoutEditMenu(
     editing: Boolean,
     onToggleEdit: () -> Unit,
     onReset: () -> Unit,
+    onLayouts: () -> Unit,
 ) {
     if (!enabled) return
     var open by remember { mutableStateOf(false) }
@@ -651,6 +653,13 @@ private fun LayoutEditMenu(
                 onClick = {
                     open = false
                     onToggleEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings_layout_menu_layouts)) },
+                onClick = {
+                    open = false
+                    onLayouts()
                 },
             )
             DropdownMenuItem(

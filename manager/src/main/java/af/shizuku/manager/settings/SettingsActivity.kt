@@ -236,6 +236,7 @@ class SettingsActivity :
                     layoutEditing = layoutEditing,
                     onToggleLayoutEdit = { toggleLayoutEditing() },
                     onResetLayout = { confirmResetLayout() },
+                    onLayouts = { SettingsLayoutProfilesUi.show(this) { currentSettingsFragment()?.rebuildPreferences() } },
                     searchResults = searchResults,
                     onSearchQueryChanged = { query ->
                         if (query.isBlank()) {

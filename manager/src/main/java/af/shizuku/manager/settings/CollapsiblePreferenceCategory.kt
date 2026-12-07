@@ -357,6 +357,15 @@ class CollapsiblePreferenceCategory
             }
         }
 
+        /** A layout's starting state for this section; anything the user already chose by tapping it wins. */
+        fun applyDefaultExpanded(open: Boolean) {
+            if (!collapsible || expanded == open) return
+            if (shouldPersist() && preferenceManager?.sharedPreferences?.contains(key) == true) return
+            expanded = open
+            updateChildren()
+            notifyChanged()
+        }
+
         fun expand() {
             if (!expanded) {
                 expanded = true

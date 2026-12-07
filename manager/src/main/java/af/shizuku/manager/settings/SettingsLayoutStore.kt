@@ -127,7 +127,7 @@ object SettingsLayoutStore {
 
     fun activeProfile(): LayoutProfile? {
         val id = ShizukuSettings.getPreferences().getString(ACTIVE_KEY, null) ?: return null
-        return profiles().firstOrNull { it.id == id }
+        return (profiles() + SettingsLayoutPresets.all).firstOrNull { it.id == id }
     }
 
     /** True when the layout in use differs from its saved copy (or was never saved) - ask before replacing it. */
@@ -161,6 +161,23 @@ object SettingsLayoutStore {
             .edit()
             .putString(ACTIVE_KEY, profile.id)
             .apply()
+    }
+
+    /** Replace swaps the whole layout; base keeps the user's own edits on top of the preset's. */
+    fun applyPreset(
+        preset: LayoutProfile,
+        keepMyEdits: Boolean,
+    ) {
+        if (keepMyEdits) {
+            save(SettingsLayoutCodec.layer(preset.layout, load()))
+            ShizukuSettings
+                .getPreferences()
+                .edit()
+                .remove(ACTIVE_KEY)
+                .apply()
+        } else {
+            applyProfile(preset)
+        }
     }
 
     fun deleteProfile(id: String) {

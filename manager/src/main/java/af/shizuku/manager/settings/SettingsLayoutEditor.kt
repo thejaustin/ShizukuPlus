@@ -91,6 +91,7 @@ object SettingsLayoutEditor {
         layout.titles.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.title = t }
         layout.summaries.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.summary = t }
         layout.sectionTitles.forEach { (k, t) -> (groups[k] as? PreferenceCategory)?.title = t }
+        layout.collapsed.forEach { (k, c) -> (groups[k] as? CollapsiblePreferenceCategory)?.applyDefaultExpanded(!c) }
         layout.iconNames.forEach { (k, n) ->
             val res = SettingsLayoutStore.icons[n] ?: return@forEach
             rows[k]?.takeIf { editable(it) }?.icon = context.getDrawable(res)
