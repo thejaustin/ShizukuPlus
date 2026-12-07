@@ -279,6 +279,17 @@ object SettingsLayoutEditor {
         val pad = (20 * dp).toInt()
         val layout = SettingsLayoutStore.load()
         val dialog = BottomSheetDialog(context)
+        // One UI rounds sheets and buttons more than stock M3, so match it when that theme is on.
+        val oneUi = af.shizuku.manager.ShizukuSettings.isOneUiThemeEnabled()
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return@setOnShowListener
+            val r = (if (oneUi) 30 else 28) * dp
+            sheet.background =
+                android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                    setColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, 0))
+                }
+        }
 
         val root =
             LinearLayout(context).apply {
@@ -292,6 +303,12 @@ object SettingsLayoutEditor {
                 setPadding(0, pad / 2, 0, pad / 4)
             }
 
+        root.addView(
+            TextView(context).apply {
+                text = originalTitle ?: pref.title
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
+            },
+        )
         root.addView(label(R.string.settings_layout_name))
         val nameField =
             EditText(context).apply {
@@ -305,7 +322,12 @@ object SettingsLayoutEditor {
         var chosenIcon = layout.iconNames[key]
         val grid = GridLayout(context).apply { columnCount = 7 }
         val cells = HashMap<String, ImageView>()
-        fun mark() = cells.forEach { (n, v) -> v.alpha = if (chosenIcon == null || chosenIcon == n) 1f else 0.35f }
+        val selectedBg =
+            android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondaryContainer, 0))
+            }
+        fun mark() = cells.forEach { (n, v) -> v.background = if (chosenIcon == n) selectedBg.constantState?.newDrawable() else null }
         SettingsLayoutStore.icons.forEach { (name, res) ->
             val cell =
                 ImageView(context).apply {
@@ -381,6 +403,7 @@ object SettingsLayoutEditor {
             }
         buttons.addView(
             MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                cornerRadius = (if (oneUi) 40 else 20) * dp.toInt()
                 setText(R.string.settings_layout_reset_item)
                 setOnClickListener {
                     SettingsLayoutStore.resetItem(key)
@@ -391,6 +414,7 @@ object SettingsLayoutEditor {
         )
         buttons.addView(
             MaterialButton(context).apply {
+                cornerRadius = (if (oneUi) 40 else 20) * dp.toInt()
                 setText(R.string.settings_layout_save)
                 setOnClickListener {
                     val l = SettingsLayoutStore.load()

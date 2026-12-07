@@ -631,6 +631,11 @@ private fun LayoutEditMenu(
 ) {
     if (!enabled) return
     var open by remember { mutableStateOf(false) }
+    if (editing) {
+        // While editing, the way out is one tap away rather than inside the menu.
+        FilledTonalButton(onClick = onToggleEdit) { Text(stringResource(R.string.settings_layout_menu_done)) }
+        return
+    }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(
