@@ -16,7 +16,7 @@ pluginManagement {
         id "dev.rikka.tools.autoresconfig" version "1.2.2"
         id "dev.rikka.tools.materialthemebuilder" version "1.6.0"
         id "dev.rikka.tools.refine" version "4.4.0"
-        id "io.sentry.android.gradle" version "6.27.0" apply false
+        id "io.sentry.android.gradle" version "6.28.0" apply false
         id "com.diffplug.spotless" version "8.12.0"
     }
 
