@@ -12,6 +12,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
@@ -172,6 +175,34 @@ object SettingsLayoutEditor {
     private fun children(group: PreferenceGroup): List<Preference> =
         (0 until group.preferenceCount).map { group.getPreference(it) }.sortedBy { it.order }
 
+    /** Puts [pref] at [index] among its siblings. */
+    private fun moveTo(
+        group: PreferenceGroup,
+        pref: Preference,
+        index: Int,
+    ): Boolean {
+        val list = children(group).toMutableList()
+        if (!list.remove(pref)) return false
+        list.add(index.coerceIn(0, list.size), pref)
+        group.isOrderingAsAdded = false
+        list.forEachIndexed { i, p -> p.order = i }
+        return true
+    }
+
+    /** Moves a row one place for TalkBack and switch access, where dragging isn't possible. */
+    private fun moveBy(
+        pref: Preference,
+        delta: Int,
+    ): Boolean {
+        val group = pref.parent ?: return false
+        val list = children(group)
+        val target = list.getOrNull(list.indexOf(pref) + delta) ?: return false
+        if (target is PreferenceGroup || !editable(target)) return false
+        if (!moveTo(group, pref, list.indexOf(target))) return false
+        persistOrder(group)
+        return true
+    }
+
     private fun persistOrder(group: PreferenceGroup) {
         val id = groupId(group)
         val keys = children(group).mapNotNull { it.key }
@@ -186,6 +217,7 @@ object SettingsLayoutEditor {
         rv: RecyclerView,
         isEditing: () -> Boolean,
         prefAtPosition: (Int) -> Preference?,
+        onMoved: () -> Unit,
         onEdit: (Preference) -> Unit,
     ) {
         val touchHelper =
@@ -213,14 +245,10 @@ object SettingsLayoutEditor {
                         val to = prefAt(recyclerView, target.bindingAdapterPosition) ?: return false
                         val group = from.parent ?: return false
                         if (to.parent !== group || to is PreferenceGroup) return false
-                        val list = children(group).toMutableList()
+                        val list = children(group)
                         val toIdx = list.indexOf(to)
                         if (toIdx < 0 || from === to) return false
-                        list.remove(from)
-                        list.add(toIdx, from)
-                        group.isOrderingAsAdded = false
-                        list.forEachIndexed { i, p -> p.order = i }
-                        return true
+                        return moveTo(group, from, toIdx)
                     }
 
                     override fun onSwiped(
@@ -251,6 +279,46 @@ object SettingsLayoutEditor {
                 },
             )
         touchHelper.attachToRecyclerView(rv)
+
+        val upId = R.id.action_move_card_up
+        val downId = R.id.action_move_card_down
+        rv.addOnChildAttachStateChangeListener(
+            object : RecyclerView.OnChildAttachStateChangeListener {
+                override fun onChildViewAttachedToWindow(view: View) {
+                    ViewCompat.setAccessibilityDelegate(
+                        view,
+                        object : AccessibilityDelegateCompat() {
+                            private fun pref() = rv.getChildAdapterPosition(view).takeIf { it >= 0 }?.let(prefAtPosition)
+
+                            override fun onInitializeAccessibilityNodeInfo(
+                                host: View,
+                                info: AccessibilityNodeInfoCompat,
+                            ) {
+                                super.onInitializeAccessibilityNodeInfo(host, info)
+                                if (!isEditing() || !editable(pref())) return
+                                info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(upId, host.context.getString(R.string.settings_layout_move_up)))
+                                info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(downId, host.context.getString(R.string.settings_layout_move_down)))
+                            }
+
+                            override fun performAccessibilityAction(
+                                host: View,
+                                action: Int,
+                                args: android.os.Bundle?,
+                            ): Boolean {
+                                val p = pref()
+                                if (isEditing() && editable(p) && (action == upId || action == downId)) {
+                                    if (moveBy(p!!, if (action == upId) -1 else 1)) onMoved()
+                                    return true
+                                }
+                                return super.performAccessibilityAction(host, action, args)
+                            }
+                        },
+                    )
+                }
+
+                override fun onChildViewDetachedFromWindow(view: View) = Unit
+            },
+        )
 
         val taps =
             android.view.GestureDetector(

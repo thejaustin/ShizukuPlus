@@ -2297,6 +2297,8 @@
     <string name="settings_layout_new_section">New section on this page…</string>
     <string name="settings_layout_reset_item">Reset item</string>
     <string name="settings_layout_save">Save</string>
+    <string name="settings_layout_move_up">Move up</string>
+    <string name="settings_layout_move_down">Move down</string>
     <string name="settings_layout_menu_edit">Edit layout</string>
     <string name="settings_layout_menu_done">Done editing</string>
     <string name="settings_layout_menu_reset">Reset layout</string>

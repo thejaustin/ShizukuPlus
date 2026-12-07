@@ -483,6 +483,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 recyclerView,
                 { layoutEditing },
                 { pos -> (preferenceAdapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(pos) },
+                { rebuildPreferences() },
             ) { pref ->
                 preferenceScreen?.let { screen ->
                     SettingsLayoutEditor.showEditSheet(
