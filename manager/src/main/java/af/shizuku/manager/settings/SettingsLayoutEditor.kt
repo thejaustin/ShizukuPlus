@@ -472,6 +472,7 @@ object SettingsLayoutEditor {
                 setText(pref.title)
                 hint = originalTitle
                 setSingleLine()
+                filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_TITLE))
             }
         root.addView(nameField)
 
@@ -554,7 +555,11 @@ object SettingsLayoutEditor {
                                 newSectionName = null
                                 text = context.getString(R.string.settings_layout_move, names[i])
                             } else {
-                                val input = EditText(context).apply { setSingleLine() }
+                                val input =
+                                    EditText(context).apply {
+                                        setSingleLine()
+                                        filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_TITLE))
+                                    }
                                 AlertDialog
                                     .Builder(context)
                                     .setTitle(R.string.settings_layout_new_section)

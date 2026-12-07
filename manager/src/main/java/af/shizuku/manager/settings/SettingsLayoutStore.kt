@@ -104,9 +104,13 @@ object SettingsLayoutStore {
         return try {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
-                val o = arr.getJSONObject(i)
-                val layout = decodeLocal(o.getJSONObject("layout").toString()) ?: return@mapNotNull null
-                LayoutProfile(o.getString("id"), o.getString("name"), layout)
+                try {
+                    val o = arr.getJSONObject(i)
+                    val layout = decodeLocal(o.getJSONObject("layout").toString()) ?: return@mapNotNull null
+                    LayoutProfile(o.getString("id"), o.getString("name"), layout)
+                } catch (_: Exception) {
+                    null
+                }
             }
         } catch (_: Exception) {
             emptyList()

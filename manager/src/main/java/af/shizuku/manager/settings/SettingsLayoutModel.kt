@@ -122,6 +122,17 @@ object SettingsLayoutCodec {
         maxBytes: Int = SettingsLayoutRules.MAX_IMPORT_BYTES,
     ): LayoutDecode {
         if (raw.toByteArray().size > maxBytes) return LayoutDecode.Rejected("File is too large")
+        // org.json recurses per bracket, so deep nesting can overflow the stack before any size check helps.
+        var depth = 0
+        var maxDepth = 0
+        for (c in raw) {
+            if (c == '[' || c == '{') {
+                maxDepth = maxOf(maxDepth, ++depth)
+            } else if (c == ']' || c == '}') {
+                depth--
+            }
+        }
+        if (maxDepth > 16) return LayoutDecode.Rejected("Not a settings layout file")
         val o =
             try {
                 JSONObject(raw)

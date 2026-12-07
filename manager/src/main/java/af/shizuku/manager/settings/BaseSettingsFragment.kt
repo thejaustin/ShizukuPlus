@@ -88,13 +88,21 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         preferenceScreen?.let {
             // Layout edits go in before icons are captured, so a re-icon is styled like any other.
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+                // A bad saved or imported layout must never keep the page from opening.
                 layoutOriginalTitles =
-                    SettingsLayoutEditor.apply(
-                        requireContext(),
-                        javaClass.name,
-                        it,
-                        arguments?.getBoolean(SettingsLayoutStore.ARG_SHOW_ALL) == true,
-                    ) { item -> (activity as? SettingsActivity)?.navigateToSetting(item, showAll = true) }
+                    try {
+                        SettingsLayoutEditor.apply(
+                            requireContext(),
+                            javaClass.name,
+                            it,
+                            arguments?.getBoolean(SettingsLayoutStore.ARG_SHOW_ALL) == true,
+                        ) { item -> (activity as? SettingsActivity)?.navigateToSetting(item, showAll = true) }
+                    } catch (e: RuntimeException) {
+                        timber.log.Timber
+                            .tag("BaseSettings")
+                            .e(e, "Layout overlay failed; showing the default page")
+                        emptyMap()
+                    }
                 if (layoutEditing) SettingsLayoutEditor.expandAll(it)
             }
             captureOriginalIcons(it)
@@ -118,6 +126,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 
     private var pageBgColor: Int = 0
+    private var backdropAnimator: android.animation.ValueAnimator? = null
 
     /** Tints the page background toward the primary colour while editing so edit mode is obvious. */
     private fun applyEditBackdrop(animate: Boolean) {
@@ -143,11 +152,13 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             rv.setBackgroundColor(target)
             return
         }
-        android.animation.ValueAnimator.ofArgb(from, target).apply {
-            duration = 250
-            addUpdateListener { rv.setBackgroundColor(it.animatedValue as Int) }
-            start()
-        }
+        backdropAnimator?.cancel()
+        backdropAnimator =
+            android.animation.ValueAnimator.ofArgb(from, target).apply {
+                duration = 250
+                addUpdateListener { rv.setBackgroundColor(it.animatedValue as Int) }
+                start()
+            }
     }
 
     /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
@@ -371,6 +382,8 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 
     override fun onDestroyView() {
+        backdropAnimator?.cancel()
+        backdropAnimator = null
         activeDialogs.forEach { if (it.isShowing) it.dismiss() }
         activeDialogs.clear()
         listView?.let { rv ->
