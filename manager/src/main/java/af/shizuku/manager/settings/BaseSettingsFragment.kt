@@ -479,7 +479,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
         recyclerView.fixEdgeEffect()
         if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
-            SettingsLayoutEditor.attach(recyclerView, { layoutEditing }) { pref ->
+            SettingsLayoutEditor.attach(
+                recyclerView,
+                { layoutEditing },
+                { pos -> (preferenceAdapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(pos) },
+            ) { pref ->
                 preferenceScreen?.let { screen ->
                     SettingsLayoutEditor.showEditSheet(
                         requireContext(),
@@ -554,8 +558,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         ViewCompat.requestApplyInsets(rv)
     }
 
+    private var preferenceAdapter: RecyclerView.Adapter<*>? = null
+
     override fun onCreateAdapter(preferenceScreen: androidx.preference.PreferenceScreen): RecyclerView.Adapter<*> {
         val adapter = super.onCreateAdapter(preferenceScreen)
+        preferenceAdapter = adapter
         return object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             init {
                 setHasStableIds(adapter.hasStableIds())
@@ -638,6 +645,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                         null,
                     )
                     holder.itemView.setOnLongClickListener {
+                        if (layoutEditing) return@setOnLongClickListener false
                         val topicId =
                             af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
                                 .topicForPrefKey(pref.key)

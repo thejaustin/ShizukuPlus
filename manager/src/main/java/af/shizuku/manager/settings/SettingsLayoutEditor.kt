@@ -15,7 +15,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
-import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -183,6 +182,7 @@ object SettingsLayoutEditor {
     fun attach(
         rv: RecyclerView,
         isEditing: () -> Boolean,
+        prefAtPosition: (Int) -> Preference?,
         onEdit: (Preference) -> Unit,
     ) {
         val touchHelper =
@@ -191,7 +191,7 @@ object SettingsLayoutEditor {
                     private fun prefAt(
                         rv: RecyclerView,
                         pos: Int,
-                    ): Preference? = (rv.adapter as? PreferenceGroupAdapter)?.takeIf { pos >= 0 }?.getItem(pos)
+                    ): Preference? = if (pos >= 0) prefAtPosition(pos) else null
 
                     override fun getMovementFlags(
                         recyclerView: RecyclerView,
@@ -256,7 +256,7 @@ object SettingsLayoutEditor {
                     override fun onSingleTapUp(e: MotionEvent): Boolean {
                         val child = rv.findChildViewUnder(e.x, e.y) ?: return false
                         val pos = rv.getChildAdapterPosition(child)
-                        val pref = (rv.adapter as? PreferenceGroupAdapter)?.takeIf { pos >= 0 }?.getItem(pos)
+                        val pref = if (pos >= 0) prefAtPosition(pos) else null
                         if (editable(pref)) onEdit(pref!!)
                         return true
                     }
