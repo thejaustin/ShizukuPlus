@@ -12,6 +12,9 @@ import org.json.JSONObject
  */
 object SettingsLayoutStore {
     const val PREF_KEY = "settings_layout_overrides"
+    const val SHORTCUT_PREFIX = "shortcut:"
+    const val SECTION_PREFIX = "custom:"
+    const val ARG_SHOW_ALL = "layout_show_all"
 
     /** Rows that can never be renamed, moved or re-iconed, so the editor can't lock anyone out. */
     val lockedKeys =
@@ -59,12 +62,18 @@ object SettingsLayoutStore {
     class Layout(
         val titles: MutableMap<String, String> = linkedMapOf(),
         val iconNames: MutableMap<String, String> = linkedMapOf(),
-        /** Key of the category a row was moved into (same screen only in this version). */
+        /**
+         * Where a row was moved: a group id on the same page, or "<fragment class>#<group id>" for
+         * another page (shown there as a shortcut row, with the original hidden).
+         */
         val moves: MutableMap<String, String> = linkedMapOf(),
         /** Category key -> row keys in the user's order. */
         val order: MutableMap<String, List<String>> = linkedMapOf(),
+        /** User-made sections: page fragment class -> (section id -> title). */
+        val sections: MutableMap<String, MutableMap<String, String>> = linkedMapOf(),
     ) {
-        val isEmpty get() = titles.isEmpty() && iconNames.isEmpty() && moves.isEmpty() && order.isEmpty()
+        val isEmpty get() =
+            titles.isEmpty() && iconNames.isEmpty() && moves.isEmpty() && order.isEmpty() && sections.isEmpty()
     }
 
     fun isLocked(key: String?): Boolean = key == null || key in lockedKeys
@@ -84,6 +93,10 @@ object SettingsLayoutStore {
                             (0 until a.length()).map { a.getString(it) }
                         }
                     } ?: linkedMapOf(),
+                sections =
+                    o.optJSONObject("sections")?.let { sec ->
+                        sec.keys().asSequence().associateWithTo(linkedMapOf()) { k -> strings(sec.getJSONObject(k)) }
+                    } ?: linkedMapOf(),
             )
         } catch (_: Exception) {
             Layout()
@@ -100,6 +113,7 @@ object SettingsLayoutStore {
             o.put("icons", JSONObject(layout.iconNames as Map<*, *>))
             o.put("moves", JSONObject(layout.moves as Map<*, *>))
             o.put("order", JSONObject().also { ord -> layout.order.forEach { (k, v) -> ord.put(k, JSONArray(v)) } })
+            o.put("sections", JSONObject().also { sec -> layout.sections.forEach { (k, v) -> sec.put(k, JSONObject(v as Map<*, *>)) } })
             edit.putString(PREF_KEY, o.toString())
         }
         edit.apply()
@@ -113,7 +127,7 @@ object SettingsLayoutStore {
         l.titles.remove(key)
         l.iconNames.remove(key)
         l.moves.remove(key)
-        l.order.replaceAll { _, keys -> keys - key }
+        l.order.replaceAll { _, keys -> keys - key - "$SHORTCUT_PREFIX$key" }
         save(l)
     }
 

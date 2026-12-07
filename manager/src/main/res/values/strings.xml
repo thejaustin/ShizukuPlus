@@ -2294,6 +2294,7 @@
     <string name="settings_layout_icon">Icon</string>
     <string name="settings_layout_move">Move to: %1$s</string>
     <string name="settings_layout_move_title">Move to section</string>
+    <string name="settings_layout_new_section">New section on this page…</string>
     <string name="settings_layout_reset_item">Reset item</string>
     <string name="settings_layout_save">Save</string>
     <string name="settings_layout_menu_edit">Edit layout</string>

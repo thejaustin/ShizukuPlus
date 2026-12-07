@@ -83,7 +83,13 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         preferenceScreen?.let {
             // Layout edits go in before icons are captured, so a re-icon is styled like any other.
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
-                layoutOriginalTitles = SettingsLayoutEditor.apply(requireContext(), it)
+                layoutOriginalTitles =
+                    SettingsLayoutEditor.apply(
+                        requireContext(),
+                        javaClass.name,
+                        it,
+                        arguments?.getBoolean(SettingsLayoutStore.ARG_SHOW_ALL) == true,
+                    ) { item -> (activity as? SettingsActivity)?.navigateToSetting(item, showAll = true) }
                 if (layoutEditing) SettingsLayoutEditor.expandAll(it)
             }
             captureOriginalIcons(it)
@@ -472,6 +478,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 preferenceScreen?.let { screen ->
                     SettingsLayoutEditor.showEditSheet(
                         requireContext(),
+                        javaClass.name,
                         screen,
                         pref,
                         layoutOriginalTitles[pref.key],

@@ -327,12 +327,17 @@ class SettingsActivity :
     // destroyed"); a commit then throws, so drop the navigation instead.
     private fun canNavigate() = !isFinishing && !isDestroyed && !supportFragmentManager.isDestroyed && !supportFragmentManager.isStateSaved
 
-    private fun navigateToSetting(item: SettingsSearchEngine.SettingItem) {
+    fun navigateToSetting(
+        item: SettingsSearchEngine.SettingItem,
+        showAll: Boolean = false,
+    ) {
         if (!canNavigate()) return
         val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, item.fragmentClass)
         fragment.arguments =
             Bundle().apply {
                 putString("highlight_key", item.key)
+                // Opened from a layout shortcut: show the original row even though it was moved away.
+                if (showAll) putBoolean(SettingsLayoutStore.ARG_SHOW_ALL, true)
             }
 
         applySharedAxis(fragment)

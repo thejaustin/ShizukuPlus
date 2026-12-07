@@ -49,15 +49,30 @@ object SettingsLayoutEditor {
         }
     }
 
-    /** Applies saved edits. Returns each edited row's original title, for the editor's hint text. */
+    /**
+     * Applies saved edits to a page. [showAll] keeps rows that were moved to another page, so a
+     * shortcut can still reach the original. Returns each row's original title, for the editor.
+     */
     fun apply(
         context: Context,
+        fragmentClass: String,
         screen: PreferenceGroup,
+        showAll: Boolean,
+        openOriginal: (SettingsSearchEngine.SettingItem) -> Unit,
     ): Map<String, CharSequence?> {
         val originals = HashMap<String, CharSequence?>()
         walk(screen) { p -> if (editable(p)) originals[p.key] = p.title }
         val layout = SettingsLayoutStore.load()
         if (layout.isEmpty) return originals
+
+        layout.sections[fragmentClass]?.forEach { (id, title) ->
+            screen.addPreference(
+                PreferenceCategory(context).apply {
+                    key = SettingsLayoutStore.SECTION_PREFIX + id
+                    this.title = title
+                },
+            )
+        }
 
         val rows = HashMap<String, Preference>()
         val groups = HashMap<String, PreferenceGroup>()
@@ -71,16 +86,59 @@ object SettingsLayoutEditor {
             val res = SettingsLayoutStore.icons[n] ?: return@forEach
             rows[k]?.takeIf { editable(it) }?.icon = context.getDrawable(res)
         }
-        layout.moves.forEach { (k, g) ->
+        layout.moves.forEach { (k, dest) ->
             val pref = rows[k]?.takeIf { editable(it) } ?: return@forEach
-            val target = groups[g] as? PreferenceCategory ?: return@forEach
+            val destFragment = if ('#' in dest) dest.substringBefore('#') else fragmentClass
+            if (destFragment != fragmentClass) {
+                // Lives on another page now; it shows here only as a shortcut over there.
+                if (!showAll) removeAndPruneParent(pref)
+                return@forEach
+            }
+            val target = groups[dest.substringAfter('#')] as? PreferenceCategory ?: return@forEach
             if (pref.parent !== target) {
                 pref.parent?.removePreference(pref)
                 target.addPreference(pref)
             }
         }
+        layout.moves.forEach { (k, dest) ->
+            if ('#' !in dest || dest.substringBefore('#') != fragmentClass) return@forEach
+            val item = SettingsSearchEngine.findItemByKey(context, k) ?: return@forEach
+            if (item.fragmentClass == fragmentClass) return@forEach
+            val target = groups[dest.substringAfter('#')] as? PreferenceCategory ?: return@forEach
+            val shortcut = shortcutRow(context, item, layout, openOriginal)
+            originals[shortcut.key] = item.title
+            target.addPreference(shortcut)
+        }
         layout.order.forEach { (g, keys) -> groups[g]?.let { reorder(it, keys) } }
         return originals
+    }
+
+    private fun shortcutRow(
+        context: Context,
+        item: SettingsSearchEngine.SettingItem,
+        layout: SettingsLayoutStore.Layout,
+        openOriginal: (SettingsSearchEngine.SettingItem) -> Unit,
+    ): Preference {
+        val k = item.key!!
+        return Preference(context).apply {
+            key = SettingsLayoutStore.SHORTCUT_PREFIX + k
+            title = layout.titles[k] ?: item.title
+            summary = item.summary
+            val res = layout.iconNames[k]?.let { SettingsLayoutStore.icons[it] } ?: item.iconResId
+            if (res != 0) icon = context.getDrawable(res)
+            isPersistent = false
+            setOnPreferenceClickListener {
+                openOriginal(item)
+                true
+            }
+        }
+    }
+
+    /** Takes a row out of its section, and hides the section too if that left it empty. */
+    private fun removeAndPruneParent(pref: Preference) {
+        val parent = pref.parent ?: return
+        parent.removePreference(pref)
+        if (parent is PreferenceCategory && parent.preferenceCount == 0) parent.isVisible = false
     }
 
     /** Listed rows first, in the saved order; rows the user never placed keep their relative order after. */
@@ -202,14 +260,21 @@ object SettingsLayoutEditor {
         return out
     }
 
+    private class Target(
+        val fragmentClass: String,
+        val groupId: String,
+        val label: String,
+    )
+
     fun showEditSheet(
         context: Context,
+        fragmentClass: String,
         screen: PreferenceGroup,
         pref: Preference,
         originalTitle: CharSequence?,
         onChanged: () -> Unit,
     ) {
-        val key = pref.key ?: return
+        val key = pref.key?.removePrefix(SettingsLayoutStore.SHORTCUT_PREFIX) ?: return
         val dp = context.resources.displayMetrics.density
         val pad = (20 * dp).toInt()
         val layout = SettingsLayoutStore.load()
@@ -259,20 +324,51 @@ object SettingsLayoutEditor {
         mark()
         root.addView(grid)
 
-        val cats = categories(screen)
-        var newCategory: PreferenceCategory? = null
+        // Every section a row can go to: this page's (including unkeyed ones), other pages' keyed
+        // sections and the user's own, plus "new section".
+        val targets = mutableListOf<Target>()
+        categories(screen).forEach { c -> targets += Target(fragmentClass, groupId(c), c.title?.toString() ?: c.key ?: "?") }
+        val here = targets.map { it.groupId }.toSet()
+        SettingsSearchEngine.categories(context).filter { it.fragmentClass != fragmentClass }.forEach {
+            targets += Target(it.fragmentClass, it.key, "${SettingsSearchEngine.pageName(it.fragmentClass)} › ${it.title}")
+        }
+        layout.sections.filterKeys { it != fragmentClass }.forEach { (frag, secs) ->
+            secs.forEach { (id, title) ->
+                targets += Target(frag, SettingsLayoutStore.SECTION_PREFIX + id, "${SettingsSearchEngine.pageName(frag)} › $title")
+            }
+        }
+        var newTarget: Target? = null
+        var newSectionName: String? = null
         val moveButton =
             MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = context.getString(R.string.settings_layout_move, pref.parent?.title ?: "")
-                isEnabled = cats.size > 1
+                isEnabled = targets.isNotEmpty() && here.isNotEmpty()
                 setOnClickListener {
-                    val names = cats.map { it.title?.toString() ?: it.key ?: "?" }.toTypedArray()
+                    val names = (targets.map { it.label } + context.getString(R.string.settings_layout_new_section)).toTypedArray()
                     AlertDialog
                         .Builder(context)
                         .setTitle(R.string.settings_layout_move_title)
                         .setItems(names) { _, i ->
-                            newCategory = cats[i]
-                            text = context.getString(R.string.settings_layout_move, names[i])
+                            if (i < targets.size) {
+                                newTarget = targets[i]
+                                newSectionName = null
+                                text = context.getString(R.string.settings_layout_move, names[i])
+                            } else {
+                                val input = EditText(context).apply { setSingleLine() }
+                                AlertDialog
+                                    .Builder(context)
+                                    .setTitle(R.string.settings_layout_new_section)
+                                    .setView(input)
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                                        val n = input.text.toString().trim()
+                                        if (n.isNotEmpty()) {
+                                            newSectionName = n
+                                            newTarget = null
+                                            text = context.getString(R.string.settings_layout_move, n)
+                                        }
+                                    }.show()
+                            }
                         }.show()
                 }
             }
@@ -301,11 +397,22 @@ object SettingsLayoutEditor {
                     val typed = nameField.text.toString().trim()
                     if (typed.isEmpty() || typed == originalTitle?.toString()) l.titles.remove(key) else l.titles[key] = typed
                     chosenIcon?.let { l.iconNames[key] = it } ?: l.iconNames.remove(key)
-                    newCategory?.takeIf { it !== pref.parent }?.let { target ->
-                        l.moves[key] = groupId(target)
-                        // Placed last in its new category until the user drags it.
-                        l.order[groupId(target)] =
-                            (0 until target.preferenceCount).mapNotNull { target.getPreference(it).key } + key
+                    newSectionName?.let { name ->
+                        val id = System.currentTimeMillis().toString(36)
+                        l.sections.getOrPut(fragmentClass) { linkedMapOf() }[id] = name
+                        newTarget = Target(fragmentClass, SettingsLayoutStore.SECTION_PREFIX + id, name)
+                    }
+                    newTarget?.let { t ->
+                        // Same-page moves keep the plain group id; other pages use "<fragment>#<group>".
+                        l.moves[key] = if (t.fragmentClass == fragmentClass) t.groupId else "${t.fragmentClass}#${t.groupId}"
+                        // Placed last in its new section until the user drags it.
+                        if (t.fragmentClass == fragmentClass && t.groupId in here) {
+                            walk(screen) { g ->
+                                if (g is PreferenceGroup && groupId(g) == t.groupId) {
+                                    l.order[t.groupId] = (0 until g.preferenceCount).mapNotNull { g.getPreference(it).key } - pref.key!! + pref.key!!
+                                }
+                            }
+                        }
                     }
                     SettingsLayoutStore.save(l)
                     dialog.dismiss()
