@@ -348,6 +348,15 @@ class CollapsiblePreferenceCategory
             }
         }
 
+        /** Opens the section for the layout editor without remembering it, so leaving edit mode restores the user's choice. */
+        fun expandForEditing() {
+            if (!expanded) {
+                expanded = true
+                updateChildren()
+                notifyChanged()
+            }
+        }
+
         fun expand() {
             if (!expanded) {
                 expanded = true

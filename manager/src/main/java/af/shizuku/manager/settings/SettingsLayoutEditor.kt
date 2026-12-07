@@ -102,6 +102,8 @@ object SettingsLayoutEditor {
             if (pref.parent !== target) {
                 pref.parent?.removePreference(pref)
                 target.addPreference(pref)
+                // A collapsed section hides its rows; a plain one never un-hides them.
+                if (target !is CollapsiblePreferenceCategory) pref.isVisible = true
             }
         }
         layout.moves.forEach { (k, dest) ->
@@ -162,11 +164,15 @@ object SettingsLayoutEditor {
 
     /** Expands every collapsible category so all rows can be reached while editing. */
     fun expandAll(screen: PreferenceGroup) =
-        walk(screen) { if (it is CollapsiblePreferenceCategory) it.expand() }
+        walk(screen) { if (it is CollapsiblePreferenceCategory) it.expandForEditing() }
+
+    /** Children in display order; getPreference(i) can lag a just-changed order until the adapter resyncs. */
+    private fun children(group: PreferenceGroup): List<Preference> =
+        (0 until group.preferenceCount).map { group.getPreference(it) }.sortedBy { it.order }
 
     private fun persistOrder(group: PreferenceGroup) {
         val layout = SettingsLayoutStore.load()
-        layout.order[groupId(group)] = (0 until group.preferenceCount).mapNotNull { group.getPreference(it).key }
+        layout.order[groupId(group)] = children(group).mapNotNull { it.key }
         SettingsLayoutStore.save(layout)
     }
 
@@ -204,9 +210,11 @@ object SettingsLayoutEditor {
                         val to = prefAt(recyclerView, target.bindingAdapterPosition) ?: return false
                         val group = from.parent ?: return false
                         if (to.parent !== group || to is PreferenceGroup) return false
-                        val list = (0 until group.preferenceCount).map { group.getPreference(it) }.toMutableList()
+                        val list = children(group).toMutableList()
+                        val toIdx = list.indexOf(to)
+                        if (toIdx < 0 || from === to) return false
                         list.remove(from)
-                        list.add(list.indexOf(to).let { if (list.indexOf(to) >= 0) it else list.size }, from)
+                        list.add(toIdx, from)
                         group.isOrderingAsAdded = false
                         list.forEachIndexed { i, p -> p.order = i }
                         return true
@@ -217,12 +225,25 @@ object SettingsLayoutEditor {
                         direction: Int,
                     ) = Unit
 
+                    private var dragGroup: PreferenceGroup? = null
+
+                    override fun onSelectedChanged(
+                        viewHolder: RecyclerView.ViewHolder?,
+                        actionState: Int,
+                    ) {
+                        super.onSelectedChanged(viewHolder, actionState)
+                        if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                            dragGroup = prefAt(rv, viewHolder.bindingAdapterPosition)?.parent
+                        }
+                    }
+
                     override fun clearView(
                         recyclerView: RecyclerView,
                         viewHolder: RecyclerView.ViewHolder,
                     ) {
                         super.clearView(recyclerView, viewHolder)
-                        prefAt(recyclerView, viewHolder.bindingAdapterPosition)?.parent?.let { persistOrder(it) }
+                        dragGroup?.let { persistOrder(it) }
+                        dragGroup = null
                     }
                 },
             )
@@ -251,7 +272,7 @@ object SettingsLayoutEditor {
                 ): Boolean {
                     if (!isEditing()) return false
                     taps.onTouchEvent(e)
-                    return e.actionMasked == MotionEvent.ACTION_UP
+                    return e.actionMasked == MotionEvent.ACTION_UP && rv.scrollState != RecyclerView.SCROLL_STATE_DRAGGING
                 }
             },
         )
@@ -382,7 +403,6 @@ object SettingsLayoutEditor {
         val moveButton =
             MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = context.getString(R.string.settings_layout_move, pref.parent?.title ?: "")
-                isEnabled = targets.isNotEmpty() && here.isNotEmpty()
                 setOnClickListener {
                     val names = (targets.map { it.label } + context.getString(R.string.settings_layout_new_section)).toTypedArray()
                     AlertDialog
@@ -451,7 +471,7 @@ object SettingsLayoutEditor {
                         if (t.fragmentClass == fragmentClass && t.groupId in here) {
                             walk(screen) { g ->
                                 if (g is PreferenceGroup && groupId(g) == t.groupId) {
-                                    l.order[t.groupId] = (0 until g.preferenceCount).mapNotNull { g.getPreference(it).key } - pref.key!! + pref.key!!
+                                    l.order[t.groupId] = children(g).mapNotNull { it.key } - pref.key!! + pref.key!!
                                 }
                             }
                         }

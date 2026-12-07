@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -78,6 +79,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         savedInstanceState: Bundle?,
         rootKey: String?,
     ) {
+        // Lets the list animate rows being dragged instead of redrawing everything.
+        if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+            preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
+        }
         onCreateSettingsPreferences(savedInstanceState, rootKey)
 
         preferenceScreen?.let {

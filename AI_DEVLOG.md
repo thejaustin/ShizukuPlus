@@ -120,6 +120,12 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-07 — Settings layout editor (experimental), branch `feat/settings-layout-editor`
+Where we left off: phases 1–3 committed, compiled and spotless-clean, **not pushed, not built, not device-tested** (drag/sheets need a CI prerelease; local debug can't install over the signed app).
+- `SettingsLayoutStore` (delta JSON by pref key, icons by name) + `SettingsLayoutEditor` (apply overlay after the fragment wires listeners; ItemTouchHelper drag; tap-to-edit sheet). Cross-page move = shortcut row on the target page + original removed from its page (`ARG_SHOW_ALL` keeps it when opened from the shortcut). Own sections live in `layout.sections`. Search maps renamed/moved rows (`applyLayout`).
+- Review fixes: downward drag, fling cancel on finger-up, moved rows inside collapsed sections invisible, edit-mode expand no longer persists (`expandForEditing`), comparison callback for drag animation.
+- Still to do: device test; header/"back sheet" restyle (user to say what they mean); real custom pages; reconcile `api` submodule (working copy had unpushed 7916c13, kept on local branch `keep/7916c13`; checkout is the pinned caaad6d); leftover `feat/settings-scroll-memory` commits need their own PR. Unit tests can't run in Termux (conscrypt JNI) — CI is the gate.
+
 ### 2026-11-28 — Claude (Sonnet 5.5) (deps to latest, M3E toggles, device test) [feat/m3e-motion-wavy-rebased]
 
 - **Merged:** #709 (Dependabot split + autoresconfig 1.3.x ignore), #708 (actions bumps), #711 (deps to latest), #716 (four M3E toggles; master build r3459).
