@@ -162,12 +162,17 @@ object SettingsSearchEngine {
     /** Shows a row the way the user's layout does: renamed, re-iconed, and on the page it was moved to. */
     private fun applyLayout(
         item: SettingItem,
-        layout: SettingsLayoutStore.Layout?,
+        layout: SettingsLayout?,
     ): SettingItem {
         val k = item.key ?: return item
         if (layout == null || SettingsLayoutStore.isLocked(k)) return item
         val move = layout.moves[k]
-        val cross = move?.takeIf { it.contains('#') }?.substringBefore('#')?.takeIf { it != item.fragmentClass }
+        val cross =
+            move
+                ?.takeIf { it.contains('#') }
+                ?.substringBefore('#')
+                ?.let { SettingsPages.classOf(it) }
+                ?.takeIf { it != item.fragmentClass }
         return item.copy(
             key = if (cross != null) SettingsLayoutStore.SHORTCUT_PREFIX + k else k,
             title = layout.titles[k] ?: item.title,
@@ -184,7 +189,7 @@ object SettingsSearchEngine {
         devUnlocked: Boolean,
         appIdentityOn: Boolean,
         expressivePreview: Boolean,
-        layout: SettingsLayoutStore.Layout?,
+        layout: SettingsLayout?,
     ): Boolean =
         run {
             if (!devUnlocked && item.fragmentClass == "af.shizuku.manager.settings.DeveloperOptionsFragment") return@run false

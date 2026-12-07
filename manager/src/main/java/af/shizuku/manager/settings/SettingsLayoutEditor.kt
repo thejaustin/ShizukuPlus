@@ -59,12 +59,13 @@ object SettingsLayoutEditor {
         showAll: Boolean,
         openOriginal: (SettingsSearchEngine.SettingItem) -> Unit,
     ): Map<String, CharSequence?> {
+        val pageId = SettingsPages.idOf(fragmentClass) ?: return emptyMap()
         val originals = HashMap<String, CharSequence?>()
         walk(screen) { p -> if (editable(p)) originals[p.key] = p.title }
         val layout = SettingsLayoutStore.load()
         if (layout.isEmpty) return originals
 
-        layout.sections[fragmentClass]?.forEach { (id, title) ->
+        layout.sections[pageId]?.forEach { (id, title) ->
             screen.addPreference(
                 PreferenceCategory(context).apply {
                     key = SettingsLayoutStore.SECTION_PREFIX + id
@@ -85,14 +86,16 @@ object SettingsLayoutEditor {
         }
 
         layout.titles.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.title = t }
+        layout.summaries.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.summary = t }
+        layout.sectionTitles.forEach { (k, t) -> (groups[k] as? PreferenceCategory)?.title = t }
         layout.iconNames.forEach { (k, n) ->
             val res = SettingsLayoutStore.icons[n] ?: return@forEach
             rows[k]?.takeIf { editable(it) }?.icon = context.getDrawable(res)
         }
         layout.moves.forEach { (k, dest) ->
             val pref = rows[k]?.takeIf { editable(it) } ?: return@forEach
-            val destFragment = if ('#' in dest) dest.substringBefore('#') else fragmentClass
-            if (destFragment != fragmentClass) {
+            val destPage = if ('#' in dest) dest.substringBefore('#') else pageId
+            if (destPage != pageId) {
                 // Lives on another page now; it shows here only as a shortcut over there.
                 if (!showAll) removeAndPruneParent(pref)
                 return@forEach
@@ -106,7 +109,7 @@ object SettingsLayoutEditor {
             }
         }
         layout.moves.forEach { (k, dest) ->
-            if ('#' !in dest || dest.substringBefore('#') != fragmentClass) return@forEach
+            if ('#' !in dest || dest.substringBefore('#') != pageId) return@forEach
             val item = SettingsSearchEngine.findItemByKey(context, k) ?: return@forEach
             if (item.fragmentClass == fragmentClass) return@forEach
             val target = groups[dest.substringAfter('#')] as? PreferenceCategory ?: return@forEach
@@ -121,7 +124,7 @@ object SettingsLayoutEditor {
     private fun shortcutRow(
         context: Context,
         item: SettingsSearchEngine.SettingItem,
-        layout: SettingsLayoutStore.Layout,
+        layout: SettingsLayout,
         openOriginal: (SettingsSearchEngine.SettingItem) -> Unit,
     ): Preference {
         val k = item.key!!
@@ -170,9 +173,9 @@ object SettingsLayoutEditor {
         (0 until group.preferenceCount).map { group.getPreference(it) }.sortedBy { it.order }
 
     private fun persistOrder(group: PreferenceGroup) {
-        val layout = SettingsLayoutStore.load()
-        layout.order[groupId(group)] = children(group).mapNotNull { it.key }
-        SettingsLayoutStore.save(layout)
+        val id = groupId(group)
+        val keys = children(group).mapNotNull { it.key }
+        SettingsLayoutStore.update { it.copy(order = it.order + (id to keys)) }
     }
 
     /**
@@ -286,7 +289,7 @@ object SettingsLayoutEditor {
     }
 
     private class Target(
-        val fragmentClass: String,
+        val pageId: String,
         val groupId: String,
         val label: String,
     )
@@ -300,6 +303,7 @@ object SettingsLayoutEditor {
         onChanged: () -> Unit,
     ) {
         val key = pref.key?.removePrefix(SettingsLayoutStore.SHORTCUT_PREFIX) ?: return
+        val pageId = SettingsPages.idOf(fragmentClass) ?: return
         val dp = context.resources.displayMetrics.density
         val pad = (20 * dp).toInt()
         val layout = SettingsLayoutStore.load()
@@ -388,14 +392,15 @@ object SettingsLayoutEditor {
         // Every section a row can go to: this page's (including unkeyed ones), other pages' keyed
         // sections and the user's own, plus "new section".
         val targets = mutableListOf<Target>()
-        categories(screen).forEach { c -> targets += Target(fragmentClass, groupId(c), c.title?.toString() ?: c.key ?: "?") }
+        categories(screen).forEach { c -> targets += Target(pageId, groupId(c), c.title?.toString() ?: c.key ?: "?") }
         val here = targets.map { it.groupId }.toSet()
         SettingsSearchEngine.categories(context).filter { it.fragmentClass != fragmentClass }.forEach {
-            targets += Target(it.fragmentClass, it.key, "${SettingsSearchEngine.pageName(it.fragmentClass)} › ${it.title}")
+            val page = SettingsPages.idOf(it.fragmentClass) ?: return@forEach
+            targets += Target(page, it.key, "${SettingsSearchEngine.pageName(it.fragmentClass)} › ${it.title}")
         }
-        layout.sections.filterKeys { it != fragmentClass }.forEach { (frag, secs) ->
+        layout.sections.filterKeys { it != pageId }.forEach { (frag, secs) ->
             secs.forEach { (id, title) ->
-                targets += Target(frag, SettingsLayoutStore.SECTION_PREFIX + id, "${SettingsSearchEngine.pageName(frag)} › $title")
+                targets += Target(frag, SettingsLayoutStore.SECTION_PREFIX + id, "${SettingsSearchEngine.pageName(SettingsPages.classOf(frag) ?: frag)} › $title")
             }
         }
         var newTarget: Target? = null
@@ -455,28 +460,30 @@ object SettingsLayoutEditor {
                 cornerRadius = (if (oneUi) 40 else 20) * dp.toInt()
                 setText(R.string.settings_layout_save)
                 setOnClickListener {
-                    val l = SettingsLayoutStore.load()
                     val typed = nameField.text.toString().trim()
-                    if (typed.isEmpty() || typed == originalTitle?.toString()) l.titles.remove(key) else l.titles[key] = typed
-                    chosenIcon?.let { l.iconNames[key] = it } ?: l.iconNames.remove(key)
-                    newSectionName?.let { name ->
-                        val id = System.currentTimeMillis().toString(36)
-                        l.sections.getOrPut(fragmentClass) { linkedMapOf() }[id] = name
-                        newTarget = Target(fragmentClass, SettingsLayoutStore.SECTION_PREFIX + id, name)
-                    }
-                    newTarget?.let { t ->
-                        // Same-page moves keep the plain group id; other pages use "<fragment>#<group>".
-                        l.moves[key] = if (t.fragmentClass == fragmentClass) t.groupId else "${t.fragmentClass}#${t.groupId}"
-                        // Placed last in its new section until the user drags it.
-                        if (t.fragmentClass == fragmentClass && t.groupId in here) {
-                            walk(screen) { g ->
-                                if (g is PreferenceGroup && groupId(g) == t.groupId) {
-                                    l.order[t.groupId] = children(g).mapNotNull { it.key } - pref.key!! + pref.key!!
+                    SettingsLayoutStore.update { cur ->
+                        var l = cur
+                        l = l.copy(titles = if (typed.isEmpty() || typed == originalTitle?.toString()) l.titles - key else l.titles + (key to typed))
+                        l = l.copy(iconNames = chosenIcon?.let { l.iconNames + (key to it) } ?: (l.iconNames - key))
+                        newSectionName?.let { name ->
+                            val id = System.currentTimeMillis().toString(36)
+                            l = l.copy(sections = l.sections + (pageId to ((l.sections[pageId] ?: emptyMap()) + (id to name))))
+                            newTarget = Target(pageId, SettingsLayoutStore.SECTION_PREFIX + id, name)
+                        }
+                        newTarget?.let { t ->
+                            // Same-page moves keep the plain group id; other pages use "<pageId>#<group>".
+                            l = l.copy(moves = l.moves + (key to if (t.pageId == pageId) t.groupId else "${t.pageId}#${t.groupId}"))
+                            // Placed last in its new section until the user drags it.
+                            if (t.pageId == pageId && t.groupId in here) {
+                                walk(screen) { g ->
+                                    if (g is PreferenceGroup && groupId(g) == t.groupId) {
+                                        l = l.copy(order = l.order + (t.groupId to (children(g).mapNotNull { it.key } - pref.key!! + pref.key!!)))
+                                    }
                                 }
                             }
                         }
+                        l
                     }
-                    SettingsLayoutStore.save(l)
                     dialog.dismiss()
                     onChanged()
                 }
