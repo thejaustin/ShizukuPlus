@@ -1879,3 +1879,7 @@ coordinator_root fix (carried to Apr 23).
 | ProGuard | `manager/proguard-rules.pro` |
 | UI strings | `manager/src/main/res/values/strings.xml` |
 | Settings XML | `manager/src/main/res/xml/settings*.xml` |
+
+## 2026-12-07 (later) — layout editor "not done" sweep
+- Done locally: import rejections translatable; moves into undefined custom sections dropped at decode (+test); moved rows keep app-hidden state (`isChildUnavailable`); edit mode survives rotation/process death; restore summary notes missing Icon Studio photo.
+- Still open: open sheets/typed text lost on rotation (sheets aren't DialogFragments); page rebuild re-runs onCreateSettingsPreferences coroutines; import preview shows counts only; OSS checklist + Haiku sweep; device test needs CI prerelease. Nothing pushed.
