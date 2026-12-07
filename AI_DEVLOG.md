@@ -120,6 +120,14 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-07 (later) — Layout editor slices 4–5, review fixes, app-list swipe clip [feat/settings-layout-editor]
+Where we left off: 20 commits ahead of master, **unpushed, not device-tested**. R8 (`minifyShizukuplusReleaseWithR8`) passes locally.
+- Slice 5 = edit-mode page tint (10% primary, animated). Opus review fixes: import nesting-depth cap, overlay try/catch (bad layout can't block a page), 60-char name caps, per-profile decode skip, shortcut moves keep their page, delete-profile confirm, reset save-first, import off main thread, Use-as-base layering after Replace.
+- App management swipe now clips to the group card (`onChildDraw`); square clip at first/last row corners.
+- Layouts ride the existing settings backup (they live in the same prefs); loads re-validate via `decodeLocal`.
+- Still open: import can name a non-existent target section (hides row; preview shows counts only); moves un-hide rows the app hid on purpose; rotation drops open sheets/edit mode; import rejection messages English-only; Haiku sweep + OSS checklist only done inline.
+- Next: merge to master for a CI prerelease, then device-test (drag, cross-page shortcut, search, One UI look, swipe clip).
+
 ### 2026-12-07 — Layout profiles & presets goal (phase 4+), branch feat/settings-layout-editor
 **Goal (user-approved, not yet built):** saved/shareable layouts + built-in presets + editable descriptions and section titles + background redesign, all gated behind the Experimental "Edit settings layout" toggle until stable.
 **Decisions:**
