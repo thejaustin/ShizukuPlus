@@ -68,9 +68,24 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 batteryOptimizationContinuation?.resume(accepted)
             }
 
+        buildPreferences(savedInstanceState, rootKey)
+    }
+
+    // Original (pre-edit) titles of rows the layout editor can touch, for the editor's hint text.
+    private var layoutOriginalTitles: Map<String, CharSequence?> = emptyMap()
+
+    private fun buildPreferences(
+        savedInstanceState: Bundle?,
+        rootKey: String?,
+    ) {
         onCreateSettingsPreferences(savedInstanceState, rootKey)
 
         preferenceScreen?.let {
+            // Layout edits go in before icons are captured, so a re-icon is styled like any other.
+            if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+                layoutOriginalTitles = SettingsLayoutEditor.apply(requireContext(), it)
+                if (layoutEditing) SettingsLayoutEditor.expandAll(it)
+            }
             captureOriginalIcons(it)
             IconStyleHelper.applyToTree(requireContext(), it)
             fixDeprecatedListPreferenceSummaries(it)
@@ -78,6 +93,25 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 bypassSettingDisabling(it)
             }
         }
+    }
+
+    /** True while the user is editing the settings layout in place. */
+    var layoutEditing: Boolean = false
+        private set
+
+    fun setLayoutEditing(editing: Boolean) {
+        if (layoutEditing == editing) return
+        layoutEditing = editing
+        if (editing) preferenceScreen?.let { SettingsLayoutEditor.expandAll(it) }
+    }
+
+    /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
+    fun rebuildPreferences() {
+        val rv = listView
+        val state = rv?.layoutManager?.onSaveInstanceState()
+        originalIcons.clear()
+        buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        rv?.post { state?.let { rv.layoutManager?.onRestoreInstanceState(it) } }
     }
 
     private fun getPrefIconCacheKey(
@@ -214,6 +248,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     open fun getTitle(): CharSequence? = null
 
     override fun onResume() {
+        (activity as? SettingsActivity)?.let { setLayoutEditing(it.layoutEditing) }
         super.onResume()
 
         val title = getTitle()
@@ -432,6 +467,18 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
 
         recyclerView.fixEdgeEffect()
+        if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+            SettingsLayoutEditor.attach(recyclerView, { layoutEditing }) { pref ->
+                preferenceScreen?.let { screen ->
+                    SettingsLayoutEditor.showEditSheet(
+                        requireContext(),
+                        screen,
+                        pref,
+                        layoutOriginalTitles[pref.key],
+                    ) { rebuildPreferences() }
+                }
+            }
+        }
         recyclerView.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(

@@ -43,6 +43,29 @@ class SettingsActivity :
         }
 
     private var preferenceScrollState: TopAppBarState? = null
+
+    /** True while the experimental in-place layout editor is active. Read by each page as it appears. */
+    var layoutEditing by mutableStateOf(false)
+        private set
+
+    private fun currentSettingsFragment() = supportFragmentManager.findFragmentById(R.id.fragment_container) as? BaseSettingsFragment
+
+    private fun toggleLayoutEditing() {
+        layoutEditing = !layoutEditing
+        currentSettingsFragment()?.setLayoutEditing(layoutEditing)
+        if (layoutEditing) android.widget.Toast.makeText(this, R.string.settings_layout_editing_hint, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun confirmResetLayout() {
+        androidx.appcompat.app.AlertDialog
+            .Builder(this)
+            .setMessage(R.string.settings_layout_reset_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.settings_layout_menu_reset) { _, _ ->
+                SettingsLayoutStore.reset()
+                currentSettingsFragment()?.rebuildPreferences()
+            }.show()
+    }
     private var _isScrollIdle by mutableStateOf(true)
 
     fun getExpandedHeaderHeightPx(): Int {
@@ -202,6 +225,10 @@ class SettingsActivity :
                         }
                     },
                     onNavigateToSetting = { item -> navigateToSetting(item) },
+                    layoutMenuEnabled = af.shizuku.manager.ShizukuSettings.isSettingsLayoutEditorEnabled(),
+                    layoutEditing = layoutEditing,
+                    onToggleLayoutEdit = { toggleLayoutEditing() },
+                    onResetLayout = { confirmResetLayout() },
                     searchResults = searchResults,
                     onSearchQueryChanged = { query ->
                         if (query.isBlank()) {

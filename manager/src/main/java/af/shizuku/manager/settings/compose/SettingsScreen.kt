@@ -69,6 +69,11 @@ fun SettingsScreen(
         af.shizuku.manager.ShizukuSettings
             .isOneHandedModeEnabled(),
     onScrollStateCreated: (TopAppBarState) -> Unit = {},
+    // Experimental in-place layout editor: an overflow menu shown only when the option is on.
+    layoutMenuEnabled: Boolean = false,
+    layoutEditing: Boolean = false,
+    onToggleLayoutEdit: () -> Unit = {},
+    onResetLayout: () -> Unit = {},
 ) {
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -286,6 +291,7 @@ fun SettingsScreen(
                                     contentDescription = stringResource(R.string.cd_settings_search),
                                 )
                             }
+                            LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout)
                         }
 
                         // Title and One UI subtitle: slides from center (expanded) → start (collapsed) via BiasAlignment just like HomeScreen.
@@ -422,6 +428,7 @@ fun SettingsScreen(
                                         contentDescription = stringResource(R.string.cd_settings_search),
                                     )
                                 }
+                                LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout)
                             },
                             colors =
                                 TopAppBarDefaults.topAppBarColors(
@@ -613,4 +620,41 @@ fun SafePreferenceIcon(
         },
         modifier = modifier,
     )
+}
+
+@Composable
+private fun LayoutEditMenu(
+    enabled: Boolean,
+    editing: Boolean,
+    onToggleEdit: () -> Unit,
+    onReset: () -> Unit,
+) {
+    if (!enabled) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert_24),
+                contentDescription = stringResource(R.string.cd_settings_more),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = {
+                    Text(stringResource(if (editing) R.string.settings_layout_menu_done else R.string.settings_layout_menu_edit))
+                },
+                onClick = {
+                    open = false
+                    onToggleEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings_layout_menu_reset)) },
+                onClick = {
+                    open = false
+                    onReset()
+                },
+            )
+        }
+    }
 }

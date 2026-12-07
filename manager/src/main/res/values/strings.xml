@@ -2288,4 +2288,18 @@
     <string name="settings_verify_group_local">Local</string>
     <string name="settings_verify_group_virustotal">VirusTotal</string>
     <string name="settings_verify_group_pithus">Pithus</string>
+    <string name="settings_layout_editor_title">Edit settings layout</string>
+    <string name="settings_layout_editor_summary">Adds an Edit layout item to the menu at the top right of Settings. Long-press a row to drag it, tap it to rename it, change its icon or move it to another section on the same page.</string>
+    <string name="settings_layout_name">Name</string>
+    <string name="settings_layout_icon">Icon</string>
+    <string name="settings_layout_move">Move to: %1$s</string>
+    <string name="settings_layout_move_title">Move to section</string>
+    <string name="settings_layout_reset_item">Reset item</string>
+    <string name="settings_layout_save">Save</string>
+    <string name="settings_layout_menu_edit">Edit layout</string>
+    <string name="settings_layout_menu_done">Done editing</string>
+    <string name="settings_layout_menu_reset">Reset layout</string>
+    <string name="settings_layout_reset_confirm">Put every setting back where it started?</string>
+    <string name="settings_layout_editing_hint">Editing layout: long-press to drag, tap to edit</string>
+    <string name="cd_settings_more">More options</string>
 </resources>
