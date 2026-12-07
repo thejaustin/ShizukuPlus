@@ -172,8 +172,21 @@ class SettingsActivity :
             ?.unregisterOnSharedPreferenceChangeListener(prefsListener)
     }
 
+    private companion object {
+        const val STATE_LAYOUT_EDITING = "layout_editing"
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LAYOUT_EDITING, layoutEditing)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Rotation or process death must not quietly end an edit session.
+        layoutEditing = savedInstanceState?.getBoolean(STATE_LAYOUT_EDITING) == true &&
+            af.shizuku.manager.ShizukuSettings
+                .isSettingsLayoutEditorEnabled()
         // AppActivity.onCreate() already calls enableEdgeToEdge() (which sets
         // setDecorFitsSystemWindows=false) based on the user's setting and Android version.
         // Repeating it unconditionally here was inconsistent with HomeActivity and caused
