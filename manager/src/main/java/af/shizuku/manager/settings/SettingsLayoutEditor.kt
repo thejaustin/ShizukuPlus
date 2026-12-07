@@ -422,6 +422,7 @@ object SettingsLayoutEditor {
                 }
                 onChanged()
             }.show()
+            .dismissWithOwner()
     }
 
     fun showEditSheet(
@@ -585,8 +586,10 @@ object SettingsLayoutEditor {
                                             text = context.getString(R.string.settings_layout_move, n)
                                         }
                                     }.show()
+                                    .dismissWithOwner()
                             }
                         }.show()
+                        .dismissWithOwner()
                 }
             }
         root.addView(moveButton)
@@ -650,5 +653,6 @@ object SettingsLayoutEditor {
         root.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         dialog.setContentView(root)
         dialog.show()
+        dialog.dismissWithOwner()
     }
 }

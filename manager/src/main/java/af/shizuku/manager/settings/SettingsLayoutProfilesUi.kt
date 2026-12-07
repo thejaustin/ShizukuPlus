@@ -35,6 +35,7 @@ object SettingsLayoutProfilesUi {
                 }
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
+            .dismissWithOwner()
     }
 
     private fun askName(
@@ -69,6 +70,7 @@ object SettingsLayoutProfilesUi {
                     done()
                 }
             }.show()
+            .dismissWithOwner()
     }
 
     private fun savedActions(
@@ -103,8 +105,10 @@ object SettingsLayoutProfilesUi {
                                 SettingsLayoutStore.deleteProfile(profile.id)
                                 onChanged()
                             }.show()
+                            .dismissWithOwner()
                 }
             }.show()
+            .dismissWithOwner()
     }
 
     private fun presetActions(
@@ -128,6 +132,7 @@ object SettingsLayoutProfilesUi {
                 // Keeping your edits loses nothing, so only a full replace needs the save-first prompt.
                 if (i == 1) apply() else guardUnsaved(context, preset, apply)
             }.show()
+            .dismissWithOwner()
     }
 
     /** Before a layout is replaced, offers to save it if it was never saved or changed since it was. */
@@ -155,5 +160,6 @@ object SettingsLayoutProfilesUi {
             .setNeutralButton(R.string.settings_layout_discard) { _, _ -> proceed() }
             .setPositiveButton(R.string.settings_layout_save_first) { _, _ -> askName(context, active) { proceed() } }
             .show()
+            .dismissWithOwner()
     }
 }

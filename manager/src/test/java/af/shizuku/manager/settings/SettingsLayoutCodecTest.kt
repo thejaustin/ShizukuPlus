@@ -38,6 +38,17 @@ class SettingsLayoutCodecTest {
     }
 
     @Test
+    fun customSectionMovesSurviveEncodeDecode() {
+        val layout =
+            SettingsLayout(
+                moves = mapOf("a" to "custom:s1", "b" to "behavior#custom:s1", "c" to "other#custom:s1"),
+                sections = mapOf("behavior" to mapOf("s1" to "Mine")),
+            )
+        val r = ok(SettingsLayoutCodec.encode(layout))
+        assertEquals(mapOf("a" to "custom:s1", "b" to "behavior#custom:s1"), r.layout.moves)
+    }
+
+    @Test
     fun roundTrips() {
         val r = ok(SettingsLayoutCodec.encode(sample))
         assertEquals(sample, r.layout)

@@ -251,7 +251,12 @@ object SettingsLayoutCodec {
         val (liveMoves, deadMoves) =
             layout.moves.entries.partition { (_, dest) ->
                 val g = dest.substringAfter('#')
-                !g.startsWith(SettingsLayoutStore.SECTION_PREFIX) || g.removePrefix(SettingsLayoutStore.SECTION_PREFIX) in customIds
+                if (!g.startsWith(SettingsLayoutStore.SECTION_PREFIX)) {
+                    true
+                } else {
+                    val id = g.removePrefix(SettingsLayoutStore.SECTION_PREFIX)
+                    if ('#' in dest) id in sections[dest.substringBefore('#')].orEmpty() else id in customIds
+                }
             }
         dropped += deadMoves.size
         return LayoutDecode.Ok(layout.copy(moves = liveMoves.associate { it.key to it.value }), dropped, newerSchema)

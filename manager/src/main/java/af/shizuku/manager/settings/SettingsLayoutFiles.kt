@@ -111,6 +111,7 @@ object SettingsLayoutFiles {
                     onChanged()
                 }
             }.show()
+            .dismissWithOwner()
     }
 }
 
