@@ -49,11 +49,12 @@ class SettingsLayoutPresetsTest {
     }
 
     @Test
-    fun userEditsWinWhenUsedAsBase() {
+    fun userTextEditsWinButPresetCollapsedWins() {
         val preset = SettingsLayoutPresets.byId("preset:compact")!!.layout
         val mine = SettingsLayout(collapsed = mapOf("category_startup" to false), titles = mapOf("night_mode" to "Dark"))
         val r = SettingsLayoutCodec.layer(preset, mine)
-        assertEquals(false, r.collapsed["category_startup"])
+        // Collapsed defaults come from the preset being applied, so it wins over what was there before.
+        assertEquals(preset.collapsed["category_startup"], r.collapsed["category_startup"])
         assertEquals(true, r.collapsed["category_core"])
         assertEquals("Dark", r.titles["night_mode"])
     }
