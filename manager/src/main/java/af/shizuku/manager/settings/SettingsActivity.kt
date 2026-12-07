@@ -53,7 +53,11 @@ class SettingsActivity :
     private fun toggleLayoutEditing() {
         layoutEditing = !layoutEditing
         currentSettingsFragment()?.setLayoutEditing(layoutEditing)
-        if (layoutEditing) android.widget.Toast.makeText(this, R.string.settings_layout_editing_hint, android.widget.Toast.LENGTH_LONG).show()
+        if (layoutEditing) {
+            android.widget.Toast
+                .makeText(this, R.string.settings_layout_editing_hint, android.widget.Toast.LENGTH_LONG)
+                .show()
+        }
     }
 
     private fun confirmResetLayout() {
@@ -66,6 +70,7 @@ class SettingsActivity :
                 currentSettingsFragment()?.rebuildPreferences()
             }.show()
     }
+
     private var _isScrollIdle by mutableStateOf(true)
 
     fun getExpandedHeaderHeightPx(): Int {
@@ -225,7 +230,9 @@ class SettingsActivity :
                         }
                     },
                     onNavigateToSetting = { item -> navigateToSetting(item) },
-                    layoutMenuEnabled = af.shizuku.manager.ShizukuSettings.isSettingsLayoutEditorEnabled(),
+                    layoutMenuEnabled =
+                        af.shizuku.manager.ShizukuSettings
+                            .isSettingsLayoutEditorEnabled(),
                     layoutEditing = layoutEditing,
                     onToggleLayoutEdit = { toggleLayoutEditing() },
                     onResetLayout = { confirmResetLayout() },

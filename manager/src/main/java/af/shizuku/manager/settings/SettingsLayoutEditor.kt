@@ -78,7 +78,11 @@ object SettingsLayoutEditor {
         val groups = HashMap<String, PreferenceGroup>()
         groups["__root__"] = screen
         walk(screen) { p ->
-            if (p is PreferenceGroup) groups[groupId(p)] = p else if (p.key != null) rows[p.key] = p
+            if (p is PreferenceGroup) {
+                groups[groupId(p)] = p
+            } else if (p.key != null) {
+                rows[p.key] = p
+            }
         }
 
         layout.titles.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.title = t }
@@ -280,14 +284,19 @@ object SettingsLayoutEditor {
         val layout = SettingsLayoutStore.load()
         val dialog = BottomSheetDialog(context)
         // One UI rounds sheets and buttons more than stock M3, so match it when that theme is on.
-        val oneUi = af.shizuku.manager.ShizukuSettings.isOneUiThemeEnabled()
+        val oneUi =
+            af.shizuku.manager.ShizukuSettings
+                .isOneUiThemeEnabled()
         dialog.setOnShowListener {
             val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return@setOnShowListener
             val r = (if (oneUi) 30 else 28) * dp
             sheet.background =
                 android.graphics.drawable.GradientDrawable().apply {
                     cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                    setColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, 0))
+                    setColor(
+                        com.google.android.material.color.MaterialColors
+                            .getColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, 0),
+                    )
                 }
         }
 
@@ -296,6 +305,7 @@ object SettingsLayoutEditor {
                 orientation = LinearLayout.VERTICAL
                 setPadding(pad, pad, pad, pad)
             }
+
         fun label(text: Int) =
             TextView(context).apply {
                 setText(text)
@@ -325,8 +335,12 @@ object SettingsLayoutEditor {
         val selectedBg =
             android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(com.google.android.material.color.MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondaryContainer, 0))
+                setColor(
+                    com.google.android.material.color.MaterialColors
+                        .getColor(context, com.google.android.material.R.attr.colorSecondaryContainer, 0),
+                )
             }
+
         fun mark() = cells.forEach { (n, v) -> v.background = if (chosenIcon == n) selectedBg.constantState?.newDrawable() else null }
         SettingsLayoutStore.icons.forEach { (name, res) ->
             val cell =
@@ -334,7 +348,11 @@ object SettingsLayoutEditor {
                     setImageResource(res)
                     contentDescription = name
                     setPadding((8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
-                    layoutParams = GridLayout.LayoutParams().apply { width = (44 * dp).toInt(); height = (44 * dp).toInt() }
+                    layoutParams =
+                        GridLayout.LayoutParams().apply {
+                            width = (44 * dp).toInt()
+                            height = (44 * dp).toInt()
+                        }
                     setOnClickListener {
                         chosenIcon = name
                         mark()
