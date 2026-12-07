@@ -176,6 +176,11 @@ object SettingsLayoutStore {
                 .remove(ACTIVE_KEY)
                 .apply()
         } else {
+            // A preset's section defaults only show where the user hasn't tapped a section open or closed, so forget those taps.
+            val edit = ShizukuSettings.getPreferences().edit()
+            preset.layout.collapsed.keys
+                .forEach { edit.remove(it) }
+            edit.apply()
             applyProfile(preset)
         }
     }

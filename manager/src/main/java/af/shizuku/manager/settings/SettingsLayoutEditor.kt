@@ -40,6 +40,16 @@ object SettingsLayoutEditor {
     private fun editable(pref: Preference?): Boolean =
         pref != null && pref !is PreferenceGroup && !SettingsLayoutStore.isLocked(pref.key)
 
+    /** setSummary() throws on rows with a summary provider, and switches/lists drive their own text. */
+    private fun summaryEditable(pref: Preference): Boolean =
+        pref.summaryProvider == null &&
+            pref !is androidx.preference.TwoStatePreference &&
+            pref !is androidx.preference.ListPreference &&
+            pref !is androidx.preference.MultiSelectListPreference
+
+    /** Marks our delegate so it isn't wrapped twice; the row's own delegate (RecyclerView's) is kept underneath. */
+    private open class MoveDelegate : AccessibilityDelegateCompat()
+
     /** Section headers can be renamed (not moved or re-iconed). */
     private fun renamable(pref: Preference?): Boolean = pref is PreferenceCategory && !SettingsLayoutStore.isLocked(pref.key)
 
@@ -92,7 +102,7 @@ object SettingsLayoutEditor {
         }
 
         layout.titles.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.title = t }
-        layout.summaries.forEach { (k, t) -> rows[k]?.takeIf { editable(it) }?.summary = t }
+        layout.summaries.forEach { (k, t) -> rows[k]?.takeIf { editable(it) && summaryEditable(it) }?.summary = t }
         layout.sectionTitles.forEach { (k, t) -> (groups[k] as? PreferenceCategory)?.title = t }
         layout.collapsed.forEach { (k, c) -> (groups[k] as? CollapsiblePreferenceCategory)?.applyDefaultExpanded(!c) }
         layout.iconNames.forEach { (k, n) ->
@@ -289,16 +299,18 @@ object SettingsLayoutEditor {
         rv.addOnChildAttachStateChangeListener(
             object : RecyclerView.OnChildAttachStateChangeListener {
                 override fun onChildViewAttachedToWindow(view: View) {
+                    val existing = ViewCompat.getAccessibilityDelegate(view)
+                    if (existing is MoveDelegate) return
                     ViewCompat.setAccessibilityDelegate(
                         view,
-                        object : AccessibilityDelegateCompat() {
+                        object : MoveDelegate() {
                             private fun pref() = rv.getChildAdapterPosition(view).takeIf { it >= 0 }?.let(prefAtPosition)
 
                             override fun onInitializeAccessibilityNodeInfo(
                                 host: View,
                                 info: AccessibilityNodeInfoCompat,
                             ) {
-                                super.onInitializeAccessibilityNodeInfo(host, info)
+                                (existing ?: AccessibilityDelegateCompat()).onInitializeAccessibilityNodeInfo(host, info)
                                 if (!isEditing() || !editable(pref())) return
                                 info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(upId, host.context.getString(R.string.settings_layout_move_up)))
                                 info.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat(downId, host.context.getString(R.string.settings_layout_move_down)))
@@ -314,7 +326,7 @@ object SettingsLayoutEditor {
                                     if (moveBy(p!!, if (action == upId) -1 else 1)) onMoved()
                                     return true
                                 }
-                                return super.performAccessibilityAction(host, action, args)
+                                return (existing ?: AccessibilityDelegateCompat()).performAccessibilityAction(host, action, args)
                             }
                         },
                     )
@@ -463,7 +475,8 @@ object SettingsLayoutEditor {
             }
         root.addView(nameField)
 
-        root.addView(label(R.string.settings_layout_description))
+        val canDescribe = summaryEditable(pref)
+        if (canDescribe) root.addView(label(R.string.settings_layout_description))
         val originalSummary = if (layout.summaries[key] == null) pref.summary?.toString() else null
         val summaryField =
             EditText(context).apply {
@@ -473,7 +486,7 @@ object SettingsLayoutEditor {
                 maxLines = 4
                 filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_SUMMARY))
             }
-        root.addView(summaryField)
+        if (canDescribe) root.addView(summaryField)
 
         root.addView(label(R.string.settings_layout_icon))
         var chosenIcon = layout.iconNames[key]
@@ -588,7 +601,7 @@ object SettingsLayoutEditor {
                         var l = cur
                         l = l.copy(titles = if (typed.isEmpty() || typed == originalTitle?.toString()) l.titles - key else l.titles + (key to typed))
                         val summaryUnchanged = typedSummary == (layout.summaries[key] ?: pref.summary?.toString().orEmpty())
-                        if (!summaryUnchanged) {
+                        if (canDescribe && !summaryUnchanged) {
                             l = l.copy(summaries = if (typedSummary.isEmpty()) l.summaries - key else l.summaries + (key to typedSummary))
                         }
                         l = l.copy(iconNames = chosenIcon?.let { l.iconNames + (key to it) } ?: (l.iconNames - key))
