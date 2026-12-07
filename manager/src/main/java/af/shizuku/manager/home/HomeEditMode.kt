@@ -60,15 +60,22 @@ object HomeEditMode {
         listeners.remove(listener)
     }
 
+    /**
+     * The hosting activity's reaction to a change, in its own slot rather than in [listeners].
+     * HomeActivity clears it in onDestroy, and a null assignment did nothing while it was
+     * appended to the list - so every recreated activity stayed referenced here for the life of
+     * the process (LeakCanary: "2 leaks at HomeEditMode.listeners").
+     */
+    private var onChangedCallback: (() -> Unit)? = null
+
     var onChanged: (() -> Unit)?
-        get() = listeners.firstOrNull()
+        get() = onChangedCallback
         set(value) {
-            if (value != null && !listeners.contains(value)) {
-                listeners.add(value)
-            }
+            onChangedCallback = value
         }
 
     private fun notifyChanged() {
+        onChangedCallback?.let { runCatching { it.invoke() } }
         listeners.forEach { runCatching { it.invoke() } }
     }
 
