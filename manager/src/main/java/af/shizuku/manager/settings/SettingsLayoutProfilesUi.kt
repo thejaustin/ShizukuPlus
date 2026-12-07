@@ -93,10 +93,16 @@ object SettingsLayoutProfilesUi {
                             onChanged()
                         }
                     1 -> askName(context, profile) { onChanged() }
-                    else -> {
-                        SettingsLayoutStore.deleteProfile(profile.id)
-                        onChanged()
-                    }
+                    else ->
+                        AlertDialog
+                            .Builder(context)
+                            .setTitle(profile.name)
+                            .setMessage(R.string.settings_layout_delete_confirm)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.settings_layout_delete) { _, _ ->
+                                SettingsLayoutStore.deleteProfile(profile.id)
+                                onChanged()
+                            }.show()
                 }
             }.show()
     }

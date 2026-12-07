@@ -2311,6 +2311,7 @@
     <string name="settings_layout_switch">Switch to this layout</string>
     <string name="settings_layout_update">Update with my current layout</string>
     <string name="settings_layout_delete">Delete</string>
+    <string name="settings_layout_delete_confirm">Delete this saved layout? This can\'t be undone.</string>
     <string name="settings_layout_export">Export current layout…</string>
     <string name="settings_layout_import">Import layout…</string>
     <string name="settings_layout_export_done">Layout exported.</string>

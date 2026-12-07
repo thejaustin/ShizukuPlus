@@ -616,8 +616,9 @@ object SettingsLayoutEditor {
                             newTarget = Target(pageId, SettingsLayoutStore.SECTION_PREFIX + id, name)
                         }
                         newTarget?.let { t ->
-                            // Same-page moves keep the plain group id; other pages use "<pageId>#<group>".
-                            l = l.copy(moves = l.moves + (key to if (t.pageId == pageId) t.groupId else "${t.pageId}#${t.groupId}"))
+                            // Same-page moves keep the plain group id; other pages (and shortcut rows, whose home page differs) use "<pageId>#<group>".
+                            val isShortcut = pref.key?.startsWith(SettingsLayoutStore.SHORTCUT_PREFIX) == true
+                            l = l.copy(moves = l.moves + (key to if (t.pageId == pageId && !isShortcut) t.groupId else "${t.pageId}#${t.groupId}"))
                             // Placed last in its new section until the user drags it.
                             if (t.pageId == pageId && t.groupId in here) {
                                 walk(screen) { g ->
