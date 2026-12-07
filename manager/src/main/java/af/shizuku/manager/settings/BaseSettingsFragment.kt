@@ -114,6 +114,40 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         if (layoutEditing == editing) return
         layoutEditing = editing
         if (editing) preferenceScreen?.let { SettingsLayoutEditor.expandAll(it) }
+        applyEditBackdrop(animate = true)
+    }
+
+    private var pageBgColor: Int = 0
+
+    /** Tints the page background toward the primary colour while editing so edit mode is obvious. */
+    private fun applyEditBackdrop(animate: Boolean) {
+        val rv = listView ?: return
+        val ctx = rv.context
+        val base = pageBgColor
+        if (base == 0) return
+        val primary =
+            com.google.android.material.color.MaterialColors
+                .getColor(ctx, androidx.appcompat.R.attr.colorPrimary, base)
+        val target =
+            if (layoutEditing) {
+                androidx.core.graphics.ColorUtils
+                    .blendARGB(base, primary, 0.10f)
+            } else {
+                base
+            }
+        val from = (rv.background as? android.graphics.drawable.ColorDrawable)?.color ?: base
+        val animations =
+            android.provider.Settings.Global
+                .getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        if (!animate || !animations) {
+            rv.setBackgroundColor(target)
+            return
+        }
+        android.animation.ValueAnimator.ofArgb(from, target).apply {
+            duration = 250
+            addUpdateListener { rv.setBackgroundColor(it.animatedValue as Int) }
+            start()
+        }
     }
 
     /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
@@ -448,7 +482,9 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 context.theme.resolveAttribute(R.attr.colorSurfaceContainerLow, pageBgValue, true)
                 pageBgValue.data
             }
+        this.pageBgColor = pageBgColor
         recyclerView.setBackgroundColor(pageBgColor)
+        recyclerView.post { applyEditBackdrop(animate = false) }
         timber.log.Timber.tag("BaseSettings").d(
             "onCreateRecyclerView: isOled=%s, pageBgColor=0x%08X",
             isOled,
