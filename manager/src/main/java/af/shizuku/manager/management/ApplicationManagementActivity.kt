@@ -821,6 +821,15 @@ open class ApplicationManagementActivity :
                 ) {
                     val v = vh.itemView
                     val action = if (dX > 0) swipeRightAction else swipeLeftAction
+                    // The row slides inside its group card: clip to the card's edges so it never spills onto the page.
+                    val cardInset = 16f * rv.resources.displayMetrics.density
+                    val saveCount = c.save()
+                    c.clipRect(
+                        maxOf(v.left.toFloat(), cardInset),
+                        v.top.toFloat(),
+                        minOf(v.right.toFloat(), rv.width - cardInset),
+                        v.bottom.toFloat(),
+                    )
                     if (action != "none") {
                         val threshold = SwipeActionStyle.THRESHOLD * v.width
                         val absDx = kotlin.math.abs(dX)
@@ -844,6 +853,7 @@ open class ApplicationManagementActivity :
                         drawSwipeBackground(c, v, dX, action, pastThreshold)
                     }
                     super.onChildDraw(c, rv, vh, dX, dY, actionState, isCurrentlyActive)
+                    c.restoreToCount(saveCount)
                 }
             }
         ItemTouchHelper(cb).attachToRecyclerView(rv)
