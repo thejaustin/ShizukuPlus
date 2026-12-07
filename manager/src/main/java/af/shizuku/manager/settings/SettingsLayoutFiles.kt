@@ -46,6 +46,18 @@ object SettingsLayoutFiles {
         }
     }
 
+    private fun displayName(
+        context: Context,
+        uri: Uri,
+    ): String =
+        try {
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        } ?: "Imported"
+
     private fun fail(
         context: Context,
         reason: String,
@@ -63,7 +75,7 @@ object SettingsLayoutFiles {
             return
         }
         val name =
-            (uri.lastPathSegment ?: "Imported")
+            displayName(context, uri)
                 .substringAfterLast('/')
                 .removeSuffix(".json")
                 .take(SettingsLayoutRules.MAX_PROFILE_NAME)
