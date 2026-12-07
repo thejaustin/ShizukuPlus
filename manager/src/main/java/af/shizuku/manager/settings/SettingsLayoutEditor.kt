@@ -425,6 +425,8 @@ object SettingsLayoutEditor {
             .dismissWithOwner()
     }
 
+    private val drafts = mutableMapOf<String, Pair<String, String>>()
+
     fun showEditSheet(
         context: Context,
         fragmentClass: String,
@@ -501,6 +503,17 @@ object SettingsLayoutEditor {
                 filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_SUMMARY))
             }
         if (canDescribe) root.addView(summaryField)
+        // A rotation dismisses the sheet; keep what was typed so reopening the row picks it up.
+        val draftKey = "$pageId/$key"
+        drafts.remove(draftKey)?.let { (n, d) ->
+            nameField.setText(n)
+            summaryField.setText(d)
+        }
+        dialog.setOnDismissListener {
+            if ((context as? android.app.Activity)?.isChangingConfigurations == true) {
+                drafts[draftKey] = nameField.text.toString() to summaryField.text.toString()
+            }
+        }
 
         root.addView(label(R.string.settings_layout_icon))
         var chosenIcon = layout.iconNames[key]
