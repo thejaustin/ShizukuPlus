@@ -99,4 +99,18 @@ class SettingsLayoutCodecTest {
         )
         SettingsPages.ids.forEach { assertEquals(it, SettingsPages.idOf(SettingsPages.classOf(it)!!)) }
     }
+
+    @Test
+    fun hostileFileKeepsOnlyValidParts() {
+        val raw =
+            """{"schemaVersion":1,"titles":{"ok":"Fine","../x":"bad","nav_about":"locked","n":5},
+            "moves":{"a":"nowhere#grp","b":"advanced#grp","c":"x y"},
+            "icons":{"a":"not_an_icon","b":"bolt"},"collapsed":{"cat":"yes","cat2":true},"extra":{"deep":[1,2]}}"""
+        val r = ok(raw)
+        assertEquals(mapOf("ok" to "Fine"), r.layout.titles)
+        assertEquals(mapOf("b" to "advanced#grp"), r.layout.moves)
+        assertEquals(mapOf("b" to "bolt"), r.layout.iconNames)
+        assertEquals(mapOf("cat2" to true), r.layout.collapsed)
+        assertTrue(r.dropped >= 7)
+    }
 }

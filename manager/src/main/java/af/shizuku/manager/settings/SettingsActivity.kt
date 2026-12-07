@@ -27,6 +27,21 @@ class SettingsActivity :
             .isOneHandedModeEnabled(),
     )
 
+    private val exportLayout =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .CreateDocument("application/json"),
+        ) { uri ->
+            if (uri != null) SettingsLayoutFiles.export(this, uri)
+        }
+    private val importLayout =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .OpenDocument(),
+        ) { uri ->
+            if (uri != null) SettingsLayoutFiles.import(this, uri) { currentSettingsFragment()?.rebuildPreferences() }
+        }
+
     private val prefsListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == af.shizuku.manager.ShizukuSettings.Keys.KEY_ONEUI_THEME ||
@@ -236,7 +251,13 @@ class SettingsActivity :
                     layoutEditing = layoutEditing,
                     onToggleLayoutEdit = { toggleLayoutEditing() },
                     onResetLayout = { confirmResetLayout() },
-                    onLayouts = { SettingsLayoutProfilesUi.show(this) { currentSettingsFragment()?.rebuildPreferences() } },
+                    onLayouts = {
+                        SettingsLayoutProfilesUi.show(
+                            this,
+                            onExport = { exportLayout.launch("shizuku-settings-layout.json") },
+                            onImport = { importLayout.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                        ) { currentSettingsFragment()?.rebuildPreferences() }
+                    },
                     searchResults = searchResults,
                     onSearchQueryChanged = { query ->
                         if (query.isBlank()) {

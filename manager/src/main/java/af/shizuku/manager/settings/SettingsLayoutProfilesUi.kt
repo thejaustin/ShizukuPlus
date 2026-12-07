@@ -10,6 +10,8 @@ import androidx.appcompat.app.AlertDialog
 object SettingsLayoutProfilesUi {
     fun show(
         context: Context,
+        onExport: () -> Unit = {},
+        onImport: () -> Unit = {},
         onChanged: () -> Unit,
     ) {
         val saved = SettingsLayoutStore.profiles()
@@ -17,7 +19,9 @@ object SettingsLayoutProfilesUi {
         val rows =
             listOf(context.getString(R.string.settings_layout_save_current)) +
                 saved.map { it.name } +
-                presets.map { context.getString(R.string.settings_layout_preset_tag, it.name) }
+                presets.map { context.getString(R.string.settings_layout_preset_tag, it.name) } +
+                context.getString(R.string.settings_layout_export) +
+                context.getString(R.string.settings_layout_import)
         AlertDialog
             .Builder(context)
             .setTitle(R.string.settings_layout_layouts_title)
@@ -25,6 +29,8 @@ object SettingsLayoutProfilesUi {
                 when {
                     i == 0 -> askName(context, null) { onChanged() }
                     i <= saved.size -> savedActions(context, saved[i - 1], onChanged)
+                    i == rows.size - 2 -> onExport()
+                    i == rows.size - 1 -> onImport()
                     else -> presetActions(context, presets[i - 1 - saved.size], onChanged)
                 }
             }.setNegativeButton(android.R.string.cancel, null)

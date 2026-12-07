@@ -1,0 +1,100 @@
+package af.shizuku.manager.settings
+
+import af.shizuku.manager.R
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+
+/** Export and import of layout files through the system file picker. Imports are validated and saved, never applied directly. */
+object SettingsLayoutFiles {
+    fun export(
+        context: Context,
+        uri: Uri,
+    ) {
+        val ok =
+            try {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(SettingsLayoutCodec.encode(SettingsLayoutStore.load()).toByteArray()) } != null
+            } catch (_: Exception) {
+                false
+            }
+        Toast.makeText(context, if (ok) R.string.settings_layout_export_done else R.string.settings_layout_export_failed, Toast.LENGTH_SHORT).show()
+    }
+
+    fun import(
+        context: Context,
+        uri: Uri,
+        onChanged: () -> Unit,
+    ) {
+        val raw =
+            try {
+                // Read one byte past the cap so an oversized file is rejected without loading all of it.
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.use { it.readCapped(SettingsLayoutRules.MAX_IMPORT_BYTES + 1) }
+                    ?.toString(Charsets.UTF_8)
+            } catch (_: Exception) {
+                null
+            }
+        if (raw == null) {
+            fail(context, context.getString(R.string.settings_layout_export_failed))
+            return
+        }
+        when (val r = SettingsLayoutCodec.decode(raw, SettingsLayoutStore.icons.keys)) {
+            is LayoutDecode.Rejected -> fail(context, r.reason)
+            is LayoutDecode.Ok -> preview(context, uri, r, onChanged)
+        }
+    }
+
+    private fun fail(
+        context: Context,
+        reason: String,
+    ) = Toast.makeText(context, context.getString(R.string.settings_layout_import_failed, reason), Toast.LENGTH_LONG).show()
+
+    private fun preview(
+        context: Context,
+        uri: Uri,
+        result: LayoutDecode.Ok,
+        onChanged: () -> Unit,
+    ) {
+        val l = result.layout
+        if (l.isEmpty) {
+            fail(context, "Nothing to import")
+            return
+        }
+        val name =
+            (uri.lastPathSegment ?: "Imported")
+                .substringAfterLast('/')
+                .removeSuffix(".json")
+                .take(SettingsLayoutRules.MAX_PROFILE_NAME)
+                .ifBlank { "Imported" }
+        val changes = l.titles.size + l.summaries.size + l.iconNames.size + l.moves.size + l.order.size + l.sections.size + l.sectionTitles.size + l.collapsed.size
+        var msg = context.getString(R.string.settings_layout_import_message, changes, l.titles.size + l.sectionTitles.size, l.moves.size, l.sections.values.sumOf { it.size }, name)
+        if (result.dropped > 0) msg += "\n\n" + context.getString(R.string.settings_layout_import_dropped, result.dropped)
+        AlertDialog
+            .Builder(context)
+            .setTitle(R.string.settings_layout_import_title)
+            .setMessage(msg)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.settings_layout_import_action) { _, _ ->
+                val saved = SettingsLayoutStore.saveImported(name, l)
+                if (saved == null) {
+                    Toast.makeText(context, R.string.settings_layout_limit, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, context.getString(R.string.settings_layout_imported, saved.name), Toast.LENGTH_SHORT).show()
+                    onChanged()
+                }
+            }.show()
+    }
+}
+
+private fun java.io.InputStream.readCapped(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(4096)
+    while (out.size() < limit) {
+        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}

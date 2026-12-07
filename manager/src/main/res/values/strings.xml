@@ -2311,6 +2311,16 @@
     <string name="settings_layout_switch">Switch to this layout</string>
     <string name="settings_layout_update">Update with my current layout</string>
     <string name="settings_layout_delete">Delete</string>
+    <string name="settings_layout_export">Export current layout…</string>
+    <string name="settings_layout_import">Import layout…</string>
+    <string name="settings_layout_export_done">Layout exported.</string>
+    <string name="settings_layout_export_failed">Couldn\'t export the layout.</string>
+    <string name="settings_layout_import_title">Import this layout?</string>
+    <string name="settings_layout_import_message">%1$d changes: %2$d renames, %3$d moves, %4$d sections.\n\nIt is saved as \"%5$s\" and not applied; switch to it from Layouts when you want it. Rows this app doesn\'t recognise are ignored.</string>
+    <string name="settings_layout_import_dropped">%1$d entries were ignored as invalid.</string>
+    <string name="settings_layout_import_action">Import</string>
+    <string name="settings_layout_import_failed">Couldn\'t import: %1$s</string>
+    <string name="settings_layout_imported">Saved as \"%1$s\".</string>
     <string name="settings_layout_limit">You can keep up to 30 saved layouts.</string>
     <string name="settings_layout_none_saved">No saved layouts yet.</string>
     <string name="settings_layout_description">Description</string>

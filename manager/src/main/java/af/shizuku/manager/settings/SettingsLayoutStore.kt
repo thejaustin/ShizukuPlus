@@ -153,6 +153,22 @@ object SettingsLayoutStore {
         return profile
     }
 
+    /** Adds an imported layout to the saved list without applying it or touching the layout in use. */
+    fun saveImported(
+        name: String,
+        layout: SettingsLayout,
+    ): LayoutProfile? {
+        val all = profiles()
+        if (all.size >= MAX_PROFILES) return null
+        val taken = all.map { it.name.lowercase() }.toSet()
+        var unique = name
+        var n = 2
+        while (unique.lowercase() in taken) unique = "$name ($n)".also { n++ }
+        val profile = LayoutProfile(System.currentTimeMillis().toString(36), unique, layout)
+        writeProfiles(all + profile)
+        return profile
+    }
+
     /** Makes a saved profile the layout in use. */
     fun applyProfile(profile: LayoutProfile) {
         save(profile.layout)
