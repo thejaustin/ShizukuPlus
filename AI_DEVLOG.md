@@ -120,6 +120,19 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-07 — Layout profiles & presets goal (phase 4+), branch feat/settings-layout-editor
+**Goal (user-approved, not yet built):** saved/shareable layouts + built-in presets + editable descriptions and section titles + background redesign, all gated behind the Experimental "Edit settings layout" toggle until stable.
+**Decisions:**
+- Profile picker lives in the header ⋮ menu ("Layouts…"), only when the experimental toggle is on.
+- Both preset methods offered at apply time: Replace, or Use as base (user edits layered on top; user wins per key, per-group `order` lists override wholesale). Collapsed-section defaults live in a separate `defaults` block.
+- Working layout + saved snapshots + `activeProfileId`; prompt "save your layout first?" before applying a preset / switching / importing / resetting when the working layout differs from its snapshot (esp. if a saved copy exists).
+- Format is public once shareable: `schemaVersion`, stable page ids (not class names) with one id→fragment map, curated icon names only, `lockedKeys` stay locked.
+- Import is untrusted: SAF from the ⋮ menu only, no manifest intent-filter, size/length caps, whitelist of page ids/icons, unknown fields ignored. Decide + document whether settings backup includes layouts.
+- "Back sheet" = page background (user, 2026-12-07); also polish header and sheets. Check light/dark/AMOLED/dynamic/One UI.
+**Slices:** 1 store+profiles → 2 presets+apply dialog → 3 description/section-title editing → 4 export/import → 5 background redesign. Then Opus adversarial review, Haiku mechanical sweep, research-agent checklist of Android OSS standards, final pass on a minified release build.
+**Untested on device so far:** cross-page move/shortcut, new section, search on custom names, One UI look.
+**Dev notes:** build-install-debug.sh targets 127.0.0.1:5555 but device is emulator-5554 — install with `adb -s emulator-5554 install -r`.
+
 ### 2026-12-07 — Settings layout editor (experimental), branch `feat/settings-layout-editor`
 Where we left off: phases 1–3 committed, compiled and spotless-clean, **not pushed, not built, not device-tested** (drag/sheets need a CI prerelease; local debug can't install over the signed app).
 - `SettingsLayoutStore` (delta JSON by pref key, icons by name) + `SettingsLayoutEditor` (apply overlay after the fragment wires listeners; ItemTouchHelper drag; tap-to-edit sheet). Cross-page move = shortcut row on the target page + original removed from its page (`ARG_SHOW_ALL` keeps it when opened from the shortcut). Own sections live in `layout.sections`. Search maps renamed/moved rows (`applyLayout`).
