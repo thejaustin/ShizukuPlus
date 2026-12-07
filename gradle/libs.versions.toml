@@ -1,5 +1,5 @@
 [versions]
-mockk = "1.14.12"
+mockk = "1.14.13"
 agp = "9.4.1"
 coreKtx = "1.19.1"
 appcompat = "1.8.0"
@@ -23,7 +23,7 @@ rikkax-layoutinflater = "1.3.0"
 rikkax-preference = "1.0.3"
 rikkax-recyclerview = "1.3.2"
 rikkax-lifecycle = "1.0.1"
-sentry = "8.66.0"
+sentry = "8.67.0"
 libsu = "6.0.0"
 blurview = "version-4.0.0"
 graphics-shapes = "1.1.0"
@@ -50,7 +50,7 @@ leakcanary = "2.14"
 biometric = "1.4.0-rc01"
 play-integrity = "1.6.0"
 androidx-test-core = "1.7.0"
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 
 [libraries]
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
