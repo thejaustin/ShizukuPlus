@@ -26,24 +26,27 @@ object SettingsLayoutFiles {
         uri: Uri,
         onChanged: () -> Unit,
     ) {
-        val raw =
-            try {
-                // Read one byte past the cap so an oversized file is rejected without loading all of it.
-                context.contentResolver
-                    .openInputStream(uri)
-                    ?.use { it.readCapped(SettingsLayoutRules.MAX_IMPORT_BYTES + 1) }
-                    ?.toString(Charsets.UTF_8)
-            } catch (_: Exception) {
-                null
+        // The picker can hand back a slow (cloud) file, so read and decode off the main thread.
+        Thread {
+            val raw =
+                try {
+                    // Read one byte past the cap so an oversized file is rejected without loading all of it.
+                    context.contentResolver
+                        .openInputStream(uri)
+                        ?.use { it.readCapped(SettingsLayoutRules.MAX_IMPORT_BYTES + 1) }
+                        ?.toString(Charsets.UTF_8)
+                } catch (_: Exception) {
+                    null
+                }
+            val result = raw?.let { SettingsLayoutCodec.decode(it, SettingsLayoutStore.icons.keys) }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                when (result) {
+                    null -> fail(context, context.getString(R.string.settings_layout_export_failed))
+                    is LayoutDecode.Rejected -> fail(context, result.reason)
+                    is LayoutDecode.Ok -> preview(context, uri, result, onChanged)
+                }
             }
-        if (raw == null) {
-            fail(context, context.getString(R.string.settings_layout_export_failed))
-            return
-        }
-        when (val r = SettingsLayoutCodec.decode(raw, SettingsLayoutStore.icons.keys)) {
-            is LayoutDecode.Rejected -> fail(context, r.reason)
-            is LayoutDecode.Ok -> preview(context, uri, r, onChanged)
-        }
+        }.start()
     }
 
     private fun displayName(

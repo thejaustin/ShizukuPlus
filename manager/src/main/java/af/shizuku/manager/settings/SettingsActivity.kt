@@ -81,8 +81,11 @@ class SettingsActivity :
             .setMessage(R.string.settings_layout_reset_confirm)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.settings_layout_menu_reset) { _, _ ->
-                SettingsLayoutStore.reset()
-                currentSettingsFragment()?.rebuildPreferences()
+                // Reset discards the working layout, so offer to save it first like any other replace.
+                SettingsLayoutProfilesUi.guardUnsaved(this, LayoutProfile("", "", SettingsLayout())) {
+                    SettingsLayoutStore.reset()
+                    currentSettingsFragment()?.rebuildPreferences()
+                }
             }.show()
     }
 

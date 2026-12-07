@@ -256,7 +256,8 @@ object SettingsLayoutCodec {
             sections =
                 (base.sections.keys + top.sections.keys).associateWith { (base.sections[it] ?: emptyMap()) + (top.sections[it] ?: emptyMap()) },
             sectionTitles = base.sectionTitles + top.sectionTitles,
-            collapsed = base.collapsed + top.collapsed,
+            // Collapsed defaults all come from presets (the user's own taps live in prefs), so the newly chosen preset wins.
+            collapsed = top.collapsed + base.collapsed,
         )
 
     /** True when saving [working] would lose or overwrite something: it differs from what [saved] holds. */

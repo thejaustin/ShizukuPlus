@@ -131,7 +131,7 @@ object SettingsLayoutProfilesUi {
     }
 
     /** Before a layout is replaced, offers to save it if it was never saved or changed since it was. */
-    private fun guardUnsaved(
+    fun guardUnsaved(
         context: Context,
         incoming: LayoutProfile,
         proceed: () -> Unit,
