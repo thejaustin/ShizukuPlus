@@ -19,7 +19,20 @@ fun showRestoreSummary(
             run {
                 val base = context.getString(R.string.restore_summary_message)
                 val n = SettingsBackupManager.consumeRestoreNotes()
-                if (n.isEmpty) {
+                // The icon image is a file, not a setting, so a backup can't carry it to another install.
+                val iconImageMissing =
+                    runCatching {
+                        af.shizuku.manager.settings.IconStudioRenderer
+                            .load(
+                                af.shizuku.manager.ShizukuSettings
+                                    .getPreferences(),
+                            ).source ==
+                            af.shizuku.manager.settings.IconStudioRenderer.Source.IMAGE &&
+                            !af.shizuku.manager.settings.IconStudioRenderer
+                                .sourceImageFile(context)
+                                .exists()
+                    }.getOrDefault(false)
+                if (n.isEmpty && !iconImageMissing) {
                     base
                 } else {
                     val lines = mutableListOf<String>()
@@ -27,6 +40,7 @@ fun showRestoreSummary(
                     if (n.layout.newerSchema) lines += context.getString(R.string.restore_note_layout_newer)
                     if (n.layout.droppedEntries > 0) lines += context.getString(R.string.restore_note_layout_dropped, n.layout.droppedEntries)
                     if (n.layout.unreadable > 0) lines += context.getString(R.string.restore_note_layout_unreadable, n.layout.unreadable)
+                    if (iconImageMissing) lines += context.getString(R.string.restore_note_icon_image)
                     if (n.skippedValues > 0) lines += context.getString(R.string.restore_note_skipped_values, n.skippedValues)
                     base + "\n\n" + context.getString(R.string.restore_notes_header) + "\n" + lines.joinToString("\n") { "\u2022 $it" }
                 }

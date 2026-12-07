@@ -2321,6 +2321,7 @@
     <string name="restore_note_layout_newer">Your settings layout is from a newer version. The parts this version understands were restored.</string>
     <string name="restore_note_layout_dropped">%1$d layout changes were skipped because they don\'t exist in this version.</string>
     <string name="restore_note_layout_unreadable">%1$d saved layouts couldn\'t be read and were skipped.</string>
+    <string name="restore_note_icon_image">Your custom icon used a photo, which backups don\'t include. Pick the photo again in Icon Studio.</string>
     <string name="restore_note_skipped_values">%1$d settings in the backup had a format this version can\'t store and were skipped.</string>
     <string name="settings_layout_delete_confirm">Delete this saved layout? This can\'t be undone.</string>
     <string name="settings_layout_export">Export current layout…</string>
