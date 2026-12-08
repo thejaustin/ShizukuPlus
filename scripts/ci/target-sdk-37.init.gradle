@@ -5,6 +5,9 @@ allprojects { project ->
     project.afterEvaluate {
         if (project.plugins.hasPlugin('com.android.application')) {
             project.android.defaultConfig.targetSdk = 37
+            project.android.sourceSets.debug.manifest.srcFile(
+                project.file('src/target37/AndroidManifest.xml')
+            )
         }
     }
 }

@@ -12,6 +12,7 @@ on:
       - 'scripts/ci/android17_consent.py'
       - 'scripts/ci/android17-run.sh'
       - 'scripts/ci/target-sdk-37.init.gradle'
+      - 'manager/src/target37/AndroidManifest.xml'
       - '.github/workflows/android17-consent.yml'
       - 'manager/src/main/java/af/shizuku/manager/adb/LocalNetworkConsent*.kt'
       - 'manager/src/main/java/af/shizuku/manager/adb/LocalNetworkPermission.kt'
