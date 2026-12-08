@@ -330,7 +330,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     // ── Streaming APK Install ─────────────────────────────────────────────────
 
     override fun createInstallSession(packageName: String?): Int {
-        val output = ShellExecutor.exec("pm", "install-create", "-g")
+        // No -g: it granted the restored app every runtime permission it requests. A backup tool
+        // puts back the saved set with getPermissionState() / restorePermissions().
+        val output = ShellExecutor.exec("pm", "install-create")
         val match = Regex("\\[(\\d+)]").find(output)
         return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
     }
