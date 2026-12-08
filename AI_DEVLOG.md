@@ -120,6 +120,33 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-07 (later) — Layout editor slices 4–5, review fixes, app-list swipe clip [feat/settings-layout-editor]
+Where we left off: 20 commits ahead of master, **unpushed, not device-tested**. R8 (`minifyShizukuplusReleaseWithR8`) passes locally.
+- Slice 5 = edit-mode page tint (10% primary, animated). Opus review fixes: import nesting-depth cap, overlay try/catch (bad layout can't block a page), 60-char name caps, per-profile decode skip, shortcut moves keep their page, delete-profile confirm, reset save-first, import off main thread, Use-as-base layering after Replace.
+- App management swipe now clips to the group card (`onChildDraw`); square clip at first/last row corners.
+- Layouts ride the existing settings backup (they live in the same prefs); loads re-validate via `decodeLocal`.
+- Still open: import can name a non-existent target section (hides row; preview shows counts only); moves un-hide rows the app hid on purpose; rotation drops open sheets/edit mode; import rejection messages English-only; Haiku sweep + OSS checklist only done inline.
+- Next: merge to master for a CI prerelease, then device-test (drag, cross-page shortcut, search, One UI look, swipe clip).
+
+### 2026-12-07 — Layout profiles & presets goal (phase 4+), branch feat/settings-layout-editor
+**Goal (user-approved, not yet built):** saved/shareable layouts + built-in presets + editable descriptions and section titles + background redesign, all gated behind the Experimental "Edit settings layout" toggle until stable.
+**Decisions:**
+- Profile picker lives in the header ⋮ menu ("Layouts…"), only when the experimental toggle is on.
+- Both preset methods offered at apply time: Replace, or Use as base (user edits layered on top; user wins per key, per-group `order` lists override wholesale). Collapsed-section defaults live in a separate `defaults` block.
+- Working layout + saved snapshots + `activeProfileId`; prompt "save your layout first?" before applying a preset / switching / importing / resetting when the working layout differs from its snapshot (esp. if a saved copy exists).
+- Format is public once shareable: `schemaVersion`, stable page ids (not class names) with one id→fragment map, curated icon names only, `lockedKeys` stay locked.
+- Import is untrusted: SAF from the ⋮ menu only, no manifest intent-filter, size/length caps, whitelist of page ids/icons, unknown fields ignored. Decide + document whether settings backup includes layouts.
+- "Back sheet" = page background (user, 2026-12-07); also polish header and sheets. Check light/dark/AMOLED/dynamic/One UI.
+**Slices:** 1 store+profiles → 2 presets+apply dialog → 3 description/section-title editing → 4 export/import → 5 background redesign. Then Opus adversarial review, Haiku mechanical sweep, research-agent checklist of Android OSS standards, final pass on a minified release build.
+**Untested on device so far:** cross-page move/shortcut, new section, search on custom names, One UI look.
+**Dev notes:** build-install-debug.sh targets 127.0.0.1:5555 but device is emulator-5554 — install with `adb -s emulator-5554 install -r`.
+
+### 2026-12-07 — Settings layout editor (experimental), branch `feat/settings-layout-editor`
+Where we left off: phases 1–3 committed, compiled and spotless-clean, **not pushed, not built, not device-tested** (drag/sheets need a CI prerelease; local debug can't install over the signed app).
+- `SettingsLayoutStore` (delta JSON by pref key, icons by name) + `SettingsLayoutEditor` (apply overlay after the fragment wires listeners; ItemTouchHelper drag; tap-to-edit sheet). Cross-page move = shortcut row on the target page + original removed from its page (`ARG_SHOW_ALL` keeps it when opened from the shortcut). Own sections live in `layout.sections`. Search maps renamed/moved rows (`applyLayout`).
+- Review fixes: downward drag, fling cancel on finger-up, moved rows inside collapsed sections invisible, edit-mode expand no longer persists (`expandForEditing`), comparison callback for drag animation.
+- Still to do: device test; header/"back sheet" restyle (user to say what they mean); real custom pages; reconcile `api` submodule (working copy had unpushed 7916c13, kept on local branch `keep/7916c13`; checkout is the pinned caaad6d); leftover `feat/settings-scroll-memory` commits need their own PR. Unit tests can't run in Termux (conscrypt JNI) — CI is the gate.
+
 ### 2026-11-28 — Claude (Sonnet 5.5) (deps to latest, M3E toggles, device test) [feat/m3e-motion-wavy-rebased]
 
 - **Merged:** #709 (Dependabot split + autoresconfig 1.3.x ignore), #708 (actions bumps), #711 (deps to latest), #716 (four M3E toggles; master build r3459).
@@ -1852,3 +1879,8 @@ coordinator_root fix (carried to Apr 23).
 | ProGuard | `manager/proguard-rules.pro` |
 | UI strings | `manager/src/main/res/values/strings.xml` |
 | Settings XML | `manager/src/main/res/xml/settings*.xml` |
+
+## 2026-12-07 (later) — layout editor "not done" sweep
+- Done locally: import rejections translatable; moves into undefined custom sections dropped at decode (+test); moved rows keep app-hidden state (`isChildUnavailable`); edit mode survives rotation/process death; restore summary notes missing Icon Studio photo.
+- Also done: sheets/dialogs dismissed on activity destroy (no window leak; typed text still lost on rotation); per-page custom-section move validation + round-trip test; import preview lists names.
+- Still open: typed text in sheets on rotation; build-time coroutines in page fragments are mostly in click handlers (left alone); device test needs CI prerelease. Nothing pushed.

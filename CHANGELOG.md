@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Edit settings layout (experimental)** — Settings → Experimental → "Edit settings layout" adds an Edit layout item to the ⋮ menu in Settings. Long-press a row to drag it; tap it to rename it, pick another icon, or move it to another section or page (it shows there as a shortcut), or make your own section. Search finds rows by your names. Reset layout puts everything back.
 - **Per-surface looks (experimental)** — Settings → Experimental → Look & motion: the Home status buttons and the navigation bar can each follow the theme or use Material, AMOLED or Glass, and the navigation bar has its own corner rounding. Swipe actions and Home edit chips follow Corner rounding too.
 - **Show unavailable settings** — Settings that depend on a switch that is off are now hidden instead of greyed; Developer options → "Show unavailable settings" brings the greyed-out look back.
 - **Crash notice names a likely cause** — When Watchdog restarts Shizuku+, the notice now says if Battery Saver or battery optimization may have caused it, so you know what to change.

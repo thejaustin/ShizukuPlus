@@ -328,6 +328,8 @@ dependencies {
     testImplementation libs.mavericks.testing
     testImplementation libs.androidx.test.core
     testImplementation "junit:junit:4.13.2"
+    // Real org.json so the layout codec runs in plain JVM tests (the android.jar one is a stub).
+    testImplementation "org.json:json:20231013"
     // Runs the JUnit 4 (Robolectric) tests under useJUnitPlatform(); without it Gradle skips them.
     testRuntimeOnly libs.junit.vintage.engine
     androidTestImplementation "androidx.test.ext:junit:1.2.1"

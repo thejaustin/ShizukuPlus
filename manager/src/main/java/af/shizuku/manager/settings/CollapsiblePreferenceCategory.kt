@@ -296,6 +296,8 @@ class CollapsiblePreferenceCategory
             if (changed) updateChildren()
         }
 
+        fun isChildUnavailable(key: String): Boolean = unavailableChildKeys.contains(key)
+
         private fun updateChildren() {
             for (i in 0 until preferenceCount) applyAvailability(getPreference(i))
         }
@@ -346,6 +348,24 @@ class CollapsiblePreferenceCategory
                 preferenceManager?.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(childChangeListener)
                 prefListenerRegistered = false
             }
+        }
+
+        /** Opens the section for the layout editor without remembering it, so leaving edit mode restores the user's choice. */
+        fun expandForEditing() {
+            if (!expanded) {
+                expanded = true
+                updateChildren()
+                notifyChanged()
+            }
+        }
+
+        /** A layout's starting state for this section; anything the user already chose by tapping it wins. */
+        fun applyDefaultExpanded(open: Boolean) {
+            if (!collapsible || expanded == open) return
+            if (shouldPersist() && preferenceManager?.sharedPreferences?.contains(key) == true) return
+            expanded = open
+            updateChildren()
+            notifyChanged()
         }
 
         fun expand() {

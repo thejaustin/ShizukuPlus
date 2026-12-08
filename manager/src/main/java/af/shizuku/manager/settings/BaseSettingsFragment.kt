@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -68,9 +69,42 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 batteryOptimizationContinuation?.resume(accepted)
             }
 
+        buildPreferences(savedInstanceState, rootKey)
+    }
+
+    // Original (pre-edit) titles of rows the layout editor can touch, for the editor's hint text.
+    private var layoutOriginalTitles: Map<String, CharSequence?> = emptyMap()
+
+    private fun buildPreferences(
+        savedInstanceState: Bundle?,
+        rootKey: String?,
+    ) {
+        // Lets the list animate rows being dragged instead of redrawing everything.
+        if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+            preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
+        }
         onCreateSettingsPreferences(savedInstanceState, rootKey)
 
         preferenceScreen?.let {
+            // Layout edits go in before icons are captured, so a re-icon is styled like any other.
+            if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+                // A bad saved or imported layout must never keep the page from opening.
+                layoutOriginalTitles =
+                    try {
+                        SettingsLayoutEditor.apply(
+                            requireContext(),
+                            javaClass.name,
+                            it,
+                            arguments?.getBoolean(SettingsLayoutStore.ARG_SHOW_ALL) == true,
+                        ) { item -> (activity as? SettingsActivity)?.navigateToSetting(item, showAll = true) }
+                    } catch (e: RuntimeException) {
+                        timber.log.Timber
+                            .tag("BaseSettings")
+                            .e(e, "Layout overlay failed; showing the default page")
+                        emptyMap()
+                    }
+                if (layoutEditing) SettingsLayoutEditor.expandAll(it)
+            }
             captureOriginalIcons(it)
             IconStyleHelper.applyToTree(requireContext(), it)
             fixDeprecatedListPreferenceSummaries(it)
@@ -78,6 +112,62 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 bypassSettingDisabling(it)
             }
         }
+    }
+
+    /** True while the user is editing the settings layout in place. */
+    var layoutEditing: Boolean = false
+        private set
+
+    fun setLayoutEditing(editing: Boolean) {
+        if (layoutEditing == editing) return
+        layoutEditing = editing
+        if (editing) preferenceScreen?.let { SettingsLayoutEditor.expandAll(it) }
+        applyEditBackdrop(animate = true)
+    }
+
+    private var pageBgColor: Int = 0
+    private var backdropAnimator: android.animation.ValueAnimator? = null
+
+    /** Tints the page background toward the primary colour while editing so edit mode is obvious. */
+    private fun applyEditBackdrop(animate: Boolean) {
+        val rv = listView ?: return
+        val ctx = rv.context
+        val base = pageBgColor
+        if (base == 0) return
+        val primary =
+            com.google.android.material.color.MaterialColors
+                .getColor(ctx, androidx.appcompat.R.attr.colorPrimary, base)
+        val target =
+            if (layoutEditing) {
+                androidx.core.graphics.ColorUtils
+                    .blendARGB(base, primary, 0.10f)
+            } else {
+                base
+            }
+        val from = (rv.background as? android.graphics.drawable.ColorDrawable)?.color ?: base
+        val animations =
+            android.provider.Settings.Global
+                .getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        if (!animate || !animations) {
+            rv.setBackgroundColor(target)
+            return
+        }
+        backdropAnimator?.cancel()
+        backdropAnimator =
+            android.animation.ValueAnimator.ofArgb(from, target).apply {
+                duration = 250
+                addUpdateListener { rv.setBackgroundColor(it.animatedValue as Int) }
+                start()
+            }
+    }
+
+    /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
+    fun rebuildPreferences() {
+        val rv = listView
+        val state = rv?.layoutManager?.onSaveInstanceState()
+        originalIcons.clear()
+        buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        rv?.post { state?.let { rv.layoutManager?.onRestoreInstanceState(it) } }
     }
 
     private fun getPrefIconCacheKey(
@@ -214,6 +304,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     open fun getTitle(): CharSequence? = null
 
     override fun onResume() {
+        (activity as? SettingsActivity)?.let { setLayoutEditing(it.layoutEditing) }
         super.onResume()
 
         val title = getTitle()
@@ -291,6 +382,8 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 
     override fun onDestroyView() {
+        backdropAnimator?.cancel()
+        backdropAnimator = null
         activeDialogs.forEach { if (it.isShowing) it.dismiss() }
         activeDialogs.clear()
         listView?.let { rv ->
@@ -402,7 +495,9 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 context.theme.resolveAttribute(R.attr.colorSurfaceContainerLow, pageBgValue, true)
                 pageBgValue.data
             }
+        this.pageBgColor = pageBgColor
         recyclerView.setBackgroundColor(pageBgColor)
+        recyclerView.post { applyEditBackdrop(animate = false) }
         timber.log.Timber.tag("BaseSettings").d(
             "onCreateRecyclerView: isOled=%s, pageBgColor=0x%08X",
             isOled,
@@ -432,6 +527,24 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
 
         recyclerView.fixEdgeEffect()
+        if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
+            SettingsLayoutEditor.attach(
+                recyclerView,
+                { layoutEditing },
+                { pos -> (preferenceAdapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(pos) },
+                { rebuildPreferences() },
+            ) { pref ->
+                preferenceScreen?.let { screen ->
+                    SettingsLayoutEditor.showEditSheet(
+                        requireContext(),
+                        javaClass.name,
+                        screen,
+                        pref,
+                        layoutOriginalTitles[pref.key],
+                    ) { rebuildPreferences() }
+                }
+            }
+        }
         recyclerView.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(
@@ -495,8 +608,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         ViewCompat.requestApplyInsets(rv)
     }
 
+    private var preferenceAdapter: RecyclerView.Adapter<*>? = null
+
     override fun onCreateAdapter(preferenceScreen: androidx.preference.PreferenceScreen): RecyclerView.Adapter<*> {
         val adapter = super.onCreateAdapter(preferenceScreen)
+        preferenceAdapter = adapter
         return object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             init {
                 setHasStableIds(adapter.hasStableIds())
@@ -579,6 +695,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                         null,
                     )
                     holder.itemView.setOnLongClickListener {
+                        if (layoutEditing) return@setOnLongClickListener false
                         val topicId =
                             af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
                                 .topicForPrefKey(pref.key)

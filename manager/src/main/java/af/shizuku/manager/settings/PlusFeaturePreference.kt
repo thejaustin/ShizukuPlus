@@ -86,6 +86,8 @@ class PlusFeaturePreference(
         )
 
         holder.itemView.setOnLongClickListener {
+            // While the layout editor is on, a long-press starts a drag instead.
+            if ((context as? SettingsActivity)?.layoutEditing == true) return@setOnLongClickListener false
             if (integrationPackage != null) launchIntegration() else showHelp()
             true
         }

@@ -27,6 +27,21 @@ class SettingsActivity :
             .isOneHandedModeEnabled(),
     )
 
+    private val exportLayout =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .CreateDocument("application/json"),
+        ) { uri ->
+            if (uri != null) SettingsLayoutFiles.export(this, uri)
+        }
+    private val importLayout =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .OpenDocument(),
+        ) { uri ->
+            if (uri != null) SettingsLayoutFiles.import(this, uri) { currentSettingsFragment()?.rebuildPreferences() }
+        }
+
     private val prefsListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == af.shizuku.manager.ShizukuSettings.Keys.KEY_ONEUI_THEME ||
@@ -43,6 +58,37 @@ class SettingsActivity :
         }
 
     private var preferenceScrollState: TopAppBarState? = null
+
+    /** True while the experimental in-place layout editor is active. Read by each page as it appears. */
+    var layoutEditing by mutableStateOf(false)
+        private set
+
+    private fun currentSettingsFragment() = supportFragmentManager.findFragmentById(R.id.fragment_container) as? BaseSettingsFragment
+
+    private fun toggleLayoutEditing() {
+        layoutEditing = !layoutEditing
+        currentSettingsFragment()?.setLayoutEditing(layoutEditing)
+        if (layoutEditing) {
+            android.widget.Toast
+                .makeText(this, R.string.settings_layout_editing_hint, android.widget.Toast.LENGTH_LONG)
+                .show()
+        }
+    }
+
+    private fun confirmResetLayout() {
+        androidx.appcompat.app.AlertDialog
+            .Builder(this)
+            .setMessage(R.string.settings_layout_reset_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.settings_layout_menu_reset) { _, _ ->
+                // Reset discards the working layout, so offer to save it first like any other replace.
+                SettingsLayoutProfilesUi.guardUnsaved(this, LayoutProfile("", "", SettingsLayout())) {
+                    SettingsLayoutStore.reset()
+                    currentSettingsFragment()?.rebuildPreferences()
+                }
+            }.show()
+    }
+
     private var _isScrollIdle by mutableStateOf(true)
 
     fun getExpandedHeaderHeightPx(): Int {
@@ -126,8 +172,21 @@ class SettingsActivity :
             ?.unregisterOnSharedPreferenceChangeListener(prefsListener)
     }
 
+    private companion object {
+        const val STATE_LAYOUT_EDITING = "layout_editing"
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LAYOUT_EDITING, layoutEditing)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Rotation or process death must not quietly end an edit session.
+        layoutEditing = savedInstanceState?.getBoolean(STATE_LAYOUT_EDITING) == true &&
+            af.shizuku.manager.ShizukuSettings
+                .isSettingsLayoutEditorEnabled()
         // AppActivity.onCreate() already calls enableEdgeToEdge() (which sets
         // setDecorFitsSystemWindows=false) based on the user's setting and Android version.
         // Repeating it unconditionally here was inconsistent with HomeActivity and caused
@@ -202,6 +261,19 @@ class SettingsActivity :
                         }
                     },
                     onNavigateToSetting = { item -> navigateToSetting(item) },
+                    layoutMenuEnabled =
+                        af.shizuku.manager.ShizukuSettings
+                            .isSettingsLayoutEditorEnabled(),
+                    layoutEditing = layoutEditing,
+                    onToggleLayoutEdit = { toggleLayoutEditing() },
+                    onResetLayout = { confirmResetLayout() },
+                    onLayouts = {
+                        SettingsLayoutProfilesUi.show(
+                            this,
+                            onExport = { exportLayout.launch("shizuku-settings-layout.json") },
+                            onImport = { importLayout.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                        ) { currentSettingsFragment()?.rebuildPreferences() }
+                    },
                     searchResults = searchResults,
                     onSearchQueryChanged = { query ->
                         if (query.isBlank()) {
@@ -300,12 +372,17 @@ class SettingsActivity :
     // destroyed"); a commit then throws, so drop the navigation instead.
     private fun canNavigate() = !isFinishing && !isDestroyed && !supportFragmentManager.isDestroyed && !supportFragmentManager.isStateSaved
 
-    private fun navigateToSetting(item: SettingsSearchEngine.SettingItem) {
+    fun navigateToSetting(
+        item: SettingsSearchEngine.SettingItem,
+        showAll: Boolean = false,
+    ) {
         if (!canNavigate()) return
         val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, item.fragmentClass)
         fragment.arguments =
             Bundle().apply {
                 putString("highlight_key", item.key)
+                // Opened from a layout shortcut: show the original row even though it was moved away.
+                if (showAll) putBoolean(SettingsLayoutStore.ARG_SHOW_ALL, true)
             }
 
         applySharedAxis(fragment)
