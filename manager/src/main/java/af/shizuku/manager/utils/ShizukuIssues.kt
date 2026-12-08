@@ -82,9 +82,10 @@ object ShizukuIssues {
     const val KEY_PORT_DISCOVERY = "port_discovery"
     const val KEY_START_FAILED = "start_failed"
     const val KEY_STOPPED = "stopped"
+    const val KEY_LOCAL_NETWORK = "local_network"
     const val KEY_TCP_OPEN = "tcp_open"
     const val KEY_DOCTOR = "doctor"
-    private val START_KEYS = setOf(KEY_PORT_DISCOVERY, KEY_START_FAILED, KEY_STOPPED)
+    private val START_KEYS = setOf(KEY_PORT_DISCOVERY, KEY_START_FAILED, KEY_STOPPED, KEY_LOCAL_NETWORK)
 
     private const val CHANNEL_ID = "helper_notifications"
     const val NOTIFICATION_ID = 1450

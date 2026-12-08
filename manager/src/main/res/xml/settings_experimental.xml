@@ -59,6 +59,14 @@
             app:badgeType="experimental" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="switch_match_icon_color"
+            android:title="@string/settings_switch_match_icon_color_title"
+            android:summary="@string/settings_switch_match_icon_color_summary"
+            android:icon="@drawable/ic_palette_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="grayscale_off_icons"
             android:title="@string/settings_grayscale_off_icons_title"
             android:summary="@string/settings_grayscale_off_icons_summary"

@@ -118,7 +118,7 @@ open class GrayableIconSwitchPreference
                 }
             }
             af.shizuku.manager.utils.SwitchDesign
-                .applyThumb(switchView, morph?.shapeKey, morph?.offKey)
+                .applyThumb(switchView, morph?.shapeKey, morph?.offKey, key)
         }
 
         override fun onClick() {

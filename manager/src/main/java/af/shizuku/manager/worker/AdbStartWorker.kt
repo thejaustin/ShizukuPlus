@@ -8,6 +8,8 @@ import af.shizuku.manager.adb.AdbAuthTimeoutException
 import af.shizuku.manager.adb.AdbAuthWait
 import af.shizuku.manager.adb.AdbPortProber
 import af.shizuku.manager.adb.AdbStarter
+import af.shizuku.manager.adb.LocalNetworkConsent
+import af.shizuku.manager.adb.LocalNetworkConsentNeededException
 import af.shizuku.manager.adb.StartNotificationState
 import af.shizuku.manager.adb.TcpPortOpenAgainException
 import af.shizuku.manager.adb.WirelessDebugging
@@ -238,6 +240,9 @@ class AdbStartWorker(
                     else -> {
                         note("discovering the wireless debugging port by mDNS (sys_tcp_port=$tcpPort saved_port=$savedPort wifi_ok=$isWifiOk)")
                         // Wireless debugging is the transport here, so it stays on afterwards.
+                        // Android 17 blocks the mDNS lookup until the user allows local network access.
+                        // A worker can't show the prompt, so say so instead of timing out (upstream #727).
+                        LocalNetworkConsent.requireOrThrow(applicationContext)
                         wirelessSession().findPort()
                     }
                 }
@@ -327,6 +332,17 @@ class AdbStartWorker(
         } catch (e: af.shizuku.manager.adb.AdbServerPinException) {
             showErrorNotification(applicationContext, e)
             warn("FAILURE ${e.message}; no WorkManager retry")
+            if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
+                ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPED)
+            }
+            return Result.failure()
+        } catch (e: LocalNetworkConsentNeededException) {
+            // Waiting on the user, not failing: discovery never started, and a retry would stop at
+            // the same place. The card's Allow raises the system prompt and then starts again.
+            timber.log.Timber
+                .tag("AdbStartWorker")
+                .w("doWork: waiting for the user to allow local network access")
+            LocalNetworkConsent.reportPending(applicationContext)
             if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
                 ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPED)
             }
