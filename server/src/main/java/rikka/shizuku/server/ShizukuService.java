@@ -1939,7 +1939,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else if (baseCmd.equals("setenforce") || baseCmd.equals("chcon") || baseCmd.equals("restorecon")) {
                     if (isFeatureEnabled("root_auto_grant")) {
                         LOGGER.i("SUBridge: mapping SELinux modification to AppOps elevation for caller package " + callingPkg);
-                        performAppOpsElevation(callingPkg, callingUid);
+                        elevateWithinScopes(callingPkg, callingUid, callingUid, callingPkg);
                     }
                     return newProcessInternal(new String[]{"true"}, env, dir);
                 } else if (baseCmd.equals("setprop") && cmd.length > 2) {
@@ -3728,7 +3728,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             return;
         }
 
-        performAppOpsElevation(packageName, ai.uid);
+        // The caller's scopes, not the target's: an app may only name itself, and the manager
+        // (the user acting) is never limited.
+        elevateWithinScopes(packageName, ai.uid, callingUid, caller != null ? caller.packageName : null);
     }
 
     /** AppOps the manager itself needs; see grantManagerEssentialPermissions(). */
@@ -3790,12 +3792,71 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         "android:schedule_exact_alarm",
     };
 
-    private void performAppOpsElevation(String packageName, int uid) {
+    private static final String[] CLIENT_ELEVATION_PERMISSIONS = {
+        "android.permission.WRITE_SECURE_SETTINGS",
+        "android.permission.DUMP",
+    };
+
+    /** What one elevation hands out. */
+    static final class Elevation {
+        final String[] appOps;
+        final String[] permissions;
+
+        Elevation(String[] appOps, String[] permissions) {
+            this.appOps = appOps;
+            this.permissions = permissions;
+        }
+    }
+
+    /**
+     * What an elevation asked for by {@code callingUid} may include under its per-app API scopes
+     * (#645), or null when it may include nothing. Elevation is AppOps and permission grants, so
+     * the "appops" scope decides whether it happens at all, as it does for the permission
+     * manager's binder and for transactions 10005/10006. The other scopes take out the parts that
+     * would give back what they removed: "package_manager" the right to install packages,
+     * "system_settings" the settings ops and WRITE_SECURE_SETTINGS. The manager is never limited
+     * (isAppScopeDisabled).
+     */
+    Elevation elevationFor(int callingUid, String callingPkg) {
+        if (isAppScopeDisabled(callingUid, callingPkg, "appops")) return null;
+        boolean mayInstall = !isAppScopeDisabled(callingUid, callingPkg, "package_manager");
+        boolean maySettings = !isAppScopeDisabled(callingUid, callingPkg, "system_settings");
+        List<String> ops = new ArrayList<>();
+        for (String op : CLIENT_ELEVATION_APP_OPS) {
+            if (!mayInstall && op.equals("android:request_install_packages")) continue;
+            if (!maySettings && (op.equals("android:write_settings") || op.equals("android:access_restricted_settings"))) continue;
+            ops.add(op);
+        }
+        List<String> permissions = new ArrayList<>();
+        for (String permission : CLIENT_ELEVATION_PERMISSIONS) {
+            if (!maySettings && permission.equals("android.permission.WRITE_SECURE_SETTINGS")) continue;
+            permissions.add(permission);
+        }
+        return new Elevation(ops.toArray(new String[0]), permissions.toArray(new String[0]));
+    }
+
+    /**
+     * Elevates {@code packageName} as far as the caller's API scopes allow. Both ways in go
+     * through here: elevateApp() and the SU Bridge's SELinux mapping.
+     *
+     * @return false when the caller's "appops" scope is off and nothing was done.
+     */
+    boolean elevateWithinScopes(String packageName, int uid, int callingUid, String callingPkg) {
+        Elevation elevation = elevationFor(callingUid, callingPkg);
+        if (elevation == null) {
+            LOGGER.w("Elevation of %s blocked by per-app scope 'appops' (UID=%d)", packageName, callingUid);
+            return false;
+        }
+        performAppOpsElevation(packageName, uid, elevation);
+        return true;
+    }
+
+    private void performAppOpsElevation(String packageName, int uid, Elevation elevation) {
         LOGGER.i("Plus: elevating AppOps and permissions for " + packageName + " (UID " + uid + ")");
         try {
-            setAppOpsAllowedByName(packageName, uid, CLIENT_ELEVATION_APP_OPS);
+            setAppOpsAllowedByName(packageName, uid, elevation.appOps);
             // Also grant WRITE_SECURE_SETTINGS and DUMP via Binder IPC — no exec/fork required.
-            for (String perm : new String[]{"android.permission.WRITE_SECURE_SETTINGS", "android.permission.DUMP"}) {
+            for (String perm : elevation.permissions) {
                 try {
                     Android17Compat.grantRuntimePermission(packageName, perm, UserHandleCompat.getUserId(uid));
                 } catch (Exception e) {
