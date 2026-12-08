@@ -33,6 +33,8 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
 
     override fun grantPermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         // Primary: Binder IPC via Android17Compat — handles Android 17 deviceId parameter
         return try {
             Android17Compat.grantRuntimePermission(packageName, permission, callingUserId())
@@ -45,6 +47,8 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
 
     override fun revokePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.revokeRuntimePermission(packageName, permission, callingUserId())
             true
