@@ -33,7 +33,12 @@ import rikka.shizuku.server.util.ShellExecutor
  *   (discovered by community contributor Bingblop, issue #533). The explicit
  *   setActiveThemePackage() method lets callers write it independently with any package name.
  */
-class OverlayManagerPlusImpl : IOverlayManagerPlus.Stub() {
+class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IOverlayManagerPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "OverlayManagerPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "OverlayManagerPlus"
