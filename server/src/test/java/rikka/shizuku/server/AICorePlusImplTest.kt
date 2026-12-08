@@ -1,5 +1,6 @@
 package rikka.shizuku.server
 
+import af.shizuku.server.IAIAutomationBridge
 import android.util.Log
 import io.mockk.every
 import io.mockk.mockk
@@ -20,7 +21,9 @@ class AICorePlusImplTest {
     private lateinit var shell: Process
     private val shellInput = ByteArrayOutputStream()
 
-    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service)
+    private var personalDataAllowed = true
+
+    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service) { personalDataAllowed }
 
     @Before
     fun setUp() {
@@ -75,5 +78,77 @@ class AICorePlusImplTest {
         assertFalse(impl().simulateText("x"))
         verify(exactly = 0) { runtimeMock.exec(any<String>()) }
         verify(exactly = 0) { runtimeMock.exec(any<Array<String>>()) }
+    }
+
+    // The experimental flag alone used to open the screen and the input queue to any client.
+    @Test
+    fun `nothing is injected while the personal data option is off`() {
+        personalDataAllowed = false
+        val impl = impl()
+        assertFalse(impl.simulateTouch(1f, 2f))
+        assertFalse(impl.simulateSwipe(1f, 2f, 3f, 4f, 100))
+        assertFalse(impl.simulateText("x"))
+        verify(exactly = 0) { runtimeMock.exec(any<String>()) }
+        verify(exactly = 0) { runtimeMock.exec(any<Array<String>>()) }
+    }
+
+    @Test
+    fun `the screen is not read while the personal data option is off`() {
+        personalDataAllowed = false
+        val bridge = mockk<IAIAutomationBridge>(relaxed = true)
+        every { bridge.getPixelColor(any(), any()) } returns 0x12345678
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertEquals(0, impl.getPixelColor(1, 2))
+        assertEquals(null, impl.captureLayer(0))
+        verify(exactly = 0) { bridge.getPixelColor(any(), any()) }
+        verify(exactly = 0) { bridge.captureLayer(any()) }
+    }
+
+    @Test
+    fun `the automation bridge is not driven while the personal data option is off`() {
+        personalDataAllowed = false
+        val bridge = mockk<IAIAutomationBridge>(relaxed = true)
+        every { bridge.simulateTouch(any(), any()) } returns true
+        every { bridge.simulateSwipe(any(), any(), any(), any(), any()) } returns true
+        every { bridge.simulateText(any()) } returns true
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertFalse(impl.simulateTouch(1f, 2f))
+        assertFalse(impl.simulateSwipe(1f, 2f, 3f, 4f, 100))
+        assertFalse(impl.simulateText("x"))
+    }
+
+    @Test
+    fun `with both options on the screen is read through the bridge`() {
+        val bridge = mockk<IAIAutomationBridge>(relaxed = true)
+        every { bridge.getPixelColor(1, 2) } returns 0x12345678
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertEquals(0x12345678, impl.getPixelColor(1, 2))
+    }
+
+    @Test
+    fun `the personal data option is not asked for calls that read no screen and inject nothing`() {
+        var asked = 0
+        val impl = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service) { asked++; false }
+        impl.getServerStats()
+        impl.getSystemContext()
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `the window hierarchy needs the personal data option`() {
+        val bridge = mockk<IAIAutomationBridge>()
+        every { bridge.windowHierarchy } returns "<hierarchy text='secret'/>"
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+        assertEquals("<hierarchy text='secret'/>", impl.windowHierarchy)
+
+        personalDataAllowed = false
+        assertEquals("", impl.windowHierarchy)
     }
 }
