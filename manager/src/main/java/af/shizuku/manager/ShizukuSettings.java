@@ -2177,6 +2177,9 @@ public class ShizukuSettings {
                 service.setPlusSetting("adb_auth_timeout", getAdbAuthTimeout());
                 service.setPlusSetting("plus_log_show_commands", String.valueOf(isPlusLogShowCommandsEnabled()));
                 service.updatePlusFeatureEnabled("enable_activity_log", isActivityLogEnabled());
+                // Persist the user's own firewall switch separately so temporary automation
+                // overrides (trusted network / foreground app profile) never survive a restart.
+                service.updatePlusFeatureEnabled("binder_firewall_persistent", isBinderFirewallEnabled());
                 service.updatePlusFeatureEnabled("binder_firewall", isBinderFirewallEffective());
                 service.updatePlusFeatureEnabled("binder_logging", isBinderLoggingEnabled());
                 service.updatePlusFeatureEnabled("shadow_binder", isShadowBinderEnabled());

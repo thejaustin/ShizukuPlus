@@ -540,6 +540,51 @@ public class ShizukuConfigManager extends ConfigManager {
         }
     }
 
+    /** The feature flags stored for the next start; a copy. Empty when none were ever stored. */
+    public Map<String, Boolean> getSecurityFeatures() {
+        synchronized (this) {
+            return config.securityFeatures == null ? new HashMap<>() : new HashMap<>(config.securityFeatures);
+        }
+    }
+
+    /** The settings stored for the next start; a copy. Empty when none were ever stored. */
+    public Map<String, String> getSecuritySettings() {
+        synchronized (this) {
+            return config.securitySettings == null ? new HashMap<>() : new HashMap<>(config.securitySettings);
+        }
+    }
+
+    /**
+     * Stores a feature flag for the next start. Written at once, as a grant is: a restriction the
+     * user just turned on must not be lost to a stop or a crash soon after. Nothing is written when
+     * the value is the one already stored (the manager pushes every flag each time it connects).
+     */
+    public void setSecurityFeature(String key, boolean enabled) {
+        synchronized (this) {
+            if (config.securityFeatures == null) config.securityFeatures = new HashMap<>();
+            Boolean previous = config.securityFeatures.put(key, enabled);
+            if (previous == null || previous != enabled) {
+                scheduleWriteLocked(true);
+            }
+        }
+    }
+
+    /** As {@link #setSecurityFeature}, for a setting. A null or empty value removes the entry. */
+    public void setSecuritySetting(String key, String value) {
+        synchronized (this) {
+            boolean changed;
+            if (value == null || value.isEmpty()) {
+                changed = config.securitySettings != null && config.securitySettings.remove(key) != null;
+            } else {
+                if (config.securitySettings == null) config.securitySettings = new HashMap<>();
+                changed = !value.equals(config.securitySettings.put(key, value));
+            }
+            if (changed) {
+                scheduleWriteLocked(true);
+            }
+        }
+    }
+
     public void markPermGrantMigrationDone() {
         synchronized (this) {
             if (config.permGrantMigrationDone) {
