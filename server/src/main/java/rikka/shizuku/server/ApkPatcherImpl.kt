@@ -147,7 +147,7 @@ class ApkPatcherImpl private constructor(
                 }
                 f.name.endsWith("_perms.txt") -> {
                     val pkg = f.name.substringBefore("_perms.txt")
-                    if (isRestoredInstall(pkg)) f.delete()
+                    if (pkg !in sessions && pkg !in grantedBefore && isRestoredInstall(pkg)) f.delete()
                 }
             }
         }
