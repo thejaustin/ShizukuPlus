@@ -32,6 +32,8 @@ PKG = "af.shizuku.plus.api"
 ACTIVITY = f"{PKG}/af.shizuku.manager.adb.LocalNetworkConsentActivity"
 PERM = "android.permission.ACCESS_LOCAL_NETWORK"
 PAIRING_SERVICE = f"{PKG}/af.shizuku.manager.adb.AdbPairingAccessibilityService"
+STARTER_ACTIVITY = f"{PKG}/af.shizuku.manager.starter.StarterActivity"
+STARTER_EXTRA = "af.shizuku.manager.extra"
 SERVER_PROCESS = "shizuku_plus_server"
 BINDER_READY = "Shizuku service successfully started and binder ready"
 
@@ -391,6 +393,8 @@ def pair_app(phase):
     try:
         # A freshly cleared package is stopped. Bring it up before requesting the binding.
         shell("am", "start", "-W", "-n", f"{PKG}/af.shizuku.manager.MainActivity")
+        # The first pairing leaves Wireless debugging on the Settings task's back stack.
+        shell("am", "force-stop", "com.android.settings")
         shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
         tap(settings_row(r"Wireless debugging", scroll=True))
         pair = settings_row(r"Pair (?:device with|using) pairing code")
@@ -400,7 +404,8 @@ def pair_app(phase):
               ":".join(dict.fromkeys([*services, PAIRING_SERVICE])))
         shell("settings", "put", "secure", "accessibility_enabled", "1")
         tap(pair)
-        if not poll(lambda: "Pairing succeeded key=" in logcat_get(phase) or server_pids(), timeout=60):
+        if not poll(lambda: re.search(r"AdbPairingThread\s*\(\s*\d+\): Pairing succeeded",
+                                      logcat_get(phase)), timeout=60):
             raise RuntimeError("fixture: Android did not report a successful Shizuku pairing")
     finally:
         logcat_get(phase)
@@ -425,12 +430,39 @@ def stop_server():
 
 
 def rotate_tls_port(previous_port):
-    # A pairing-triggered start may save the port. Rotate it so the fresh-start checks
+    # Establishing trust saves the port. Rotate it so the fresh-start checks
     # exercise NSD rather than authenticating straight to that saved endpoint.
     shell("settings", "put", "global", "adb_wifi_enabled", "0")
     if not poll(lambda: tls_port() is None, timeout=20):
         raise RuntimeError("fixture: previous wireless ADB listener did not stop")
     return enable_wireless_debugging(previous_port)
+
+
+def establish_tls_trust(phase, port):
+    """Use the app's interactive starter once, as users do before unattended starts."""
+    stop_server()
+    logcat_start()
+    # The emulator's root test driver uses the same private entry point as a Home Start tap.
+    # If the app asks to record the key, confirm through its dialog.
+    shell("am", "start", "-W", "-n", STARTER_ACTIVITY,
+          "--ei", f"{STARTER_EXTRA}.PORT", str(port),
+          "--ez", f"{STARTER_EXTRA}.USER_GESTURE", "true")
+
+    def started():
+        if server_pids():
+            return True
+        nodes, _ = ui_nodes()
+        for node in nodes:
+            if node["pkg"] == PKG and node["text"].lower() == "use new key":
+                tap(node)
+                break
+        return False
+
+    if not poll(started, timeout=45):
+        logcat_get(phase)
+        raise RuntimeError("fixture: interactive wireless ADB start did not establish trust")
+    logcat_get(phase)
+    stop_server()
 
 
 def legacy_start(phase, *, discover):
@@ -456,7 +488,7 @@ def phase_target36():
     if not poll(lambda: "wifi is connected to" in shell("cmd", "wifi", "status").lower(), timeout=30):
         raise RuntimeError("fixture: emulator Wi-Fi did not connect")
     previous_port = pair_app("target36.pair_fresh")
-    stop_server()
+    establish_tls_trust("target36.trust_fresh", previous_port)
     observe("target36.fresh.tls_port", rotate_tls_port(previous_port))
     legacy_start("target36.fresh", discover=True)
 
@@ -466,7 +498,7 @@ def phase_target36():
     stop_server()
     shell("pm", "clear", PKG)
     previous_port = pair_app("target36.pair_after_clear")
-    stop_server()
+    establish_tls_trust("target36.trust_after_clear", previous_port)
     observe("target36.after_clear.tls_port", rotate_tls_port(previous_port))
     legacy_start("target36.after_clear", discover=True)
 
