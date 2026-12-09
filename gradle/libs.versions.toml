@@ -44,6 +44,11 @@ markwon = "4.6.2"
 mavericks = "3.1.1"
 kotest = "6.2.7"
 robolectric = "4.18.1"
+# Roborazzi 1.81.0 (Maven Central, 2026-12-02): its POM requires kotlin-stdlib 2.0.21 (and
+# kotlinx-io 0.3.x), which the Kotlin 2.4.21 compiler on the root classpath reads fine. Only the
+# core library is used, NOT the Roborazzi Gradle plugin: AGP 9's built-in Kotlin is a known
+# compatibility risk for it, and the record flag is passed as a system property in manager/build.gradle.
+roborazzi = "1.81.0"
 junit = "6.1.3"
 coroutines-test = "1.11.0"
 leakcanary = "2.14"
@@ -88,6 +93,7 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 mavericks = { group = "com.airbnb.android", name = "mavericks", version.ref = "mavericks" }
 mavericks-testing = { group = "com.airbnb.android", name = "mavericks-testing", version.ref = "mavericks" }
 kotest-runner-junit6 = { group = "io.kotest", name = "kotest-runner-junit6", version.ref = "kotest" }
+roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
 junit-vintage-engine = { group = "org.junit.vintage", name = "junit-vintage-engine" }
