@@ -309,7 +309,75 @@ int main(int argc, char *argv[]) {
     printf("info: starter begin\n");
     fflush(stdout);
 
-    // kill old server
+    if (access(apk_path.c_str(), R_OK) == 0) {
+        printf("info: use apk path from argv\n");
+        fflush(stdout);
+    }
+
+    // Without --apk= (started by hand, or by ops tooling) the starter uses the base.apk beside it:
+    // it runs from that APK's native library directory, <codePath>/lib/<abi>/libshizuku.so, next
+    // to <codePath>/base.apk. Only when it runs from elsewhere does it ask `pm path`.
+    if (apk_path.empty()) {
+        char exe[PATH_MAX]{0};
+        ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+        if (n > 0) {
+            exe[n] = '\0';
+            std::string dir(exe);
+            for (int i = 0; i < 3 && !dir.empty(); ++i) {
+                if (i == 2 && (dir.size() < 4 || dir.compare(dir.size() - 4, 4, "/lib") != 0)) {
+                    dir.clear();
+                    break;
+                }
+                auto slash = dir.rfind('/');
+                dir = slash == std::string::npos ? std::string() : dir.substr(0, slash);
+            }
+            if (!dir.empty()) {
+                std::string base = dir + "/base.apk";
+                if (access(base.c_str(), R_OK) == 0) {
+                    apk_path = base;
+                    printf("info: use apk path beside the starter\n");
+                    fflush(stdout);
+                }
+            }
+        }
+    }
+
+    // `pm path` names one flavour only when one is installed; with both, the starter cannot tell
+    // which one it belongs to and asks for --apk= instead.
+    if (apk_path.empty()) {
+        int found = 0;
+        for (const char *pkg : {PACKAGE_NAME, PACKAGE_NAME_DROPIN}) {
+            std::string cmd = std::string("pm path ") + pkg;
+            auto f = popen(cmd.c_str(), "r");
+            if (!f) continue;
+            char line[PATH_MAX]{0};
+            fgets(line, PATH_MAX, f);
+            trim(line);
+            if (strstr(line, "package:") == line) {
+                if (found++ == 0) apk_path = line + strlen("package:");
+            }
+            pclose(f);
+        }
+        if (found > 1) {
+            perrorf("fatal: both %s and %s are installed; pass --apk=<path of the manager's base.apk>\n",
+                    PACKAGE_NAME, PACKAGE_NAME_DROPIN);
+            exit(EXIT_FATAL_PM_PATH);
+        }
+    }
+
+    if (apk_path.empty()) {
+        perrorf("fatal: can't get path of manager\n");
+        exit(EXIT_FATAL_PM_PATH);
+    }
+
+    printf("info: apk path is %s\n", apk_path.c_str());
+    if (access(apk_path.c_str(), R_OK) != 0) {
+        perrorf("fatal: can't access manager %s\n", apk_path.c_str());
+        exit(EXIT_FATAL_PM_PATH);
+    }
+
+    // Kill the old server only once the new one's APK is resolved and readable: a start that stops
+    // on a fatal error above leaves the running server alone.
     printf("info: killing old process...\n");
     fflush(stdout);
 
@@ -331,59 +399,6 @@ int main(int argc, char *argv[]) {
             printf("warn: failed to kill %d (%s)\n", pid, name);
         }
     });
-
-    if (access(apk_path.c_str(), R_OK) == 0) {
-        printf("info: use apk path from argv\n");
-        fflush(stdout);
-    }
-
-    // Run as `<app dir>/lib/<abi>/libshizuku.so` (the "start from computer" command passes no
-    // --apk=): the manager is the APK this starter shipped in. Asking `pm path` by name first would
-    // load whatever app holds the other flavor's package name as the server.
-    if (apk_path.empty()) {
-        char exe[PATH_MAX]{0};
-        ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-        if (n > 0) {
-            std::string dir(exe, n);
-            for (int i = 0; i < 3 && !dir.empty(); i++) {
-                auto slash = dir.rfind('/');
-                dir = slash == std::string::npos ? "" : dir.substr(0, slash);
-            }
-            std::string candidate = dir + "/base.apk";
-            if (!dir.empty() && access(candidate.c_str(), R_OK) == 0) {
-                apk_path = candidate;
-                printf("info: use apk the starter shipped in\n");
-                fflush(stdout);
-            }
-        }
-    }
-
-    if (apk_path.empty()) {
-        for (const char *pkg : {PACKAGE_NAME, PACKAGE_NAME_DROPIN}) {
-            std::string cmd = std::string("pm path ") + pkg;
-            auto f = popen(cmd.c_str(), "r");
-            if (!f) continue;
-            char line[PATH_MAX]{0};
-            fgets(line, PATH_MAX, f);
-            trim(line);
-            if (strstr(line, "package:") == line) {
-                apk_path = line + strlen("package:");
-            }
-            pclose(f);
-            if (!apk_path.empty()) break;
-        }
-    }
-
-    if (apk_path.empty()) {
-        perrorf("fatal: can't get path of manager\n");
-        exit(EXIT_FATAL_PM_PATH);
-    }
-
-    printf("info: apk path is %s\n", apk_path.c_str());
-    if (access(apk_path.c_str(), R_OK) != 0) {
-        perrorf("fatal: can't access manager %s\n", apk_path.c_str());
-        exit(EXIT_FATAL_PM_PATH);
-    }
 
     printf("info: starting server...\n");
     fflush(stdout);

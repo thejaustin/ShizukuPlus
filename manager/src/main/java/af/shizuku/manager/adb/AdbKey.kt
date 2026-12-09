@@ -1,11 +1,9 @@
 package af.shizuku.manager.adb
 
 import android.content.SharedPreferences
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import androidx.annotation.RequiresApi
 import androidx.core.content.edit
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
@@ -20,7 +18,6 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.*
-import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.interfaces.RSAPrivateKey
@@ -33,7 +30,6 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLEngine
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509ExtendedTrustManager
 
@@ -325,8 +321,16 @@ class AdbKey(
             CertificateFactory
                 .getInstance("X.509")
                 .generateCertificate(ByteArrayInputStream(x509Certificate.encoded)) as X509Certificate
+    }
 
-        Timber.tag(TAG).d(privateKey.toString())
+    /** MD5 of the public key blob as colon-separated hex, the form adbd's dialog displays. */
+    fun fingerprint(): String {
+        val base64 = String(adbPublicKey).substringBefore(' ').trim { it <= ' ' }
+        val digest =
+            java.security.MessageDigest
+                .getInstance("MD5")
+                .digest(android.util.Base64.decode(base64, android.util.Base64.DEFAULT))
+        return digest.joinToString(":") { "%02X".format(it) }
     }
 
     val adbPublicKey: ByteArray by unsafeLazy {
@@ -509,171 +513,11 @@ class AdbKey(
                 ): String? = null
             }
 
-    private val trustManager
-        get() =
-            @RequiresApi(Build.VERSION_CODES.R)
-            object : X509ExtendedTrustManager() {
-                /**
-                 * Validates the certificate chain for ADB TLS connection.
-                 *
-                 * ADB uses self-signed certificates for peer-to-peer connections.
-                 * This implementation follows the Trust-on-First-Use (TOFU) model:
-                 * - Validates certificate format and validity dates
-                 * - Accepts self-signed certificates (expected for ADB)
-                 * - Logs certificate information for audit purposes
-                 *
-                 * @param chain The certificate chain presented by the peer
-                 * @param authType The key exchange algorithm used
-                 * @throws CertificateException if validation fails
-                 */
-                @Throws(CertificateException::class)
-                override fun checkClientTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                    socket: Socket?,
-                ) {
-                    validateCertificateChain(chain, authType, "client")
-                }
-
-                @Throws(CertificateException::class)
-                override fun checkClientTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                    engine: SSLEngine?,
-                ) {
-                    validateCertificateChain(chain, authType, "client")
-                }
-
-                @Throws(CertificateException::class)
-                override fun checkClientTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                ) {
-                    validateCertificateChain(chain, authType, "client")
-                }
-
-                @Throws(CertificateException::class)
-                override fun checkServerTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                    socket: Socket?,
-                ) {
-                    validateCertificateChain(chain, authType, "server")
-                }
-
-                @Throws(CertificateException::class)
-                override fun checkServerTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                    engine: SSLEngine?,
-                ) {
-                    validateCertificateChain(chain, authType, "server")
-                }
-
-                @Throws(CertificateException::class)
-                override fun checkServerTrusted(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                ) {
-                    validateCertificateChain(chain, authType, "server")
-                }
-
-                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-
-                /**
-                 * Performs comprehensive validation of the certificate chain.
-                 *
-                 * Validation steps:
-                 * 1. Check chain is not null and not empty
-                 * 2. Verify certificate validity dates (not expired, not not-yet-valid)
-                 * 3. Verify certificate can be used for the intended purpose
-                 * 4. Log certificate details for audit trail
-                 *
-                 * Note: ADB uses self-signed certificates, so we don't verify the chain
-                 * against trusted CAs. Instead, we validate the certificate format and
-                 * rely on the ADB pairing protocol (SPAKE2+) for authentication.
-                 *
-                 * @param chain The certificate chain to validate
-                 * @param authType The authentication type
-                 * @param role The role (client or server) for logging
-                 * @throws CertificateException if validation fails
-                 */
-                @Throws(CertificateException::class)
-                private fun validateCertificateChain(
-                    chain: Array<out X509Certificate>?,
-                    authType: String?,
-                    role: String,
-                ) {
-                    // Step 1: Validate chain is not null or empty
-                    if (chain == null || chain.isEmpty()) {
-                        Timber.tag(TAG).e("Certificate chain is null or empty for $role")
-                        throw CertificateException("Certificate chain is null or empty")
-                    }
-
-                    // Step 2: Validate the peer certificate (first in chain)
-                    val peerCert = chain[0]
-
-                    // Check certificate validity dates
-                    try {
-                        peerCert.checkValidity()
-                    } catch (e: Exception) {
-                        Timber.tag(TAG).e("Certificate validity check failed for $role: ${e.message}")
-                        throw CertificateException("Certificate validity check failed: ${e.message}", e)
-                    }
-
-                    // Step 3: Log certificate details for audit purposes
-                    Timber.tag(TAG).d("Validated $role certificate:")
-                    Timber.tag(TAG).d("  Subject: ${peerCert.subjectDN}")
-                    Timber.tag(TAG).d("  Issuer: ${peerCert.issuerDN}")
-                    Timber.tag(TAG).d("  Serial Number: ${peerCert.serialNumber}")
-                    Timber.tag(TAG).d("  Valid From: ${peerCert.notBefore}")
-                    Timber.tag(TAG).d("  Valid Until: ${peerCert.notAfter}")
-                    Timber.tag(TAG).d("  Signature Algorithm: ${peerCert.sigAlgName}")
-                    Timber.tag(TAG).d("  SHA-256 Fingerprint: ${peerCert.sha256Fingerprint}")
-                    Timber.tag(TAG).d("  Auth Type: $authType")
-
-                    // Step 4: Verify certificate key usage if present
-                    // ADB certificates should support digitalSignature and/or keyEncipherment
-                    val keyUsage = peerCert.keyUsage
-                    if (keyUsage != null) {
-                        // Bit 0: digitalSignature, Bit 1: nonRepudiation, Bit 2: keyEncipherment
-                        val hasDigitalSignature = keyUsage.size > 0 && keyUsage[0]
-                        val hasKeyEncipherment = keyUsage.size > 2 && keyUsage[2]
-
-                        if (!hasDigitalSignature && !hasKeyEncipherment) {
-                            Timber.tag(TAG).w("Certificate lacks required key usage flags for $role")
-                            // Note: We don't throw here as some valid ADB implementations
-                            // may not set key usage extensions
-                        }
-                    }
-
-                    // Step 5: Verify certificate version (should be v3 for modern implementations)
-                    if (peerCert.version < 3) {
-                        Timber.tag(TAG).w("Certificate version is less than 3 for $role")
-                        // Note: We don't throw here to maintain compatibility
-                    }
-
-                    Timber.tag(TAG).d("$role certificate validation succeeded")
-                }
-            }
-
     /**
-     * Computes the SHA-256 fingerprint of an X509Certificate.
-     * Used for logging and audit purposes.
+     * A TLS context that presents this key and trusts adbd through [trustManager]: the pinned
+     * [PinnedAdbServerTrustManager] on the connect port, [PairingAdbServerTrustManager] for pairing.
      */
-    private val X509Certificate.sha256Fingerprint: String
-        get() {
-            return try {
-                val md = MessageDigest.getInstance("SHA-256")
-                val digest = md.digest(encoded)
-                digest.joinToString(":") { "%02X".format(it) }
-            } catch (_: Exception) {
-                "unavailable"
-            }
-        }
-
-    @delegate:RequiresApi(Build.VERSION_CODES.R)
-    val sslContext: SSLContext by unsafeLazy {
+    fun sslContext(trustManager: X509ExtendedTrustManager): SSLContext {
         val sslContext =
             try {
                 SSLContext.getInstance("TLSv1.3")
@@ -682,7 +526,7 @@ class AdbKey(
                 SSLContext.getInstance("TLS")
             }
         sslContext.init(arrayOf(keyManager), arrayOf(trustManager), SecureRandom())
-        sslContext
+        return sslContext
     }
 }
 

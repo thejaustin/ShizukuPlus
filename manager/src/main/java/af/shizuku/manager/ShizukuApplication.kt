@@ -265,18 +265,18 @@ class ShizukuApplication :
                     }
 
                     // 5. Drop BackgroundServiceStartNotAllowedException / IllegalStateException
-                    // thrown when the OS refuses to start ShizukuLiveService from background.
-                    // These are caught at the call-site; Sentry captures them via the global
-                    // uncaught handler before our catch block in older SDK versions. They are
-                    // expected on API 31+ when the app is backgrounded.
+                    // thrown when the OS refuses to start a foreground service from the background
+                    // (e.g. AutomationService). These are caught at the call-site; Sentry captures
+                    // them via the global uncaught handler before our catch block in older SDK
+                    // versions. They are expected on API 31+ when the app is backgrounded.
                     val simpleName = throwable?.javaClass?.simpleName ?: ""
                     if (simpleName == "BackgroundServiceStartNotAllowedException" ||
                         (
                             throwable is IllegalStateException &&
                                 (
                                     throwable.message?.contains("startForegroundService") == true ||
-                                        // Plain startService() from background on API 31+ (AutomationService /
-                                        // ShizukuLiveService). Already caught at the call site; expected, not a bug.
+                                        // Plain startService() from background on API 31+ (AutomationService).
+                                        // Already caught at the call site; expected, not a bug.
                                         throwable.message?.contains("Not allowed to start service") == true
                                 )
                         )
@@ -845,10 +845,27 @@ class ShizukuApplication :
         ShizukuSettings.decideSecurityDefaultsIfNeeded(this)
         ShizukuSettings.clearSeededCustomAppNameOnce()
 
+        rikka.shizuku.Shizuku.addBinderReceivedListenerSticky {
+            appScope.launch {
+                repeat(4) { attempt ->
+                    if (attempt > 0) kotlinx.coroutines.delay(1_000L shl (attempt - 1))
+                    if (!rikka.shizuku.Shizuku.pingBinder()) return@launch
+                    val state =
+                        af.shizuku.manager.settings.RuntimeSignerPolicy
+                            .reconcile(this@ShizukuApplication)
+                    if (state.confirmed) return@launch
+                }
+            }
+        }
+
         // 0. Initialize Timber
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
+        // Headless/fleet diagnostics log file; the receivers also init lazily, but the boot
+        // path should have it from the start.
+        af.shizuku.manager.utils.HeadlessLogger
+            .init(this)
 
         // Prewarm root check on a background thread early to avoid main thread delays/ANRs
         af.shizuku.manager.utils.EnvironmentUtils

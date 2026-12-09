@@ -64,8 +64,8 @@ class OnePromptCoreScenariosTest {
         unmockkAll()
     }
 
-    /** A connection as AdbStarter.startAdb makes it: connect() returns once adbd accepts the key. */
-    private fun connect(): Future<Unit> = clients.submit<Unit> { AdbClient("127.0.0.1", adbd.port, key).use { it.connect() } }
+    /** A connection as AdbStarter.startAdb makes it to adbd's TCP port: connect() returns once adbd accepts the key. */
+    private fun connect(): Future<Unit> = clients.submit<Unit> { AdbClient("127.0.0.1", adbd.port, key, allowLegacyAuth = { true }).use { it.connect() } }
 
     private fun Future<Unit>.failure(): Throwable? =
         try {
@@ -145,7 +145,7 @@ class OnePromptCoreScenariosTest {
         assertEquals("key offers", 1, adbd.offers)
     }
 
-    // clearUnanswered() is as durable as the set (both commit()).
+    // SD-1: clearUnanswered() is as durable as the set (both commit()).
     @Test
     fun `accepted-then-killed-before-flush`() {
         val start = connect()
@@ -157,13 +157,48 @@ class OnePromptCoreScenariosTest {
         assertFalse("marker after the key was accepted, once the process died before the flush", AdbAuthWait.isUnanswered())
     }
 
-    // isUnanswered() fails closed like unansweredStamp() does.
+    // SD-2: isUnanswered() fails closed like unansweredStamp() does.
     @Test
     fun `prefs-unreadable-fail-closed`() {
         prefs.failOnRead = true
         assertEquals("unansweredStamp() fails closed", Long.MAX_VALUE, AdbAuthWait.unansweredStamp())
         assertEquals("the worker's guard refuses", ListenableWorker.Result.failure(), workerRerun(true, clock.get()))
         assertTrue("isUnanswered() with unreadable storage (fail-open guards let starts through)", AdbAuthWait.isUnanswered())
+    }
+
+    // A command whose output never ends is cut off at the output bound, not read until memory runs out.
+    @Test
+    fun `endless command output is cut off at the output bound`() {
+        FakeAdbd(authorized = true, endlessOutput = ByteArray(64 * 1024)).use { flood ->
+            var seen = 0L
+            val failure =
+                runCatching {
+                    AdbClient("127.0.0.1", flood.port, key, allowLegacyAuth = { true }).use {
+                        it.connect()
+                        it.command("shell:x", maxOutputBytes = 256 * 1024) { chunk -> seen += chunk.size }
+                    }
+                }.exceptionOrNull()
+            assertTrue("$failure", failure is af.shizuku.manager.adb.AdbCommandLimitException)
+            assertTrue("read $seen bytes", seen <= 256 * 1024)
+        }
+    }
+
+    // A command that trickles output forever ends at the overall deadline, although no single read times out.
+    @Test
+    fun `trickling command output ends at the deadline`() {
+        FakeAdbd(authorized = true, endlessOutput = ByteArray(1), outputGapMs = 50).use { trickle ->
+            val started = System.nanoTime()
+            val failure =
+                runCatching {
+                    AdbClient("127.0.0.1", trickle.port, key, allowLegacyAuth = { true }).use {
+                        it.connect()
+                        it.command("shell:x", deadlineMs = 500) { }
+                    }
+                }.exceptionOrNull()
+            val tookMs = (System.nanoTime() - started) / 1_000_000
+            assertTrue("$failure", failure is af.shizuku.manager.adb.AdbCommandLimitException)
+            assertTrue("took $tookMs ms", tookMs < 5_000)
+        }
     }
 
     private companion object {

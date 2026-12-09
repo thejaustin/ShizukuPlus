@@ -19,12 +19,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Android 16+ Local Network Protection: on Android 17 (enforced) the mDNS discovery of the
-         wireless-debugging service and the loopback socket ADB pairing/connect use are gated
-         behind these, so without them the service can't be found/started and nothing works (#317).
-         ACCESS_LOCAL_NETWORK / USE_LOOPBACK_INTERFACE are API 36 and this module compiles against
-         SDK 35, but they're plain strings in the manifest and older OSes ignore unknown permissions. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- ACCESS_LOCAL_NETWORK is added only by the target-37 manifest overlay. Android grants
+         network access implicitly to apps targeting 36 and lower; declaring it there disables
+         that compatibility behavior. -->
     <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
@@ -530,6 +527,7 @@
 
         <receiver
             android:name=".receiver.BootCompleteReceiver"
+            android:permission="android.permission.REBOOT"
             android:enabled="true"
             android:exported="true"
             android:directBootAware="true">
@@ -601,6 +599,10 @@
             android:exported="false" />
         <receiver
             android:name=".receiver.NotifRestoreReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receiver.WifiRestoreReceiver"
             android:exported="false" />
 
         <!-- WorkManager is initialized manually via Configuration.Provider in ShizukuApplication.
@@ -805,6 +807,48 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the Shizuku+ manager process reachable for legacy rish clients (MT Manager) while the privileged server is running." />
         </service>
+
+        <receiver
+            android:name=".receiver.HeadlessStartStopReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.HEADLESS_START" />
+                <action android:name="${applicationId}.HEADLESS_STOP" />
+                <action android:name="${applicationId}.HEADLESS_STATUS" />
+                <action android:name="${applicationId}.HEADLESS_LOG" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.ProvisionAuthReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.PROVISION_AUTH" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".fleet.FleetProfileActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <intent-filter>
+                <action android:name="${applicationId}.APPLY_FLEET_PROFILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="${applicationId}.APPLY_FLEET_PROFILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
 </application>
 

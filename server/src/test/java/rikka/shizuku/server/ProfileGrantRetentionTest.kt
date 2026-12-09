@@ -42,13 +42,17 @@ class ProfileGrantRetentionTest {
         mockkStatic("rikka.shizuku.server.ktx.HandlerKt")
         every { workerHandler } returns handler
         every { ShizukuConfigManager.load() } returns stored
-        every { ShizukuConfigManager.sdkInt() } returns 30
         every { ShizukuConfigManager.writeJson(any()) } answers { }
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), 0) } answers { installedOwner }
         every { InstalledPackagesCompat.getInstalledPackagesNoThrow(any(), PROFILE) } answers { installedProfile }
         every { PackageManagerApis.getPackagesForUidNoThrow(any()) } answers {
             val uid = firstArg<Int>()
             if (uid in gone) emptyList() else listOf(packageOf(uid))
+        }
+        // The throwing lookup that confirms a uid is gone (this branch asks it after the user's list).
+        every { PackageManagerApis.getPackagesForUid(any()) } answers {
+            val uid = firstArg<Int>()
+            if (uid in gone) emptyArray() else arrayOf(packageOf(uid))
         }
         every { Android17Compat.checkPermission(any<String>(), any<Int>()) } returns PackageManager.PERMISSION_DENIED
 
@@ -109,7 +113,9 @@ class ProfileGrantRetentionTest {
         every { UserListCompat.getUserIdsNoThrow() } returns listOf(0, PROFILE)
         store(OWNER_UID, ConfigManager.FLAG_ALLOWED)
         store(PROFILE_UID, ConfigManager.FLAG_ALLOWED)
-        installedProfile = emptyList()
+        // The profile's list answered (another package is listed) but its uid has no packages left.
+        // An empty list would mean the read did not answer, and this branch then keeps the entries.
+        installedProfile = listOf(holder(PROFILE_UID + 1))
         gone += PROFILE_UID
 
         ShizukuConfigManager()
@@ -137,12 +143,12 @@ class ProfileGrantRetentionTest {
         installedProfile = listOf(holder(PROFILE_UID, ServerConstants.PERMISSION))
         every { Android17Compat.checkPermission(ServerConstants.PERMISSION, any<Int>()) } returns PackageManager.PERMISSION_GRANTED
 
-        ShizukuConfigManager { false }
+        ShizukuConfigManager({ false }, { false })
         assertNull(flagsOf(OWNER_UID))
         assertNull(flagsOf(PROFILE_UID))
 
         // Where a trusted package does define it, the same grant is the user's allow, per uid.
-        ShizukuConfigManager { it == ServerConstants.PERMISSION }
+        ShizukuConfigManager({ false }, { it == ServerConstants.PERMISSION })
         assertEquals(ConfigManager.FLAG_ALLOWED, flagsOf(OWNER_UID))
         assertEquals(ConfigManager.FLAG_ALLOWED, flagsOf(PROFILE_UID))
     }

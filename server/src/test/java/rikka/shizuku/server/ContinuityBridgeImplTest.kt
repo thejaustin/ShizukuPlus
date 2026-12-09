@@ -1,10 +1,13 @@
 package rikka.shizuku.server
 
+import android.content.IContentProvider
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
 import android.util.Log
+import rikka.hidden.compat.ActivityManagerApis
+import rikka.shizuku.server.api.IContentProviderUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -144,8 +147,8 @@ class ContinuityBridgeImplTest {
     @Test
     fun `listEligibleDevices returns empty list when fallback fails`() {
         setSdkInt(34) // Forcing fallback
-        mockkStatic(Runtime::class)
-        every { Runtime.getRuntime().exec(any<Array<String>>()) } throws RuntimeException("Fallback failed")
+        mockkStatic(ActivityManagerApis::class)
+        every { ActivityManagerApis.getContentProviderExternal(any(), any(), any(), any()) } throws RuntimeException("Fallback failed")
 
         val bridge = ContinuityBridgeImpl()
         val devices = bridge.listEligibleDevices()

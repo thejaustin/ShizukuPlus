@@ -13,6 +13,10 @@ internal class StateDelivery<T>(
 ) {
     private var lastDelivered: T? = null
 
+    internal fun resetForTesting() {
+        lastDelivered = null
+    }
+
     fun deliver(newState: T) {
         notifyAll(newState)
         notifyAll(current())

@@ -167,6 +167,16 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_advanced, rootKey)
         val context = requireContext()
 
+        findPreference<androidx.preference.TwoStatePreference>("fleet_access")?.apply {
+            isChecked =
+                af.shizuku.manager.fleet.FleetAccess
+                    .isEnabled(context)
+            setOnPreferenceChangeListener { _, value ->
+                af.shizuku.manager.fleet.FleetAccess
+                    .setEnabled(context, value == true)
+            }
+        }
+
         findPreference<androidx.preference.TwoStatePreference>(ShizukuSettings.Keys.KEY_CRASH_REPORTING)?.apply {
             isChecked = ShizukuSettings.isCrashReportingEnabled()
             setOnPreferenceChangeListener { _, newValue ->

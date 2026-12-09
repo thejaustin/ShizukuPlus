@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 object AdbPortProber {
     /**
@@ -90,24 +92,49 @@ object AdbPortProber {
         }
 
     /**
+     * The first of [ports] that accepts a loopback connection, or -1. Safe on the main thread (a
+     * broadcast receiver's): the connects run on a thread of their own, since a socket opened on
+     * the main thread throws NetworkOnMainThreadException in a release build.
+     */
+    fun firstListening(
+        ports: Iterable<Int>,
+        timeoutMs: Int = 150,
+    ): Int {
+        val candidates = ports.filter { it in 1..65535 }.distinct()
+        if (candidates.isEmpty()) return -1
+        val probe = FutureTask { candidates.firstOrNull { isPortOpen(it, timeoutMs) } ?: -1 }
+        Thread(probe, "AdbPortProber").apply { isDaemon = true }.start()
+        return try {
+            probe.get(timeoutMs.toLong() * candidates.size + 500, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            -1
+        }
+    }
+
+    /**
      * Checks candidate ports on loopback (127.0.0.1 / ::1) in order of likelihood:
      * 1. EnvironmentUtils.getAdbTcpPort() (Active system-reported port from service.adb.tcp.port)
      * 2. 5555 (Standard ADB TCP/IP port - works offline / over 5G)
      * 3. ShizukuSettings.getTcpPort() (Configured custom TCP port)
      * 4. ShizukuSettings.getLastPort() (Previously successful session port)
      *
-     * Probes all candidates in parallel for minimal latency and returns the highest-priority
-     * open port, or -1 if none.
+     * When adbd reports its port (1), only that port is probed. Otherwise the remaining candidates
+     * are probed in parallel for minimal latency and the highest-priority open port is returned,
+     * or -1 if none (or when the loopback probe is switched off in settings).
      */
     suspend fun findActiveLoopbackPort(context: Context? = null): Int =
         withContext(Dispatchers.IO) {
             if (!ShizukuSettings.isAdbLoopbackProbeEnabled()) return@withContext -1
-            val candidates = LinkedHashSet<Int>()
 
-            val sysPropPort = EnvironmentUtils.getAdbTcpPort()
-            if (sysPropPort in 1..65535) {
-                candidates.add(sysPropPort)
+            // When adbd reports the TCP port it is listening on, use only that. A fixed candidate
+            // such as 5555 could be held by another app while adbd listens elsewhere, and that app
+            // could relay adbd's auth challenge to this app's authorised key.
+            val reported = EnvironmentUtils.getAdbTcpPort()
+            if (reported in 1..65535) {
+                return@withContext if (isPortOpen(reported, 150)) reported else -1
             }
+
+            val candidates = LinkedHashSet<Int>()
             candidates.add(5555)
             val tcpPort = ShizukuSettings.getTcpPort()
             if (tcpPort in 1..65535) {

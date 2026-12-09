@@ -13,10 +13,18 @@ plugins {
     id "com.diffplug.spotless"
 }
 
+// Release origin is an APK build property. It cannot be changed by a fleet profile or restored settings.
+def releaseRepository = providers.gradleProperty("shizukuReleaseRepository").getOrElse("thejaustin/ShizukuPlus")
+if (!(releaseRepository ==~ /[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}/) ||
+        releaseRepository.tokenize('/').last() in ['.', '..']) {
+    throw new GradleException("shizukuReleaseRepository must be a GitHub owner/repository slug")
+}
+
 android {
     namespace = "af.shizuku.manager"
     defaultConfig {
         applicationId = "af.shizuku.plus.api"
+        buildConfigField "String", "RELEASE_REPOSITORY", "\"${releaseRepository}\""
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName
         def sentryDsn = project.findProperty('SENTRY_DSN') ?: ''
@@ -173,43 +181,34 @@ afterEvaluate {
         optimizeReleaseResources.finalizedBy(collapseReleaseResourceNames)
     }
     
-    tasks.register("copyCompatApkRelease", Copy) {
-        dependsOn ":compat:assembleRelease"
-        // Use fileTree so we match both compat-release.apk (signed) and compat-release-unsigned.apk.
-        // The hardcoded filename was the root cause of the compat stub never being bundled on CI (#293).
-        from fileTree("${project(':compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
-            include "*.apk"
+    // Copies the compat stub APK to src/main/assets/compat.apk. Not a Copy task: a Copy task's
+    // output is its whole destination directory, so it claimed all of src/main/assets (tracked
+    // files included) and every task whose input tree covers the manager sources, such as
+    // spotlessKotlin, failed Gradle's implicit-dependency validation when run in the same build.
+    // The declared output is the one file this task writes.
+    ["debug", "release"].each { buildType ->
+        def cap = buildType.capitalize()
+        [["Compat", "compat", "compat"], ["DhizukuCompat", "dhizuku-compat", "dhizuku_compat"]].each { taskName, module, asset ->
+            tasks.register("copy${taskName}Apk${cap}") {
+                dependsOn ":${module}:assemble${cap}"
+                // Use fileTree so we match both compat-release.apk (signed) and compat-release-unsigned.apk.
+                // The hardcoded filename was the root cause of the compat stub never being bundled on CI (#293).
+                def apks = fileTree(project(":${module}").layout.buildDirectory.dir("outputs/apk/${buildType}")) {
+                    include "*.apk"
+                }
+                def target = file("src/main/assets/${asset}.apk")
+                def fs = services.get(FileSystemOperations)
+                inputs.files(apks).skipWhenEmpty().withPropertyName("compatApks")
+                outputs.file(target).withPropertyName("compatApk")
+                doLast {
+                    fs.copy {
+                        from apks
+                        into target.parentFile
+                        rename { target.name }
+                    }
+                }
+            }
         }
-        into "src/main/assets"
-        rename { "compat.apk" }
-    }
-
-    tasks.register("copyCompatApkDebug", Copy) {
-        dependsOn ":compat:assembleDebug"
-        from fileTree("${project(':compat').layout.buildDirectory.get().asFile}/outputs/apk/debug") {
-            include "*.apk"
-        }
-        into "src/main/assets"
-        rename { "compat.apk" }
-    }
-    
-    // The optional Dhizuku Compat add-on, bundled so it can be installed from Dhizuku Mode's settings.
-    tasks.register("copyDhizukuCompatApkRelease", Copy) {
-        dependsOn ":dhizuku-compat:assembleRelease"
-        from fileTree("${project(':dhizuku-compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
-            include "*.apk"
-        }
-        into "src/main/assets"
-        rename { "dhizuku_compat.apk" }
-    }
-
-    tasks.register("copyDhizukuCompatApkDebug", Copy) {
-        dependsOn ":dhizuku-compat:assembleDebug"
-        from fileTree("${project(':dhizuku-compat').layout.buildDirectory.get().asFile}/outputs/apk/debug") {
-            include "*.apk"
-        }
-        into "src/main/assets"
-        rename { "dhizuku_compat.apk" }
     }
 
     // Wire compat and shell for both the generic pre-build hooks (single-flavor builds)
@@ -366,6 +365,20 @@ androidComponents {
     }
 }
 
+// refine registers its visitor with InstrumentationScope.ALL, which re-serializes every
+// jar on the unit-test runtime classpath (AsmClassesTransform, jar-to-jar) while keeping
+// META-INF signatures, so signed jars (conscrypt, BouncyCastle) fail Robolectric with
+// "SHA-256 digest error". Excluded entries are copied byte-identically; these packages
+// contain no refine stubs, so nothing we ship is affected.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        ["org/conscrypt/**", "org/bouncycastle/**"].each { pattern ->
+            variant.instrumentation.excludes.addAll(pattern)
+            variant.unitTest?.instrumentation?.excludes?.addAll(pattern)
+        }
+    }
+}
+
 sentry {
     org = "af-developments"
     projectName = "shizukuplus"
@@ -403,3 +416,4 @@ configurations.all {
 }
 
 apply from: rootProject.file("signing.gradle")
+apply from: "rish-dex-check.gradle"

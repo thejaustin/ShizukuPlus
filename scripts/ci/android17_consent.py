@@ -9,11 +9,11 @@ Modes:
   target37  an APK built with targetSdk 37 (scripts/ci/target-sdk-37.init.gradle). Android asks
             for ACCESS_LOCAL_NETWORK. Walks: prompt pending, Deny, explicit retry, Allow,
             authorized reconnect (no second prompt), then a denial Android will not repeat.
-  target36  the shipping build (targetSdk 36). Records what Android does for a legacy app: the
-            documented implicit grant, and whether a start then needs any prompt at all.
+  target36  the shipping build (targetSdk 36). Verifies the implicit grant and starts Shizuku
+            over paired wireless ADB on a fresh start, a reconnect, and after clearing app data.
 
-The consent is given or refused by tapping the system dialog, as a user would. `adb root` and
-`pm revoke` are test setup only (resetting state between phases); they grant nothing.
+Local-network consent is given or refused by tapping the system dialog. The target 36 fixture
+uses a disposable emulator and the app's normal pairing-code auto-fill service to pair.
 
 Writes DIR/results.json and per-phase logcat/screenshot/UI dumps. Exit 1 if a check fails; the
 observations are recorded either way, because what this proves is what Android did.
@@ -31,6 +31,11 @@ from pathlib import Path
 PKG = "af.shizuku.plus.api"
 ACTIVITY = f"{PKG}/af.shizuku.manager.adb.LocalNetworkConsentActivity"
 PERM = "android.permission.ACCESS_LOCAL_NETWORK"
+PAIRING_SERVICE = f"{PKG}/af.shizuku.manager.adb.AdbPairingAccessibilityService"
+STARTER_ACTIVITY = f"{PKG}/af.shizuku.manager.starter.StarterActivity"
+STARTER_EXTRA = "af.shizuku.manager.extra"
+SERVER_PROCESS = "shizuku_plus_server"
+BINDER_READY = "Shizuku service successfully started and binder ready"
 
 results = {"checks": [], "observations": {}}
 OUT = Path(".")
@@ -160,6 +165,8 @@ def logcat_start():
 
 def logcat_get(phase):
     text = adb("logcat", "-d", "-v", "time", check=False, timeout=60).stdout
+    # AOSP logs the one-time code when it updates the pairing dialog.
+    text = re.sub(r"(?im)(updateUIPairCode:\s*)\d+", r"\1[redacted]", text)
     (OUT / f"{phase}-logcat.txt").write_text(text)
     return text
 
@@ -172,14 +179,13 @@ def settle(seconds=4):
     time.sleep(seconds)
 
 
-def wait_for(phase, needle, seconds=75):
-    """The logcat so far, once `needle` appears or the time is up."""
-    end = time.time() + seconds
-    log = logcat_get(phase)
-    while needle not in log and time.time() < end:
-        time.sleep(4)
-        log = logcat_get(phase)
-    return log
+def poll(read, timeout, interval=2):
+    deadline = time.monotonic() + timeout
+    while True:
+        value = read()
+        if value or time.monotonic() >= deadline:
+            return value
+        time.sleep(interval)
 
 
 def background_start():
@@ -305,46 +311,196 @@ def nsd_outcome(log):
     return "no-discovery-attempt"
 
 
-def start_and_wait(phase):
-    """A fresh process, one background start, then the log once the worker is done."""
-    adb("shell", "am", "force-stop", PKG, check=False)
+def require_emulator():
+    serial = adb("get-serialno").stdout.strip()
+    if not re.fullmatch(r"emulator-\d+", serial) or shell("getprop", "ro.kernel.qemu").strip() != "1":
+        raise RuntimeError("consent test requires a disposable Android emulator")
+
+
+def tls_port():
+    # On API 37 adbd can report its TLS port to the framework without a system property.
+    # Port 5555 is the emulator bridge. Android allocates a separate ephemeral TLS port.
+    ports = {
+        int(port)
+        for line in shell("ss", "-ltnp").splitlines()
+        if '"adbd"' in line
+        for port in re.findall(r":(\d+)\s+\S+\s+users:", line)
+        if 1 <= int(port) <= 65535 and port != "5555"
+    }
+    if len(ports) > 1:
+        raise RuntimeError("fixture: more than one adbd TCP listener")
+    return next(iter(ports), None)
+
+
+def enable_wireless_debugging(previous_port=None):
+    shell("settings", "put", "global", "adb_wifi_enabled", "1")
+    last_ui = ""
+
+    def ready():
+        nonlocal last_ui
+        port = tls_port()
+        enabled = shell("settings", "get", "global", "adb_wifi_enabled").strip()
+        if enabled == "1" and port and port != previous_port:
+            return port
+        nodes, last_ui = ui_nodes()
+        trust = [n for n in nodes if n["pkg"] == "com.android.systemui"]
+        remember = next((n for n in trust if n["text"].lower() == "always allow on this network"), None)
+        allow = next((n for n in trust if n["text"].lower() == "allow"), None)
+        if remember and allow:
+            tap(remember)
+            tap(allow)
+        return None
+
+    port = poll(ready, timeout=30)
+    if not port:
+        (OUT / "wireless-debugging-enable-ui.xml").write_text(last_ui)
+        logcat_get("wireless-debugging-enable")
+        raise RuntimeError("fixture: wireless debugging did not publish a TLS listener")
+    return port
+
+
+def settings_row(pattern, *, scroll=False):
+    """Find an English Settings label in the CI AVD, scrolling only in Developer options."""
+    if scroll:
+        size = re.findall(r"(\d+)x(\d+)", shell("wm", "size"))
+        width, height = map(int, size[-1])
+    for _ in range(14 if scroll else 5):
+        nodes, _ = ui_nodes()
+        for node in nodes:
+            if node["pkg"] == "com.android.settings" and re.fullmatch(pattern, node["text"], re.I):
+                return node
+        if scroll:
+            shell("input", "swipe", str(width // 2), str(height * 3 // 4),
+                  str(width // 2), str(height // 3), "350")
+        time.sleep(1)
+    raise RuntimeError(f"fixture: Settings row did not appear: {pattern}")
+
+
+def server_pids():
+    result = adb("shell", "pidof", SERVER_PROCESS, check=False)
+    return result.stdout.split() if result.returncode == 0 else []
+
+
+def pair_app(phase):
+    """Let Shizuku read Android's pairing dialog and authenticate with adbd."""
+    shell("settings", "put", "global", "development_settings_enabled", "1")
+    port = enable_wireless_debugging()
+    observe(f"{phase}.tls_port", port)
+    previous_services = shell("settings", "get", "secure", "enabled_accessibility_services").strip()
+    previous_enabled = shell("settings", "get", "secure", "accessibility_enabled").strip()
+    services = [] if previous_services in ("", "null") else previous_services.split(":")
     logcat_start()
-    background_start()
-    log = wait_for(phase, "class=af.shizuku.manager.worker.AdbStartWorker", seconds=75)
-    return log
+    try:
+        # A freshly cleared package is stopped. Bring it up before requesting the binding.
+        shell("am", "start", "-W", "-n", f"{PKG}/af.shizuku.manager.MainActivity")
+        # The first pairing leaves Wireless debugging on the Settings task's back stack.
+        shell("am", "force-stop", "com.android.settings")
+        shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
+        tap(settings_row(r"Wireless debugging", scroll=True))
+        pair = settings_row(r"Pair (?:device with|using) pairing code")
+        # UIAutomator suspends the app's accessibility service during UI dumps.
+        # Capture the row first, then wait for the pairing result without further dumps.
+        shell("settings", "put", "secure", "enabled_accessibility_services",
+              ":".join(dict.fromkeys([*services, PAIRING_SERVICE])))
+        shell("settings", "put", "secure", "accessibility_enabled", "1")
+        tap(pair)
+        if not poll(lambda: re.search(r"AdbPairingThread\s*\(\s*\d+\): Pairing succeeded",
+                                      logcat_get(phase)), timeout=60):
+            raise RuntimeError("fixture: Android did not report a successful Shizuku pairing")
+    finally:
+        logcat_get(phase)
+        for name, previous in (("enabled_accessibility_services", previous_services),
+                               ("accessibility_enabled", previous_enabled)):
+            if previous in ("", "null"):
+                shell("settings", "delete", "secure", name)
+            else:
+                shell("settings", "put", "secure", name, previous)
+    return port
+
+
+def stop_server():
+    shell("am", "force-stop", PKG)
+    pids = server_pids()
+    if pids:
+        if not all(re.fullmatch(r"[1-9]\d*", pid) for pid in pids):
+            raise RuntimeError("fixture: invalid Shizuku PID")
+        shell("kill", "-KILL", *pids)
+    if not poll(lambda: not server_pids(), timeout=10):
+        raise RuntimeError("fixture: Shizuku from the previous start is still running")
+
+
+def rotate_tls_port(previous_port):
+    # Establishing trust saves the port. Rotate it so the fresh-start checks
+    # exercise NSD rather than authenticating straight to that saved endpoint.
+    shell("settings", "put", "global", "adb_wifi_enabled", "0")
+    if not poll(lambda: tls_port() is None, timeout=20):
+        raise RuntimeError("fixture: previous wireless ADB listener did not stop")
+    return enable_wireless_debugging(previous_port)
+
+
+def establish_tls_trust(phase, port):
+    """Use the app's interactive starter once, as users do before unattended starts."""
+    stop_server()
+    logcat_start()
+    # The emulator's root test driver uses the same private entry point as a Home Start tap.
+    # If the app asks to record the key, confirm through its dialog.
+    shell("am", "start", "-W", "-n", STARTER_ACTIVITY,
+          "--ei", f"{STARTER_EXTRA}.PORT", str(port),
+          "--ez", f"{STARTER_EXTRA}.USER_GESTURE", "true")
+
+    def started():
+        if server_pids():
+            return True
+        nodes, _ = ui_nodes()
+        for node in nodes:
+            if node["pkg"] == PKG and node["text"].lower() == "use new key":
+                tap(node)
+                break
+        return False
+
+    if not poll(started, timeout=45):
+        logcat_get(phase)
+        raise RuntimeError("fixture: interactive wireless ADB start did not establish trust")
+    logcat_get(phase)
+    stop_server()
+
+
+def legacy_start(phase, *, discover):
+    granted, line = perm_state()
+    check(f"{phase}: Android grants local network access implicitly", granted is True, line)
+    logcat_start()
+    start_consent()
+    nodes = wait_dialog(phase, timeout=10)
+    check(f"{phase}: no local network prompt is shown", nodes is None)
+    poll(lambda: BINDER_READY in logcat_get(phase), timeout=100, interval=4)
+    log = logcat_get(phase)
+    if discover:
+        nsd = nsd_outcome(log)
+        check(f"{phase}: discovery starts without a permission error",
+              nsd == "started" and "onStartDiscoveryFailed" not in log, nsd)
+        check(f"{phase}: wireless ADB is advertised and found",
+              "onServiceFound:" in log and "resolved port" in log)
+    check(f"{phase}: Shizuku reaches binder ready", BINDER_READY in log and bool(server_pids()))
 
 
 def phase_target36():
-    logcat_start()
-    granted, line = perm_state()
-    observe("install.permission", line)
-    observe("install.permission_dump_granted", granted)
-    start_consent()
-    nodes = wait_dialog("1-legacy", timeout=10)
-    check("target 36: no prompt is shown", nodes is None)
-    log = wait_for("1-legacy", "class=af.shizuku.manager.worker.AdbStartWorker", seconds=75)
-    check("target 36: the start is not held up for consent", "card:" not in log and "AdbStartWorker" in log)
-    check("target 36: the start completes", "Shizuku service successfully started" in log)
-    observe("target36.nsd_default", nsd_outcome(log))
+    shell("svc", "wifi", "enable")
+    if not poll(lambda: "wifi is connected to" in shell("cmd", "wifi", "status").lower(), timeout=30):
+        raise RuntimeError("fixture: emulator Wi-Fi did not connect")
+    previous_port = pair_app("target36.pair_fresh")
+    establish_tls_trust("target36.trust_fresh", previous_port)
+    observe("target36.fresh.tls_port", rotate_tls_port(previous_port))
+    legacy_start("target36.fresh", discover=True)
 
-    # Control, test-state only. The worker remembers the loopback port after a first start and skips
-    # discovery from then on, so each leg starts from `pm clear` (which also drops runtime grants).
-    adb("shell", "pm", "clear", PKG, check=False)
-    r = adb("shell", "pm", "grant", PKG, PERM, check=False)
-    observe("grant.result", (r.stdout + r.stderr).strip()[:200] or "ok")
-    granted, line = perm_state()
-    observe("after_grant.permission", line)
-    log = start_and_wait("2-after-grant")
-    check("target 36: a start with the permission granted completes", "Shizuku service successfully started" in log)
-    observe("target36.nsd_after_grant", nsd_outcome(log))
+    stop_server()
+    legacy_start("target36.reconnect", discover=False)
 
-    adb("shell", "pm", "clear", PKG, check=False)
-    granted, line = perm_state()
-    observe("after_clear.permission", line)
-    log = start_and_wait("3-after-clear")
-    check("target 36: a second start with the permission refused is not held up for consent", "card:" not in log and "AdbStartWorker" in log)
-    check("target 36: that start completes", "Shizuku service successfully started" in log)
-    observe("target36.nsd_after_clear", nsd_outcome(log))
+    stop_server()
+    shell("pm", "clear", PKG)
+    previous_port = pair_app("target36.pair_after_clear")
+    establish_tls_trust("target36.trust_after_clear", previous_port)
+    observe("target36.after_clear.tls_port", rotate_tls_port(previous_port))
+    legacy_start("target36.after_clear", discover=True)
 
 
 def main():
@@ -358,8 +514,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
 
     adb("wait-for-device")
-    adb("root", check=False)
+    require_emulator()
+    adb("root")
     adb("wait-for-device")
+    require_emulator()
+    if shell("id", "-u").strip() != "0":
+        raise RuntimeError("consent test requires root on the disposable emulator")
     adb("uninstall", PKG, check=False)
     adb("install", "-r", a.apk, timeout=300)
     identity()
