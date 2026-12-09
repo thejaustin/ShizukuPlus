@@ -142,6 +142,39 @@ class SecurityStatePersistenceTest {
         assertTrue(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
     }
 
+    @Test
+    fun `temporary firewall override relaxes live enforcement without overwriting the saved switch across restart`() {
+        val first = start()
+        // User has firewall ON, but is temporarily on a trusted network so effective state is OFF.
+        first.service.updatePlusFeatureEnabled("binder_firewall_persistent", true)
+        first.service.updatePlusFeatureEnabled("binder_firewall", false)
+        first.config.flushPendingWrite()
+
+        assertFalse(first.service.checkPlusFeatureEnabled("binder_firewall"))
+        assertFalse(blocked(first.service, APP_UID, "android.os.IPowerManager", 17))
+
+        // After restart, the server restores the user's persistent switch (ON), not the temporary override.
+        val second = start()
+        assertTrue(second.service.checkPlusFeatureEnabled("binder_firewall"))
+        assertTrue(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
+    }
+
+    @Test
+    fun `temporary foreground block profile does not leave firewall forced on after restart`() {
+        val first = start()
+        // User has firewall OFF, but a foreground app profile temporarily forces effective state ON.
+        first.service.updatePlusFeatureEnabled("binder_firewall_persistent", false)
+        first.service.updatePlusFeatureEnabled("binder_firewall", true)
+        first.config.flushPendingWrite()
+
+        assertTrue(first.service.checkPlusFeatureEnabled("binder_firewall"))
+        assertTrue(blocked(first.service, APP_UID, "android.os.IPowerManager", 17))
+
+        val second = start()
+        assertFalse(second.service.checkPlusFeatureEnabled("binder_firewall"))
+        assertFalse(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
+    }
+
     // ── the manager's later push wins, and is stored ──
 
     @Test

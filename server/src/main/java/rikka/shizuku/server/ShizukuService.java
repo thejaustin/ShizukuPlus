@@ -618,7 +618,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // settings without newProcess, so no scope can be checked inside it. Like any other shell,
         // it's refused while "shell" or any tool scope is off for the app (#648: aShell
         // suspended apps through its user service with package_manager off).
-        return new ShizukuUserServiceManager(uid -> shellBlockingScope(uid, null) != null);
+        return new ShizukuUserServiceManager(uid -> shellBlockingScope(uid, null) != null, userServiceScopeLock());
     }
 
     @Override
@@ -1125,6 +1125,18 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     static final java.util.Set<String> PERSISTED_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
             "per_app_disabled_scopes", "firewall_blocked_descriptors")));
 
+    // Set once the manager pushes the persistent "binder_firewall_persistent" switch separately
+    // from live "binder_firewall" effective state (which may carry temporary automation overrides).
+    private volatile boolean binderFirewallPersistentManaged = false;
+
+    // Serializes per_app_disabled_scopes updates + stopUserServicesWithoutShellAccess against
+    // ShizukuUserServiceManager.addUserService so a racing start cannot slip past the stop.
+    private final Object userServiceScopeLock = new Object();
+
+    Object userServiceScopeLock() {
+        return userServiceScopeLock != null ? userServiceScopeLock : this;
+    }
+
     private static String featureKeyWithoutSuffix(String key) {
         return key != null && key.endsWith("_enabled") ? key.substring(0, key.length() - "_enabled".length()) : key;
     }
@@ -1579,12 +1591,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
+        if ("binder_firewall_persistent".equals(key)) {
+            binderFirewallPersistentManaged = true;
+            configManager.setSecurityFeature("binder_firewall", enabled);
+            return;
+        }
         boolean isAutoGrantKey = "root_auto_grant".equals(key) || "root_auto_grant_enabled".equals(key);
         boolean wasAutoGrant = isAutoGrantKey && isFeatureEnabled("root_auto_grant");
         featureEnabledMap.put(key, enabled);
         String storedKey = featureKeyWithoutSuffix(key);
         if (PERSISTED_FEATURES.contains(storedKey)) {
-            configManager.setSecurityFeature(storedKey, enabled);
+            if (!("binder_firewall".equals(storedKey) && binderFirewallPersistentManaged)) {
+                configManager.setSecurityFeature(storedKey, enabled);
+            }
         }
         // Also when this server never saw it on (turned off while the server was down, or grants left
         // from an older build): any tracked grant left over means it is still to be taken back.
@@ -1597,12 +1616,22 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
-        String previous = plusSettingsMap.put(key, value);
-        if (PERSISTED_SETTINGS.contains(key)) {
-            configManager.setSecuritySetting(key, value);
-        }
-        if ("per_app_disabled_scopes".equals(key) && !java.util.Objects.equals(previous, value)) {
-            stopUserServicesWithoutShellAccess(value);
+        String previous;
+        if ("per_app_disabled_scopes".equals(key)) {
+            synchronized (userServiceScopeLock()) {
+                previous = plusSettingsMap.put(key, value);
+                if (PERSISTED_SETTINGS.contains(key)) {
+                    configManager.setSecuritySetting(key, value);
+                }
+                if (!java.util.Objects.equals(previous, value)) {
+                    stopUserServicesWithoutShellAccess(value);
+                }
+            }
+        } else {
+            previous = plusSettingsMap.put(key, value);
+            if (PERSISTED_SETTINGS.contains(key)) {
+                configManager.setSecuritySetting(key, value);
+            }
         }
         if ("adb_auth_timeout".equals(key) && !java.util.Objects.equals(previous, value)) {
             final String setting = value;

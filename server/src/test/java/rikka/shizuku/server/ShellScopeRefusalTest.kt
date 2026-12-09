@@ -17,6 +17,9 @@ import org.junit.jupiter.api.assertThrows
 import rikka.hidden.compat.PackageManagerApis
 import rikka.shizuku.server.util.OsUtils
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -32,6 +35,7 @@ class ShellScopeRefusalTest {
 
     private lateinit var service: ShizukuService
     private lateinit var userServiceManager: ShizukuUserServiceManager
+    @Volatile
     private var callingUid = APP_UID
 
     @BeforeEach
@@ -143,6 +147,46 @@ class ShellScopeRefusalTest {
         service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:activity_manager;com.example.other:")
         verify { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
         verify(exactly = 0) { userServiceManager.removeUserServicesForPackage("com.example.other") }
+    }
+
+    @Test
+    fun `scope disable and addUserService share a critical section so a racing start cannot slip past stop`() {
+        val enteredStop = CountDownLatch(1)
+        val allowStopFinish = CountDownLatch(1)
+        every { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) } answers {
+            enteredStop.countDown()
+            assertTrue(allowStopFinish.await(5, TimeUnit.SECONDS))
+        }
+
+        val realManager = service.onCreateUserServiceManager()
+        val scopeThread = Thread {
+            callingUid = MANAGER_UID
+            service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:package_manager")
+        }
+        scopeThread.start()
+        assertTrue(enteredStop.await(5, TimeUnit.SECONDS), "setPlusSetting should reach stop while holding lock")
+
+        val caught = AtomicReference<Throwable?>()
+        val startThread = Thread {
+            try {
+                // While setPlusSetting holds userServiceScopeLock, addUserService blocks and then
+                // observes the newly stored disabled scope rather than registering past the stop.
+                callingUid = APP_UID
+                realManager.addUserService(mockk(relaxed = true), mockk(relaxed = true), 13)
+            } catch (t: Throwable) {
+                caught.set(t)
+            }
+        }
+        startThread.start()
+        // Brief pause while lock is held: startThread must still be blocked on scopeLock.
+        Thread.sleep(50)
+        assertTrue(startThread.isAlive, "addUserService must wait while scope change holds scopeLock")
+
+        allowStopFinish.countDown()
+        scopeThread.join(5_000)
+        startThread.join(5_000)
+
+        assertTrue(caught.get() is SecurityException, "racing addUserService must be refused, got: ${caught.get()}")
     }
 
     /** The command may fail to start on the test host; only a scope refusal fails the test. */
