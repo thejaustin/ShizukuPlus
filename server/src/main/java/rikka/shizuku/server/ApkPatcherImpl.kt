@@ -22,10 +22,16 @@ import java.util.concurrent.TimeUnit
  *     session or moving data through one needs it on. Restoring the original APK never does,
  *     so turning the option off can't strand a patched app.
  */
-class ApkPatcherImpl @JvmOverloads constructor(
+class ApkPatcherImpl private constructor(
+    private val tmpDir: File,
     private val unrestricted: java.util.function.BooleanSupplier,
-    private val tmpDir: File = File(TMP_DIR),
 ) : IApkPatcher.Stub() {
+    constructor(unrestricted: java.util.function.BooleanSupplier) : this(File(TMP_DIR), unrestricted)
+
+    internal constructor(
+        unrestricted: java.util.function.BooleanSupplier,
+        tmpDir: File,
+    ) : this(tmpDir, unrestricted)
 
     companion object {
         private const val TMP_DIR = "/data/local/tmp/splus_td"
