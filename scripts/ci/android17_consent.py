@@ -317,13 +317,13 @@ def require_emulator():
 
 def tls_port():
     # On API 37 adbd can report its TLS port to the framework without a system property.
-    # The CI emulator uses USB transport and has no legacy TCP ADB listener.
+    # Port 5555 is the emulator bridge. Android allocates a separate ephemeral TLS port.
     ports = {
         int(port)
         for line in shell("ss", "-ltnp").splitlines()
         if '"adbd"' in line
         for port in re.findall(r":(\d+)\s+\S+\s+users:", line)
-        if 1 <= int(port) <= 65535
+        if 1 <= int(port) <= 65535 and port != "5555"
     }
     if len(ports) > 1:
         raise RuntimeError("fixture: more than one adbd TCP listener")
@@ -332,16 +332,18 @@ def tls_port():
 
 def enable_wireless_debugging(previous_port=None):
     shell("settings", "put", "global", "adb_wifi_enabled", "1")
+    last_ui = ""
 
     def ready():
+        nonlocal last_ui
         port = tls_port()
         enabled = shell("settings", "get", "global", "adb_wifi_enabled").strip()
         if enabled == "1" and port and port != previous_port:
             return port
-        nodes, _ = ui_nodes()
+        nodes, last_ui = ui_nodes()
         trust = [n for n in nodes if n["pkg"] == "com.android.systemui"]
         remember = next((n for n in trust if n["text"].lower() == "always allow on this network"), None)
-        allow = next((n for n in trust if n["id"] == "android:id/button1" and n["text"].lower() == "allow"), None)
+        allow = next((n for n in trust if n["text"].lower() == "allow"), None)
         if remember and allow:
             tap(remember)
             tap(allow)
@@ -349,6 +351,8 @@ def enable_wireless_debugging(previous_port=None):
 
     port = poll(ready, timeout=30)
     if not port:
+        (OUT / "wireless-debugging-enable-ui.xml").write_text(last_ui)
+        logcat_get("wireless-debugging-enable")
         raise RuntimeError("fixture: wireless debugging did not publish a TLS listener")
     return port
 
@@ -387,12 +391,15 @@ def pair_app(phase):
     try:
         # A freshly cleared package is stopped. Bring it up before requesting the binding.
         shell("am", "start", "-W", "-n", f"{PKG}/af.shizuku.manager.MainActivity")
+        shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
+        tap(settings_row(r"Wireless debugging", scroll=True))
+        pair = settings_row(r"Pair (?:device with|using) pairing code")
+        # UIAutomator suspends the app's accessibility service during UI dumps.
+        # Capture the row first, then wait for the pairing result without further dumps.
         shell("settings", "put", "secure", "enabled_accessibility_services",
               ":".join(dict.fromkeys([*services, PAIRING_SERVICE])))
         shell("settings", "put", "secure", "accessibility_enabled", "1")
-        shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
-        tap(settings_row(r"Wireless debugging", scroll=True))
-        tap(settings_row(r"Pair (?:device with|using) pairing code"))
+        tap(pair)
         if not poll(lambda: "Pairing succeeded key=" in logcat_get(phase) or server_pids(), timeout=60):
             raise RuntimeError("fixture: Android did not report a successful Shizuku pairing")
     finally:
