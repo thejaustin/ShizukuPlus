@@ -70,10 +70,27 @@ jobs:
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
           mkdir -p apks
-          INIT=""
-          [ "${{ matrix.target }}" = 37 ] && INIT="-I scripts/ci/target-sdk-37.init.gradle"
-          ./gradlew $INIT :manager:assembleShizukuplusDebug --stacktrace
-          cp "$(ls manager/build/outputs/apk/shizukuplus/debug/*.apk | head -1)" "apks/target${{ matrix.target }}.apk"
+          INIT=()
+          [ "${{ matrix.target }}" = 37 ] && INIT=(-I scripts/ci/target-sdk-37.init.gradle)
+          ./gradlew "${INIT[@]}" :manager:assembleShizukuplusDebug --stacktrace
+          cp manager/build/outputs/apk/shizukuplus/debug/manager-shizukuplus-debug.apk "apks/target${{ matrix.target }}.apk"
+
+      - name: Check the packaged manifest
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          AAPT2="$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          BADGING="$("$AAPT2" dump badging "apks/target${TARGET}.apk")"
+          grep -Fx "targetSdkVersion:'${TARGET}'" <<< "$BADGING"
+          grep -E "^uses-permission: name='android\.permission\.INTERNET'($| )" <<< "$BADGING"
+          PERMISSION="^uses-permission: name='android\.permission\.ACCESS_LOCAL_NETWORK'($| )"
+          if [ "$TARGET" = 37 ]; then
+            grep -E "$PERMISSION" <<< "$BADGING"
+          elif grep -E "$PERMISSION" <<< "$BADGING"; then
+            echo "The target 36 APK must use the implicit local network grant." >&2
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -107,6 +124,7 @@ jobs:
       - name: Boot API 37.0 and drive the consent prompt
         env:
           IMAGE: 'system-images;android-37.0;google_apis;x86_64'
+          ANDROID_SERIAL: emulator-5554
         run: |
           set -eu
           mkdir -p consent-logs
@@ -146,11 +164,11 @@ jobs:
           AVD
           sed -i 's/^          //' "$AVD_HOME/api37.avd/config.ini"
           "$SDK/emulator/emulator" -list-avds | grep -x api37
-          setsid nohup "$SDK/emulator/emulator" -avd api37 -no-window -no-audio -no-boot-anim -no-snapshot \
+          setsid nohup "$SDK/emulator/emulator" -avd api37 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -no-metrics > consent-logs/emulator.log 2>&1 &
           timeout 300 adb wait-for-device
           booted=""
-          for i in $(seq 1 120); do
+          for _ in $(seq 1 120); do
             booted="$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [ "$booted" = 1 ] && break
             sleep 5
