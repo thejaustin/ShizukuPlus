@@ -2,6 +2,7 @@ package rikka.shizuku.server
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.os.Binder
 import android.util.Log
 import af.shizuku.common.compat.Android17Compat
 import io.mockk.every
@@ -11,12 +12,15 @@ import io.mockk.unmockkAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import rikka.shizuku.server.util.PermissionSnapshot
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -82,15 +86,35 @@ class SilentInstallGrantTest {
     }
 
     @Test
-    fun `a package that is not installed has nothing to carry over`() {
+    fun `capture returns null when PackageInfo is missing, throws, or has incomplete flags`() {
         every { Android17Compat.getPackageInfo("com.example.absent", any(), any()) } returns null
-        assertEquals(emptyList(), PermissionSnapshot.capture("com.example.absent", 0))
+        assertNull(PermissionSnapshot.capture("com.example.absent", 0))
+
+        every { Android17Compat.getPackageInfo("com.example.throws", any(), any()) } throws RuntimeException("binder dead")
+        assertNull(PermissionSnapshot.capture("com.example.throws", 0))
+
+        every { Android17Compat.getPackageInfo("com.example.noflags", any(), any()) } returns PackageInfo().apply {
+            requestedPermissions = arrayOf(CAMERA)
+            requestedPermissionsFlags = null
+        }
+        assertNull(PermissionSnapshot.capture("com.example.noflags", 0))
+
+        every { Android17Compat.getPackageInfo("com.example.empty", any(), any()) } returns PackageInfo().apply {
+            requestedPermissions = null
+            requestedPermissionsFlags = null
+        }
+        assertEquals(emptyList(), PermissionSnapshot.capture("com.example.empty", 0))
     }
 
     @Test
-    fun `regrant counts what the system accepted and survives a refusal`() {
-        assertEquals(2, PermissionSnapshot.regrant(PKG, 0, listOf(CAMERA, INTERNET, CONTACTS)))
+    fun `regrant counts what the system accepted and skips already-granted install-time permissions`() {
+        val result = PermissionSnapshot.regrant(PKG, 0, listOf(CAMERA, INTERNET, CONTACTS))
+        assertTrue(result.ok)
+        assertEquals(2, result.granted)
+        assertEquals(emptyList(), result.failed)
         assertEquals(listOf(CAMERA, INTERNET, CONTACTS), grants)
+        // INTERNET is already granted in PackageInfo, so no pm grant fallback is spawned for it.
+        assertFalse(commands.any { it.startsWith("pm grant") }, "unexpected pm grant: $commands")
     }
 
     @Test
@@ -167,6 +191,140 @@ class SilentInstallGrantTest {
 
         assertFalse(patcher.restoreOriginal(PKG))
         assertEquals(emptyList(), grants)
+    }
+
+    @Test
+    fun `failed capture refuses restoreOriginal instead of wiping runtime permissions`(@TempDir tempDir: File) {
+        val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
+        every { Android17Compat.getPackageInfo(PKG, any(), any()) } throws RuntimeException("binder error")
+        val patcher = ApkPatcherImpl({ true }, tempDir)
+        sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
+
+        assertFalse(patcher.restoreOriginal(PKG))
+        assertTrue(commands.isEmpty(), "must not uninstall or reinstall on failed capture: $commands")
+        assertTrue(origApk.exists(), "originals must be kept when capture fails")
+    }
+
+    @Test
+    fun `failed restoreOriginal persists live grants for retry and across server restart`(@TempDir tempDir: File) {
+        val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
+        val runtime = Runtime.getRuntime()
+        var failCommit = true
+        every { runtime.exec(match<Array<String>> { "install-commit" in it }) } answers {
+            events += firstArg<Array<String>>().joinToString(" ")
+            val code = if (failCommit) 1 else 0
+            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns code }
+        }
+        val first = ApkPatcherImpl({ true }, tempDir)
+        sessionsOf(first)[PKG] = listOf(origApk.absolutePath)
+
+        // First restore captures live grants, uninstalls, then fails on install-commit.
+        assertFalse(first.restoreOriginal(PKG))
+        assertTrue(origApk.exists(), "originals kept on failed reinstall")
+        assertTrue(File(tempDir, "${PKG}_perms.txt").isFile, "live grants persisted on disk before uninstall")
+
+        // App is now uninstalled and a fresh server instance starts (empty in-memory maps).
+        failCommit = false
+        every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns null
+        every { Android17Compat.getPackageInfo(PKG, any(), any()) } returns null
+        val second = ApkPatcherImpl({ true }, tempDir)
+
+        assertTrue(second.restoreOriginal(PKG))
+        assertEquals(listOf(CAMERA, INTERNET, CONTACTS), grants)
+        assertFalse(origApk.exists(), "originals cleaned up after successful restore")
+        assertFalse(File(tempDir, "${PKG}_perms.txt").exists(), "saved grants file cleaned up after restore")
+    }
+
+    @Test
+    fun `restoreOriginal targets the calling user for uninstall, install session, capture and grants`(@TempDir tempDir: File) {
+        val workUser = 10
+        mockkStatic(Binder::class)
+        every { Binder.getCallingUid() } returns workUser * 100_000 + 10_200
+        val capturedUsers = mutableListOf<Int>()
+        val grantedUsers = mutableListOf<Int>()
+        every { Android17Compat.getPackageInfo(PKG, any(), any()) } answers {
+            capturedUsers += thirdArg<Int>()
+            PackageInfo().apply {
+                requestedPermissions = arrayOf(CAMERA, INTERNET)
+                requestedPermissionsFlags = intArrayOf(3, 3)
+            }
+        }
+        every { Android17Compat.grantRuntimePermission(any(), any(), any()) } answers {
+            grantedUsers += thirdArg<Int>()
+            events += "grant ${secondArg<String>()}"
+            if (secondArg<String>() == INTERNET) throw SecurityException("not changeable")
+        }
+
+        val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
+        val patcher = ApkPatcherImpl({ true }, tempDir)
+        sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
+
+        assertTrue(patcher.restoreOriginal(PKG))
+        assertTrue(commands.any { it == "pm uninstall --user 10 -k $PKG" }, "uninstall must target user 10: $commands")
+        assertTrue(commands.any { it == "pm install-create --user 10" }, "install-create must target user 10: $commands")
+        assertTrue(capturedUsers.all { it == workUser } && capturedUsers.isNotEmpty(), "capture users: $capturedUsers")
+        assertTrue(grantedUsers.all { it == workUser } && grantedUsers.isNotEmpty(), "grant users: $grantedUsers")
+    }
+
+    @Test
+    fun `regrant falls back to pm grant when binder grant fails on an ungranted runtime permission`() {
+        every { Android17Compat.getPackageInfo(PKG, any(), any()) } returns PackageInfo().apply {
+            requestedPermissions = arrayOf(CAMERA, INTERNET)
+            requestedPermissionsFlags = intArrayOf(1, 3) // CAMERA not granted yet, INTERNET granted
+        }
+        every { Android17Compat.grantRuntimePermission(PKG, CAMERA, 0) } throws RuntimeException("binder failed")
+
+        val result = PermissionSnapshot.regrant(PKG, 0, listOf(CAMERA, INTERNET))
+        assertTrue(result.ok)
+        assertEquals(1, result.granted)
+        assertTrue(commands.contains("pm grant --user 0 $PKG $CAMERA"), "expected pm grant fallback: $commands")
+    }
+
+    @Test
+    fun `restoreOriginal returns false and keeps originals when both binder and pm grant fail, then succeeds on retry`(@TempDir tempDir: File) {
+        val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
+        var installed = false
+        var failCameraGrant = true
+        val runtime = Runtime.getRuntime()
+        every { runtime.exec(match<Array<String>> { it.size >= 2 && it[0] == "pm" && it[1] == "grant" }) } answers {
+            events += firstArg<Array<String>>().joinToString(" ")
+            val code = if (failCameraGrant) 1 else 0
+            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns code }
+        }
+        every { runtime.exec(match<Array<String>> { "install-commit" in it }) } answers {
+            events += firstArg<Array<String>>().joinToString(" ")
+            installed = true
+            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns 0 }
+        }
+        every { Android17Compat.getPackageInfo(PKG, any(), any()) } answers {
+            PackageInfo().apply {
+                requestedPermissions = arrayOf(CAMERA, INTERNET)
+                // Before reinstall CAMERA was granted; after reinstall it starts ungranted.
+                requestedPermissionsFlags = if (!installed) intArrayOf(3, 3) else intArrayOf(1, 3)
+            }
+        }
+        every { Android17Compat.grantRuntimePermission(PKG, any(), any()) } answers {
+            events += "grant ${secondArg<String>()}"
+            when {
+                secondArg<String>() == INTERNET -> throw SecurityException("not changeable")
+                secondArg<String>() == CAMERA && failCameraGrant -> throw RuntimeException("binder failed")
+            }
+        }
+
+        val patcher = ApkPatcherImpl({ true }, tempDir)
+        sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
+
+        // First call installs APK, fails both binder and pm grant for CAMERA -> returns false and keeps originals.
+        assertFalse(patcher.restoreOriginal(PKG))
+        assertTrue(origApk.exists(), "originals must remain when regrant fails")
+        assertTrue(File(tempDir, "${PKG}_perms.txt").isFile, "saved grants must remain when regrant fails")
+
+        // Retry succeeds without uninstalling/reinstalling again and cleans up.
+        val installsBeforeRetry = commands.count { it.startsWith("pm install-commit") }
+        failCameraGrant = false
+        assertTrue(patcher.restoreOriginal(PKG))
+        assertEquals(installsBeforeRetry, commands.count { it.startsWith("pm install-commit") }, "retry should only regrant")
+        assertFalse(origApk.exists(), "originals deleted once regrant succeeds")
     }
 
     @Suppress("UNCHECKED_CAST")
