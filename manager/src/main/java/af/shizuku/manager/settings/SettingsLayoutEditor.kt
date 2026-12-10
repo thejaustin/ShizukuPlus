@@ -73,6 +73,7 @@ object SettingsLayoutEditor {
         fragmentClass: String,
         screen: PreferenceGroup,
         showAll: Boolean,
+        editing: Boolean = false,
         openOriginal: (SettingsSearchEngine.SettingItem) -> Unit,
     ): Map<String, CharSequence?> {
         val pageId = SettingsPages.idOf(fragmentClass) ?: return emptyMap()
@@ -147,6 +148,21 @@ object SettingsLayoutEditor {
             target.addPreference(shortcut)
         }
         layout.order.forEach { (g, keys) -> groups[g]?.let { reorder(it, keys) } }
+        if (layout.hidden.isNotEmpty()) {
+            val hiddenBadge = context.getString(R.string.settings_layout_hidden_badge)
+            layout.hidden.forEach { k ->
+                val pref = rows[k]?.takeIf { editable(it) } ?: return@forEach
+                if (!showAll && !editing) {
+                    removeAndPruneParent(pref)
+                } else if (editing) {
+                    if (summaryEditable(pref)) {
+                        pref.summary = hiddenBadge
+                    } else {
+                        pref.title = "${pref.title} · $hiddenBadge"
+                    }
+                }
+            }
+        }
         return originals
     }
 
@@ -606,6 +622,21 @@ object SettingsLayoutEditor {
                 }
             }
         root.addView(moveButton)
+
+        val isHidden = key in layout.hidden
+        val hideButton =
+            MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                cornerRadius = (if (oneUi) 40 else 20) * dp.toInt()
+                setText(if (isHidden) R.string.settings_layout_unhide_item else R.string.settings_layout_hide_item)
+                setOnClickListener {
+                    SettingsLayoutStore.update { cur ->
+                        cur.copy(hidden = if (isHidden) cur.hidden - key else cur.hidden + key)
+                    }
+                    dialog.dismiss()
+                    onChanged()
+                }
+            }
+        root.addView(hideButton)
 
         val buttons =
             LinearLayout(context).apply {

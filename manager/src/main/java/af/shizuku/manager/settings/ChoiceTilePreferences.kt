@@ -251,6 +251,10 @@ class AccentPickerPreference
                 (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                     android.content.res.Configuration.UI_MODE_NIGHT_YES
             val generated = ShizukuSettings.isExperimentalColorSchemesEnabled()
+            val palette = ShizukuSettings.getPaletteStyle()
+            val paletteArray =
+                if (palette == "classic") null
+                else af.shizuku.manager.utils.PALETTE_ARRAYS["theme_overlay_palette_${if (palette == "shizuku") "content" else palette}_${accent.lowercase()}"]
             val array =
                 when (accent) {
                     "VIOLET" -> if (generated) R.array.theme_overlay_accent_violet else R.array.theme_overlay_accent_classic_violet
@@ -264,7 +268,12 @@ class AccentPickerPreference
                     "NEON" -> if (generated) R.array.theme_overlay_accent_neon else R.array.theme_overlay_accent_classic_neon
                     else -> 0
                 }
-            if (array != 0) {
+            if (paletteArray != null) {
+                val styles = context.resources.obtainTypedArray(paletteArray)
+                val style = styles.getResourceId(if (dark) 3 else 0, 0)
+                styles.recycle()
+                if (style != 0) base.theme.applyStyle(style, true)
+            } else if (array != 0) {
                 // Generated arrays: light std/med/high then dark; classic arrays: light, dark.
                 val index = if (dark) (if (generated) 3 else 1) else 0
                 val styles = context.resources.obtainTypedArray(array)

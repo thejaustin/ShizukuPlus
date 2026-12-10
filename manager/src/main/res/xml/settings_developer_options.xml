@@ -83,7 +83,7 @@
             android:key="manual_report"
             android:title="@string/manual_report_title"
             android:summary="@string/manual_report_summary"
-            android:icon="@drawable/ic_server_error_24" />
+            android:icon="@drawable/ic_warning_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
