@@ -636,6 +636,23 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /**
+     * Extra dp a nav label needs beyond the 16dp line the bar heights assume. Measured with the
+     * system font at the label's 12sp size, so it covers both font scale and OEM fonts whose
+     * glyphs reach further below the baseline at 100% scale (HyperOS custom fonts, #700).
+     */
+    private fun labelLineGrowthDp(context: Context): Int {
+        val dm = context.resources.displayMetrics
+        val paint =
+            android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = android.graphics.Typeface.DEFAULT
+                textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, dm)
+            }
+        val fm = paint.fontMetricsInt
+        val lineDp = (fm.bottom - fm.top) / dm.density
+        return kotlin.math.ceil(lineDp - 16f).toInt().coerceAtLeast(0)
+    }
+
     /** The bar's own height for a style, without the system navigation bar under a docked one. */
     private fun barHeightDp(
         context: Context,
@@ -646,13 +663,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val unlabeled = labelMode == "unlabeled"
         // Labels are one text line: when the system font is larger (or taller per line, like
         // some OEM fonts), a fixed height clips their descenders, so every labeled style grows
-        // with the font scale. Unlabeled bars have no text to protect.
-        val labelGrowth =
-            if (unlabeled) {
-                0
-            } else {
-                (16 * (context.resources.configuration.fontScale - 1f)).coerceAtLeast(0f).toInt()
-            }
+        // by how much taller the label's real line is than Roboto's 16dp. Unlabeled bars have no
+        // text to protect.
+        val labelGrowth = if (unlabeled) 0 else labelLineGrowthDp(context)
         return when (style) {
             STYLE_COMPACT -> if (unlabeled) 58 else 72 + labelGrowth
             STYLE_CAPSULE -> if (unlabeled) 60 else 74 + labelGrowth
