@@ -619,6 +619,18 @@ jobs:
           # Find the previous release tag (ignoring current).
           # Matches both the new r{N} format and legacy v{semver}.r{N} tags for continuity.
           PREV_TAG=$(git tag --list --sort=-creatordate | grep -E '^(r[0-9]+|[0-9]+\.[0-9]+\.[0-9]+\.r[0-9]+|v[0-9]+\.[0-9]+\.[0-9]+\.r[0-9]+)$' | grep -v "^${TAG_NAME}$" | head -1)
+          # A stable release is read by people on the stable channel, who skipped every
+          # prerelease since the last stable one: its notes cover that whole span, not just the
+          # last prerelease. Falls back to the previous tag if the API call fails.
+          STABLE_SPAN=""
+          if [ "$IS_PRERELEASE" != "true" ]; then
+            PREV_STABLE=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+              -q "[.[] | select(.prerelease == false and .draft == false and .tag_name != \"${TAG_NAME}\")][0].tag_name" 2>/dev/null || true)
+            if [ -n "$PREV_STABLE" ] && git rev-parse -q --verify "refs/tags/$PREV_STABLE" >/dev/null; then
+              PREV_TAG="$PREV_STABLE"
+              STABLE_SPAN=1
+            fi
+          fi
 
           # Most recent MAJOR release (this one included), decided by scripts/ci/major_release.sh:
           # a release that adds several user-facing CHANGELOG.md entries alongside feature work,
@@ -685,21 +697,31 @@ jobs:
             if [ -n "$WHATS_NEW" ]; then
               echo "## What's new"
               echo
+              if [ -n "$STABLE_SPAN" ]; then
+                N_PRE=$(git tag --list --merged HEAD --no-merged "$PREV_TAG" | grep -cE '\.r[0-9]+$' || true)
+                echo "> Everything since the last stable release, [${PREV_TAG}](https://github.com/${{ github.repository }}/releases/tag/${PREV_TAG}), including the ${N_PRE} test builds in between. Notes for some earlier releases left changes out; this list was rebuilt from the changelog so nothing is missing."
+                echo
+              fi
               echo "$WHATS_NEW"
-              echo "<details><summary>All commits in this release</summary>"
-              echo
             fi
-            if [ -n "$SECURITY" ]; then echo "### Security"; echo "$SECURITY"; echo; fi
-            if [ -n "$BREAKING" ]; then echo "### Breaking"; echo "$BREAKING"; echo; fi
-            if [ -n "$ADDED" ]; then echo "### Added"; echo "$ADDED"; echo; fi
-            if [ -n "$FIXED" ]; then echo "### Fixed"; echo "$FIXED"; echo; fi
-            if [ -n "$OTHER" ]; then echo "### Other"; echo "$OTHER"; echo; fi
-            if [ -z "$WHATS_NEW" ] && [ -z "$SECURITY" ] && [ -z "$BREAKING" ] && [ -z "$ADDED" ] && [ -z "$FIXED" ] && [ -z "$OTHER" ]; then
-              echo "### Performance & Stability"
-              echo "- Maintenance build: the changelog lists no user-facing changes for it."
-              echo
+            if [ -n "$WHATS_NEW" ] && [ -n "$STABLE_SPAN" ]; then
+              # Hundreds of commits since the last stable would push the body past GitHub's
+              # limit and cut off the rollup below; the compare link at the end has them all.
+              :
+            else
+              if [ -n "$WHATS_NEW" ]; then echo "<details><summary>All commits in this release</summary>"; echo; fi
+              if [ -n "$SECURITY" ]; then echo "### Security"; echo "$SECURITY"; echo; fi
+              if [ -n "$BREAKING" ]; then echo "### Breaking"; echo "$BREAKING"; echo; fi
+              if [ -n "$ADDED" ]; then echo "### Added"; echo "$ADDED"; echo; fi
+              if [ -n "$FIXED" ]; then echo "### Fixed"; echo "$FIXED"; echo; fi
+              if [ -n "$OTHER" ]; then echo "### Other"; echo "$OTHER"; echo; fi
+              if [ -z "$WHATS_NEW" ] && [ -z "$SECURITY" ] && [ -z "$BREAKING" ] && [ -z "$ADDED" ] && [ -z "$FIXED" ] && [ -z "$OTHER" ]; then
+                echo "### Performance & Stability"
+                echo "- Maintenance build: the changelog lists no user-facing changes for it."
+                echo
+              fi
+              if [ -n "$WHATS_NEW" ]; then echo "</details>"; echo; fi
             fi
-            if [ -n "$WHATS_NEW" ]; then echo "</details>"; echo; fi
 
             # Credit people outside the core team whose commits are in this release. The GitHub
             # login comes from the noreply address; bots and the maintainer are skipped.
