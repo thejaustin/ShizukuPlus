@@ -3604,6 +3604,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public IContinuityBridge getContinuityBridge() {
         enforceCallingPermission("getContinuityBridge");
         if (!isFeatureEnabled("continuity_bridge")) return null;
+        // Sends app data to other devices: same consent as the other personal-data binders.
+        if (isAppScopeDisabled(Binder.getCallingUid(), null, "personal_data")) return null;
+        if (!isRiskyBinderAllowed("ContinuityBridge", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
         return continuityBridge.get();
     }
 
@@ -3666,6 +3669,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public IAppInspector getAppInspector() {
         enforceCallingPermission("getAppInspector");
         if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
+        if (isAppScopeDisabled(Binder.getCallingUid(), null, "personal_data")) return null;
         if (!isRiskyBinderAllowed("getAppInspector", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
         return appInspector.get();
     }
@@ -3673,6 +3677,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public IPrivilegedDataSource getPrivilegedDataSource() {
         enforceCallingPermission("getPrivilegedDataSource");
+        if (isAppScopeDisabled(Binder.getCallingUid(), null, "personal_data")) return null;
         if (!isRiskyBinderAllowed("getPrivilegedDataSource", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
         return privilegedDataSource.get();
     }
@@ -3705,6 +3710,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public IDeviceControlPlus getDeviceControlPlus() {
         enforceCallingPermission("getDeviceControlPlus");
         if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
+        if (isAppScopeDisabled(Binder.getCallingUid(), null, "personal_data")) return null;
         if (!isRiskyBinderAllowed("getDeviceControlPlus", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
         return deviceControlPlus.get();
     }

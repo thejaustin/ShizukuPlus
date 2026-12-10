@@ -2223,6 +2223,7 @@
     <string name="api_scope_activity_manager">Activity &amp; Process Manager (force-stop, tasks)</string>
     <string name="api_scope_appops">AppOps &amp; Runtime Permissions</string>
     <string name="api_scope_system_settings">System Settings &amp; Power Control</string>
+    <string name="api_scope_personal_data">Personal data &amp; device control (Shizuku+ APIs for SMS, contacts, location, phone identifiers, screenshots, input)</string>
     <string name="recommendation_tcp_guard_title">Protect TCP Port on Public Wi-Fi?</string>
     <string name="recommendation_tcp_guard_message">When TCP Mode is active, ADB listens on port 5555. Enabling Open &amp; Public Wi-Fi Protection automatically closes the port whenever you join an unencrypted or captive-portal Wi-Fi network.</string>
     <string name="recommendation_tcp_guard_enable">Enable Protection</string>

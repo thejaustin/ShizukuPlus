@@ -541,6 +541,7 @@ class AppViewHolder(
                 "activity_manager",
                 "appops",
                 "system_settings",
+                "personal_data",
             )
         val scopeLabels =
             arrayOf(
@@ -549,6 +550,7 @@ class AppViewHolder(
                 context.getString(R.string.api_scope_activity_manager),
                 context.getString(R.string.api_scope_appops),
                 context.getString(R.string.api_scope_system_settings),
+                context.getString(R.string.api_scope_personal_data),
             )
         val disabled = ShizukuSettings.getAppDisabledScopes(pkgName)
         val checked = BooleanArray(scopeKeys.size) { i -> scopeKeys[i] !in disabled }
