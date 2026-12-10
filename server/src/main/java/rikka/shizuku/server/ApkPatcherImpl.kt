@@ -11,6 +11,7 @@ import af.shizuku.common.util.UserHandleCompat
 import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.PermissionSnapshot
 import rikka.shizuku.server.util.ShellExecutor
+import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -125,21 +126,6 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         }.also { it.isDaemon = true }.start()
         readSide
     } catch (_: Exception) { null }
-
-    private fun pipeFrom(pfd: ParcelFileDescriptor, vararg args: String): Boolean = try {
-        val proc = ProcessBuilder(*args)
-            .redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
-        Thread {
-            try {
-                ParcelFileDescriptor.AutoCloseInputStream(pfd).use { src ->
-                    proc.outputStream.use { dst -> src.copyTo(dst) }
-                }
-            } catch (_: Exception) {
-                proc.outputStream.runCatching { close() }
-            }
-        }.also { it.isDaemon = true }.start()
-        proc.waitFor() == 0
-    } catch (_: Exception) { false }
 
     private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
 
@@ -505,7 +491,9 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         if (!dataAccessAllowed()) return false
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
         if (sessionPaths(packageName) == null) return false
-        return pipeFrom(tarStream, "run-as", packageName, "tar", "-xzf", "-", "-C", "/data/data/$packageName")
+        // Staged and checked first: run-as confines tar to the app's uid, but a link in the
+        // archive could still aim a later entry at anything that uid can write.
+        return VettedArchive.extract(tarStream, "/data/data/$packageName", packageName, TAG)
     }
 
     override fun restoreOriginal(packageName: String?): Boolean {
