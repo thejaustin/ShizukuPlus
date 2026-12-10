@@ -1912,4 +1912,4 @@ coordinator_root fix (carried to Apr 23).
   - Settings: put Service Doctor and Adaptive suggestions on one screen.
   - Service Doctor overhaul.
   - Marketplace phase 1.
-  - User decides: merge djbclark PRs (#739/#740/#742/#744/#745) on GitHub vs ship from `batch/security-prs`; the changelog already credits them. Also prerelease vs stable dispatch.
+  - User decides: `batch/security-prs` (djbclark #739/#740/#742/#744/#745) is already in this branch. Either merge those PRs on GitHub first, so they show as merged, or let them close when this branch lands. Also prerelease vs stable dispatch.
