@@ -19,7 +19,12 @@ import rikka.shizuku.server.api.IContentProviderUtils
  * 
  * @see <a href="https://developer.android.com/about/versions/15/features">Android 15 Features</a>
  */
-class ContinuityBridgeImpl : IContinuityBridge.Stub() {
+class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSupplier) : IContinuityBridge.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "ContinuityBridge")
+        return super.onTransact(code, data, reply, flags)
+    }
     companion object {
         private const val TAG = "ContinuityBridgeImpl"
         private const val HANDOFF_SERVICE_NAME = "handoff"

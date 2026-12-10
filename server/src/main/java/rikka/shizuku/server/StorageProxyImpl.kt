@@ -12,12 +12,13 @@ import rikka.hidden.compat.ActivityManagerApis
 import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.BinderCallLogger
 import rikka.shizuku.server.util.ShellExecutor
-import rikka.shizuku.server.util.ArchiveVetting
 import rikka.shizuku.server.util.StorageAccessPolicy
+import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.util.function.BooleanSupplier
 
 /**
+ * @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]).
  * @param unrestricted the "Unrestricted app data access" developer option. While it is off,
  *     [StorageAccessPolicy] keeps third-party callers out of other apps' private data.
  * @param personalData the "Personal data & device control" option, or the caller is the manager.
@@ -25,6 +26,7 @@ import java.util.function.BooleanSupplier
  *     needs that option, not just this one.
  */
 class StorageProxyImpl(
+    private val allowed: BooleanSupplier,
     private val unrestricted: BooleanSupplier,
     private val personalData: BooleanSupplier,
 ) : IStorageProxy.Stub() {
@@ -33,6 +35,7 @@ class StorageProxyImpl(
     private val serverUid: Int by lazy { android.system.Os.getuid() }
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "StorageProxy")
         BinderCallLogger.log(Log.isLoggable("BinderCall", Log.INFO),
             IStorageProxy.Stub::class.java, code, Binder.getCallingUid())
         return super.onTransact(code, data, reply, flags)
@@ -280,57 +283,14 @@ class StorageProxyImpl(
     ): Boolean {
         val dir = allowedPath(destDirPath, write = true) ?: return false
         if (tarPfd == null) return false
-        // Stage the archive so it can be vetted before anything is extracted: a symlink entry
-        // followed by a file written through it would land outside the allowed directory.
-        val staged = File(STAGING_DIR, "splus-restore-${System.nanoTime()}.archive")
-        return try {
-            ParcelFileDescriptor.AutoCloseInputStream(tarPfd).use { input ->
-                staged.outputStream().use { input.copyTo(it) }
-            }
-            if (!isArchiveSafe(staged)) {
-                Log.e("StorageProxy", "restoreTarDirectory refused: archive writes through a link or outside the folder")
-                return false
-            }
-            val cmd = if (InputValidationUtils.isValidPackageName(packageContext) && serverUid == 2000 && isAppDataPath(dir)) {
-                arrayOf("run-as", packageContext!!, "tar", "-xf", "-", "-C", dir)
-            } else {
-                arrayOf("tar", "-xf", "-", "-C", dir)
-            }
-            // Fed on stdin: under run-as the app's uid can't open a file the server staged.
-            val proc = ProcessBuilder(*cmd).redirectInput(staged).redirectErrorStream(true).start()
-            val output = proc.inputStream.bufferedReader().readText()
-            val exitCode = proc.waitFor()
-            if (exitCode != 0) {
-                Log.e("StorageProxy", "restoreTarDirectory exitCode=$exitCode: $output")
-            }
-            exitCode == 0
-        } catch (e: Exception) {
-            Log.e("StorageProxy", "restoreTarDirectory failed", e)
-            false
-        } finally {
-            staged.delete()
-        }
-    }
-
-    private fun isArchiveSafe(archive: File): Boolean {
-        val names = runTar("-tf", archive.path) ?: return false
-        val verbose = runTar("-tvf", archive.path) ?: return false
-        return ArchiveVetting.isSafe(names, verbose)
-    }
-
-    private fun runTar(vararg args: String): List<String>? = try {
-        val proc = ProcessBuilder("tar", *args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
-        val lines = proc.inputStream.bufferedReader().readLines().filter { it.isNotBlank() }
-        if (proc.waitFor() == 0) lines else null
-    } catch (_: Exception) {
-        null
+        // Staged and checked before anything is extracted: a symlink entry followed by a file
+        // written through it would land outside the allowed directory.
+        val runAs = packageContext.takeIf { InputValidationUtils.isValidPackageName(it) && serverUid == 2000 && isAppDataPath(dir) }
+        return VettedArchive.extract(tarPfd, dir, runAs, "StorageProxy")
     }
 
     private companion object {
         const val WRITE_MODE_BITS = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
             ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_APPEND
-
-        // Writable by both the shell (2000) and root server; the manager already stages files here.
-        val STAGING_DIR = File("/data/local/tmp")
     }
 }

@@ -14,7 +14,13 @@ import rikka.shizuku.server.util.ShellExecutor
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
+/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
+class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IPackageGovernorPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "PackageGovernorPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "PackageGovernorPlus"

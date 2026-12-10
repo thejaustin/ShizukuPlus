@@ -32,7 +32,7 @@ class ApiPermissionRouteTest {
 
     @Test
     fun `PackageGovernorPlus refuses to grant or revoke the API permission`() {
-        val impl = PackageGovernorPlusImpl()
+        val impl = PackageGovernorPlusImpl { true }
         for (p in apiPermissions) {
             assertFalse(impl.grantPermission("com.other.app", p))
             assertFalse(impl.revokePermission("com.other.app", p))

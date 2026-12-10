@@ -119,7 +119,7 @@ class SilentInstallGrantTest {
 
     @Test
     fun `PackageGovernor installApk does not grant every permission`() {
-        assertTrue(PackageGovernorPlusImpl().installApk("/storage/emulated/0/Download/app.apk"))
+        assertTrue(PackageGovernorPlusImpl { true }.installApk("/storage/emulated/0/Download/app.apk"))
         assertEquals(listOf("pm install /storage/emulated/0/Download/app.apk"), commands)
         assertEquals(emptyList(), grants)
     }
@@ -133,7 +133,7 @@ class SilentInstallGrantTest {
 
     @Test
     fun `restoring the original APK gives back exactly what was granted before`() {
-        val patcher = ApkPatcherImpl { true }
+        val patcher = ApkPatcherImpl({ true }, { true })
         sessionsOf(patcher)[PKG] = listOf("/nonexistent/${PKG}_orig_base.apk")
 
         assertTrue(patcher.restoreOriginal(PKG))
@@ -153,7 +153,7 @@ class SilentInstallGrantTest {
             requestedPermissions = arrayOf(CAMERA, LOCATION)
             requestedPermissionsFlags = intArrayOf(1, 1)
         }
-        val patcher = ApkPatcherImpl { true }
+        val patcher = ApkPatcherImpl({ true }, { true })
         sessionsOf(patcher)[PKG] = listOf("/nonexistent/${PKG}_orig_base.apk")
 
         assertTrue(patcher.restoreOriginal(PKG))
@@ -166,7 +166,7 @@ class SilentInstallGrantTest {
     fun `an app a failed patch left uninstalled gets back what it held when the session began`() {
         every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns null
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } returns null
-        val patcher = ApkPatcherImpl { true }
+        val patcher = ApkPatcherImpl({ true }, { true })
         sessionsOf(patcher)[PKG] = listOf("/nonexistent/${PKG}_orig_base.apk")
         val field = ApkPatcherImpl::class.java.getDeclaredField("grantedBefore")
         field.isAccessible = true
@@ -186,7 +186,7 @@ class SilentInstallGrantTest {
             events += firstArg<Array<String>>().joinToString(" ")
             mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns 1 }
         }
-        val patcher = ApkPatcherImpl { true }
+        val patcher = ApkPatcherImpl({ true }, { true })
         sessionsOf(patcher)[PKG] = listOf("/nonexistent/${PKG}_orig_base.apk")
 
         assertFalse(patcher.restoreOriginal(PKG))
@@ -197,7 +197,7 @@ class SilentInstallGrantTest {
     fun `failed capture refuses restoreOriginal instead of wiping runtime permissions`(@TempDir tempDir: File) {
         val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } throws RuntimeException("binder error")
-        val patcher = ApkPatcherImpl({ true }, tempDir)
+        val patcher = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
 
         assertFalse(patcher.restoreOriginal(PKG))
@@ -215,7 +215,7 @@ class SilentInstallGrantTest {
             val code = if (failCommit) 1 else 0
             mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns code }
         }
-        val first = ApkPatcherImpl({ true }, tempDir)
+        val first = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(first)[PKG] = listOf(origApk.absolutePath)
 
         // First restore captures live grants, uninstalls, then fails on install-commit.
@@ -227,7 +227,7 @@ class SilentInstallGrantTest {
         failCommit = false
         every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns null
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } returns null
-        val second = ApkPatcherImpl({ true }, tempDir)
+        val second = ApkPatcherImpl({ true }, { true }, tempDir)
 
         assertTrue(second.restoreOriginal(PKG))
         assertEquals(listOf(CAMERA, INTERNET, CONTACTS), grants)
@@ -256,7 +256,7 @@ class SilentInstallGrantTest {
         }
 
         val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
-        val patcher = ApkPatcherImpl({ true }, tempDir)
+        val patcher = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
 
         assertTrue(patcher.restoreOriginal(PKG))
@@ -311,7 +311,7 @@ class SilentInstallGrantTest {
             }
         }
 
-        val patcher = ApkPatcherImpl({ true }, tempDir)
+        val patcher = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
 
         // First call installs APK, fails both binder and pm grant for CAMERA -> returns false and keeps originals.

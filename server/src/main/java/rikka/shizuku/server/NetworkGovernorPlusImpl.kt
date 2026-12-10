@@ -12,7 +12,13 @@ import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.InputValidationUtils
 import af.shizuku.common.util.UserHandleCompat
 
-class NetworkGovernorPlusImpl : INetworkGovernorPlus.Stub() {
+/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
+class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : INetworkGovernorPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "NetworkGovernorPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "NetworkGovernorPlus"
