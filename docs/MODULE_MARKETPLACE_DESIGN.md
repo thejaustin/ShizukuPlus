@@ -36,7 +36,67 @@ Enforceable controls (all per module, all stored locally):
 - script diff shown before install and before every update (update is blocked until the user accepts the diff)
 
 Permissions the author declares (`shizukuplus-module.json`, `declares`) are shown labelled **"declared by the author,
-not enforced"**. Real enforcement would need a command broker in the server, which is out of scope for phase 1-3.
+not enforced"** for full-shell modules. The broker below makes them real for modules that opt into the scoped tier.
+
+## Shizuku+ Scripting and the broker
+
+Naming: the settings entry is **Scripting**, under Modules. "Shizuku+ Scripting" is its description line, not the title.
+
+### Why toggles alone don't work
+
+A script that gets a raw `sh` (uid 2000) can call `pm`, `settings`, `content`, `service call` or a binary it dropped in
+its folder. Nothing on the command line limits that. Restriction is only real when **the module never gets the raw
+shell** and asks the server to run each command for it.
+
+### Two tiers per script module
+
+| Tier | How it runs | What the toggles mean |
+| --- | --- | --- |
+| **Scoped** (default for new modules) | No `sh`. The module's scripts run in a small interpreter (or a restricted `sh` with `PATH` emptied) where every privileged command goes through `IScriptBroker.run(moduleId, argv)` in the server. | Enforced: the broker checks each command against the module's granted scopes before it runs. |
+| **Full shell** | Today's behaviour: `sh` as uid 2000. | Not enforced. The module page says so in plain words, with a warning colour, and it needs a separate confirm. |
+
+A module can ask for full shell in its manifest. The user can always drop it to scoped. If it then breaks, that is the
+author's job to fix, and the module page says which command was refused.
+
+### The broker reuses what is already there
+
+- **Identity**: each module gets a client id `module:<id>`. `per_app_disabled_scopes` already stores rules by package.
+  Storing module rules by that id puts modules in the same rule store, the same API scopes dialog and the same
+  activity log as apps.
+- **Command checks**: `ScopeCommandMatcher` already maps a command line to `package_manager`, `activity_manager`,
+  `appops` and `system_settings`, and `isOpaque` flags commands it can't read. The broker uses the same matcher on
+  argv (no `sh -c` string, so nothing is opaque by construction) and refuses anything that matches no scope the module
+  was granted.
+- **Plus APIs**: the risky-binder gate (`isRiskyBinderAllowed`) and the new `personal_data` scope apply to modules the
+  same way as to apps. A module never gets the personal-data APIs unless both the global developer option and its own
+  scope are on.
+- **Binder firewall**: `isBinderCallBlocked` already blocks reboot/shutdown and listed descriptors for every client.
+  Module calls pass through it like any app's.
+- **Audit**: every brokered command goes to the activity log with the module name, the matched scope and allowed or
+  refused. Service Doctor can group repeated refusals into one notice ("Module X keeps trying to change settings").
+
+### Extra scopes modules need (apps can use them too)
+
+| Scope | Covers | Notes |
+| --- | --- | --- |
+| `network` | `cmd connectivity`, `iptables`/`ndc` firewall chains, `svc wifi/data` | Shares the rule engine with the per-app network firewall idea (#660), so a module and the firewall screen can't disagree. |
+| `files:<path>` | read/write under one folder | The module folder is always allowed. Everything else is listed by path. |
+| `input` | `input`, `uiautomator`, `screencap` | Counts as personal data, so it also needs the `personal_data` gate. |
+
+### Limits to state up front
+
+- The scoped tier stops shell commands, not bugs in the commands it allows (`pm uninstall` on the wrong package is still
+  allowed if `package_manager` is on). Per-command confirm is available for destructive verbs (`uninstall`, `clear`,
+  `reboot`, `wipe`).
+- Root mode: the broker runs commands as uid 2000 even when the server is root, unless the module has a separate
+  "run as root" grant. That grant is off by default and doesn't exist for full-shell modules.
+
+### Related issue: #733 (hide debugging from banking apps)
+
+The same per-app rule surface could hold "hide developer state from this app". Feasibility is open. In ADB mode,
+switching `adb_enabled` off usually stops the server, which is started from the adb shell. Verify that on a device
+before promising anything. Root mode could flip it per foreground app. ADB mode probably can't, beyond telling users
+which apps check it.
 
 ## Index and sources
 
@@ -86,7 +146,8 @@ Entry (sketch):
    source. No install, no execution.
 2. Install script modules through the existing checks, per-module settings screen, diff review.
 3. Third-party app tier: install via the system installer or Shizuku, link to per-app grants.
-4. Optional later: server-side command broker to make declared permissions real; background update checks.
+4. Script broker (scoped tier above): `IScriptBroker`, `module:<id>` identities in the scope store, activity-log
+   entries, then the `network`/`files`/`input` scopes. Background update checks after that.
 
 ## Before implementing
 
