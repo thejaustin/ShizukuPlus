@@ -458,7 +458,8 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
                 File(patchedPath).writeBytes(signed)
                 patchedPaths.add(patchedPath)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "patching or signing failed for $packageName", e)
             origPaths.forEach { File(it).delete() }
             patchedPaths.forEach { File(it).delete() }
             return false
