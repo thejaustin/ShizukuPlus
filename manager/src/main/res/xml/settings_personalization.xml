@@ -42,6 +42,12 @@
             android:entryValues="@array/custom_accents_values"
             android:icon="@drawable/ic_colorize_24" />
 
+        <af.shizuku.manager.settings.PaletteStylePickerPreference
+            android:key="palette_style"
+            android:title="@string/settings_palette_style_title"
+            android:defaultValue="shizuku"
+            android:icon="@drawable/ic_sparkle_24" />
+
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="oneui_theme_enabled"
             android:title="@string/settings_oneui_theme"

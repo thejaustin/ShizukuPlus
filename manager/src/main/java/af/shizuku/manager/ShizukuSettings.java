@@ -165,6 +165,7 @@ public class ShizukuSettings {
         public static final String KEY_HAPTIC_FEEDBACK = "haptic_feedback";
         public static final String KEY_ICON_STYLE = "icon_style";
         public static final String KEY_ICON_COLOR_MODE = "icon_color_mode";
+        public static final String KEY_PALETTE_STYLE = "palette_style";
         public static final String KEY_SHAPE_STYLE = "shape_style";
         public static final String KEY_ROUNDED_EDGES = "rounded_edges_enabled";
         public static final String KEY_ANIMATION_INTENSITY = "animation_intensity";
@@ -190,6 +191,8 @@ public class ShizukuSettings {
         public static final String KEY_AUTO_RESTART_AFTER_UPDATE = "auto_restart_after_update";
         public static final String KEY_TOASTS_OVER_OTHER_APPS = "toasts_over_other_apps";
         public static final String KEY_PROBLEMS_ON_HOME = "problems_on_home";
+        public static final String KEY_STOP_IN_TOP_BAR = "stop_in_top_bar";
+        public static final String KEY_HOME_DRAG_STYLE = "home_drag_style";
         public static final String KEY_DOCTOR_REPORT_FAILED_FIXES = "doctor_report_failed_fixes";
         public static final String KEY_FLOATING_NAV_BAR_ENABLED = "floating_nav_enabled";
         public static final String KEY_HIDE_LAUNCHER_ICON = "hide_launcher_icon";
@@ -480,6 +483,11 @@ public class ShizukuSettings {
 
     public static String getIconColorMode() {
         return getPreferences().getString(Keys.KEY_ICON_COLOR_MODE, "uniform");
+    }
+
+    /** Palette style key (shizuku, tonal_spot, vibrant, ...); "shizuku" is the signature default. */
+    public static String getPaletteStyle() {
+        return getPreferences().getString(Keys.KEY_PALETTE_STYLE, "shizuku");
     }
 
     /** M3E morph shape for icon containers ("off" = use the regular shape style). */
@@ -1128,6 +1136,29 @@ public class ShizukuSettings {
     public static boolean isProblemsOnHomeEnabled() {
         SharedPreferences p = getPreferences();
         return p == null || p.getBoolean(Keys.KEY_PROBLEMS_ON_HOME, true);
+    }
+
+    /** Home drag style: classic, fluid, compact or fluid_compact. Read live so a change applies at once. */
+    public static String getHomeDragStyle() {
+        SharedPreferences p = getPreferences();
+        String v = p != null ? p.getString(Keys.KEY_HOME_DRAG_STYLE, "classic") : "classic";
+        return v != null ? v : "classic";
+    }
+
+    public static boolean isHomeDragFluid() {
+        String s = getHomeDragStyle();
+        return "fluid".equals(s) || "fluid_compact".equals(s);
+    }
+
+    public static boolean isHomeDragCompact() {
+        String s = getHomeDragStyle();
+        return "compact".equals(s) || "fluid_compact".equals(s);
+    }
+
+    /** Whether Stop sits as an X in Home's top bar (on) or on the status card icon (off, default). */
+    public static boolean isStopInTopBarEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_STOP_IN_TOP_BAR, false);
     }
 
     /** Whether short messages may show while another app is open (off by default). */

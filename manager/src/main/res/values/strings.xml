@@ -549,6 +549,15 @@
     <string name="settings_use_system_color">Use system theme color</string>
     <string name="settings_watchdog">Watchdog</string>
     <string name="settings_watchdog_summary">Keeps Shizuku+ in the background with a status notification that shows when something\'s wrong, and restarts it after a crash or unexpected stop. Cannot reconnect when the underlying network disconnects (e.g. USB cable unplugged while using RNDIS/USB ADB).</string>
+    <string name="settings_home_drag_style_title">Card moving style</string>
+    <string name="settings_home_drag_style_classic">Classic</string>
+    <string name="settings_home_drag_style_fluid">Fluid motion</string>
+    <string name="settings_home_drag_style_compact">Titles only</string>
+    <string name="settings_home_drag_style_fluid_compact">Fluid motion + titles only</string>
+    <string name="settings_stop_in_top_bar_title">Stop button in top bar</string>
+    <string name="settings_stop_in_top_bar_summary">Show an X in Home\'s top right to stop Shizuku+, instead of tapping the status card icon</string>
+    <string name="home_card_moved">Card moved</string>
+    <string name="home_card_moved_undo">Undo</string>
     <string name="settings_problems_on_home">Show problems on Home</string>
     <string name="settings_problems_on_home_summary">Shizuku+\'s status card says what\'s wrong, even with helper notifications off</string>
     <string name="settings_toasts_over_other_apps">Messages over other apps</string>
@@ -1336,6 +1345,25 @@
 
     <!-- Custom accent color preference (settings_personalization.xml) -->
     <string name="settings_custom_accent_title">Custom Accent Color</string>
+
+    <!-- Palette style preference (PaletteStylePickerPreference) -->
+    <string name="settings_palette_style_title">Palette style</string>
+    <string name="settings_palette_style_summary_disabled">Follows your phone\'s palette while \'Use system theme color\' is on</string>
+    <string name="settings_palette_style_helper">Each tile previews the primary, secondary and tertiary colours of that style for your accent.</string>
+    <string name="settings_palette_style_selected_cd">%1$s, selected</string>
+    <string name="settings_palette_style_shizuku">Shizuku</string>
+    <string name="settings_palette_style_tonal_spot">Tonal spot</string>
+    <string name="settings_palette_style_vibrant">Vibrant</string>
+    <string name="settings_palette_style_expressive">Expressive</string>
+    <string name="settings_palette_style_neutral">Neutral</string>
+    <string name="settings_palette_style_monochrome">Monochrome</string>
+    <string name="settings_palette_style_fidelity">Fidelity</string>
+    <string name="settings_palette_style_content">Content</string>
+    <string name="settings_palette_style_rainbow">Rainbow</string>
+    <string name="settings_palette_style_fruit_salad">Fruit salad</string>
+    <string name="settings_palette_style_classic">Classic</string>
+    <string name="onboarding_colors_shizuku">Shizuku colours</string>
+    <string name="onboarding_colors_system">Phone colours</string>
 
     <!-- Update Settings -->
     <string name="settings_behavior_category_startup">Startup &amp; recovery</string>
@@ -2347,5 +2375,9 @@
     <string name="settings_layout_menu_reset">Reset layout</string>
     <string name="settings_layout_reset_confirm">Put every setting back where it started?</string>
     <string name="settings_layout_editing_hint">Editing layout: long-press to drag, tap to edit</string>
+    <string name="settings_layout_hide_item">Hide setting</string>
+    <string name="settings_layout_unhide_item">Show setting</string>
+    <string name="settings_layout_hidden_section">Hidden settings</string>
+    <string name="settings_layout_hidden_badge">Hidden (tap to restore)</string>
     <string name="cd_settings_more">More options</string>
 </resources>

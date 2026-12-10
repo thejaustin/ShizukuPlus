@@ -13,7 +13,8 @@ import rikka.core.res.isNight
 class ThemeDelegateImpl : ThemeDelegate {
     override fun getThemeKey(context: Context): String {
         val customAccent = ShizukuSettings.getPreferences().getString("custom_accent", "DEFAULT")
-        return ThemeHelper.getTheme(context) + ThemeHelper.isUsingSystemColor() + customAccent +
+        val palette = ShizukuSettings.getPaletteStyle()
+        return ThemeHelper.getTheme(context) + ThemeHelper.isUsingSystemColor() + customAccent + palette +
             ShizukuSettings.isRoundedEdgesEnabled() +
             ShizukuSettings.isExpressiveShapesEnabled() + ShizukuSettings.getShapeStyle() +
             ShizukuSettings.getIconStyle() + ShizukuSettings.getIconColorMode() +
@@ -42,7 +43,9 @@ class ThemeDelegateImpl : ThemeDelegate {
         } else {
             val accent = ShizukuSettings.getPreferences().getString("custom_accent", "DEFAULT")
             val dark = context.resources.configuration.isNight()
-            if (ShizukuSettings.isExperimentalColorSchemesEnabled()) {
+            if (applyPalette(context, theme, accent, dark)) {
+                // palette style (themes_palettes.xml) handled it
+            } else if (ShizukuSettings.isExperimentalColorSchemesEnabled()) {
                 applyGeneratedAccent(context, theme, accent, dark)
             } else {
                 applyClassicAccent(context, theme, accent, dark)
@@ -108,7 +111,7 @@ class ThemeDelegateImpl : ThemeDelegate {
         // Outline-only High contrast: system colours always (they have no generated scheme), and
         // every colour source while Full colour schemes is off.
         if (ShizukuSettings.isHighContrastEnabled() &&
-            (ThemeHelper.isUsingSystemColor() || !ShizukuSettings.isExperimentalColorSchemesEnabled())
+            (ThemeHelper.isUsingSystemColor() || (!ShizukuSettings.isExperimentalColorSchemesEnabled() && !usesPalette()))
         ) {
             val dark = context.resources.configuration.isNight()
             theme.applyStyle(if (dark) R.style.ThemeOverlay_HighContrast_Dark else R.style.ThemeOverlay_HighContrast, true)
@@ -138,6 +141,18 @@ class ThemeDelegateImpl : ThemeDelegate {
                 R.style.ThemeOverlay_Black_Plus -> theme.applyStyle(R.style.ThemeOverlay_Black_Plus_Outlines, true)
             }
         }
+    }
+
+    /** Palette styles other than the classic accent engine; "shizuku" is Content on the icon seed. */
+    private fun usesPalette(): Boolean = ShizukuSettings.getPaletteStyle() != "classic"
+
+    private fun applyPalette(context: Context, theme: Theme, accent: String?, dark: Boolean): Boolean {
+        if (!usesPalette()) return false
+        val style = when (val s = ShizukuSettings.getPaletteStyle()) { "shizuku" -> "content"; else -> s }
+        val name = "theme_overlay_palette_${style}_${(accent ?: "DEFAULT").lowercase()}"
+        val array = PALETTE_ARRAYS[name] ?: return false
+        applyFromArray(context, theme, array, (if (dark) 3 else 0) + contrastLevel(context))
+        return true
     }
 
     /** Generated schemes (themes_accents.xml): light Standard/Medium/High, then dark. */
@@ -204,7 +219,7 @@ class ThemeDelegateImpl : ThemeDelegate {
      * contrast setting (-1..1), with MDC's thresholds: 1/3 and up is medium, 2/3 and up is high.
      */
     private fun contrastLevel(context: Context): Int {
-        if (!ShizukuSettings.isExperimentalColorSchemesEnabled()) return 0
+        if (!ShizukuSettings.isExperimentalColorSchemesEnabled() && !usesPalette()) return 0
         if (ShizukuSettings.isHighContrastEnabled()) return 2
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return 0
         val contrast = context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f

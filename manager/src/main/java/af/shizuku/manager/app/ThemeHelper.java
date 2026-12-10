@@ -23,8 +23,14 @@ public class ThemeHelper {
     }
 
     public static boolean isUsingSystemColor() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                && ShizukuSettings.getPreferences().getBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, true);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
+        android.content.SharedPreferences prefs = ShizukuSettings.getPreferences();
+        if (!prefs.contains(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR)) {
+            // Installs that predate the Shizuku palette keep the phone's colours; new installs start
+            // on the Shizuku palette (onboarding offers the phone's colours as a choice).
+            prefs.edit().putBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, ShizukuSettings.isReturningUser()).apply();
+        }
+        return prefs.getBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, false);
     }
 
     public static String getTheme(Context context) {
