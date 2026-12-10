@@ -555,8 +555,8 @@ class AppViewHolder(
         val disabled = ShizukuSettings.getAppDisabledScopes(pkgName)
         val checked = BooleanArray(scopeKeys.size) { i -> scopeKeys[i] !in disabled }
 
-        // Shown under the list: commands typed into an already open interactive shell can't be
-        // inspected, so only turning off Shell blocks those.
+        // Shown under the list: a command line can't be reliably matched to one scope, so the
+        // server refuses every shell route (newProcess, rish, user services) while any is off.
         val density = context.resources.displayMetrics.density
         val note =
             TextView(context).apply {

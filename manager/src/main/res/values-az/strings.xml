@@ -1723,7 +1723,6 @@
     <string name="app_management_context_select_multiple">Çoxlu tətbiq seçin</string>
     <string name="app_management_selected_count">%1$d seçildi</string>
     <string name="api_scopes_dialog_title">API Səlahiyyətləri · %1$s</string>
-    <string name="api_scopes_dialog_note">Əmrlər, sh -c vasitəsilə edilənlər də daxil olmaqla, tətbiq tərəfindən başladıldıqda yoxlanılır. Bunlardan hər hansı biri söndürüldükdə, tətbiq interaktiv shell ata bilməz və ya işlətdiklərini quran əmrləri icra edə bilməz, çünki onları yoxlamaq mümkün deyil. Shell-in söndürülməsi həmçinin tətbiqin Shizuku girişi ilə işləyən öz fon xidmətlərini dayandırır.</string>
     <string name="api_scopes_restricted_badge">Səlahiyyətlər: %1$d/%2$d icazə verilib</string>
     <string name="api_scope_shell">Shell, proseslər və istifadəçi xidmətləri</string>
     <string name="api_scope_package_manager">Paket İdarəedicisi (quraşdır, sil, dayandır)</string>

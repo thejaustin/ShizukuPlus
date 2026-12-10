@@ -2216,7 +2216,7 @@
     <string name="app_management_context_select_multiple">Select multiple apps</string>
     <string name="app_management_selected_count">%1$d selected</string>
     <string name="api_scopes_dialog_title">API Scopes · %1$s</string>
-    <string name="api_scopes_dialog_note">Commands are checked when the app starts them, including through sh -c. While any of these is off, the app can\'t open an interactive shell or run commands that build what they run, since those can\'t be checked. It also can\'t start its own background services that run with Shizuku access, since what they run can\'t be checked either. Personal data only covers the Shizuku+ APIs: with Shell on, the app can still read the same data through shell commands.</string>
+    <string name="api_scopes_dialog_note">Turning off any of these also blocks shell commands for this app: it can\'t run commands or open an interactive shell through Shizuku+, and it can\'t start its own background services that run with Shizuku+ access. A command can\'t be reliably checked against a single scope, so it is all or nothing. An app that works through shell commands stops working until every scope is on again. Personal data only covers the Shizuku+ APIs: with every other scope on, the app can still read the same data through shell commands. Your choices are kept when Shizuku+ restarts.</string>
     <string name="api_scopes_restricted_badge">Scopes: %1$d/%2$d allowed</string>
     <string name="api_scope_shell">Shell, processes &amp; user services</string>
     <string name="api_scope_package_manager">Package Manager (install, uninstall, suspend)</string>

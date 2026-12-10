@@ -197,6 +197,11 @@ class SilentInstallGrantTest {
     fun `failed capture refuses restoreOriginal instead of wiping runtime permissions`(@TempDir tempDir: File) {
         val origApk = File(tempDir, "${PKG}_orig_base.apk").apply { writeText("apk") }
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } throws RuntimeException("binder error")
+        // Still the debug-patched build, so the constructor's background sweep keeps the original.
+        every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns ApplicationInfo().apply {
+            uid = 10_200
+            flags = ApplicationInfo.FLAG_DEBUGGABLE
+        }
         val patcher = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(patcher)[PKG] = listOf(origApk.absolutePath)
 

@@ -86,7 +86,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **Quick Settings tile**: Check and toggle the service from your notification panel.
 
 ### Managing apps
-*   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). An app with a scope off can't get around it with an interactive shell or its own background services.
+*   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). Turning off any scope also blocks shell commands, the interactive shell and the app's own background services for that app, and the choices are kept when Shizuku+ restarts.
 *   **Safe by default for other apps**: Shizuku+'s riskier APIs for other apps (other apps' private data, SMS, contacts, location, screenshots, input, reboot) stay off until you turn them on in **Developer options → Unrestricted access** (unlock Developer options by tapping the version 7 times in Settings → About).
 *   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up.
 *   **Bulk management**: Select several apps to grant, revoke or hide them at once.
