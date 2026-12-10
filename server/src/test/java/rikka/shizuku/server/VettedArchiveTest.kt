@@ -347,7 +347,7 @@ class VettedArchiveTest {
     @Timeout(30)
     fun `ApkPatcher restoreDataDir goes through the checked extraction, as the app`() {
         val pfd = mockExtraction()
-        val patcher = ApkPatcherImpl { true }
+        val patcher = ApkPatcherImpl({ true }, { true })
         val sessions = ApkPatcherImpl::class.java.getDeclaredField("sessions").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         (sessions.get(patcher) as MutableMap<String, List<String>>)["com.example.app"] = listOf("/nonexistent/base.apk")

@@ -18,6 +18,7 @@ import java.io.File
 import java.util.function.BooleanSupplier
 
 /**
+ * @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]).
  * @param unrestricted the "Unrestricted app data access" developer option. While it is off,
  *     [StorageAccessPolicy] keeps third-party callers out of other apps' private data.
  * @param personalData the "Personal data & device control" option, or the caller is the manager.
@@ -25,6 +26,7 @@ import java.util.function.BooleanSupplier
  *     needs that option, not just this one.
  */
 class StorageProxyImpl(
+    private val allowed: BooleanSupplier,
     private val unrestricted: BooleanSupplier,
     private val personalData: BooleanSupplier,
 ) : IStorageProxy.Stub() {
@@ -33,6 +35,7 @@ class StorageProxyImpl(
     private val serverUid: Int by lazy { android.system.Os.getuid() }
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "StorageProxy")
         BinderCallLogger.log(Log.isLoggable("BinderCall", Log.INFO),
             IStorageProxy.Stub::class.java, code, Binder.getCallingUid())
         return super.onTransact(code, data, reply, flags)

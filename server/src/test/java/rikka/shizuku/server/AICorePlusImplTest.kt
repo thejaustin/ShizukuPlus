@@ -23,7 +23,7 @@ class AICorePlusImplTest {
 
     private var personalDataAllowed = true
 
-    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service) { personalDataAllowed }
+    private fun impl() = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service, { true }) { personalDataAllowed }
 
     @Before
     fun setUp() {
@@ -134,7 +134,7 @@ class AICorePlusImplTest {
     @Test
     fun `the personal data option is not asked for calls that read no screen and inject nothing`() {
         var asked = 0
-        val impl = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service) { asked++; false }
+        val impl = AICorePlusImpl(mockk<ShizukuClientManager>(relaxed = true), service, { true }) { asked++; false }
         impl.getServerStats()
         impl.getSystemContext()
         assertEquals(0, asked)
