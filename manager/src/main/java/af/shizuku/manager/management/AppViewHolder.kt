@@ -140,6 +140,8 @@ class AppViewHolder(
 
     private data class LpAction(
         val label: String,
+        @androidx.annotation.DrawableRes val icon: Int = R.drawable.ic_settings_outline_24,
+        val destructive: Boolean = false,
         val run: () -> Unit,
     )
 
@@ -169,10 +171,13 @@ class AppViewHolder(
                         appsAdapter.toggleSelection(capturedPackage)
                     }
                     else ->
-                        MaterialAlertDialogBuilder(context)
-                            .setTitle(appLabel)
-                            .setItems(enabled.map { it.label }.toTypedArray()) { _, i -> enabled[i].run() }
-                            .show()
+                        af.shizuku.manager.utils.ActionSheet.show(
+                            context,
+                            title = appLabel.toString(),
+                            subtitle = capturedPackage,
+                            headerIcon = runCatching { context.packageManager.getApplicationIcon(capturedPackage) }.getOrNull(),
+                            actions = enabled.map { a -> af.shizuku.manager.utils.ActionSheet.Action(a.label, a.icon, a.destructive, a.run) },
+                        )
                 }
             }
         }
@@ -192,7 +197,7 @@ class AppViewHolder(
         return buildList {
             if (ShizukuSettings.getLongPressOpenApp()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_open_app)) {
+                    LpAction(context.getString(R.string.app_management_context_open_app), R.drawable.ic_fullscreen_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: open_app")
                         val intent = pm.getLaunchIntentForPackage(capturedPackage)
                         if (intent != null) {
@@ -205,7 +210,7 @@ class AppViewHolder(
             }
             if (ShizukuSettings.getLongPressAppInfo()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_app_info)) {
+                    LpAction(context.getString(R.string.app_management_context_app_info), R.drawable.ic_info_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: app_info")
                         launchActivity(
                             context,
@@ -225,7 +230,7 @@ class AppViewHolder(
                         context.getString(R.string.app_management_context_grant)
                     }
                 add(
-                    LpAction(label) {
+                    LpAction(label, if (isGranted) R.drawable.ic_shield_24 else R.drawable.ic_check_24, destructive = isGranted) {
                         CoroutineScope(Dispatchers.IO).launch {
                             try {
                                 if (isGranted) {
@@ -254,7 +259,7 @@ class AppViewHolder(
             }
             if (ShizukuSettings.getLongPressHideFromList()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_hide)) {
+                    LpAction(context.getString(R.string.app_management_context_hide), R.drawable.ic_visibility_off_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: hide_app")
                         (context as? Callbacks)?.onHideApp(capturedPackage)
                     },
@@ -264,7 +269,7 @@ class AppViewHolder(
             // Granular per-app API access scopes (#645)
             if (ShizukuSettings.getLongPressApiScopes()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_api_scopes)) {
+                    LpAction(context.getString(R.string.app_management_context_api_scopes), R.drawable.ic_settings_suggest_24) {
                         showApiScopesDialog(context, capturedPackage, appLabel)
                     },
                 )
@@ -278,7 +283,7 @@ class AppViewHolder(
                 metadata.recommendedPlusFeatures.isNotEmpty()
             ) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_plus_benefits)) {
+                    LpAction(context.getString(R.string.app_management_context_plus_benefits), R.drawable.ic_sparkle_24) {
                         showPlusBenefitsDialog(context, appLabel, metadata.recommendedPlusFeatures)
                     },
                 )
@@ -287,7 +292,7 @@ class AppViewHolder(
             // Bulk selection mode (#1)
             if (ShizukuSettings.getLongPressSelectMultiple()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_select_multiple)) {
+                    LpAction(context.getString(R.string.app_management_context_select_multiple), R.drawable.ic_select_all_24) {
                         val appsAdapter = adapter as AppsAdapter
                         appsAdapter.isSelectionMode = true
                         appsAdapter.toggleSelection(capturedPackage)
@@ -326,7 +331,7 @@ class AppViewHolder(
                                     if (isResizable) R.string.lp_action_disable_freeform else R.string.lp_action_enable_freeform,
                                 )
                             add(
-                                LpAction(freeformLabel) {
+                                LpAction(freeformLabel, R.drawable.ic_window_24) {
                                     CoroutineScope(Dispatchers.IO).launch {
                                         try {
                                             val targetState = !isResizable

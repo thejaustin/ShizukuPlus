@@ -18,6 +18,13 @@
             android:summary="@string/settings_experimental_app_identity_summary"
             android:icon="@drawable/ic_sparkle_24" />
 
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="stop_in_top_bar"
+            android:title="@string/settings_stop_in_top_bar_title"
+            android:summary="@string/settings_stop_in_top_bar_summary"
+            android:icon="@drawable/ic_close_24"
+            android:defaultValue="false" />
+
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="device_control_home_enabled"
             android:title="@string/settings_device_control_home_title"
@@ -105,6 +112,16 @@
             android:icon="@drawable/ic_space_dashboard_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
+
+        <!-- Fluid motion: springier slides, layered neighbours, tilt. Titles only: cards shrink to their title in edit mode / while moving. -->
+        <rikka.preference.SimpleMenuPreference
+            android:key="home_drag_style"
+            app:useSimpleSummaryProvider="true"
+            android:title="@string/settings_home_drag_style_title"
+            android:entries="@array/home_drag_styles"
+            android:entryValues="@array/home_drag_styles_values"
+            android:defaultValue="classic"
+            android:icon="@drawable/ic_drag_handle" />
 
         <!-- Switch rows only (GrayableIconSwitchPreference); Compose switches keep the standard look. -->
         <rikka.preference.SimpleMenuPreference

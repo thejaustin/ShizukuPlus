@@ -235,11 +235,22 @@ fun HomeScreen(
                                     )
                                 }
                             } else {
-                                // Top corner icons adapt contextually:
-                                // Stop is only shown when the service is actively running.
-                                // Help / Learn More is shown when stopped.
-                                // Settings is always available.
-                                if (isServerRunning) {
+                                // Stop is an X here only if the user opted in (Experimental);
+                                // otherwise it lives on the status card icon.
+                                var stopInTopBar by remember { mutableStateOf(ShizukuSettings.isStopInTopBarEnabled()) }
+                                DisposableEffect(context) {
+                                    val prefs = ShizukuSettings.getPreferences()
+                                    val listener =
+                                        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                                            if (key == ShizukuSettings.Keys.KEY_STOP_IN_TOP_BAR) {
+                                                stopInTopBar = ShizukuSettings.isStopInTopBarEnabled()
+                                            }
+                                        }
+                                    prefs.registerOnSharedPreferenceChangeListener(listener)
+                                    onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                                }
+                                // Stop only when running; Help when stopped (and always when the X is off).
+                                if (stopInTopBar && isServerRunning) {
                                     IconButton(onClick = {
                                         HapticUtils.tap(localView)
                                         onStopClick()

@@ -349,7 +349,11 @@ class HomeAdapter(
             }
         }
 
+        // Holders set their own view visibility while binding, so undo the title-only collapse first
+        // and reapply it after.
+        HomeTitleOnly.restore(holder.itemView)
         super.onBindViewHolder(holder, position)
+        if (isDraggable(position)) HomeTitleOnly.sync(holder.itemView)
 
         // Card borders setting; the status card has its own outline.
         val card = holder.itemView as? com.google.android.material.card.MaterialCardView
@@ -461,6 +465,17 @@ class HomeAdapter(
         val args = lastRebuildArgs ?: return
         rebuildItems(args.status, args.grantedCount, args.isEditMode, args.companionInstalled, args.compatHubInstalled, args.isOriginalShizukuRunning, args.hidden)
         notifyItemMoved(fromPos, toPos)
+    }
+
+    /** The current card order, so a drag can be undone. */
+    fun orderSnapshot(): List<Long> = cardOrder.toList()
+
+    /** Puts a snapshot from [orderSnapshot] back and saves it. */
+    fun restoreOrder(order: List<Long>) {
+        cardOrder.clear()
+        cardOrder.addAll(order)
+        persistCardOrder()
+        updateData()
     }
 
     fun persistCardOrder() {
