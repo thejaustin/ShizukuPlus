@@ -120,6 +120,17 @@ Things discussed or sketched that we never formally decided to build.
 
 ## Session History (newest first)
 
+### 2026-12-10 — LeakCanary fixes, Home drag target, #746 scope/shell toggles [release/13.7.0-p2-prep]
+Where we left off: **all unpushed** (a2575750, 5cbcdb44, 51dbc1c5, a3f3e6c7, 568caea6, a0cdfb6d, 3c89fe32, 06a42e32, 1c69085e). Built, release-key signed and installed on the phone 2026-12-10.
+- Leaks: HomeEditMode listeners are explicitly added/removed, adapter `release()`, `holdToDragCallback` cleared in onDestroy (568caea6). Remaining LeakCanary items are framework (accessibility), transient (MainActivity HTTP) or a library (ThreadLocal).
+- Home drag (a0cdfb6d): one-column lists pick the nearest landing slot (`HomeDragTarget`, 8dp dead band) so cards swap about half way and tall/short pairs don't trade back; 8 JVM tests. Grid keeps the centre rule.
+- #746 server (3c89fe32): `scopes_block_shell` (default strict) + `shell_allowed_packages`; scope blocks throw a SecurityException naming the scope, not the firewall; SUBridge raw path can't bypass it. 189/189 server tests.
+- #746 manager (1c69085e): Behavior → "Scopes also block shell", per-app "Keep shell commands" in the scope dialog (allow list stored before the scopes so a sync can't stop the app's services), badge counts 6 scopes. Device logcat confirmed sync order scopes_block_shell → shell_allowed_packages → per_app_disabled_scopes.
+- Still owed on device (phone was dozing; vscreen launches are refused while dozing and drag needs its Shizuku screen service): real Home drag check vs the old behaviour, scope dialog layout (long note — wrap in NestedScrollView if clipped), toggling only "Keep shell commands" shows a shell_allowed_packages update, `device-smoke.sh --no-build` with the screen on.
+- User prefs to keep: `home_card_order` 3,9,4,13,6,8,5,11,2,12, `home_drag_style` fluid (verified after install).
+- Pre-existing: 10 manager files fail spotlessCheck on the pushed branch (OnboardingActivity, settings/*, utils/*, FloatingNavBar); CI lint will flag them. Robolectric suites fail locally (native libs), CI-only.
+- Credit audit in the session scratchpad: AndroidAppProcess (LGPL-3.0) and Nightzuku/Shizuku-Next missing from NOTICE; README licence columns for Stellar (MPL-2.0) and Shevery (Apache-2.0) look wrong; mcytd-trumpet, Beatrice-betty, UDhanika Dissanayaka uncredited. Needs owner answers before editing.
+
 ### 2026-12-07 (later) — Layout editor slices 4–5, review fixes, app-list swipe clip [feat/settings-layout-editor]
 Where we left off: 20 commits ahead of master, **unpushed, not device-tested**. R8 (`minifyShizukuplusReleaseWithR8`) passes locally.
 - Slice 5 = edit-mode page tint (10% primary, animated). Opus review fixes: import nesting-depth cap, overlay try/catch (bad layout can't block a page), 60-char name caps, per-profile decode skip, shortcut moves keep their page, delete-profile confirm, reset save-first, import off main thread, Use-as-base layering after Replace.
