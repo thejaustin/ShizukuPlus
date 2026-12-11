@@ -1466,13 +1466,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         boolean isBlocked = false;
 
-        // Block sensitive system operations for all other apps if firewall is active
+        // Block power actions for all other apps if firewall is active. Codes are looked up by
+        // method name: raw numbers differ between Android versions and blocked ordinary calls,
+        // which crashed callers like Canta (#346).
         if ("android.os.IPowerManager".equals(descriptor)) {
-            // 17 = reboot, 18 = shutdown
-            if (code == 17 || code == 18) isBlocked = true;
+            if (FIREWALL_POWER_MANAGER_CODES.contains(code)) isBlocked = true;
         } else if ("android.app.IActivityManager".equals(descriptor)) {
-            // Common heuristic for dangerous power/app actions
-            if (code == 50 || code == 61 || code == 78 || code == 103) isBlocked = true;
+            if (FIREWALL_ACTIVITY_MANAGER_CODES.contains(code)) isBlocked = true;
         }
 
         // Dynamic policy from settings
@@ -1488,6 +1488,29 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
 
         return isBlocked;
+    }
+
+    private static final java.util.Set<Integer> FIREWALL_POWER_MANAGER_CODES =
+            transactionCodes("android.os.IPowerManager$Stub", "reboot", "rebootSafeMode", "shutdown");
+    private static final java.util.Set<Integer> FIREWALL_ACTIVITY_MANAGER_CODES =
+            transactionCodes("android.app.IActivityManager$Stub", "shutdown", "restart");
+
+    /** Transaction codes of the named methods on this device; methods it doesn't have are skipped. */
+    static java.util.Set<Integer> transactionCodes(String stubClass, String... methods) {
+        java.util.Set<Integer> codes = new java.util.HashSet<>();
+        try {
+            Class<?> stub = Class.forName(stubClass);
+            for (String method : methods) {
+                try {
+                    java.lang.reflect.Field f = stub.getDeclaredField("TRANSACTION_" + method);
+                    f.setAccessible(true);
+                    codes.add(f.getInt(null));
+                } catch (Exception ignore) {}
+            }
+        } catch (Throwable t) {
+            LOGGER.w("Firewall: no transaction codes from %s", stubClass);
+        }
+        return java.util.Collections.unmodifiableSet(codes);
     }
 
     private static int TRANSACTION_getPackageInfo = -1;
