@@ -189,6 +189,17 @@ class ShellScopeRefusalTest {
         assertTrue(caught.get() is SecurityException, "racing addUserService must be refused, got: ${caught.get()}")
     }
 
+    @Test
+    fun `scope lock is the same object before instance fields are initialized`() {
+        // Service() builds the user service manager before ShizukuService's field initializers
+        // run; allocateInstance reproduces that state (no constructor, no field initializers).
+        val unsafe = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
+            .apply { isAccessible = true }.get(null) as sun.misc.Unsafe
+        val uninitialized = unsafe.allocateInstance(ShizukuService::class.java) as ShizukuService
+        assertTrue(uninitialized.userServiceScopeLock() === service.userServiceScopeLock())
+        assertTrue(uninitialized.userServiceScopeLock() !== uninitialized)
+    }
+
     /** The command may fail to start on the test host; only a scope refusal fails the test. */
     private fun assertNotRefused(block: () -> Unit) {
         try {

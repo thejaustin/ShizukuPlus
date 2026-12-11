@@ -1191,10 +1191,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     // Serializes per_app_disabled_scopes updates + stopUserServicesWithoutShellAccess against
     // ShizukuUserServiceManager.addUserService so a racing start cannot slip past the stop.
-    private final Object userServiceScopeLock = new Object();
+    // Static: Service() creates the user service manager before this class's instance fields
+    // are initialized, so an instance field would still be null there and the two sides would
+    // end up holding different locks.
+    private static final Object USER_SERVICE_SCOPE_LOCK = new Object();
 
     Object userServiceScopeLock() {
-        return userServiceScopeLock != null ? userServiceScopeLock : this;
+        return USER_SERVICE_SCOPE_LOCK;
     }
 
     private static String featureKeyWithoutSuffix(String key) {

@@ -111,7 +111,6 @@ class SecurityStatePersistenceTest {
 
         assertTrue(second.service.checkPlusFeatureEnabled("binder_firewall"))
         assertTrue(blocked(second.service, APP_UID, "android.app.INotificationManager", 3))
-        assertTrue(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
         assertFalse(blocked(second.service, APP_UID, "android.os.IBatteryStats", 3))
     }
 
@@ -134,12 +133,13 @@ class SecurityStatePersistenceTest {
     fun `a flag pushed with the _enabled suffix is stored under the name the server checks`() {
         val first = start()
         first.service.updatePlusFeatureEnabled("binder_firewall_enabled", true)
+        first.service.setPlusSetting("firewall_blocked_descriptors", FIREWALLED)
         first.config.flushPendingWrite()
 
         val second = start()
 
         assertEquals(mapOf("binder_firewall" to true), second.config.securityFeatures)
-        assertTrue(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
+        assertTrue(blocked(second.service, APP_UID, FIREWALLED, 3))
     }
 
     @Test
@@ -148,15 +148,16 @@ class SecurityStatePersistenceTest {
         // User has firewall ON, but is temporarily on a trusted network so effective state is OFF.
         first.service.updatePlusFeatureEnabled("binder_firewall_persistent", true)
         first.service.updatePlusFeatureEnabled("binder_firewall", false)
+        first.service.setPlusSetting("firewall_blocked_descriptors", FIREWALLED)
         first.config.flushPendingWrite()
 
         assertFalse(first.service.checkPlusFeatureEnabled("binder_firewall"))
-        assertFalse(blocked(first.service, APP_UID, "android.os.IPowerManager", 17))
+        assertFalse(blocked(first.service, APP_UID, FIREWALLED, 3))
 
         // After restart, the server restores the user's persistent switch (ON), not the temporary override.
         val second = start()
         assertTrue(second.service.checkPlusFeatureEnabled("binder_firewall"))
-        assertTrue(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
+        assertTrue(blocked(second.service, APP_UID, FIREWALLED, 3))
     }
 
     @Test
@@ -165,14 +166,15 @@ class SecurityStatePersistenceTest {
         // User has firewall OFF, but a foreground app profile temporarily forces effective state ON.
         first.service.updatePlusFeatureEnabled("binder_firewall_persistent", false)
         first.service.updatePlusFeatureEnabled("binder_firewall", true)
+        first.service.setPlusSetting("firewall_blocked_descriptors", FIREWALLED)
         first.config.flushPendingWrite()
 
         assertTrue(first.service.checkPlusFeatureEnabled("binder_firewall"))
-        assertTrue(blocked(first.service, APP_UID, "android.os.IPowerManager", 17))
+        assertTrue(blocked(first.service, APP_UID, FIREWALLED, 3))
 
         val second = start()
         assertFalse(second.service.checkPlusFeatureEnabled("binder_firewall"))
-        assertFalse(blocked(second.service, APP_UID, "android.os.IPowerManager", 17))
+        assertFalse(blocked(second.service, APP_UID, FIREWALLED, 3))
     }
 
     // ── the manager's later push wins, and is stored ──
@@ -182,9 +184,11 @@ class SecurityStatePersistenceTest {
         val first = start()
         first.service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:package_manager")
         first.service.updatePlusFeatureEnabled("binder_firewall", true)
+        first.service.setPlusSetting("firewall_blocked_descriptors", FIREWALLED)
         first.config.flushPendingWrite()
 
         val second = start()
+        assertTrue(blocked(second.service, APP_UID, FIREWALLED, 3))
         second.service.setPlusSetting("per_app_disabled_scopes", "")
         second.service.updatePlusFeatureEnabled("binder_firewall", false)
         assertFalse(blocked(second.service, APP_UID, "android.content.pm.IPackageManager", 1))
@@ -193,7 +197,7 @@ class SecurityStatePersistenceTest {
 
         val third = start()
         assertFalse(blocked(third.service, APP_UID, "android.content.pm.IPackageManager", 1))
-        assertFalse(blocked(third.service, APP_UID, "android.os.IPowerManager", 17))
+        assertFalse(blocked(third.service, APP_UID, FIREWALLED, 3))
         assertFalse(third.service.checkPlusFeatureEnabled("binder_firewall"))
     }
 
@@ -348,5 +352,8 @@ class SecurityStatePersistenceTest {
         const val MANAGER_UID = 10_050
         const val MANAGER_PACKAGE = "com.example.manager"
         const val PID = 4321
+        // Power-action codes come from the framework stub, which the JVM test host lacks, so the
+        // firewall on/off switch is checked through a descriptor rule instead.
+        const val FIREWALLED = "android.app.INotificationManager"
     }
 }
