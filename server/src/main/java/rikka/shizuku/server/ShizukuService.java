@@ -1183,7 +1183,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     static final java.util.Set<String> PERSISTED_FEATURES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
             "binder_firewall", FEATURE_UNRESTRICTED_APP_DATA, FEATURE_UNRESTRICTED_PERSONAL_DATA)));
     static final java.util.Set<String> PERSISTED_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
-            "per_app_disabled_scopes", "firewall_blocked_descriptors")));
+            "per_app_disabled_scopes", "firewall_blocked_descriptors",
+            "scopes_block_shell", "shell_allowed_packages")));
+
+    /**
+     * "false" lets apps with a tool scope off keep running shell commands (the scope then only
+     * covers the matching Binder APIs). Missing or anything else: such apps get no shell.
+     */
+    static final String SETTING_SCOPES_BLOCK_SHELL = "scopes_block_shell";
+    /** Packages, ';'-separated, that keep shell access with a tool scope off. Never "shell" itself. */
+    static final String SETTING_SHELL_ALLOWED_PACKAGES = "shell_allowed_packages";
+    /** The settings that decide who gets shell; a change to any of them re-checks user services. */
+    private static final java.util.Set<String> SHELL_ACCESS_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "per_app_disabled_scopes", SETTING_SCOPES_BLOCK_SHELL, SETTING_SHELL_ALLOWED_PACKAGES)));
 
     // Set once the manager pushes the persistent "binder_firewall_persistent" switch separately
     // from live "binder_firewall" effective state (which may carry temporary automation overrides).
@@ -1339,7 +1351,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (isManagerAppId(UserHandleCompat.getAppId(uid))) return false;
         String serialized = plusSettingsMap.get("per_app_disabled_scopes");
         if (serialized == null || serialized.isEmpty()) return false;
+        java.util.List<String> candidatePackages = scopeCandidatePackages(uid, callingPkg);
+        if (candidatePackages.isEmpty()) return false;
+        return disabledScopes(serialized, candidatePackages).contains(scope);
+    }
 
+    /** The packages whose scope rules bind this caller. */
+    private java.util.List<String> scopeCandidatePackages(int uid, String callingPkg) {
         java.util.List<String> candidatePackages = new java.util.ArrayList<>();
         if (callingPkg != null && !callingPkg.isEmpty() && !"unknown".equals(callingPkg)) {
             candidatePackages.add(callingPkg);
@@ -1355,21 +1373,63 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (candidatePackages.isEmpty()) {
             candidatePackages.addAll(PackageManagerApis.getPackagesForUidNoThrow(uid));
         }
-        if (candidatePackages.isEmpty()) return false;
+        return candidatePackages;
+    }
 
+    /** The scopes per_app_disabled_scopes ({@code pkg:scope|scope;...}) turns off for any of {@code packages}. */
+    static java.util.Set<String> disabledScopes(@Nullable String serialized, java.util.Collection<String> packages) {
+        java.util.Set<String> scopes = new java.util.HashSet<>();
+        if (serialized == null || serialized.isEmpty()) return scopes;
         for (String entry : serialized.split(";")) {
             int colon = entry.indexOf(':');
             if (colon <= 0) continue;
             String pkg = entry.substring(0, colon).trim();
-            if (!candidatePackages.contains(pkg)) continue;
-            String scopesPart = entry.substring(colon + 1);
-            for (String s : scopesPart.split("\\|")) {
-                if (scope.equals(s.trim())) {
-                    return true;
-                }
+            if (!packages.contains(pkg)) continue;
+            for (String s : entry.substring(colon + 1).split("\\|")) {
+                String scope = s.trim();
+                if (!scope.isEmpty()) scopes.add(scope);
             }
         }
-        return false;
+        return scopes;
+    }
+
+    static java.util.Set<String> splitPackages(@Nullable String serialized) {
+        java.util.Set<String> packages = new java.util.HashSet<>();
+        if (serialized == null || serialized.isEmpty()) return packages;
+        for (String p : serialized.split(";")) {
+            String pkg = p.trim();
+            if (!pkg.isEmpty()) packages.add(pkg);
+        }
+        return packages;
+    }
+
+    /**
+     * The one rule for who may run commands, used by every shell route and by the user-service
+     * stop: the scope that takes shell away from {@code packages}, or null.
+     *
+     * <ul>
+     *   <li>"shell" off always takes it away.</li>
+     *   <li>A tool scope off takes it away unless the user turned that off for everyone
+     *       ({@code toolScopesBlockShell} false) or for this app ({@code allowed} holds one of
+     *       its packages).</li>
+     * </ul>
+     */
+    @Nullable
+    static String blockingScope(java.util.Set<String> disabled, java.util.Collection<String> packages,
+                                boolean toolScopesBlockShell, java.util.Set<String> allowed) {
+        if (disabled.contains("shell")) return "shell";
+        if (!toolScopesBlockShell) return null;
+        for (String pkg : packages) {
+            if (allowed.contains(pkg)) return null;
+        }
+        for (String scope : TOOL_SCOPES) {
+            if (disabled.contains(scope)) return scope;
+        }
+        return null;
+    }
+
+    private boolean toolScopesBlockShell() {
+        return !"false".equals(plusSettingsMap.get(SETTING_SCOPES_BLOCK_SHELL));
     }
 
     /**
@@ -1395,11 +1455,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
      */
     @Nullable
     String shellBlockingScope(int uid, String callingPkg) {
-        if (isAppScopeDisabled(uid, callingPkg, "shell")) return "shell";
-        for (String scope : TOOL_SCOPES) {
-            if (isAppScopeDisabled(uid, callingPkg, scope)) return scope;
-        }
-        return null;
+        if (isManagerAppId(UserHandleCompat.getAppId(uid))) return null;
+        String serialized = plusSettingsMap.get("per_app_disabled_scopes");
+        if (serialized == null || serialized.isEmpty()) return null;
+        java.util.List<String> packages = scopeCandidatePackages(uid, callingPkg);
+        if (packages.isEmpty()) return null;
+        return blockingScope(disabledScopes(serialized, packages), packages, toolScopesBlockShell(),
+                splitPackages(plusSettingsMap.get(SETTING_SHELL_ALLOWED_PACKAGES)));
     }
 
     /**
@@ -1407,12 +1469,26 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
      *
      * @param route what was asked for, for the log line: "newProcess", "rish"
      */
+    // Static: one server per process, and it is there before any field initializer has run.
+    private static final java.util.Map<String, Long> shellRefusalLogged = new java.util.concurrent.ConcurrentHashMap<>();
+
     void enforceShellAllowed(int uid, String callingPkg, String route) {
         String scope = shellBlockingScope(uid, callingPkg);
         if (scope == null) return;
         String who = callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid;
-        LOGGER.w("%s refused for %s (UID=%d): its '%s' API scope is off, and with any scope off an app runs no shell commands",
+        LOGGER.w("%s refused for %s (UID=%d): its '%s' API scope is off, which takes away its shell",
                 route, who, uid, scope);
+        // Tell the user once a minute per app and route; apps that retry in a loop would flood the log.
+        long now = android.os.SystemClock.elapsedRealtime();
+        Long last = shellRefusalLogged.get(uid + "/" + route);
+        if (last == null || now - last >= 60_000L) {
+            shellRefusalLogged.put(uid + "/" + route, now);
+            try {
+                dispatchLog(callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid,
+                        "Shell command refused: its '" + scope + "' access is off");
+            } catch (Throwable ignored) {
+            }
+        }
         throw new SecurityException("Permission denied: shell commands are refused for " + who
                 + " while its '" + scope + "' API scope is off in Shizuku+");
     }
@@ -1422,22 +1498,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
      * leaves without shell access. addUserService refuses new ones; without this a service
      * started before the scope was turned off would keep running the app's code as Shizuku+.
      */
-    private void stopUserServicesWithoutShellAccess(String serialized) {
+    private void stopUserServicesWithoutShellAccess() {
+        String serialized = plusSettingsMap.get("per_app_disabled_scopes");
         if (serialized == null || serialized.isEmpty()) return;
+        boolean toolScopesBlock = toolScopesBlockShell();
+        java.util.Set<String> allowed = splitPackages(plusSettingsMap.get(SETTING_SHELL_ALLOWED_PACKAGES));
         for (String entry : serialized.split(";")) {
             int colon = entry.indexOf(':');
             if (colon <= 0) continue;
             String pkg = entry.substring(0, colon).trim();
-            for (String s : entry.substring(colon + 1).split("\\|")) {
-                String scope = s.trim();
-                if ("shell".equals(scope) || TOOL_SCOPES.contains(scope)) {
-                    try {
-                        getUserServiceManager().removeUserServicesForPackage(pkg);
-                    } catch (Throwable tr) {
-                        LOGGER.w(tr, "stopping user services of %s after a scope change", pkg);
-                    }
-                    break;
-                }
+            java.util.List<String> one = java.util.Collections.singletonList(pkg);
+            if (blockingScope(disabledScopes(serialized, one), one, toolScopesBlock, allowed) == null) continue;
+            try {
+                getUserServiceManager().removeUserServicesForPackage(pkg);
+            } catch (Throwable tr) {
+                LOGGER.w(tr, "stopping user services of %s after a scope change", pkg);
             }
         }
     }
@@ -1461,7 +1536,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             if (requiredScope != null && isAppScopeDisabled(uid, null, requiredScope)) {
                 LOGGER.w("Binder call blocked by per-app scope '%s': UID=%d, Descriptor=%s, Code=%d", requiredScope, uid, descriptor, code);
-                return true;
+                // Thrown here rather than returning true: the caller's message would blame the
+                // Binder Firewall, which the user may never have turned on.
+                throw new SecurityException("Permission denied: this app's '" + requiredScope
+                        + "' API scope is off in Shizuku+");
             }
         }
 
@@ -1703,14 +1781,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         enforceManagerPermission("setPlusSetting");
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous;
-        if ("per_app_disabled_scopes".equals(key)) {
+        if (SHELL_ACCESS_SETTINGS.contains(key)) {
             synchronized (userServiceScopeLock()) {
-                previous = plusSettingsMap.put(key, value);
+                previous = value == null ? plusSettingsMap.remove(key) : plusSettingsMap.put(key, value);
                 if (PERSISTED_SETTINGS.contains(key)) {
                     configManager.setSecuritySetting(key, value);
                 }
                 if (!java.util.Objects.equals(previous, value)) {
-                    stopUserServicesWithoutShellAccess(value);
+                    stopUserServicesWithoutShellAccess();
                 }
             }
         } else {
@@ -2782,8 +2860,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         if (target != null) {
                             String descriptor = descriptorOf(target);
                             if (descriptor != null) {
-                                // 1. Pass raw IPCs through Shizuku's Binder firewall
-                                if (isBinderCallBlocked(callingUid, descriptor, code)) {
+                                // 1. Pass raw IPCs through Shizuku's Binder firewall. A per-app
+                                // scope refusal throws; caught here, or the catch below lets it through.
+                                boolean blocked;
+                                try {
+                                    blocked = isBinderCallBlocked(callingUid, descriptor, code);
+                                } catch (SecurityException scopeOff) {
+                                    blocked = true;
+                                }
+                                if (blocked) {
                                     LOGGER.i("SUBridge: blocked raw service call to %s (%s) code %d", serviceName, descriptor, code);
                                     // Mock standard Android 'service call' success output
                                     return syntheticProcess(0, "Result: Parcel(00000000    '....')\n");
@@ -4138,7 +4223,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     }
 
     private static final java.util.Set<String> MANAGER_ONLY_PLUS_SETTINGS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "shadow_hidden_packages", "per_app_disabled_scopes", "custom_su_path"));
+            "shadow_hidden_packages", "per_app_disabled_scopes", "custom_su_path", SETTING_SHELL_ALLOWED_PACKAGES));
 
     @Override
     public boolean isPlusFeatureEnabled(String key) {

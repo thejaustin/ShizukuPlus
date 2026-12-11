@@ -310,7 +310,12 @@ class SecurityStatePersistenceTest {
             "isBinderCallBlocked", Int::class.javaPrimitiveType, String::class.java, Int::class.javaPrimitiveType,
         )
         method.isAccessible = true
-        return method.invoke(service, uid, descriptor, code) as Boolean
+        return try {
+            method.invoke(service, uid, descriptor, code) as Boolean
+        } catch (e: java.lang.reflect.InvocationTargetException) {
+            // A per-app scope refusal throws its own message instead of returning true.
+            if (e.cause is SecurityException) true else throw e
+        }
     }
 
     private class Started(val service: ShizukuService, val config: ShizukuConfigManager)

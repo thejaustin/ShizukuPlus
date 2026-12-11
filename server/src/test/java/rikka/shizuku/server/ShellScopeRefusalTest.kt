@@ -200,6 +200,133 @@ class ShellScopeRefusalTest {
         assertTrue(uninitialized.userServiceScopeLock() !== uninitialized)
     }
 
+    // ── #746: tool scopes taking shell away can be turned off, for everyone or per app ──
+
+    @Test
+    fun `with the switch off, a tool scope off leaves newProcess and rish alone`() {
+        setScopes("$APP_PACKAGE:package_manager|appops")
+        setSetting("scopes_block_shell", "false")
+        assertNotRefused { service.newProcess(arrayOf("dumpsys", "package"), null, null) }
+        assertNotRefused {
+            service.onTransact(RISH_CREATE_HOST, mockk<Parcel>(relaxed = true), mockk<Parcel>(relaxed = true), 0)
+        }
+    }
+
+    @Test
+    fun `with the switch off, the shell scope itself still refuses`() {
+        setScopes("$APP_PACKAGE:shell|appops")
+        setSetting("scopes_block_shell", "false")
+        val e = assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+        assertTrue("'shell'" in e.message!!, e.message)
+    }
+
+    @Test
+    fun `a missing or unknown switch value keeps the strict rule`() {
+        setScopes("$APP_PACKAGE:appops")
+        assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+        setSetting("scopes_block_shell", "")
+        assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+        setSetting("scopes_block_shell", "true")
+        assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+    }
+
+    @Test
+    fun `an app on the allow list keeps its shell, others with a tool scope off don't`() {
+        setScopes("$APP_PACKAGE:activity_manager")
+        setSetting("shell_allowed_packages", "com.example.other; $APP_PACKAGE")
+        assertNotRefused { service.newProcess(arrayOf("ls"), null, null) }
+        setSetting("shell_allowed_packages", "com.example.other")
+        assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+    }
+
+    @Test
+    fun `the allow list doesn't override the shell scope`() {
+        setScopes("$APP_PACKAGE:shell")
+        setSetting("shell_allowed_packages", APP_PACKAGE)
+        assertThrows<SecurityException> { service.newProcess(arrayOf("ls"), null, null) }
+    }
+
+    @Test
+    fun `turning the switch back on stops user services of apps that lose their shell`() {
+        callingUid = MANAGER_UID
+        service.setPlusSetting("scopes_block_shell", "false")
+        service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:appops")
+        verify(exactly = 0) { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
+        service.setPlusSetting("scopes_block_shell", "true")
+        verify(exactly = 1) { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
+    }
+
+    @Test
+    fun `taking an app off the allow list stops its user services`() {
+        callingUid = MANAGER_UID
+        service.setPlusSetting("shell_allowed_packages", APP_PACKAGE)
+        service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:system_settings")
+        verify(exactly = 0) { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
+        service.setPlusSetting("shell_allowed_packages", null)
+        verify(exactly = 1) { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
+    }
+
+    @Test
+    fun `with the switch off, a tool scope change stops nothing, a shell scope change does`() {
+        callingUid = MANAGER_UID
+        service.setPlusSetting("scopes_block_shell", "false")
+        service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:package_manager|appops")
+        verify(exactly = 0) { userServiceManager.removeUserServicesForPackage(any()) }
+        service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:shell")
+        verify(exactly = 1) { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) }
+    }
+
+    @Test
+    fun `switch change and addUserService share the critical section too`() {
+        val enteredStop = CountDownLatch(1)
+        val allowStopFinish = CountDownLatch(1)
+        setScopes("$APP_PACKAGE:package_manager")
+        setSetting("scopes_block_shell", "false")
+        every { userServiceManager.removeUserServicesForPackage(APP_PACKAGE) } answers {
+            enteredStop.countDown()
+            assertTrue(allowStopFinish.await(5, TimeUnit.SECONDS))
+        }
+        val realManager = service.onCreateUserServiceManager()
+        val switchThread = Thread {
+            callingUid = MANAGER_UID
+            service.setPlusSetting("scopes_block_shell", "true")
+        }
+        switchThread.start()
+        assertTrue(enteredStop.await(5, TimeUnit.SECONDS), "turning the switch on should reach stop")
+
+        val caught = AtomicReference<Throwable?>()
+        val startThread = Thread {
+            try {
+                callingUid = APP_UID
+                realManager.addUserService(mockk(relaxed = true), mockk(relaxed = true), 13)
+            } catch (t: Throwable) {
+                caught.set(t)
+            }
+        }
+        startThread.start()
+        Thread.sleep(50)
+        assertTrue(startThread.isAlive, "addUserService must wait while the switch change holds the lock")
+        allowStopFinish.countDown()
+        switchThread.join(5_000)
+        startThread.join(5_000)
+        assertTrue(caught.get() is SecurityException, "racing addUserService must be refused, got: ${caught.get()}")
+    }
+
+    @Test
+    fun `a Binder call refused by a scope names the scope, not the Binder Firewall`() {
+        setScopes("$APP_PACKAGE:package_manager")
+        val method = ShizukuService::class.java.getDeclaredMethod(
+            "isBinderCallBlocked", Int::class.javaPrimitiveType, String::class.java, Int::class.javaPrimitiveType,
+        )
+        method.isAccessible = true
+        val e = assertThrows<java.lang.reflect.InvocationTargetException> {
+            method.invoke(service, APP_UID, "android.content.pm.IPackageManager", 1)
+        }
+        val cause = e.cause as SecurityException
+        assertTrue("'package_manager'" in cause.message!!, cause.message)
+        assertTrue("Firewall" !in cause.message!!, cause.message)
+    }
+
     /** The command may fail to start on the test host; only a scope refusal fails the test. */
     private fun assertNotRefused(block: () -> Unit) {
         try {
@@ -215,6 +342,13 @@ class ShellScopeRefusalTest {
         field.isAccessible = true
         @Suppress("UNCHECKED_CAST")
         (field.get(service) as MutableMap<String, String>)["per_app_disabled_scopes"] = serialized
+    }
+
+    private fun setSetting(key: String, value: String) {
+        val field = ShizukuService::class.java.getDeclaredField("plusSettingsMap")
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        (field.get(service) as MutableMap<String, String>)[key] = value
     }
 
     private fun setField(owner: Class<*>, name: String, value: Any) {
