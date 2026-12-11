@@ -230,6 +230,21 @@ class AdbStartWorker(
                             }
 
                             fun handleAuth() {
+                                // With no Wi-Fi there's nothing to authorize: Android turns the
+                                // setting back off at once and never asks. Waiting for an answer
+                                // then cancelled the discovery timeout and hung until WorkManager
+                                // stopped the run. Keep discovery running so the timeout's loopback
+                                // fallback still happens. Adapted from Shizuku-Next
+                                // (rushiranpise/Shizuku-Next, Apache-2.0).
+                                if (!ShizukuSettings.isForceStartWadbEnabled() &&
+                                    !af.shizuku.manager.utils.NetworkStateHelper.isWifiConnected(applicationContext) &&
+                                    !af.shizuku.manager.utils.NetworkStateHelper.isHotspotEnabled(applicationContext)
+                                ) {
+                                    timber.log.Timber
+                                        .tag("AdbStartWorker")
+                                        .i("Wireless debugging turned off with no Wi-Fi; not waiting for authorization")
+                                    return
+                                }
                                 val km = applicationContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
                                 if (km.isKeyguardLocked) {
                                     val notification = ShizukuReceiverStarter.buildForegroundNotification(applicationContext)

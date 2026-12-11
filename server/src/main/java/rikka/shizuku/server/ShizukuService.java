@@ -764,33 +764,85 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (ai == null) {
             return false;
         }
+        updateManagerAppIds(ai);
+        return true;
+    }
+
+    // Unthrottled: the APK watch calls this after an update, when the ids may really have changed
+    // and a refresh a caller forced just before the update would otherwise hold it back.
+    private synchronized void updateManagerAppIds(ApplicationInfo ai) {
         managerAppId = ai.uid;
         String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
                 ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
         ApplicationInfo secondaryAi = Android17Compat.getApplicationInfo(otherApplicationId, 0, 0);
         secondaryManagerAppId = secondaryAi != null && isSignedLikeManager(otherApplicationId) ? secondaryAi.uid : -1;
         LOGGER.i("Re-resolved manager appId=%d secondary=%d", managerAppId, secondaryManagerAppId);
-        return true;
     }
 
     private static final long MANAGER_APK_SETTLE_MS = 1500;
 
+    /** The one listener on the manager's APK, so re-arming never leaves a stale one behind. */
+    private final ApkChangedListener managerApkListener =
+            () -> mainHandler.postDelayed(this::onManagerApkChanged, MANAGER_APK_SETTLE_MS);
+
+    /** True while a watch that couldn't be registered is waiting to be retried. */
+    private final java.util.concurrent.atomic.AtomicBoolean managerApkRetryPending =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
     /**
-     * Watches the manager's APK and automatically re-arms after updates.
-     * When the manager is updated, Android moves the APK to a new directory.
-     * Re-arming the watch on the new folder ensures subsequent updates or uninstalls are detected.
+     * Watches the manager's APK, and keeps watching it.
+     *
+     * The observer fires once, so it's armed again on the APK as it is now: an update moves the
+     * APK to a new folder, and an observer left on the old one would miss a later uninstall. The
+     * new folder can be missing for a moment, so a failed registration is retried, and the path is
+     * checked again once the package manager has settled. Adapted from Shizuku-Next
+     * (rushiranpise/Shizuku-Next, Apache-2.0).
      */
     private void watchManagerApk(String sourceDir) {
-        ApkChangedObservers.start(sourceDir, () -> mainHandler.postDelayed(() -> {
+        ApkChangedObservers.stop(managerApkListener);
+        if (!ApkChangedObservers.start(sourceDir, managerApkListener)) {
+            retryManagerApkWatch();
+            return;
+        }
+        mainHandler.postDelayed(() -> {
             ApplicationInfo now = getManagerApplicationInfo();
             if (now == null) {
-                LOGGER.w("manager app is uninstalled in user 0, exiting...");
-                saveConfigAndExit(ServerConstants.MANAGER_APP_NOT_FOUND);
+                exitManagerMissing();
                 return;
             }
-            refreshManagerAppIdsThrottled();
-            watchManagerApk(now.sourceDir);
-        }, MANAGER_APK_SETTLE_MS));
+            if (!sourceDir.equals(now.sourceDir) || !new java.io.File(sourceDir).exists()) {
+                updateManagerAppIds(now);
+                watchManagerApk(now.sourceDir);
+            }
+        }, MANAGER_APK_SETTLE_MS);
+    }
+
+    /** Retries a watch whose APK folder wasn't there yet, without stacking retries. */
+    private void retryManagerApkWatch() {
+        if (!managerApkRetryPending.compareAndSet(false, true)) {
+            return;
+        }
+        LOGGER.w("manager APK is not ready to watch, retrying...");
+        mainHandler.postDelayed(() -> {
+            managerApkRetryPending.set(false);
+            onManagerApkChanged();
+        }, MANAGER_APK_SETTLE_MS);
+    }
+
+    /** The APK changed: exits if the manager is gone, otherwise refreshes the ids and re-arms. */
+    private void onManagerApkChanged() {
+        ApplicationInfo now = getManagerApplicationInfo();
+        if (now == null) {
+            exitManagerMissing();
+            return;
+        }
+        updateManagerAppIds(now);
+        watchManagerApk(now.sourceDir);
+    }
+
+    private void exitManagerMissing() {
+        LOGGER.w("manager app is uninstalled in user 0, exiting...");
+        saveConfigAndExit(ServerConstants.MANAGER_APP_NOT_FOUND);
     }
 
     // Packages allowed to define a Shizuku API permission: the two manager flavors, the second of

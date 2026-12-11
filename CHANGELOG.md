@@ -76,6 +76,9 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Updates and uninstalls are noticed every time** — If Android hadn't finished moving the app when Shizuku+ looked after an update, it could stop watching, so a later update or uninstall went unnoticed until the next restart. It now tries again until the app is in place.
+- **Starting without Wi-Fi no longer hangs** — With no Wi-Fi, starting through Wireless debugging waited for an authorization that never comes. It now falls back to the local connection on time.
+- **Sturdier wireless pairing** — On Android 12 and newer, pairing uses Android's public security API instead of a hidden one that future versions may remove.
 - **Smoother Home card dragging** — the card you hold no longer jumps ahead and snaps back each time it passes another card, in either direction.
 - **API Scopes dialog shows every scope in full** — the Personal data scope's name is no longer cut off, and the explanation is shorter.
 - **Starting in the background asks for local network access instead of failing silently** — on Android 16 and 17, a boot or automatic start that needs the local network permission now shows a notification that explains it and asks once. If you decline, it stops looking for Wireless debugging and tells you how to allow it in App info ([#727](https://github.com/thejaustin/ShizukuPlus/issues/727)).

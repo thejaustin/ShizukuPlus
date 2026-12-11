@@ -1,5 +1,6 @@
 package af.shizuku.manager.adb
 
+import android.net.ssl.SSLSockets
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.android.org.conscrypt.Conscrypt
@@ -293,15 +294,28 @@ class AdbPairingClient(
         inputStream = DataInputStream(sslSocket.inputStream)
         outputStream = DataOutputStream(sslSocket.outputStream)
 
-        val pairCodeBytes = pairCode.toByteArray()
-        val keyMaterial = Conscrypt.exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
-        val passwordBytes = ByteArray(pairCode.length + keyMaterial.size)
+        val pairCodeBytes = pairCode.toByteArray(Charsets.UTF_8)
+        val keyMaterial = exportKeyingMaterial(sslSocket)
+        val passwordBytes = ByteArray(pairCodeBytes.size + keyMaterial.size)
         pairCodeBytes.copyInto(passwordBytes)
         keyMaterial.copyInto(passwordBytes, pairCodeBytes.size)
 
         val context = PairingContext.create(passwordBytes)
         checkNotNull(context) { "Unable to create PairingContext." }
         this.pairingContext = context
+    }
+
+    // Android 12+ has a public API for this; the hidden Conscrypt one is only needed below that.
+    // Adapted from Nightzuku (kerneldroid/Nightzuku, Apache-2.0).
+    private fun exportKeyingMaterial(sslSocket: SSLSocket): ByteArray {
+        val exported =
+            // A socket from another provider isn't supported there; Conscrypt still handles it.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SSLSockets.isSupportedSocket(sslSocket)) {
+                SSLSockets.exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
+            } else {
+                Conscrypt.exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
+            }
+        return exported ?: throw java.io.IOException("TLS keying material export returned null")
     }
 
     private fun createHeader(

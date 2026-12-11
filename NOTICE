@@ -25,12 +25,14 @@ Nightzuku — https://github.com/kerneldroid/Nightzuku
 Copyright (c) kerneldroid
 Licensed under the Apache License, Version 2.0
 Android 17 compatibility code (Android17Compat, InstalledPackagesCompat),
-ported via the thedjchi fork.
+ported via the thedjchi fork; exporting the pairing key through Android's
+public API (AdbPairingClient).
 
 Shizuku-Next — https://github.com/rushiranpise/Shizuku-Next
 Copyright (c) rushiranpise
 Licensed under the Apache License, Version 2.0
-Re-arming the manager APK watch after an update (ShizukuService).
+Re-arming the manager APK watch after an update (ShizukuService); not waiting
+for wireless debugging authorization without Wi-Fi (AdbStartWorker).
 
 ShizukuTendCF — https://github.com/frdminc/ShizukuTendCF
 Maintained by djbclark (Freedom Included)
