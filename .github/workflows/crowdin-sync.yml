@@ -36,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # Translations are only uploaded on request and never auto-approved, so machine drafts
       # from scripts/i18n/local_translate.py can't overwrite translators' approved work.
@@ -165,6 +167,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # Read-only: prints translated and approved percentages per language, so the repo can be
       # compared with Crowdin without a Crowdin login.

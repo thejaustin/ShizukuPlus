@@ -38,7 +38,9 @@ ShizukuTendCF — https://github.com/frdminc/ShizukuTendCF
 Maintained by djbclark (Freedom Included)
 Licensed under the Apache License, Version 2.0
 Its managed Drop-In work is being merged into Shizuku+ (#722); credited here
-ahead of that merge.
+ahead of that merge. CI hardening: checkouts that don't keep the push token,
+release signing material kept outside the checkout, and no release-time
+translation fetch.
 
 ================================================================================
 LGPL-3.0 SOURCE (NOT INCLUDED IN THE APP)
