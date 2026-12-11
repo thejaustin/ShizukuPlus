@@ -21,6 +21,33 @@ Dhizuku — https://github.com/iamr0s/Dhizuku
 Copyright (c) iamr0s
 Licensed under the Apache License, Version 2.0
 
+Nightzuku — https://github.com/kerneldroid/Nightzuku
+Copyright (c) kerneldroid
+Licensed under the Apache License, Version 2.0
+Android 17 compatibility code (Android17Compat, InstalledPackagesCompat),
+ported via the thedjchi fork.
+
+Shizuku-Next — https://github.com/rushiranpise/Shizuku-Next
+Copyright (c) rushiranpise
+Licensed under the Apache License, Version 2.0
+Re-arming the manager APK watch after an update (ShizukuService).
+
+ShizukuTendCF — https://github.com/frdminc/ShizukuTendCF
+Maintained by djbclark (Freedom Included)
+Licensed under the Apache License, Version 2.0
+Its managed Drop-In work is being merged into Shizuku+ (#722); credited here
+ahead of that merge.
+
+================================================================================
+LGPL-3.0 SOURCE (NOT INCLUDED IN THE APP)
+================================================================================
+
+AndroidAppProcess — https://github.com/iamr0s/AndroidAppProcess
+Copyright (c) iamr0s
+Licensed under the GNU Lesser General Public License, Version 3
+The app-process/ module is a modified copy of this library. Its licence is in
+app-process/LICENSE. The module is not built into the Shizuku+ app.
+
 ================================================================================
 ANDROID JETPACK (ANDROIDX)
 ================================================================================
