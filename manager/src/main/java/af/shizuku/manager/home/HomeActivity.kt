@@ -833,11 +833,10 @@ open class HomeActivity :
                 ) = adapter.isDraggable(target.bindingAdapterPosition)
 
                 /**
-                 * Only cards ahead of the drag qualify, and only once the held card's center has
-                 * crossed theirs (in the grid: is inside them). Scoring by overlap let the card
-                 * just passed win again straight after a swap, so tall and short cards traded
-                 * places back and forth under a still finger. When a fast drag crosses several,
-                 * the farthest one is taken.
+                 * One column: the card goes to the slot it would land nearest to (HomeDragTarget),
+                 * so it trades places about half way over a neighbour instead of once it covers it.
+                 * Grid: only cards ahead of the drag qualify, once the held card's center is inside
+                 * them; when a fast drag crosses several, the farthest one is taken.
                  */
                 override fun chooseDropTarget(
                     selected: RecyclerView.ViewHolder,
@@ -846,6 +845,18 @@ open class HomeActivity :
                     curY: Int,
                 ): RecyclerView.ViewHolder? {
                     val view = selected.itemView
+                    if (spanCount <= 1) {
+                        val i =
+                            HomeDragTarget.choose(
+                                heldTop = curY,
+                                slotTop = view.top,
+                                heldHeight = view.height,
+                                targetTops = IntArray(dropTargets.size) { dropTargets[it].itemView.top },
+                                targetBottoms = IntArray(dropTargets.size) { dropTargets[it].itemView.bottom },
+                                band = (8 * resources.displayMetrics.density).toInt(),
+                            )
+                        return dropTargets.getOrNull(i)
+                    }
                     val centerX = curX + view.width / 2
                     val centerY = curY + view.height / 2
                     val dx = curX - view.left
@@ -854,19 +865,9 @@ open class HomeActivity :
                     var bestDistance = -1
                     for (target in dropTargets) {
                         val t = target.itemView
-                        val tCenterX = (t.left + t.right) / 2
-                        val tCenterY = (t.top + t.bottom) / 2
-                        val crossed =
-                            if (spanCount > 1) {
-                                centerX in t.left..t.right && centerY in t.top..t.bottom
-                            } else {
-                                (dy > 0 && t.top > view.top && centerY > tCenterY) ||
-                                    (dy < 0 && t.top < view.top && centerY < tCenterY)
-                            }
-                        // Grid: the target must lie the way the card is going, too.
-                        val ahead =
-                            spanCount <= 1 ||
-                                ((t.left - view.left) * dx >= 0 && (t.top - view.top) * dy >= 0)
+                        val crossed = centerX in t.left..t.right && centerY in t.top..t.bottom
+                        // The target must lie the way the card is going, too.
+                        val ahead = (t.left - view.left) * dx >= 0 && (t.top - view.top) * dy >= 0
                         if (!crossed || !ahead) continue
                         val distance = kotlin.math.abs(t.top - view.top) + kotlin.math.abs(t.left - view.left)
                         if (distance > bestDistance) {
