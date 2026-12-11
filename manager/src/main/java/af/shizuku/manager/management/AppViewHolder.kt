@@ -586,15 +586,15 @@ class AppViewHolder(
             TextView(context).apply {
                 setText(if (blockShell) R.string.api_scopes_dialog_note else R.string.api_scopes_dialog_note_relaxed)
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                setPadding(0, (8 * density).toInt(), 0, 0)
             }
+        // The note explains the switch, so it comes first.
         val footer =
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 setPadding(padH, (8 * density).toInt(), padH, (4 * density).toInt())
+                addView(note)
                 addView(keepShell)
                 addView(keepShellSummary)
-                addView(note)
             }
         MaterialAlertDialogBuilder(context)
             .setIcon(R.drawable.ic_shield_24)

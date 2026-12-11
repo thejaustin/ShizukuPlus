@@ -76,6 +76,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Smoother Home card dragging** — the card you hold no longer jumps ahead and snaps back each time it passes another card, in either direction.
+- **API Scopes dialog shows every scope in full** — the Personal data scope's name is no longer cut off, and the explanation is shorter.
 - **Starting in the background asks for local network access instead of failing silently** — on Android 16 and 17, a boot or automatic start that needs the local network permission now shows a notification that explains it and asks once. If you decline, it stops looking for Wireless debugging and tells you how to allow it in App info ([#727](https://github.com/thejaustin/ShizukuPlus/issues/727)).
 - **Neo Backup is recognised again** — Root Compatibility used a package name Neo Backup never had, so its storage access and su-path settings were never applied ([#345](https://github.com/thejaustin/ShizukuPlus/issues/345)).
 - **Apps patched with NPatch can use Shizuku+** — apps that only declare the original Shizuku metadata are now accepted, and the app list keeps working when Android refuses to hand over the full list ([#606](https://github.com/thejaustin/ShizukuPlus/issues/606)).
