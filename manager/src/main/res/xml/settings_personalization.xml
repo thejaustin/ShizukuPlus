@@ -149,8 +149,6 @@
             android:icon="@drawable/ic_interests_24"
             android:defaultValue="circle" />
 
-
-
         <af.shizuku.manager.settings.SliderPreference
             android:key="corner_rounding_override"
             android:title="@string/settings_corner_rounding_override"
