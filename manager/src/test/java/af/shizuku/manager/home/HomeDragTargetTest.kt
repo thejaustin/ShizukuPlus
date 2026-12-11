@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test
 /** Home's one-column card list: which card a held card trades places with, and when. */
 class HomeDragTargetTest {
     /** Cards stacked from y = 0 with [GAP] between them; [heights] in list order. */
-    private class Column(heights: List<Int>) {
+    private class Column(
+        heights: List<Int>,
+    ) {
         val tops = IntArray(heights.size)
         val bottoms = IntArray(heights.size)
 

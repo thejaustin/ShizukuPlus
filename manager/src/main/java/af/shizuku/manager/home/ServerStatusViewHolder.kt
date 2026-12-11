@@ -328,9 +328,13 @@ class ServerStatusViewHolder(
         }
 
         // Tapping the status icon stops the server (only while it runs, unless Stop is in the top bar).
-        if (ok && !af.shizuku.manager.ShizukuSettings.isStopInTopBarEnabled()) {
+        if (ok &&
+            !af.shizuku.manager.ShizukuSettings
+                .isStopInTopBarEnabled()
+        ) {
             iconView.setOnClickListener {
-                af.shizuku.manager.utils.HapticUtils.tap(it)
+                af.shizuku.manager.utils.HapticUtils
+                    .tap(it)
                 showStopServerDialog(it.context.asActivity<android.app.Activity>() ?: it.context)
             }
             iconView.contentDescription = context.getString(R.string.action_stop)

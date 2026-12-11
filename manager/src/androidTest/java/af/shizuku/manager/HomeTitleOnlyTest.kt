@@ -39,9 +39,12 @@ class HomeTitleOnlyTest {
     @After
     fun restore() {
         setEditMode(false)
-        ShizukuSettings.getPreferences().edit().apply {
-            if (savedStyle == null) remove(ShizukuSettings.Keys.KEY_HOME_DRAG_STYLE) else putString(ShizukuSettings.Keys.KEY_HOME_DRAG_STYLE, savedStyle)
-        }.commit()
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .apply {
+                if (savedStyle == null) remove(ShizukuSettings.Keys.KEY_HOME_DRAG_STYLE) else putString(ShizukuSettings.Keys.KEY_HOME_DRAG_STYLE, savedStyle)
+            }.commit()
     }
 
     @Test
@@ -79,7 +82,10 @@ class HomeTitleOnlyTest {
 
     // isActive has a private setter; edit mode is normally entered by a long press on Home.
     private fun setEditMode(on: Boolean) {
-        HomeEditMode::class.java.getDeclaredField("isActive").apply { isAccessible = true }.setBoolean(null, on)
+        HomeEditMode::class.java
+            .getDeclaredField("isActive")
+            .apply { isAccessible = true }
+            .setBoolean(null, on)
     }
 
     private fun inflateCard(layout: Int): ViewGroup {
@@ -90,7 +96,10 @@ class HomeTitleOnlyTest {
     }
 
     /** Visible here and in every parent up to the card. */
-    private fun shown(view: View, card: View): Boolean {
+    private fun shown(
+        view: View,
+        card: View,
+    ): Boolean {
         var v: View? = view
         while (v != null && v !== card) {
             if (v.visibility != View.VISIBLE) return false
