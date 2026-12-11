@@ -108,6 +108,10 @@ open class HomeActivity :
     private var autoRestartAttempted = false
     private var restoreNeighbours: () -> Unit = {}
 
+    // Held so onDestroy can remove it from the static HomeEditMode (LeakCanary: the listener kept
+    // every destroyed Home alive).
+    private var editModeListener: (() -> Unit)? = null
+
     // Compose state at class level so onResume() and appearanceChangeListener can update it
     // without being in onCreate()'s closure scope.
     private var isOneHanded by mutableStateOf(ShizukuSettings.isOneHandedModeEnabled())
@@ -1078,7 +1082,7 @@ open class HomeActivity :
             }
         onBackPressedDispatcher.addCallback(this, backCallback)
 
-        HomeEditMode.onChanged = {
+        val onEditModeChanged: () -> Unit = {
             HomeTitleOnly.applyAll(recyclerView, { adapter.isDraggable(it) }, animate = true)
             if (!HomeEditMode.isActive) restoreNeighbours()
             if (HomeEditMode.isActive) HapticUtils.gestureStart(recyclerView) else HapticUtils.gestureEnd(recyclerView)
@@ -1094,6 +1098,8 @@ open class HomeActivity :
                 adapter.updateData()
             }
         }
+        editModeListener = onEditModeChanged
+        HomeEditMode.addListener(onEditModeChanged)
 
         ShizukuStateMachine.addListener(stateListener)
         ShizukuStateMachine.onServerRejectsManager = rejectsManagerCallback
@@ -1324,8 +1330,11 @@ open class HomeActivity :
     }
 
     override fun onDestroy() {
-        HomeEditMode.onChanged = null
+        editModeListener?.let(HomeEditMode::removeListener)
+        editModeListener = null
+        adapter.release()
         HomeEditMode.startDragCallback = null
+        HomeEditMode.holdToDragCallback = null
         HomeEditMode.removeCardCallback = null
         HomeEditMode.moveCardCallback = null
         ShizukuStateMachine.removeListener(stateListener)

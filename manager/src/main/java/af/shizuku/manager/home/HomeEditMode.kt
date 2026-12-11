@@ -60,14 +60,6 @@ object HomeEditMode {
         listeners.remove(listener)
     }
 
-    var onChanged: (() -> Unit)?
-        get() = listeners.firstOrNull()
-        set(value) {
-            if (value != null && !listeners.contains(value)) {
-                listeners.add(value)
-            }
-        }
-
     private fun notifyChanged() {
         listeners.forEach { runCatching { it.invoke() } }
     }

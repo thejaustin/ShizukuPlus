@@ -97,9 +97,18 @@ class HomeAdapter(
     /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
+    // HomeEditMode is a static object: the listener is removed in release(), or it keeps the
+    // adapter (and through it the destroyed activity) alive.
+    private val editModeListener: () -> Unit = { updateData() }
+
+    /** Unhooks the adapter from HomeEditMode; called from the activity's onDestroy. */
+    fun release() {
+        HomeEditMode.removeListener(editModeListener)
+    }
+
     init {
         setHasStableIds(true)
-        HomeEditMode.onChanged = { updateData() }
+        HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
