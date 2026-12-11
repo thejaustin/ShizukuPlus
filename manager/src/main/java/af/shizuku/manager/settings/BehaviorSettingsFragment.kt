@@ -119,6 +119,17 @@ class BehaviorSettingsFragment :
             true
         }
 
+        findPreference<TwoStatePreference>(ShizukuSettings.Keys.KEY_SCOPES_BLOCK_SHELL)?.apply {
+            isChecked = ShizukuSettings.isScopesBlockShellEnabled()
+            setOnPreferenceChangeListener { _, newValue ->
+                if (newValue is Boolean) {
+                    ShizukuSettings.setScopesBlockShellEnabled(newValue)
+                    isChecked = newValue
+                }
+                false
+            }
+        }
+
         deviceHardeningPreference.apply {
             isChecked = ShizukuSettings.isDeviceHardeningEnabled()
             setOnPreferenceChangeListener { _, newValue ->

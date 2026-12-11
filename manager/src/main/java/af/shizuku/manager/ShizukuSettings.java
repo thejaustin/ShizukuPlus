@@ -287,6 +287,10 @@ public class ShizukuSettings {
         public static final String KEY_NOTIFICATION_SYSTEM_ENABLED = "notification_system_enabled";
         public static final String KEY_LOCK_HOME_LAYOUT = "lock_home_layout";
         public static final String KEY_PER_APP_DISABLED_SCOPES = "per_app_disabled_scopes";
+        /** Off: an app with a tool API scope off keeps its shell commands (the server's scopes_block_shell). */
+        public static final String KEY_SCOPES_BLOCK_SHELL = "scopes_block_shell";
+        /** Apps, ';'-separated, that keep shell commands with a tool API scope off. */
+        public static final String KEY_SHELL_ALLOWED_PACKAGES = "shell_allowed_packages";
         /** Keep the manager process alive while the privileged server runs (legacy rish clients). */
         public static final String KEY_LEGACY_RISH_KEEPALIVE = "legacy_rish_keepalive";
     }
@@ -2215,6 +2219,9 @@ public class ShizukuSettings {
                 service.updatePlusFeatureEnabled("binder_logging", isBinderLoggingEnabled());
                 service.updatePlusFeatureEnabled("shadow_binder", isShadowBinderEnabled());
                 service.setPlusSetting("shadow_hidden_packages", getShadowBinderHiddenPackages());
+                // Before the scopes: the server stops user services that lose shell on each change.
+                service.setPlusSetting("scopes_block_shell", String.valueOf(isScopesBlockShellEnabled()));
+                service.setPlusSetting("shell_allowed_packages", getShellAllowedPackagesSerialized());
                 service.setPlusSetting("per_app_disabled_scopes", getPerAppDisabledScopesSerialized());
                 if (isCustomApiEnabled() && isWindowManagerPlusEnabled()) {
                     try {
@@ -2695,6 +2702,56 @@ public class ShizukuSettings {
             }
         }
         return result;
+    }
+
+    /** Whether turning off a tool API scope also takes the app's shell away. On by default. */
+    public static boolean isScopesBlockShellEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SCOPES_BLOCK_SHELL, true);
+    }
+
+    public static void setScopesBlockShellEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p == null) return;
+        p.edit().putBoolean(Keys.KEY_SCOPES_BLOCK_SHELL, enabled).apply();
+        syncAllPlusFeaturesToServer();
+    }
+
+    @NonNull
+    public static java.util.Set<String> getShellAllowedPackages() {
+        java.util.Set<String> packages = new java.util.TreeSet<>();
+        SharedPreferences p = getPreferences();
+        if (p == null) return packages;
+        for (String pkg : p.getString(Keys.KEY_SHELL_ALLOWED_PACKAGES, "").split(";")) {
+            if (!pkg.trim().isEmpty()) packages.add(pkg.trim());
+        }
+        return packages;
+    }
+
+    /** The allow list as the server wants it: null when empty, so a restart isn't seen as a change. */
+    @Nullable
+    private static String getShellAllowedPackagesSerialized() {
+        java.util.Set<String> packages = getShellAllowedPackages();
+        return packages.isEmpty() ? null : android.text.TextUtils.join(";", packages);
+    }
+
+    public static boolean isShellAllowedForApp(String packageName) {
+        return getShellAllowedPackages().contains(packageName);
+    }
+
+    /**
+     * Sets an app's disabled scopes and whether it keeps shell anyway in one sync. The allow list
+     * is written first: a sync that saw the scope off without it would stop the app's services.
+     */
+    public static void setAppScopeRules(String packageName, java.util.Set<String> disabledScopes, boolean keepShell) {
+        if (packageName == null || packageName.isEmpty()) return;
+        SharedPreferences p = getPreferences();
+        if (p == null) return;
+        java.util.Set<String> allowed = getShellAllowedPackages();
+        if (keepShell ? allowed.add(packageName) : allowed.remove(packageName)) {
+            p.edit().putString(Keys.KEY_SHELL_ALLOWED_PACKAGES, android.text.TextUtils.join(";", allowed)).apply();
+        }
+        setAppDisabledScopes(packageName, disabledScopes);
     }
 
     public static void setAppDisabledScopes(String packageName, java.util.Set<String> disabledScopes) {

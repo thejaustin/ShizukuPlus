@@ -157,6 +157,13 @@
             android:defaultValue="false"
             app:badgeType="plus" />
 
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="scopes_block_shell"
+            android:title="@string/settings_scopes_block_shell"
+            android:summary="@string/settings_scopes_block_shell_summary"
+            android:icon="@drawable/ic_shield_24"
+            android:defaultValue="true" />
+
         <af.shizuku.manager.settings.TrustedNetworksRowPreference
             android:key="automation_trusted_networks"
             android:title="@string/settings_automation_trusted_networks"
