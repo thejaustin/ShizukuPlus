@@ -1138,11 +1138,11 @@ public class ShizukuSettings {
         return p == null || p.getBoolean(Keys.KEY_PROBLEMS_ON_HOME, true);
     }
 
-    /** Home drag style: classic, fluid, compact or fluid_compact. Read live so a change applies at once. */
+    /** Home drag style: classic, fluid (default), compact or fluid_compact. Read live so a change applies at once. */
     public static String getHomeDragStyle() {
         SharedPreferences p = getPreferences();
-        String v = p != null ? p.getString(Keys.KEY_HOME_DRAG_STYLE, "classic") : "classic";
-        return v != null ? v : "classic";
+        String v = p != null ? p.getString(Keys.KEY_HOME_DRAG_STYLE, "fluid") : "fluid";
+        return v != null ? v : "fluid";
     }
 
     public static boolean isHomeDragFluid() {

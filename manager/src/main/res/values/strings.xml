@@ -551,7 +551,7 @@
     <string name="settings_watchdog_summary">Keeps Shizuku+ in the background with a status notification that shows when something\'s wrong, and restarts it after a crash or unexpected stop. Cannot reconnect when the underlying network disconnects (e.g. USB cable unplugged while using RNDIS/USB ADB).</string>
     <string name="settings_home_drag_style_title">Card moving style</string>
     <string name="settings_home_drag_style_classic">Classic</string>
-    <string name="settings_home_drag_style_fluid">Fluid motion</string>
+    <string name="settings_home_drag_style_fluid">Fluid motion (Default)</string>
     <string name="settings_home_drag_style_compact">Titles only</string>
     <string name="settings_home_drag_style_fluid_compact">Fluid motion + titles only</string>
     <string name="settings_stop_in_top_bar_title">Stop button in top bar</string>
@@ -1422,7 +1422,7 @@
     <string name="settings_icon_morph_off_shape_title">Shape when off</string>
     <string name="settings_icon_morph_mode_title">Morph style</string>
     <string name="settings_icon_morph_mode_morph">Morph</string>
-    <string name="settings_icon_morph_mode_spin">Spin</string>
+    <string name="settings_icon_morph_mode_spin">Spin (Default)</string>
     <string name="settings_icon_morph_mode_pop">Pop</string>
     <string name="settings_icon_morph_mode_sweep">Sweep</string>
     <string name="settings_icon_morph_mode_liquid">Liquid</string>
@@ -1484,6 +1484,7 @@
     <string name="settings_bootloader_fastbootd_summary">Restart directly into fastbootd user space from Shizuku shell</string>
 
     <string name="settings_developer_category_debug">Debug &amp; diagnostics</string>
+    <string name="settings_developer_category_motion">Motion styles</string>
     <string name="settings_developer_category_unrestricted">Unrestricted access (risky)</string>
     <string name="settings_unrestricted_app_data_title">Unrestricted app data access</string>
     <string name="settings_unrestricted_app_data_summary">Let authorized apps read and change other apps\' private data: Storage Bridge on /data/data, Android/data and Android/obb, temp-debug backups and app data restore. Needed by Neo Backup and SD Maid for app data.</string>
