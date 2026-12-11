@@ -139,7 +139,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
-- **Fluid card moves by default** — Home cards now use Fluid motion when you move them, and icon containers use the Spin morph. Both are marked "(Default)" and have moved to Developer options → Motion styles, where you can still pick another. <!--app: **Smoother card moves** — Moving Home cards now uses Fluid motion by default. -->
+- **Fluid card moves by default** — Home cards now use Fluid motion when you move them, and icon containers use the Spin morph. Both are marked "(Default)". The card style is in Experimental features; the icon morph has moved to Developer options → Motion styles. <!--app: **Smoother card moves** — Moving Home cards now uses Fluid motion by default. -->
+- **Titles only card style** — An experimental card style that shrinks every Home card to its icon and title while you arrange them, so cards are short and easy to move past each other. Pick it in Experimental features → Card moving style.
 - **Easier-to-scan changelog** — After an update, the changelog opens with a short list of the newest features. Each change shows a one-line headline you can tap for the details, sections show more before "Show more", and "Expand all" in the sort menu opens every release at once.
 - **Classic and Expressive icon shapes** — Cookie, clover, sunny, gem, flower, and burst shapes restored alongside Material Expressive options.
 - **Shape-morphing switches** — Standardized on Material 3 Expressive switches with thumb checkmarks and smooth icon morphing animations.

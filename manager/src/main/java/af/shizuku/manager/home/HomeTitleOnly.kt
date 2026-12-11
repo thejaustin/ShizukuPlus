@@ -65,6 +65,8 @@ object HomeTitleOnly {
         val density = card.resources.displayMetrics.density
         if (compact) {
             if (hidden != null) return
+            // A card's title is android:id/title or, where it heads a text pair, android:id/text1. A
+            // title with neither id loses out to the summary; HomeTitleOnlyTest checks every card.
             val title =
                 content.findViewById<View>(android.R.id.title)
                     ?: content.findViewById(R.id.title)
