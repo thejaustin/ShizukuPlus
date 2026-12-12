@@ -1952,6 +1952,7 @@ coordinator_root fix (carried to Apr 23).
 - #548: README.zh-CN credits now match README.md (translators, Beatrice-betty, annadostoevskaya, TendCF row) and link Crowdin instead of Weblate (df8e4f2b).
 - Reviewer verdicts on closed issues: #447 and #208 fixed; #369 confirmed; #475, #460/#560, #314 and #382 partial. The SHAs in the #594/#595 replies are wrong: the real ones are 14617263, 9ae889ff and cb75d446.
 - Sister follow-ups (87715f56): stock moe.shizuku.privileged.api START/STOP actions accepted, token-checked (Shizuku-Next #349); the AI Core+ stream catches every bridge failure; ProcessObserver gets the onTransact safety net UidObserver has; the instance lock only stands down on "address in use". TendCF #26 and #47 don't affect us (#47's receiver exists only in PR #722, so check it there).
+- An independent Sonnet review of fa3eafcf..7a5ceaa1 found nothing blocking. Acted on (0e4e99ac): no USB write on Android 17, where both settings read 0; TCP-mode enable now reports failure instead of a false "enabled" toast; the instance lock also checks the errno cause. Not changed: the receivers, the AI Core+ catch, the observer net and the test mock, which the review found fine.
 - Still open from the review:
   - Shizuku-Next #353: the watchdog/AdbStartWorker turns wireless debugging back on after the user switches it off on Wi-Fi. A 1→0 change of adb_wifi_enabled should count as a user stop. A toggle candidate.
   - check_shrink.py: the exemption can't apply in crowdin-sync (base = HEAD), and it ignores plurals/arrays.
