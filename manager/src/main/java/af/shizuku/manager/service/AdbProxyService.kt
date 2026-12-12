@@ -82,7 +82,7 @@ class AdbProxyService : Service() {
                 return false
             }
             // Both debugging switches off: restarting adbd would bring it back against the user's
-            // choice (#656). Android 17 redacts ADB_ENABLED to 0, so the check only runs below it.
+            // choice. Android 17 redacts ADB_ENABLED to 0, so the check only runs below it.
             if (android.os.Build.VERSION.SDK_INT < 37) {
                 val bothOff =
                     runCatching {

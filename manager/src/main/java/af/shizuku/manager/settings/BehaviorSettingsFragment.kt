@@ -245,12 +245,21 @@ class BehaviorSettingsFragment :
 
         findPreference<TwoStatePreference>("on_device_adb_tcp")?.setOnPreferenceChangeListener { pref, newValue ->
             if (newValue is Boolean) {
+                val appContext = requireContext().applicationContext
                 lifecycleScope.launch(Dispatchers.IO) {
                     if (newValue) {
                         if (!AdbProxyService.enableAdbTcp()) {
-                            launch(Dispatchers.Main) {
-                                (pref as TwoStatePreference).isChecked = false
-                                Toast.makeText(requireContext(), R.string.tcp_mode_enable_failed, Toast.LENGTH_LONG).show()
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+                                if (isAdded) {
+                                    (pref as TwoStatePreference).isChecked = false
+                                } else {
+                                    ShizukuSettings
+                                        .getPreferences()
+                                        ?.edit()
+                                        ?.putBoolean("on_device_adb_tcp", false)
+                                        ?.apply()
+                                }
+                                Toast.makeText(appContext, R.string.tcp_mode_enable_failed, Toast.LENGTH_LONG).show()
                             }
                         }
                     } else {

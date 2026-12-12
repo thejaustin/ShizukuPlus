@@ -9,6 +9,10 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Manages adaptive settings recommendations across the app with a persistent
@@ -201,19 +205,7 @@ object AdaptiveRecommendationManager {
             message = context.getString(R.string.recommendation_tcp_mode_message),
             positiveLabel = context.getString(R.string.recommendation_tcp_mode_enable),
             onAccept = {
-                ShizukuSettings.setTcpMode(true)
-                ShizukuSettings.setTcpPort(5555)
-                ShizukuSettings.setForceStartWadbEnabled(true)
-                val enabled =
-                    af.shizuku.manager.service.AdbProxyService
-                        .enableAdbTcp(5555)
-                Toast
-                    .makeText(
-                        context,
-                        if (enabled) R.string.diagnostics_tcp_mode_enabled_toast else R.string.tcp_mode_enable_failed,
-                        if (enabled) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
-                    ).show()
-                onEnabled()
+                enableRecommendedTcpMode(context, forceStartWadb = true, onEnabled = onEnabled)
             },
         )
     }
@@ -239,20 +231,48 @@ object AdaptiveRecommendationManager {
             positiveLabel = context.getString(R.string.recommendation_usb_tcp_enable),
             iconRes = R.drawable.ic_settings_suggest_24,
             onAccept = {
-                ShizukuSettings.setTcpMode(true)
-                ShizukuSettings.setTcpPort(5555)
-                val enabled =
-                    af.shizuku.manager.service.AdbProxyService
-                        .enableAdbTcp(5555)
-                Toast
-                    .makeText(
-                        context,
-                        if (enabled) R.string.diagnostics_tcp_mode_enabled_toast else R.string.tcp_mode_enable_failed,
-                        if (enabled) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
-                    ).show()
-                onEnabled()
+                enableRecommendedTcpMode(context, forceStartWadb = false, onEnabled = onEnabled)
             },
         )
+    }
+
+    private fun enableRecommendedTcpMode(
+        context: Context,
+        forceStartWadb: Boolean,
+        onEnabled: () -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            val enabled =
+                af.shizuku.manager.service.AdbProxyService
+                    .enableAdbTcp(5555)
+            withContext(Dispatchers.Main) {
+                if (enabled) {
+                    ShizukuSettings.setTcpMode(true)
+                    ShizukuSettings.setTcpPort(5555)
+                    if (forceStartWadb) {
+                        ShizukuSettings.setForceStartWadbEnabled(true)
+                    }
+                    Toast
+                        .makeText(
+                            appContext,
+                            R.string.diagnostics_tcp_mode_enabled_toast,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    val activity = context as? android.app.Activity
+                    if (activity == null || (!activity.isFinishing && !activity.isDestroyed)) {
+                        onEnabled()
+                    }
+                } else {
+                    Toast
+                        .makeText(
+                            appContext,
+                            R.string.tcp_mode_enable_failed,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                }
+            }
+        }
     }
 
     /**
