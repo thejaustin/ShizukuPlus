@@ -1,13 +1,18 @@
 package af.shizuku.manager.automation
 
+import af.shizuku.common.util.WindowHierarchyStream
 import af.shizuku.server.IAIAutomationBridge
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.Rect
+import android.util.Xml
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import org.xmlpull.v1.XmlSerializer
 import rikka.shizuku.Shizuku
 import timber.log.Timber
+import java.io.StringWriter
 
 /**
  * AICore+ Automation Bridge
@@ -16,6 +21,16 @@ import timber.log.Timber
 class AICorePlusService : AccessibilityService() {
     private val bridge =
         object : IAIAutomationBridge.Stub() {
+            override fun onTransact(
+                code: Int,
+                data: android.os.Parcel,
+                reply: android.os.Parcel?,
+                flags: Int,
+            ): Boolean =
+                WindowHierarchyStream.onTransact(code, data, reply) {
+                    WindowHierarchyStream.pipe(this@AICorePlusService.dumpHierarchy())
+                } || super.onTransact(code, data, reply, flags)
+
             override fun getWindowHierarchy(): String = this@AICorePlusService.getWindowHierarchy()
 
             override fun simulateTouch(
@@ -105,9 +120,16 @@ class AICorePlusService : AccessibilityService() {
             return "<error>Experimental features disabled</error>"
         }
         val rootNode = rootInActiveWindow ?: return "<error>Root node unavailable</error>"
-        val sb = java.lang.StringBuilder()
-        buildXml(rootNode, sb, 0)
-        return sb.toString()
+        return try {
+            val output = StringWriter()
+            val serializer = Xml.newSerializer()
+            serializer.setOutput(output)
+            buildXml(rootNode, serializer)
+            serializer.flush()
+            output.toString()
+        } finally {
+            rootNode.recycle()
+        }
     }
 
     /**
@@ -117,35 +139,41 @@ class AICorePlusService : AccessibilityService() {
 
     private fun buildXml(
         node: AccessibilityNodeInfo,
-        sb: StringBuilder,
-        depth: Int,
+        xml: XmlSerializer,
     ) {
-        val indent = "  ".repeat(depth)
-        sb.append(indent).append("<node")
-        sb.append(" class=\"").append(node.className).append("\"")
-        if (!node.text.isNullOrEmpty()) sb.append(" text=\"").append(node.text).append("\"")
-        if (!node.contentDescription.isNullOrEmpty()) sb.append(" content-desc=\"").append(node.contentDescription).append("\"")
-        if (!node.viewIdResourceName.isNullOrEmpty()) sb.append(" resource-id=\"").append(node.viewIdResourceName).append("\"")
-        sb.append(" checkable=\"").append(node.isCheckable).append("\"")
-        sb.append(" checked=\"").append(node.isChecked).append("\"")
-        sb.append(" clickable=\"").append(node.isClickable).append("\"")
-        sb.append(" enabled=\"").append(node.isEnabled).append("\"")
-        sb.append(" focusable=\"").append(node.isFocusable).append("\"")
-        sb.append(" focused=\"").append(node.isFocused).append("\"")
-        sb.append(" scrollable=\"").append(node.isScrollable).append("\"")
-        sb.append(" long-clickable=\"").append(node.isLongClickable).append("\"")
-        sb.append(" password=\"").append(node.isPassword).append("\"")
-        sb.append(" selected=\"").append(node.isSelected).append("\"")
-        sb.append(">\n")
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        xml.startTag(null, "node")
+        xml.attribute(null, "class", node.className?.toString() ?: "")
+        xml.attribute(null, "package", node.packageName?.toString() ?: "")
+        xml.attribute(null, "bounds", "[${bounds.left},${bounds.top}][${bounds.right},${bounds.bottom}]")
+        if (!node.text.isNullOrEmpty()) xml.attribute(null, "text", node.text.toString())
+        if (!node.contentDescription.isNullOrEmpty()) xml.attribute(null, "content-desc", node.contentDescription.toString())
+        if (!node.viewIdResourceName.isNullOrEmpty()) xml.attribute(null, "resource-id", node.viewIdResourceName)
+        xml.attribute(null, "checkable", node.isCheckable.toString())
+        xml.attribute(null, "checked", node.isChecked.toString())
+        xml.attribute(null, "clickable", node.isClickable.toString())
+        xml.attribute(null, "enabled", node.isEnabled.toString())
+        xml.attribute(null, "focusable", node.isFocusable.toString())
+        xml.attribute(null, "focused", node.isFocused.toString())
+        xml.attribute(null, "scrollable", node.isScrollable.toString())
+        xml.attribute(null, "long-clickable", node.isLongClickable.toString())
+        xml.attribute(null, "password", node.isPassword.toString())
+        xml.attribute(null, "selected", node.isSelected.toString())
+        xml.attribute(null, "editable", node.isEditable.toString())
+        xml.attribute(null, "visible-to-user", node.isVisibleToUser.toString())
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
             if (child != null) {
-                buildXml(child, sb, depth + 1)
-                child.recycle()
+                try {
+                    buildXml(child, xml)
+                } finally {
+                    child.recycle()
+                }
             }
         }
-        sb.append(indent).append("</node>\n")
+        xml.endTag(null, "node")
     }
 
     /**

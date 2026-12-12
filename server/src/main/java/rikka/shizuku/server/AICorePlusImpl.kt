@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
+import af.shizuku.common.util.WindowHierarchyStream
 import af.shizuku.server.IAICorePlus
 
 /**
@@ -18,6 +19,18 @@ class AICorePlusImpl(
     companion object {
         private const val TAG = "AICorePlusImpl"
     }
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean =
+        WindowHierarchyStream.onTransact(code, data, reply) {
+            // Preserve both server-side crawler gates and the bridge's experimental gate.
+            if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("native_window_crawler")) {
+                WindowHierarchyStream.pipe("")
+            } else {
+                val bridge = automationBridge
+                if (bridge == null) WindowHierarchyStream.pipe("")
+                else WindowHierarchyStream.open(bridge.asBinder()) ?: WindowHierarchyStream.pipe(bridge.windowHierarchy ?: "")
+            }
+        } || super.onTransact(code, data, reply, flags)
 
     private var automationBridge: af.shizuku.server.IAIAutomationBridge? = null
 

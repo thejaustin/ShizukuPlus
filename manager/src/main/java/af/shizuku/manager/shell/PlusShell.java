@@ -4,12 +4,15 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.util.Log;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
+import af.shizuku.common.util.WindowHierarchyStream;
 import af.shizuku.server.IAICorePlus;
 import af.shizuku.server.IStorageProxy;
 import af.shizuku.server.IVirtualMachineManager;
@@ -310,6 +313,23 @@ public class PlusShell {
                 }
                 break;
             case "dump":
+                try (ParcelFileDescriptor stream = WindowHierarchyStream.open(aicore.asBinder())) {
+                    if (stream != null) {
+                        try (ParcelFileDescriptor.AutoCloseInputStream input =
+                                     new ParcelFileDescriptor.AutoCloseInputStream(stream)) {
+                            byte[] buffer = new byte[8192];
+                            int count;
+                            while ((count = input.read(buffer)) != -1) System.out.write(buffer, 0, count);
+                            System.out.println();
+                            System.out.flush();
+                        }
+                        break;
+                    }
+                } catch (IOException e) {
+                    LOGGER.e(e, "Error: Failed to read window hierarchy stream.");
+                    break;
+                }
+                // Older servers still expose only the original String-returning method.
                 String hierarchy = aicore.getWindowHierarchy();
                 if (hierarchy != null && !hierarchy.isEmpty()) {
                     LOGGER.i(hierarchy);
