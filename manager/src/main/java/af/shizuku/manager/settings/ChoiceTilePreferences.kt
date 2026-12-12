@@ -253,8 +253,11 @@ class AccentPickerPreference
             val generated = ShizukuSettings.isExperimentalColorSchemesEnabled()
             val palette = ShizukuSettings.getPaletteStyle()
             val paletteArray =
-                if (palette == "classic") null
-                else af.shizuku.manager.utils.PALETTE_ARRAYS["theme_overlay_palette_${if (palette == "shizuku") "content" else palette}_${accent.lowercase()}"]
+                if (palette == "classic") {
+                    null
+                } else {
+                    af.shizuku.manager.utils.PALETTE_ARRAYS["theme_overlay_palette_${if (palette == "shizuku") "content" else palette}_${accent.lowercase()}"]
+                }
             val array =
                 when (accent) {
                     "VIOLET" -> if (generated) R.array.theme_overlay_accent_violet else R.array.theme_overlay_accent_classic_violet

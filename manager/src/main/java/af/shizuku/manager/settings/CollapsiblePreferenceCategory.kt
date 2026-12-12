@@ -110,7 +110,8 @@ class CollapsiblePreferenceCategory
                         val (accentBg, accentFg) =
                             af.shizuku.manager.utils.IconStyleHelper.twoToneColors(
                                 ctx,
-                                af.shizuku.manager.utils.IconStyleHelper.currentColorMode(),
+                                af.shizuku.manager.utils.IconStyleHelper
+                                    .currentColorMode(),
                                 key,
                             )
                         val bgColor =
@@ -132,7 +133,8 @@ class CollapsiblePreferenceCategory
                                         0xFF2A2D34.toInt(),
                                     )
                                 androidx.core.graphics.ColorUtils.compositeColors(
-                                    androidx.core.graphics.ColorUtils.setAlphaComponent(onSurface, 0x24),
+                                    androidx.core.graphics.ColorUtils
+                                        .setAlphaComponent(onSurface, 0x24),
                                     cardBg,
                                 )
                             }

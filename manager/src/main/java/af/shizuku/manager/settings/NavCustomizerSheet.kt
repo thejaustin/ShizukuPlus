@@ -558,7 +558,13 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                             .size(28.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isCenter) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainer),
+                                if (isCenter) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                        .copy(alpha = 0.14f)
+                                        .compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+                                },
                             ),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -229,7 +229,9 @@ private fun AppIconPickerContent(
                             if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                MaterialTheme.colorScheme.onSurface
+                                    .copy(alpha = 0.14f)
+                                    .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
                             },
                         label = "tileBg",
                     )

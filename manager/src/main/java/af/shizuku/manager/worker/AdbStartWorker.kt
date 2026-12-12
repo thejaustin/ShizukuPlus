@@ -237,8 +237,10 @@ class AdbStartWorker(
                                 // fallback still happens. Adapted from Shizuku-Next
                                 // (rushiranpise/Shizuku-Next, Apache-2.0).
                                 if (!ShizukuSettings.isForceStartWadbEnabled() &&
-                                    !af.shizuku.manager.utils.NetworkStateHelper.isWifiConnected(applicationContext) &&
-                                    !af.shizuku.manager.utils.NetworkStateHelper.isHotspotEnabled(applicationContext)
+                                    !af.shizuku.manager.utils.NetworkStateHelper
+                                        .isWifiConnected(applicationContext) &&
+                                    !af.shizuku.manager.utils.NetworkStateHelper
+                                        .isHotspotEnabled(applicationContext)
                                 ) {
                                     timber.log.Timber
                                         .tag("AdbStartWorker")

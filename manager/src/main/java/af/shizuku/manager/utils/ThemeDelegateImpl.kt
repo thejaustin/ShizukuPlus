@@ -146,9 +146,18 @@ class ThemeDelegateImpl : ThemeDelegate {
     /** Palette styles other than the classic accent engine; "shizuku" is Content on the icon seed. */
     private fun usesPalette(): Boolean = ShizukuSettings.getPaletteStyle() != "classic"
 
-    private fun applyPalette(context: Context, theme: Theme, accent: String?, dark: Boolean): Boolean {
+    private fun applyPalette(
+        context: Context,
+        theme: Theme,
+        accent: String?,
+        dark: Boolean,
+    ): Boolean {
         if (!usesPalette()) return false
-        val style = when (val s = ShizukuSettings.getPaletteStyle()) { "shizuku" -> "content"; else -> s }
+        val style =
+            when (val s = ShizukuSettings.getPaletteStyle()) {
+                "shizuku" -> "content"
+                else -> s
+            }
         val name = "theme_overlay_palette_${style}_${(accent ?: "DEFAULT").lowercase()}"
         val array = PALETTE_ARRAYS[name] ?: return false
         applyFromArray(context, theme, array, (if (dark) 3 else 0) + contrastLevel(context))

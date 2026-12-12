@@ -29,7 +29,8 @@ class AICorePlusService : AccessibilityService() {
             ): Boolean =
                 WindowHierarchyStream.onTransact(code, data, reply) {
                     WindowHierarchyStream.pipe(this@AICorePlusService.dumpHierarchy())
-                } || super.onTransact(code, data, reply, flags)
+                } ||
+                    super.onTransact(code, data, reply, flags)
 
             override fun getWindowHierarchy(): String = this@AICorePlusService.getWindowHierarchy()
 

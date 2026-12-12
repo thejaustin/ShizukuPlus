@@ -77,7 +77,9 @@ class SettingsFragment : BaseSettingsFragment() {
                 else -> getString(R.string.follow_system)
             }
         val color =
-            if (af.shizuku.manager.app.ThemeHelper.isUsingSystemColor()) {
+            if (af.shizuku.manager.app.ThemeHelper
+                    .isUsingSystemColor()
+            ) {
                 getString(R.string.settings_summary_dynamic_color)
             } else {
                 getString(R.string.settings_summary_custom_accent)

@@ -4,8 +4,8 @@ import af.shizuku.core.ui.AppActivity
 import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
-import af.shizuku.manager.app.ThemeHelper
 import af.shizuku.manager.adb.AdbPairingTutorialActivity
+import af.shizuku.manager.app.ThemeHelper
 import af.shizuku.manager.databinding.ActivityOnboardingBinding
 import af.shizuku.manager.databinding.PageOnboardingSecurityDoctorBinding
 import af.shizuku.manager.databinding.PageOnboardingSetupBinding
@@ -1003,7 +1003,11 @@ class OnboardingActivity : AppActivity() {
                 if (!checked) return@addOnButtonCheckedListener
                 val system = id == R.id.btn_colors_system
                 if (system == ThemeHelper.isUsingSystemColor()) return@addOnButtonCheckedListener
-                ShizukuSettings.getPreferences().edit().putBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, system).apply()
+                ShizukuSettings
+                    .getPreferences()
+                    .edit()
+                    .putBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, system)
+                    .apply()
                 recreate()
             }
 

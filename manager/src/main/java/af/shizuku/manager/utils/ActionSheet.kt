@@ -1,5 +1,6 @@
 package af.shizuku.manager.utils
 
+import af.shizuku.manager.R
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
@@ -13,7 +14,6 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
-import af.shizuku.manager.R
 
 /**
  * Material 3 Expressive action menu shown as a bottom sheet: a header (icon, title, subtitle) and one row per
@@ -54,20 +54,24 @@ object ActionSheet {
                 addView(
                     LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(TextView(context).apply {
-                            text = title
-                            setTextAppearance(context.theme.resolveStyle(com.google.android.material.R.attr.textAppearanceTitleLarge))
-                            maxLines = 1
-                            ellipsize = android.text.TextUtils.TruncateAt.END
-                        })
-                        if (subtitle != null) {
-                            addView(TextView(context).apply {
-                                text = subtitle
-                                setTextAppearance(context.theme.resolveStyle(com.google.android.material.R.attr.textAppearanceBodyMedium))
-                                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                        addView(
+                            TextView(context).apply {
+                                text = title
+                                setTextAppearance(context.theme.resolveStyle(com.google.android.material.R.attr.textAppearanceTitleLarge))
                                 maxLines = 1
                                 ellipsize = android.text.TextUtils.TruncateAt.END
-                            })
+                            },
+                        )
+                        if (subtitle != null) {
+                            addView(
+                                TextView(context).apply {
+                                    text = subtitle
+                                    setTextAppearance(context.theme.resolveStyle(com.google.android.material.R.attr.textAppearanceBodyMedium))
+                                    setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                                    maxLines = 1
+                                    ellipsize = android.text.TextUtils.TruncateAt.END
+                                },
+                            )
                         }
                     },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -76,10 +80,12 @@ object ActionSheet {
         )
 
         actions.forEach { a ->
-            root.addView(row(context, a, dp) {
-                dialog.dismiss()
-                a.onClick()
-            })
+            root.addView(
+                row(context, a, dp) {
+                    dialog.dismiss()
+                    a.onClick()
+                },
+            )
         }
         dialog.setContentView(root)
         dialog.show()
@@ -109,8 +115,12 @@ object ActionSheet {
                     setImageDrawable(ContextCompat.getDrawable(context, a.icon))
                     setPadding(dp(10), dp(10), dp(10), dp(10))
                     background = ContextCompat.getDrawable(context, R.drawable.shape_droplet_background)?.mutate()
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(MaterialColors.getColor(context, pillBg, 0))
-                    imageTintList = android.content.res.ColorStateList.valueOf(MaterialColors.getColor(context, pillFg, 0))
+                    backgroundTintList =
+                        android.content.res.ColorStateList
+                            .valueOf(MaterialColors.getColor(context, pillBg, 0))
+                    imageTintList =
+                        android.content.res.ColorStateList
+                            .valueOf(MaterialColors.getColor(context, pillFg, 0))
                 },
                 LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(16) },
             )

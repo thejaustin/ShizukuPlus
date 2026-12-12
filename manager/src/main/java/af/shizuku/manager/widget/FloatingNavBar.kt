@@ -650,7 +650,10 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
         val fm = paint.fontMetricsInt
         val lineDp = (fm.bottom - fm.top) / dm.density
-        return kotlin.math.ceil(lineDp - 16f).toInt().coerceAtLeast(0)
+        return kotlin.math
+            .ceil(lineDp - 16f)
+            .toInt()
+            .coerceAtLeast(0)
     }
 
     /** The bar's own height for a style, without the system navigation bar under a docked one. */
