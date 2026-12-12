@@ -17,6 +17,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.TwoStatePreference
@@ -242,11 +243,16 @@ class BehaviorSettingsFragment :
             }
         }
 
-        findPreference<TwoStatePreference>("on_device_adb_tcp")?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<TwoStatePreference>("on_device_adb_tcp")?.setOnPreferenceChangeListener { pref, newValue ->
             if (newValue is Boolean) {
                 lifecycleScope.launch(Dispatchers.IO) {
                     if (newValue) {
-                        AdbProxyService.enableAdbTcp()
+                        if (!AdbProxyService.enableAdbTcp()) {
+                            launch(Dispatchers.Main) {
+                                (pref as TwoStatePreference).isChecked = false
+                                Toast.makeText(requireContext(), R.string.tcp_mode_enable_failed, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     } else {
                         AdbProxyService.disableAdbTcp()
                     }

@@ -158,7 +158,11 @@ class StartWirelessAdbViewHolder(
                         .getAutoEnableUsbDebugging()
                 val usbDebuggingOff =
                     runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 }.getOrDefault(true)
-                if (autoEnableUsb && canWriteSecure && usbDebuggingOff && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
+                // Android 17 reads both debugging settings as 0 even when on, so the check can't tell;
+                // the wireless dialog turns wireless debugging on there instead.
+                if (autoEnableUsb && Build.VERSION.SDK_INT < 37 && canWriteSecure && usbDebuggingOff &&
+                    !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0
+                ) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         af.shizuku.manager.utils.SettingsHelper
                             .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)

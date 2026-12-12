@@ -106,7 +106,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 // Only a name already in use means another server. Any other failure (an SELinux
                 // denial on some ROMs) would otherwise stop the server from ever starting.
                 String msg = String.valueOf(e.getMessage());
-                if (!msg.contains("in use") && !msg.contains("EADDRINUSE")) {
+                boolean inUse = msg.contains("in use") || msg.contains("EADDRINUSE")
+                        || (e.getCause() instanceof android.system.ErrnoException
+                                && ((android.system.ErrnoException) e.getCause()).errno == android.system.OsConstants.EADDRINUSE);
+                if (!inUse) {
                     LOGGER.w(e, "Instance lock unavailable; continuing without it");
                     return true;
                 }

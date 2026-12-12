@@ -204,13 +204,14 @@ object AdaptiveRecommendationManager {
                 ShizukuSettings.setTcpMode(true)
                 ShizukuSettings.setTcpPort(5555)
                 ShizukuSettings.setForceStartWadbEnabled(true)
-                af.shizuku.manager.service.AdbProxyService
-                    .enableAdbTcp(5555)
+                val enabled =
+                    af.shizuku.manager.service.AdbProxyService
+                        .enableAdbTcp(5555)
                 Toast
                     .makeText(
                         context,
-                        R.string.diagnostics_tcp_mode_enabled_toast,
-                        Toast.LENGTH_SHORT,
+                        if (enabled) R.string.diagnostics_tcp_mode_enabled_toast else R.string.tcp_mode_enable_failed,
+                        if (enabled) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
                     ).show()
                 onEnabled()
             },
@@ -240,13 +241,14 @@ object AdaptiveRecommendationManager {
             onAccept = {
                 ShizukuSettings.setTcpMode(true)
                 ShizukuSettings.setTcpPort(5555)
-                af.shizuku.manager.service.AdbProxyService
-                    .enableAdbTcp(5555)
+                val enabled =
+                    af.shizuku.manager.service.AdbProxyService
+                        .enableAdbTcp(5555)
                 Toast
                     .makeText(
                         context,
-                        R.string.diagnostics_tcp_mode_enabled_toast,
-                        Toast.LENGTH_SHORT,
+                        if (enabled) R.string.diagnostics_tcp_mode_enabled_toast else R.string.tcp_mode_enable_failed,
+                        if (enabled) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
                     ).show()
                 onEnabled()
             },
