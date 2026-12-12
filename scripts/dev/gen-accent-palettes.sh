@@ -5,6 +5,8 @@
 #
 # Usage: bash scripts/dev/gen-accent-palettes.sh            # write the XML
 #        bash scripts/dev/gen-accent-palettes.sh --compare  # print seeds under each variant
+#        bash scripts/dev/gen-accent-palettes.sh --palettes # write themes_palettes.xml (every scheme variant per accent)
+#        bash scripts/dev/gen-accent-palettes.sh --compare-seed 0xFF3F51B5  # primary/secondary/tertiary per variant
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -21,6 +23,11 @@ unzip -q -o "$AAR" classes.jar -d "$WORK"
 javac -nowarn -d "$WORK/out" -cp "$WORK/classes.jar" scripts/dev/palette/GenerateAccents.java
 if [[ "${1:-}" == "--compare" ]]; then
     java -cp "$WORK/out:$WORK/classes.jar" GenerateAccents --compare "${@:2}"
+elif [[ "${1:-}" == "--compare-seed" ]]; then
+    java -cp "$WORK/out:$WORK/classes.jar" GenerateAccents --compare-seed "${2:?seed required}"
+elif [[ "${1:-}" == "--palettes" ]]; then
+    java -cp "$WORK/out:$WORK/classes.jar" GenerateAccents --palettes > manager/src/main/res/values/themes_palettes.xml
+    echo "▸ wrote manager/src/main/res/values/themes_palettes.xml (MDC ${MDC_VERSION})"
 else
     java -cp "$WORK/out:$WORK/classes.jar" GenerateAccents > manager/src/main/res/values/themes_accents.xml
     echo "▸ wrote manager/src/main/res/values/themes_accents.xml (MDC ${MDC_VERSION})"

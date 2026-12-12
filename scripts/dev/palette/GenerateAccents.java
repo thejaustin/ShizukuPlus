@@ -3,7 +3,12 @@ import com.google.android.material.color.utilities.DynamicScheme;
 import com.google.android.material.color.utilities.Hct;
 import com.google.android.material.color.utilities.MaterialDynamicColors;
 import com.google.android.material.color.utilities.SchemeContent;
+import com.google.android.material.color.utilities.SchemeExpressive;
 import com.google.android.material.color.utilities.SchemeFidelity;
+import com.google.android.material.color.utilities.SchemeFruitSalad;
+import com.google.android.material.color.utilities.SchemeMonochrome;
+import com.google.android.material.color.utilities.SchemeNeutral;
+import com.google.android.material.color.utilities.SchemeRainbow;
 import com.google.android.material.color.utilities.SchemeTonalSpot;
 import com.google.android.material.color.utilities.SchemeVibrant;
 import com.google.android.material.color.utilities.TonalPalette;
@@ -34,7 +39,8 @@ public final class GenerateAccents {
         SEEDS.put("Neon", 0xFF7C4DFF);
     }
 
-    private static final int DEFAULT_SEED = 0xFF4355B9;
+    /** Seed of the "default" accent in the palette file; change it here only. */
+    private static final int SHIZUKU_SEED = 0xFF4355B9;
 
     private static final Map<String, Function<MaterialDynamicColors, DynamicColor>> ROLES = new LinkedHashMap<>();
 
@@ -133,6 +139,14 @@ public final class GenerateAccents {
 
     public static void main(String[] args) {
         MaterialDynamicColors colors = new MaterialDynamicColors();
+        if (args.length > 0 && args[0].equals("--palettes")) {
+            writePalettes(colors);
+            return;
+        }
+        if (args.length > 0 && args[0].equals("--compare-seed")) {
+            compareSeed(colors, (int) Long.decode(args[1]).longValue());
+            return;
+        }
         if (args.length > 1) accentChromaCap = Double.parseDouble(args[1]);
         if (args.length > 0 && args[0].equals("--compare")) {
             System.out.println("accent   seed     | variant     light-primary dark-primary light-container light-secondary-container");
@@ -145,7 +159,7 @@ public final class GenerateAccents {
                         hex(colors.secondaryContainer().getArgb(scheme(v, e.getValue(), false, 0))));
                 }
             }
-            DynamicScheme dl = scheme(Variant.ACCENT, DEFAULT_SEED, false, 0), dd = scheme(Variant.ACCENT, DEFAULT_SEED, true, 0);
+            DynamicScheme dl = scheme(Variant.ACCENT, SHIZUKU_SEED, false, 0), dd = scheme(Variant.ACCENT, SHIZUKU_SEED, true, 0);
             System.out.println("Default ACCENT light primary/secondary/tertiary/surface " + hex(colors.primary().getArgb(dl)) + " "
                 + hex(colors.secondary().getArgb(dl)) + " " + hex(colors.tertiary().getArgb(dl)) + " " + hex(colors.surface().getArgb(dl))
                 + " | dark " + hex(colors.primary().getArgb(dd)) + " " + hex(colors.secondary().getArgb(dd)) + " "
@@ -165,8 +179,8 @@ public final class GenerateAccents {
         }
         for (int i = 1; i < CONTRASTS.length; i++) {
             String[] c = CONTRASTS[i];
-            appendStyle(out, colors, "ThemeOverlay.Accent.Default" + c[0], DEFAULT_SEED, false, Double.parseDouble(c[1]), VARIANT);
-            appendStyle(out, colors, "ThemeOverlay.Accent.Default.Dark" + c[0], DEFAULT_SEED, true, Double.parseDouble(c[1]), VARIANT);
+            appendStyle(out, colors, "ThemeOverlay.Accent.Default" + c[0], SHIZUKU_SEED, false, Double.parseDouble(c[1]), VARIANT);
+            appendStyle(out, colors, "ThemeOverlay.Accent.Default.Dark" + c[0], SHIZUKU_SEED, true, Double.parseDouble(c[1]), VARIANT);
         }
         // Lookup arrays for ThemeDelegateImpl: light Standard/Medium/High, then dark. Default has no
         // standard entry (@null): its standard scheme is the base theme.
@@ -176,6 +190,101 @@ public final class GenerateAccents {
         appendArray(out, "Default", false);
         out.append("</resources>\n");
         System.out.print(out);
+    }
+
+    private static final String[] PALETTE_STYLES = {"tonal_spot", "vibrant", "expressive", "neutral", "monochrome", "fidelity", "content", "rainbow", "fruit_salad"};
+    private static final String[] PALETTE_CONTRASTS = {"Std", "Med", "High"};
+    private static final double[] PALETTE_LEVELS = {0.0, 0.5, 1.0};
+
+    private static DynamicScheme paletteScheme(String style, int seed, boolean dark, double contrast) {
+        Hct h = Hct.fromInt(seed);
+        switch (style) {
+            case "tonal_spot": return new SchemeTonalSpot(h, dark, contrast);
+            case "vibrant": return new SchemeVibrant(h, dark, contrast);
+            case "expressive": return new SchemeExpressive(h, dark, contrast);
+            case "neutral": return new SchemeNeutral(h, dark, contrast);
+            case "monochrome": return new SchemeMonochrome(h, dark, contrast);
+            case "fidelity": return new SchemeFidelity(h, dark, contrast);
+            case "content": return new SchemeContent(h, dark, contrast);
+            case "rainbow": return new SchemeRainbow(h, dark, contrast);
+            case "fruit_salad": return new SchemeFruitSalad(h, dark, contrast);
+            default: throw new IllegalArgumentException(style);
+        }
+    }
+
+    private static String camel(String key) {
+        StringBuilder b = new StringBuilder();
+        for (String part : key.split("_")) b.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        return b.toString();
+    }
+
+    private static String paletteStyleName(String style, String accent, boolean dark, int c) {
+        // Monochrome ignores the seed hue: one set of styles, filed under "Default", shared by all accents.
+        String a = style.equals("monochrome") ? "Default" : camel(accent);
+        return "ThemeOverlay.Palette." + camel(style) + "." + a + "." + (dark ? "Dark" : "Light") + PALETTE_CONTRASTS[c];
+    }
+
+    /** Palette accents in stable order: default first, then the SEEDS order. */
+    private static Map<String, Integer> paletteAccents() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        m.put("default", SHIZUKU_SEED);
+        for (Map.Entry<String, Integer> e : SEEDS.entrySet()) m.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
+        return m;
+    }
+
+    private static void writePalettes(MaterialDynamicColors colors) {
+        StringBuilder out = new StringBuilder();
+        out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+        out.append("<!-- Generated by scripts/dev/gen-accent-palettes.sh (palettes mode) from the seeds in\n");
+        out.append("     scripts/dev/palette/GenerateAccents.java. Do not edit by hand.\n");
+        out.append("     theme_overlay_palette_<style>_<accent>: light std/med/high, then dark std/med/high. -->\n");
+        out.append("<resources>\n");
+        Map<String, Integer> accents = paletteAccents();
+        for (String style : PALETTE_STYLES) {
+            for (Map.Entry<String, Integer> a : accents.entrySet()) {
+                if (style.equals("monochrome") && !a.getKey().equals("default")) continue;
+                for (int d = 0; d < 2; d++) {
+                    for (int c = 0; c < 3; c++) {
+                        String name = paletteStyleName(style, a.getKey(), d == 1, c);
+                        appendStyle(out, colors, name, paletteScheme(style, a.getValue(), d == 1, PALETTE_LEVELS[c]));
+                    }
+                }
+            }
+        }
+        for (String style : PALETTE_STYLES) {
+            for (String accent : accents.keySet()) {
+                out.append("    <array name=\"theme_overlay_palette_").append(style).append('_').append(accent).append("\">\n");
+                for (int d = 0; d < 2; d++) {
+                    for (int c = 0; c < 3; c++) {
+                        out.append("        <item>@style/").append(paletteStyleName(style, accent, d == 1, c)).append("</item>\n");
+                    }
+                }
+                out.append("    </array>\n");
+            }
+        }
+        out.append("</resources>\n");
+        System.out.print(out);
+    }
+
+    private static void compareSeed(MaterialDynamicColors colors, int seed) {
+        System.out.println("seed " + hex(seed) + "  (light | dark): primary secondary tertiary primaryContainer");
+        for (String style : PALETTE_STYLES) {
+            StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%-12s", style));
+            for (boolean dark : new boolean[] {false, true}) {
+                DynamicScheme s = paletteScheme(style, seed, dark, 0);
+                b.append(dark ? " | " : " ").append(hex(colors.primary().getArgb(s))).append(' ').append(hex(colors.secondary().getArgb(s)))
+                    .append(' ').append(hex(colors.tertiary().getArgb(s))).append(' ').append(hex(colors.primaryContainer().getArgb(s)));
+            }
+            System.out.println(b);
+        }
+    }
+
+    private static void appendStyle(StringBuilder out, MaterialDynamicColors colors, String name, DynamicScheme s) {
+        out.append("    <style name=\"").append(name).append("\" parent=\"\">\n");
+        for (Map.Entry<String, Function<MaterialDynamicColors, DynamicColor>> r : ROLES.entrySet()) {
+            out.append("        <item name=\"").append(r.getKey()).append("\">").append(hex(r.getValue().apply(colors).getArgb(s))).append("</item>\n");
+        }
+        out.append("    </style>\n");
     }
 
     private static void appendArray(StringBuilder out, String accent, boolean hasStandard) {

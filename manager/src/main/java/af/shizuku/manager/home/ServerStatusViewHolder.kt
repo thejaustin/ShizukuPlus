@@ -285,15 +285,17 @@ class ServerStatusViewHolder(
         val (iconPillColor, iconOnPillColor) =
             when {
                 ok -> {
+                    // The card is colorPrimaryContainer, so flip its own pair: a pill that always
+                    // contrasts with it and stays in its hue (colorPrimary could be a different hue).
                     com.google.android.material.color.MaterialColors.getColor(
                         context,
-                        R.attr.colorPrimary,
-                        android.graphics.Color.TRANSPARENT,
+                        com.google.android.material.R.attr.colorOnPrimaryContainer,
+                        android.graphics.Color.WHITE,
                     ) to
                         com.google.android.material.color.MaterialColors.getColor(
                             context,
-                            com.google.android.material.R.attr.colorOnPrimary,
-                            android.graphics.Color.WHITE,
+                            com.google.android.material.R.attr.colorPrimaryContainer,
+                            android.graphics.Color.BLACK,
                         )
                 }
                 else -> {
@@ -325,13 +327,29 @@ class ServerStatusViewHolder(
             }
         }
 
+        // Tapping the status icon stops the server (only while it runs, unless Stop is in the top bar).
+        if (ok &&
+            !af.shizuku.manager.ShizukuSettings
+                .isStopInTopBarEnabled()
+        ) {
+            iconView.setOnClickListener {
+                af.shizuku.manager.utils.HapticUtils
+                    .tap(it)
+                showStopServerDialog(it.context.asActivity<android.app.Activity>() ?: it.context)
+            }
+            iconView.contentDescription = context.getString(R.string.action_stop)
+        } else {
+            iconView.setOnClickListener(null)
+            iconView.isClickable = false
+            iconView.contentDescription = context.getString(R.string.accessibility_icon_server_status)
+        }
         val isRoot = status.uid == 0
         val apiVersion = status.apiVersion
         val patchVersion = status.patchVersion
         if (ok) {
-            iconView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_server_ok_24))
+            iconView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_check_24))
         } else {
-            iconView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_server_error_24))
+            iconView.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_priority_high_24))
         }
         val user =
             when {

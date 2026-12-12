@@ -41,6 +41,8 @@ public class ShizukuSettings {
         public static final String KEY_LAST_PORT = "last_adb_port";
         public static final String KEY_TCP_AUTO_CLOSE_PORT = "tcp_auto_close_port";
         public static final String KEY_AUTO_DISABLE_USB_DEBUGGING = "auto_disable_usb_debugging";
+        public static final String KEY_AUTO_ENABLE_USB_DEBUGGING = "auto_enable_usb_debugging";
+        public static final String KEY_STOP_ON_WIRELESS_ADB_OFF = "stop_on_wireless_adb_off";
         public static final String KEY_LANGUAGE = "language";
         public static final String KEY_TRANSLATION = "translation";
         public static final String KEY_LIGHT_THEME = "light_theme";
@@ -165,6 +167,7 @@ public class ShizukuSettings {
         public static final String KEY_HAPTIC_FEEDBACK = "haptic_feedback";
         public static final String KEY_ICON_STYLE = "icon_style";
         public static final String KEY_ICON_COLOR_MODE = "icon_color_mode";
+        public static final String KEY_PALETTE_STYLE = "palette_style";
         public static final String KEY_SHAPE_STYLE = "shape_style";
         public static final String KEY_ROUNDED_EDGES = "rounded_edges_enabled";
         public static final String KEY_ANIMATION_INTENSITY = "animation_intensity";
@@ -190,6 +193,8 @@ public class ShizukuSettings {
         public static final String KEY_AUTO_RESTART_AFTER_UPDATE = "auto_restart_after_update";
         public static final String KEY_TOASTS_OVER_OTHER_APPS = "toasts_over_other_apps";
         public static final String KEY_PROBLEMS_ON_HOME = "problems_on_home";
+        public static final String KEY_STOP_IN_TOP_BAR = "stop_in_top_bar";
+        public static final String KEY_HOME_DRAG_STYLE = "home_drag_style";
         public static final String KEY_DOCTOR_REPORT_FAILED_FIXES = "doctor_report_failed_fixes";
         public static final String KEY_FLOATING_NAV_BAR_ENABLED = "floating_nav_enabled";
         public static final String KEY_HIDE_LAUNCHER_ICON = "hide_launcher_icon";
@@ -284,6 +289,10 @@ public class ShizukuSettings {
         public static final String KEY_NOTIFICATION_SYSTEM_ENABLED = "notification_system_enabled";
         public static final String KEY_LOCK_HOME_LAYOUT = "lock_home_layout";
         public static final String KEY_PER_APP_DISABLED_SCOPES = "per_app_disabled_scopes";
+        /** Off: an app with a tool API scope off keeps its shell commands (the server's scopes_block_shell). */
+        public static final String KEY_SCOPES_BLOCK_SHELL = "scopes_block_shell";
+        /** Apps, ';'-separated, that keep shell commands with a tool API scope off. */
+        public static final String KEY_SHELL_ALLOWED_PACKAGES = "shell_allowed_packages";
         /** Keep the manager process alive while the privileged server runs (legacy rish clients). */
         public static final String KEY_LEGACY_RISH_KEEPALIVE = "legacy_rish_keepalive";
     }
@@ -480,6 +489,11 @@ public class ShizukuSettings {
 
     public static String getIconColorMode() {
         return getPreferences().getString(Keys.KEY_ICON_COLOR_MODE, "uniform");
+    }
+
+    /** Palette style key (shizuku, tonal_spot, vibrant, ...); "shizuku" is the signature default. */
+    public static String getPaletteStyle() {
+        return getPreferences().getString(Keys.KEY_PALETTE_STYLE, "shizuku");
     }
 
     /** M3E morph shape for icon containers ("off" = use the regular shape style). */
@@ -722,8 +736,21 @@ public class ShizukuSettings {
         getPreferences().edit().putInt("mode", method).apply();
     }
 
+    /** Whether Start may switch USB debugging on when nothing else reaches adbd. On by default. */
+    public static boolean getAutoEnableUsbDebugging() {
+        return getPreferences().getBoolean(Keys.KEY_AUTO_ENABLE_USB_DEBUGGING, true);
+    }
+
     public static boolean getAutoDisableUsbDebugging() {
         return getPreferences().getBoolean(Keys.KEY_AUTO_DISABLE_USB_DEBUGGING, false);
+    }
+
+    /**
+     * Whether switching off Wireless debugging while connected to Wi-Fi counts as a user stop,
+     * pausing Watchdog and auto-reconnect instead of turning Wireless debugging back on. On by default.
+     */
+    public static boolean isStopOnWirelessAdbOffEnabled() {
+        return getPreferences().getBoolean(Keys.KEY_STOP_ON_WIRELESS_ADB_OFF, true);
     }
 
     public static boolean isUsbPhoneSwitchNotifyEnabled() {
@@ -1128,6 +1155,29 @@ public class ShizukuSettings {
     public static boolean isProblemsOnHomeEnabled() {
         SharedPreferences p = getPreferences();
         return p == null || p.getBoolean(Keys.KEY_PROBLEMS_ON_HOME, true);
+    }
+
+    /** Home drag style: classic, fluid (default), compact or fluid_compact. Read live so a change applies at once. */
+    public static String getHomeDragStyle() {
+        SharedPreferences p = getPreferences();
+        String v = p != null ? p.getString(Keys.KEY_HOME_DRAG_STYLE, "fluid") : "fluid";
+        return v != null ? v : "fluid";
+    }
+
+    public static boolean isHomeDragFluid() {
+        String s = getHomeDragStyle();
+        return "fluid".equals(s) || "fluid_compact".equals(s);
+    }
+
+    public static boolean isHomeDragCompact() {
+        String s = getHomeDragStyle();
+        return "compact".equals(s) || "fluid_compact".equals(s);
+    }
+
+    /** Whether Stop sits as an X in Home's top bar (on) or on the status card icon (off, default). */
+    public static boolean isStopInTopBarEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_STOP_IN_TOP_BAR, false);
     }
 
     /** Whether short messages may show while another app is open (off by default). */
@@ -2177,10 +2227,16 @@ public class ShizukuSettings {
                 service.setPlusSetting("adb_auth_timeout", getAdbAuthTimeout());
                 service.setPlusSetting("plus_log_show_commands", String.valueOf(isPlusLogShowCommandsEnabled()));
                 service.updatePlusFeatureEnabled("enable_activity_log", isActivityLogEnabled());
+                // Persist the user's own firewall switch separately so temporary automation
+                // overrides (trusted network / foreground app profile) never survive a restart.
+                service.updatePlusFeatureEnabled("binder_firewall_persistent", isBinderFirewallEnabled());
                 service.updatePlusFeatureEnabled("binder_firewall", isBinderFirewallEffective());
                 service.updatePlusFeatureEnabled("binder_logging", isBinderLoggingEnabled());
                 service.updatePlusFeatureEnabled("shadow_binder", isShadowBinderEnabled());
                 service.setPlusSetting("shadow_hidden_packages", getShadowBinderHiddenPackages());
+                // Before the scopes: the server stops user services that lose shell on each change.
+                service.setPlusSetting("scopes_block_shell", String.valueOf(isScopesBlockShellEnabled()));
+                service.setPlusSetting("shell_allowed_packages", getShellAllowedPackagesSerialized());
                 service.setPlusSetting("per_app_disabled_scopes", getPerAppDisabledScopesSerialized());
                 if (isCustomApiEnabled() && isWindowManagerPlusEnabled()) {
                     try {
@@ -2661,6 +2717,56 @@ public class ShizukuSettings {
             }
         }
         return result;
+    }
+
+    /** Whether turning off a tool API scope also takes the app's shell away. On by default. */
+    public static boolean isScopesBlockShellEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SCOPES_BLOCK_SHELL, true);
+    }
+
+    public static void setScopesBlockShellEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p == null) return;
+        p.edit().putBoolean(Keys.KEY_SCOPES_BLOCK_SHELL, enabled).apply();
+        syncAllPlusFeaturesToServer();
+    }
+
+    @NonNull
+    public static java.util.Set<String> getShellAllowedPackages() {
+        java.util.Set<String> packages = new java.util.TreeSet<>();
+        SharedPreferences p = getPreferences();
+        if (p == null) return packages;
+        for (String pkg : p.getString(Keys.KEY_SHELL_ALLOWED_PACKAGES, "").split(";")) {
+            if (!pkg.trim().isEmpty()) packages.add(pkg.trim());
+        }
+        return packages;
+    }
+
+    /** The allow list as the server wants it: null when empty, so a restart isn't seen as a change. */
+    @Nullable
+    private static String getShellAllowedPackagesSerialized() {
+        java.util.Set<String> packages = getShellAllowedPackages();
+        return packages.isEmpty() ? null : android.text.TextUtils.join(";", packages);
+    }
+
+    public static boolean isShellAllowedForApp(String packageName) {
+        return getShellAllowedPackages().contains(packageName);
+    }
+
+    /**
+     * Sets an app's disabled scopes and whether it keeps shell anyway in one sync. The allow list
+     * is written first: a sync that saw the scope off without it would stop the app's services.
+     */
+    public static void setAppScopeRules(String packageName, java.util.Set<String> disabledScopes, boolean keepShell) {
+        if (packageName == null || packageName.isEmpty()) return;
+        SharedPreferences p = getPreferences();
+        if (p == null) return;
+        java.util.Set<String> allowed = getShellAllowedPackages();
+        if (keepShell ? allowed.add(packageName) : allowed.remove(packageName)) {
+            p.edit().putString(Keys.KEY_SHELL_ALLOWED_PACKAGES, android.text.TextUtils.join(";", allowed)).apply();
+        }
+        setAppDisabledScopes(packageName, disabledScopes);
     }
 
     public static void setAppDisabledScopes(String packageName, java.util.Set<String> disabledScopes) {

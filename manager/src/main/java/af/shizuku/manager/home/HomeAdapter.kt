@@ -97,9 +97,18 @@ class HomeAdapter(
     /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
+    // HomeEditMode is a static object: the listener is removed in release(), or it keeps the
+    // adapter (and through it the destroyed activity) alive.
+    private val editModeListener: () -> Unit = { updateData() }
+
+    /** Unhooks the adapter from HomeEditMode; called from the activity's onDestroy. */
+    fun release() {
+        HomeEditMode.removeListener(editModeListener)
+    }
+
     init {
         setHasStableIds(true)
-        HomeEditMode.onChanged = { updateData() }
+        HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
@@ -349,7 +358,11 @@ class HomeAdapter(
             }
         }
 
+        // Holders set their own view visibility while binding, so undo the title-only collapse first
+        // and reapply it after.
+        HomeTitleOnly.restore(holder.itemView)
         super.onBindViewHolder(holder, position)
+        if (isDraggable(position)) HomeTitleOnly.sync(holder.itemView)
 
         // Card borders setting; the status card has its own outline.
         val card = holder.itemView as? com.google.android.material.card.MaterialCardView
@@ -461,6 +474,17 @@ class HomeAdapter(
         val args = lastRebuildArgs ?: return
         rebuildItems(args.status, args.grantedCount, args.isEditMode, args.companionInstalled, args.compatHubInstalled, args.isOriginalShizukuRunning, args.hidden)
         notifyItemMoved(fromPos, toPos)
+    }
+
+    /** The current card order, so a drag can be undone. */
+    fun orderSnapshot(): List<Long> = cardOrder.toList()
+
+    /** Puts a snapshot from [orderSnapshot] back and saves it. */
+    fun restoreOrder(order: List<Long>) {
+        cardOrder.clear()
+        cardOrder.addAll(order)
+        persistCardOrder()
+        updateData()
     }
 
     fun persistCardOrder() {

@@ -21,6 +21,8 @@ data class SettingsLayout(
     val sectionTitles: Map<String, String> = emptyMap(),
     /** Collapsible category key -> starts collapsed. */
     val collapsed: Map<String, Boolean> = emptyMap(),
+    /** Row keys hidden by the user (restorable while in layout edit mode). */
+    val hidden: Set<String> = emptySet(),
 ) {
     val isEmpty get() = this == EMPTY
 
@@ -46,6 +48,7 @@ object SettingsPages {
             "advanced" to "af.shizuku.manager.settings.AdvancedSettingsFragment",
             "developer" to "af.shizuku.manager.settings.DeveloperOptionsFragment",
             "experimental" to "af.shizuku.manager.settings.ExperimentalSettingsFragment",
+            "modules" to "af.shizuku.manager.settings.ModulesSettingsFragment",
             "root" to "af.shizuku.manager.settings.RootIntegrationSettingsFragment",
             "about" to "af.shizuku.manager.settings.AboutSettingsFragment",
         )
@@ -113,6 +116,7 @@ object SettingsLayoutCodec {
             .put("sections", JSONObject().also { o -> layout.sections.forEach { (k, v) -> o.put(k, JSONObject(v)) } })
             .put("sectionTitles", JSONObject(layout.sectionTitles))
             .put("collapsed", JSONObject(layout.collapsed))
+            .put("hidden", JSONArray(layout.hidden.sorted()))
             .toString()
 
     /**
@@ -235,6 +239,18 @@ object SettingsLayoutCodec {
             }
         }
 
+        val hidden = LinkedHashSet<String>()
+        o.optJSONArray("hidden")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val k = arr.opt(i) as? String
+                if (k == null || !SettingsLayoutRules.validKey(k) || SettingsLayoutRules.isLocked(k) || hidden.size >= SettingsLayoutRules.MAX_ENTRIES) {
+                    dropped++
+                } else {
+                    hidden += k
+                }
+            }
+        }
+
         val layout =
             SettingsLayout(
                 titles = strings("titles", SettingsLayoutRules.MAX_TITLE),
@@ -245,6 +261,7 @@ object SettingsLayoutCodec {
                 sections = sections,
                 sectionTitles = strings("sectionTitles", SettingsLayoutRules.MAX_TITLE),
                 collapsed = collapsed,
+                hidden = hidden,
             )
         // A move into a custom section nobody defines would make the row vanish: drop it.
         val customIds = sections.values.flatMap { it.keys }.toSet()
@@ -278,6 +295,7 @@ object SettingsLayoutCodec {
             sectionTitles = base.sectionTitles + top.sectionTitles,
             // Collapsed defaults all come from presets (the user's own taps live in prefs), so the newly chosen preset wins.
             collapsed = top.collapsed + base.collapsed,
+            hidden = base.hidden + top.hidden,
         )
 
     /** True when saving [working] would lose or overwrite something: it differs from what [saved] holds. */

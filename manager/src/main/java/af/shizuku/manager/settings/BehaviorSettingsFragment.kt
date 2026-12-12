@@ -17,6 +17,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.TwoStatePreference
@@ -117,6 +118,17 @@ class BehaviorSettingsFragment :
         findPreference<Preference>("startup_scripts")?.setOnPreferenceClickListener {
             startActivity(Intent(context, af.shizuku.manager.scripting.ScriptingActivity::class.java))
             true
+        }
+
+        findPreference<TwoStatePreference>(ShizukuSettings.Keys.KEY_SCOPES_BLOCK_SHELL)?.apply {
+            isChecked = ShizukuSettings.isScopesBlockShellEnabled()
+            setOnPreferenceChangeListener { _, newValue ->
+                if (newValue is Boolean) {
+                    ShizukuSettings.setScopesBlockShellEnabled(newValue)
+                    isChecked = newValue
+                }
+                false
+            }
         }
 
         deviceHardeningPreference.apply {
@@ -231,11 +243,25 @@ class BehaviorSettingsFragment :
             }
         }
 
-        findPreference<TwoStatePreference>("on_device_adb_tcp")?.setOnPreferenceChangeListener { _, newValue ->
+        findPreference<TwoStatePreference>("on_device_adb_tcp")?.setOnPreferenceChangeListener { pref, newValue ->
             if (newValue is Boolean) {
+                val appContext = requireContext().applicationContext
                 lifecycleScope.launch(Dispatchers.IO) {
                     if (newValue) {
-                        AdbProxyService.enableAdbTcp()
+                        if (!AdbProxyService.enableAdbTcp()) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+                                if (isAdded) {
+                                    (pref as TwoStatePreference).isChecked = false
+                                } else {
+                                    ShizukuSettings
+                                        .getPreferences()
+                                        ?.edit()
+                                        ?.putBoolean("on_device_adb_tcp", false)
+                                        ?.apply()
+                                }
+                                Toast.makeText(appContext, R.string.tcp_mode_enable_failed, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     } else {
                         AdbProxyService.disableAdbTcp()
                     }

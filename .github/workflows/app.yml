@@ -49,6 +49,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -77,6 +78,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -118,6 +120,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -157,10 +160,13 @@ jobs:
 
     env:
       ANDROID_HOME: "/usr/local/lib/android/sdk"
-      # Only whether a keystore exists is job-wide; the keystore itself is given to the one step
-      # that writes it, so other steps and third-party actions never see it.
+      # Only whether a keystore exists is job-wide. The keystore and signing.properties are written
+      # to $RUNNER_TEMP (outside the checkout) by one step, found through SIGNING_PROPERTIES, and
+      # deleted by an always() step at the end of the job. Between those steps they are on the
+      # runner's disk, readable by every step including third-party actions, so this narrows the
+      # exposure (nothing in the checkout, nothing uploaded by a path glob) rather than removing it.
+      # Ported from ShizukuTendCF (7d042315).
       HAS_KEYSTORE: ${{ secrets.KEYSTORE != '' }}
-      HAS_CROWDIN: ${{ secrets.CROWDIN_TOKEN != '' && secrets.CROWDIN_PROJECT_ID != '' }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       IS_DEBUG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.debug == true }}
@@ -181,6 +187,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -203,7 +210,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create signing.properties
+      - name: Create signing.properties (in RUNNER_TEMP)
         if: ${{ env.IS_DEBUG == 'false' && env.HAS_KEYSTORE == 'true' }}
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
@@ -217,9 +224,12 @@ jobs:
             printf 'KEYSTORE_PASSWORD=%s\n' "$KS_PASS"
             printf 'KEYSTORE_ALIAS=%s\n' "$KS_ALIAS"
             printf 'KEYSTORE_ALIAS_PASSWORD=%s\n' "$KS_ALIAS_PASS"
-            printf 'KEYSTORE_FILE=%s\n' "$GITHUB_WORKSPACE/key.jks"
-          } > signing.properties
-          printf "%s" "$KEYSTORE" | base64 --decode > key.jks
+            printf 'KEYSTORE_FILE=%s\n' "$RUNNER_TEMP/key.jks"
+          } > "$RUNNER_TEMP/signing.properties"
+          printf "%s" "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/key.jks"
+          chmod 600 "$RUNNER_TEMP/signing.properties" "$RUNNER_TEMP/key.jks"
+          # signing.gradle reads SIGNING_PROPERTIES instead of the checkout's signing.properties.
+          echo "SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
 
       # Refuse a gradle-wrapper.jar that doesn't match an official Gradle release.
       - name: Validate Gradle wrapper
@@ -238,31 +248,8 @@ jobs:
           chmod +x pre-push-guard/scripts/pre_push_check.sh
           bash pre-push-guard/scripts/pre_push_check.sh
 
-      - name: Fetch latest approved translations from Crowdin
-        if: ${{ env.HAS_CROWDIN == 'true' }}
-        continue-on-error: true
-        uses: crowdin/github-action@8f01d54f70f1713ee3f09d82c2bbb2daeac28689 # v2
-        with:
-          upload_sources: false
-          download_translations: true
-          create_pull_request: false
-          skip_untranslated_strings: true
-          config: crowdin.yml
-        env:
-          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_TOKEN }}
-
-      # Translations fetched above go straight into the release, so check them first and fall
-      # back to the committed ones if any would break the build or crash at runtime.
-      - name: Validate translations
-        if: ${{ env.HAS_CROWDIN == 'true' }}
-        run: |
-          if ! { python3 scripts/i18n/check_translations.py && python3 scripts/i18n/check_arrays.py \
-                 && python3 scripts/i18n/check_shrink.py; }; then
-            echo "::warning::Crowdin translations failed validation or dropped strings; building with the committed translations instead"
-            git checkout -- manager/src/main/res core/ui/src/main/res
-            git clean -fdq -- manager/src/main/res core/ui/src/main/res
-          fi
+      # Translations are not fetched at release time: they arrive only through the PR that
+      # crowdin-sync.yml opens, which a person reviews and merges. (ShizukuTendCF 64766ae7)
 
       - name: Build with Gradle
         id: buildWithGradle
@@ -322,14 +309,17 @@ jobs:
               local FILE="$1"
               if ! unzip -l "$FILE" | grep -q "META-INF/.*\.RSA"; then
                 echo "WARNING: APK appears unsigned: $FILE"
-                if [ -f "key.jks" ]; then
+                if [ -f "$RUNNER_TEMP/key.jks" ]; then
                   BUILD_TOOLS_VERSION=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
                   # Passwords come from step env (below), never pasted into the script text.
-                  $ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner sign --ks key.jks \
+                  $ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner sign --ks "$RUNNER_TEMP/key.jks" \
                     --ks-pass env:SIGN_KS_PASS \
                     --ks-key-alias "$SIGN_KEY_ALIAS" \
                     --key-pass env:SIGN_KEY_PASS \
                     "$FILE"
+                else
+                  echo "::error::Release APK $FILE is unsigned and the release keystore is missing"
+                  exit 1
                 fi
               fi
             }
@@ -432,6 +422,10 @@ jobs:
           name: version-file
           path: version.txt
 
+      - name: Delete signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing.properties" "$RUNNER_TEMP/key.jks"
+
   smoke-test:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     needs: [build]
@@ -441,6 +435,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -549,6 +544,8 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
+          # The tag is created with gh api below; every later git command is local.
+          persist-credentials: false
 
       - name: Download Version File
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -619,6 +616,18 @@ jobs:
           # Find the previous release tag (ignoring current).
           # Matches both the new r{N} format and legacy v{semver}.r{N} tags for continuity.
           PREV_TAG=$(git tag --list --sort=-creatordate | grep -E '^(r[0-9]+|[0-9]+\.[0-9]+\.[0-9]+\.r[0-9]+|v[0-9]+\.[0-9]+\.[0-9]+\.r[0-9]+)$' | grep -v "^${TAG_NAME}$" | head -1)
+          # A stable release is read by people on the stable channel, who skipped every
+          # prerelease since the last stable one: its notes cover that whole span, not just the
+          # last prerelease. Falls back to the previous tag if the API call fails.
+          STABLE_SPAN=""
+          if [ "$IS_PRERELEASE" != "true" ]; then
+            PREV_STABLE=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+              -q "[.[] | select(.prerelease == false and .draft == false and .tag_name != \"${TAG_NAME}\")][0].tag_name" 2>/dev/null || true)
+            if [ -n "$PREV_STABLE" ] && git rev-parse -q --verify "refs/tags/$PREV_STABLE" >/dev/null; then
+              PREV_TAG="$PREV_STABLE"
+              STABLE_SPAN=1
+            fi
+          fi
 
           # Most recent MAJOR release (this one included), decided by scripts/ci/major_release.sh:
           # a release that adds several user-facing CHANGELOG.md entries alongside feature work,
@@ -685,21 +694,31 @@ jobs:
             if [ -n "$WHATS_NEW" ]; then
               echo "## What's new"
               echo
+              if [ -n "$STABLE_SPAN" ]; then
+                N_PRE=$(git tag --list --merged HEAD --no-merged "$PREV_TAG" | grep -cE '\.r[0-9]+$' || true)
+                echo "> Everything since the last stable release, [${PREV_TAG}](https://github.com/${{ github.repository }}/releases/tag/${PREV_TAG}), including the ${N_PRE} test builds in between. Notes for some earlier releases left changes out; this list was rebuilt from the changelog so nothing is missing."
+                echo
+              fi
               echo "$WHATS_NEW"
-              echo "<details><summary>All commits in this release</summary>"
-              echo
             fi
-            if [ -n "$SECURITY" ]; then echo "### Security"; echo "$SECURITY"; echo; fi
-            if [ -n "$BREAKING" ]; then echo "### Breaking"; echo "$BREAKING"; echo; fi
-            if [ -n "$ADDED" ]; then echo "### Added"; echo "$ADDED"; echo; fi
-            if [ -n "$FIXED" ]; then echo "### Fixed"; echo "$FIXED"; echo; fi
-            if [ -n "$OTHER" ]; then echo "### Other"; echo "$OTHER"; echo; fi
-            if [ -z "$WHATS_NEW" ] && [ -z "$SECURITY" ] && [ -z "$BREAKING" ] && [ -z "$ADDED" ] && [ -z "$FIXED" ] && [ -z "$OTHER" ]; then
-              echo "### Performance & Stability"
-              echo "- Maintenance build: the changelog lists no user-facing changes for it."
-              echo
+            if [ -n "$WHATS_NEW" ] && [ -n "$STABLE_SPAN" ]; then
+              # Hundreds of commits since the last stable would push the body past GitHub's
+              # limit and cut off the rollup below; the compare link at the end has them all.
+              :
+            else
+              if [ -n "$WHATS_NEW" ]; then echo "<details><summary>All commits in this release</summary>"; echo; fi
+              if [ -n "$SECURITY" ]; then echo "### Security"; echo "$SECURITY"; echo; fi
+              if [ -n "$BREAKING" ]; then echo "### Breaking"; echo "$BREAKING"; echo; fi
+              if [ -n "$ADDED" ]; then echo "### Added"; echo "$ADDED"; echo; fi
+              if [ -n "$FIXED" ]; then echo "### Fixed"; echo "$FIXED"; echo; fi
+              if [ -n "$OTHER" ]; then echo "### Other"; echo "$OTHER"; echo; fi
+              if [ -z "$WHATS_NEW" ] && [ -z "$SECURITY" ] && [ -z "$BREAKING" ] && [ -z "$ADDED" ] && [ -z "$FIXED" ] && [ -z "$OTHER" ]; then
+                echo "### Performance & Stability"
+                echo "- Maintenance build: the changelog lists no user-facing changes for it."
+                echo
+              fi
+              if [ -n "$WHATS_NEW" ]; then echo "</details>"; echo; fi
             fi
-            if [ -n "$WHATS_NEW" ]; then echo "</details>"; echo; fi
 
             # Credit people outside the core team whose commits are in this release. The GitHub
             # login comes from the noreply address; bots and the maintainer are skipped.

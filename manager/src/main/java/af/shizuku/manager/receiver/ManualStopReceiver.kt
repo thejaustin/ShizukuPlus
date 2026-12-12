@@ -9,8 +9,9 @@ class ManualStopReceiver : AuthenticatedReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val applicationId = BuildConfig.APPLICATION_ID
-        if (intent.action != "$applicationId.STOP") return
+        // The stock action is accepted too, so clients built for Shizuku can drive this package.
+        val action = intent.action
+        if (action != "${BuildConfig.APPLICATION_ID}.STOP" && action != "moe.shizuku.privileged.api.STOP") return
 
         ShizukuReceiverStarter.stop()
     }

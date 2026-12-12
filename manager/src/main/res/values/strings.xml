@@ -549,6 +549,15 @@
     <string name="settings_use_system_color">Use system theme color</string>
     <string name="settings_watchdog">Watchdog</string>
     <string name="settings_watchdog_summary">Keeps Shizuku+ in the background with a status notification that shows when something\'s wrong, and restarts it after a crash or unexpected stop. Cannot reconnect when the underlying network disconnects (e.g. USB cable unplugged while using RNDIS/USB ADB).</string>
+    <string name="settings_home_drag_style_title">Card moving style</string>
+    <string name="settings_home_drag_style_classic">Classic</string>
+    <string name="settings_home_drag_style_fluid">Fluid motion (Default)</string>
+    <string name="settings_home_drag_style_compact">Titles only</string>
+    <string name="settings_home_drag_style_fluid_compact">Fluid motion + titles only</string>
+    <string name="settings_stop_in_top_bar_title">Stop button in top bar</string>
+    <string name="settings_stop_in_top_bar_summary">Show an X in Home\'s top right to stop Shizuku+, instead of tapping the status card icon</string>
+    <string name="home_card_moved">Card moved</string>
+    <string name="home_card_moved_undo">Undo</string>
     <string name="settings_problems_on_home">Show problems on Home</string>
     <string name="settings_problems_on_home_summary">Shizuku+\'s status card says what\'s wrong, even with helper notifications off</string>
     <string name="settings_toasts_over_other_apps">Messages over other apps</string>
@@ -573,8 +582,13 @@
     <string name="settings_tcp_auto_close_port">Auto-close TCP port on stop</string>
     <string name="settings_auto_reconnect_mdns">Intelligent auto-reconnect</string>
     <string name="settings_auto_reconnect_mdns_summary">Automatically restart the server when the app opens if a wireless ADB port is already active</string>
+    <string name="tcp_mode_enable_failed">Couldn\'t turn on TCP mode. Make sure USB or wireless debugging is on, then try again.</string>
+    <string name="settings_auto_enable_usb_debugging">Turn on USB debugging to start</string>
+    <string name="settings_auto_enable_usb_debugging_summary">When neither USB nor wireless debugging is on, switch on USB debugging so Start can connect. Turn off if you keep it off for apps that refuse to run with it.</string>
     <string name="settings_auto_disable_usb_debugging">Auto-disable USB debugging</string>
     <string name="settings_auto_disable_usb_debugging_summary">Disable USB debugging when stopping Shizuku</string>
+    <string name="settings_stop_on_wireless_adb_off">Pause restart when wireless debugging turns off</string>
+    <string name="settings_stop_on_wireless_adb_off_summary">When you switch off wireless debugging on Wi-Fi, pause Watchdog and auto-reconnect instead of turning it back on.</string>
     <string name="settings_language">Language</string>
     <string name="settings_translation">Participate in translation</string>
     <string name="translation_coverage_line">Human %1$d%% · machine %2$d%%</string>
@@ -1337,6 +1351,25 @@
     <!-- Custom accent color preference (settings_personalization.xml) -->
     <string name="settings_custom_accent_title">Custom Accent Color</string>
 
+    <!-- Palette style preference (PaletteStylePickerPreference) -->
+    <string name="settings_palette_style_title">Palette style</string>
+    <string name="settings_palette_style_summary_disabled">Follows your phone\'s palette while \'Use system theme color\' is on</string>
+    <string name="settings_palette_style_helper">Each tile previews the primary, secondary and tertiary colours of that style for your accent.</string>
+    <string name="settings_palette_style_selected_cd">%1$s, selected</string>
+    <string name="settings_palette_style_shizuku">Shizuku</string>
+    <string name="settings_palette_style_tonal_spot">Tonal spot</string>
+    <string name="settings_palette_style_vibrant">Vibrant</string>
+    <string name="settings_palette_style_expressive">Expressive</string>
+    <string name="settings_palette_style_neutral">Neutral</string>
+    <string name="settings_palette_style_monochrome">Monochrome</string>
+    <string name="settings_palette_style_fidelity">Fidelity</string>
+    <string name="settings_palette_style_content">Content</string>
+    <string name="settings_palette_style_rainbow">Rainbow</string>
+    <string name="settings_palette_style_fruit_salad">Fruit salad</string>
+    <string name="settings_palette_style_classic">Classic</string>
+    <string name="onboarding_colors_shizuku">Shizuku colours</string>
+    <string name="onboarding_colors_system">Phone colours</string>
+
     <!-- Update Settings -->
     <string name="settings_behavior_category_startup">Startup &amp; recovery</string>
     <string name="settings_advanced_category_diagnostics">Diagnostics</string>
@@ -1394,7 +1427,7 @@
     <string name="settings_icon_morph_off_shape_title">Shape when off</string>
     <string name="settings_icon_morph_mode_title">Morph style</string>
     <string name="settings_icon_morph_mode_morph">Morph</string>
-    <string name="settings_icon_morph_mode_spin">Spin</string>
+    <string name="settings_icon_morph_mode_spin">Spin (Default)</string>
     <string name="settings_icon_morph_mode_pop">Pop</string>
     <string name="settings_icon_morph_mode_sweep">Sweep</string>
     <string name="settings_icon_morph_mode_liquid">Liquid</string>
@@ -1456,6 +1489,7 @@
     <string name="settings_bootloader_fastbootd_summary">Restart directly into fastbootd user space from Shizuku shell</string>
 
     <string name="settings_developer_category_debug">Debug &amp; diagnostics</string>
+    <string name="settings_developer_category_motion">Motion styles</string>
     <string name="settings_developer_category_unrestricted">Unrestricted access (risky)</string>
     <string name="settings_unrestricted_app_data_title">Unrestricted app data access</string>
     <string name="settings_unrestricted_app_data_summary">Let authorized apps read and change other apps\' private data: Storage Bridge on /data/data, Android/data and Android/obb, temp-debug backups and app data restore. Needed by Neo Backup and SD Maid for app data.</string>
@@ -1691,6 +1725,8 @@
     <!-- Binder Enhancements (Issue #199) -->
     <string name="settings_binder_firewall">App Connection Firewall (Binder Shield)</string>
     <string name="settings_binder_firewall_summary">Inspect and block sneaky background requests from apps attempting to access restricted Android system services without your consent</string>
+    <string name="settings_scopes_block_shell">Scopes also block shell</string>
+    <string name="settings_scopes_block_shell_summary">When you turn off an app\'s Package Manager, Activity &amp; Process Manager, AppOps or System Settings scope, also block its shell commands. A command can\'t be checked against a single scope, so with this off those scopes only cover the matching Shizuku+ APIs. Turning off an app\'s Shell scope always blocks it.</string>
     <string name="settings_shadow_binder">App Cloaking &amp; Stealth Shield</string>
     <string name="settings_shadow_binder_summary">Hide Shizuku+ and selected sensitive apps from being detected by root-checkers, banking apps, and game scanners</string>
     <string name="settings_shadow_binder_hidden_packages">Hidden Packages</string>
@@ -2188,13 +2224,17 @@
     <string name="app_management_context_select_multiple">Select multiple apps</string>
     <string name="app_management_selected_count">%1$d selected</string>
     <string name="api_scopes_dialog_title">API Scopes · %1$s</string>
-    <string name="api_scopes_dialog_note">Commands are checked when the app starts them, including through sh -c. While any of these is off, the app can\'t open an interactive shell or run commands that build what they run, since those can\'t be checked. It also can\'t start its own background services that run with Shizuku access, since what they run can\'t be checked either.</string>
+    <string name="api_scopes_dialog_note">Shell covers commands, the interactive shell and the app\'s own background services. Turning off Package Manager, Activity, AppOps or System Settings blocks commands too, since a command can\'t be matched to one scope. To keep commands working, turn on \"Keep shell commands\" below, or turn off \"Scopes also block shell\" in Settings → Behavior for every app. Personal data covers only Shizuku+\'s own APIs; the app can still reach that data with commands.</string>
+    <string name="api_scopes_dialog_note_relaxed">Shell covers commands, the interactive shell and the app\'s own background services. The other scopes cover only their Shizuku+ APIs, because \"Scopes also block shell\" is off in Settings → Behavior: the app can reach the same services with commands.</string>
+    <string name="api_scopes_keep_shell">Keep shell commands</string>
+    <string name="api_scopes_keep_shell_summary">Lets this app run commands with Package Manager, Activity, AppOps or System Settings off. It can reach those services that way.</string>
     <string name="api_scopes_restricted_badge">Scopes: %1$d/%2$d allowed</string>
     <string name="api_scope_shell">Shell, processes &amp; user services</string>
     <string name="api_scope_package_manager">Package Manager (install, uninstall, suspend)</string>
     <string name="api_scope_activity_manager">Activity &amp; Process Manager (force-stop, tasks)</string>
     <string name="api_scope_appops">AppOps &amp; Runtime Permissions</string>
     <string name="api_scope_system_settings">System Settings &amp; Power Control</string>
+    <string name="api_scope_personal_data">Personal data &amp; device control (SMS, contacts, location, phone IDs, screenshots, input)</string>
     <string name="recommendation_tcp_guard_title">Protect TCP Port on Public Wi-Fi?</string>
     <string name="recommendation_tcp_guard_message">When TCP Mode is active, ADB listens on port 5555. Enabling Open &amp; Public Wi-Fi Protection automatically closes the port whenever you join an unencrypted or captive-portal Wi-Fi network.</string>
     <string name="recommendation_tcp_guard_enable">Enable Protection</string>
@@ -2347,5 +2387,9 @@
     <string name="settings_layout_menu_reset">Reset layout</string>
     <string name="settings_layout_reset_confirm">Put every setting back where it started?</string>
     <string name="settings_layout_editing_hint">Editing layout: long-press to drag, tap to edit</string>
+    <string name="settings_layout_hide_item">Hide setting</string>
+    <string name="settings_layout_unhide_item">Show setting</string>
+    <string name="settings_layout_hidden_section">Hidden settings</string>
+    <string name="settings_layout_hidden_badge">Hidden (tap to restore)</string>
     <string name="cd_settings_more">More options</string>
 </resources>

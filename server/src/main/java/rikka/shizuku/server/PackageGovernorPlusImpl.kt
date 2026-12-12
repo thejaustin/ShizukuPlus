@@ -14,7 +14,13 @@ import rikka.shizuku.server.util.ShellExecutor
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
+/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
+class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IPackageGovernorPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "PackageGovernorPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "PackageGovernorPlus"
@@ -33,6 +39,8 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
 
     override fun grantPermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         // Primary: Binder IPC via Android17Compat — handles Android 17 deviceId parameter
         return try {
             Android17Compat.grantRuntimePermission(packageName, permission, callingUserId())
@@ -45,6 +53,8 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
 
     override fun revokePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.revokeRuntimePermission(packageName, permission, callingUserId())
             true
@@ -229,7 +239,9 @@ class PackageGovernorPlusImpl : IPackageGovernorPlus.Stub() {
     override fun installApk(apkPath: String?): Boolean {
         if (apkPath.isNullOrBlank()) return false
         if (!InputValidationUtils.isSafePath(apkPath)) return false
-        return ShellExecutor.execBool("pm", "install", "-g", apkPath)
+        // No -g: it granted the installed app every runtime permission it requests, with no
+        // prompt. A new app starts with none; an update keeps what the app already holds.
+        return ShellExecutor.execBool("pm", "install", apkPath)
     }
 
     override fun isAppDebuggable(packageName: String?): Boolean {

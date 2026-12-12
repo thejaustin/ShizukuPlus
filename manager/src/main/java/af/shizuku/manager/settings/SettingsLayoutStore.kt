@@ -91,6 +91,7 @@ object SettingsLayoutStore {
                 iconNames = l.iconNames - key,
                 moves = l.moves - key,
                 order = l.order.mapValues { (_, keys) -> keys - key - "$SHORTCUT_PREFIX$key" },
+                hidden = l.hidden - key,
             )
         }
 

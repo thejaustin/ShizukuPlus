@@ -4,12 +4,17 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 
+import af.shizuku.common.util.WindowHierarchyStream;
 import af.shizuku.server.IAICorePlus;
 import af.shizuku.server.IStorageProxy;
 import af.shizuku.server.IVirtualMachineManager;
@@ -23,6 +28,7 @@ import timber.log.Timber;
 public class PlusShell {
 
     private static final Logger LOGGER = new Logger("PlusShell");
+    private static int exitCode = 0;
 
     private static class LogTree extends Timber.Tree {
         @Override
@@ -310,11 +316,8 @@ public class PlusShell {
                 }
                 break;
             case "dump":
-                String hierarchy = aicore.getWindowHierarchy();
-                if (hierarchy != null && !hierarchy.isEmpty()) {
-                    LOGGER.i(hierarchy);
-                } else {
-                    LOGGER.e("Error: Failed to dump window hierarchy.");
+                if (!dumpHierarchy(aicore)) {
+                    exitCode = 1;
                 }
                 break;
             case "pixel":
@@ -443,6 +446,7 @@ public class PlusShell {
     }
 
     public static void main(String[] args, String packageName, IBinder binder, Handler handler) {
+        exitCode = 0;
         Timber.plant(new LogTree());
         if (args.length == 0 || args[0].equals("help")) {
             printHelp();
@@ -492,8 +496,86 @@ public class PlusShell {
             }
         } catch (Throwable tr) {
             LOGGER.e(tr, "Uncaught exception in PlusShell");
+            exitCode = 1;
         } finally {
-            System.exit(0);
+            System.exit(exitCode);
         }
+    }
+
+    private static boolean dumpHierarchy(IAICorePlus aicore) throws RemoteException {
+        try (ParcelFileDescriptor stream = WindowHierarchyStream.open(aicore.asBinder())) {
+            if (stream != null) {
+                try (ParcelFileDescriptor.AutoCloseInputStream input =
+                             new ParcelFileDescriptor.AutoCloseInputStream(stream)) {
+                    byte[] buffer = new byte[8192];
+                    ByteArrayOutputStream prefix = new ByteArrayOutputStream(512);
+                    boolean passthrough = false;
+                    int count;
+                    long total = 0;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (passthrough) {
+                            System.out.write(buffer, 0, count);
+                        } else {
+                            prefix.write(buffer, 0, count);
+                            String start = new String(prefix.toByteArray(), StandardCharsets.UTF_8).trim();
+                            if (!start.isEmpty() && !"<error>".startsWith(start) && !start.startsWith("<error>")) {
+                                passthrough = true;
+                                byte[] head = prefix.toByteArray();
+                                System.out.write(head, 0, head.length);
+                            } else if (prefix.size() >= 4096 && !start.startsWith("<error>")) {
+                                passthrough = true;
+                                byte[] head = prefix.toByteArray();
+                                System.out.write(head, 0, head.length);
+                            } else if (prefix.size() >= 4096) {
+                                break;
+                            }
+                        }
+                    }
+                    if (!passthrough) {
+                        if (total == 0) {
+                            LOGGER.e("Error: Failed to dump window hierarchy.");
+                            return false;
+                        }
+                        String text = new String(prefix.toByteArray(), StandardCharsets.UTF_8).trim();
+                        String errorMsg = unwrapErrorTag(text);
+                        if (errorMsg != null) {
+                            LOGGER.e("Error: " + errorMsg);
+                            return false;
+                        }
+                        byte[] head = prefix.toByteArray();
+                        System.out.write(head, 0, head.length);
+                    }
+                    System.out.println();
+                    System.out.flush();
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.e(e, "Error: Failed to read window hierarchy stream.");
+            return false;
+        }
+        // Older servers still expose only the original String-returning method.
+        String hierarchy = aicore.getWindowHierarchy();
+        if (hierarchy == null || hierarchy.trim().isEmpty()) {
+            LOGGER.e("Error: Failed to dump window hierarchy.");
+            return false;
+        }
+        String errorMsg = unwrapErrorTag(hierarchy.trim());
+        if (errorMsg != null) {
+            LOGGER.e("Error: " + errorMsg);
+            return false;
+        }
+        LOGGER.i(hierarchy);
+        return true;
+    }
+
+    static String unwrapErrorTag(String text) {
+        if (text == null || !text.startsWith("<error>")) return null;
+        String body = text.substring("<error>".length());
+        int end = body.indexOf("</error>");
+        if (end >= 0) body = body.substring(0, end);
+        body = body.trim();
+        return body.isEmpty() ? "Failed to dump window hierarchy." : body;
     }
 }

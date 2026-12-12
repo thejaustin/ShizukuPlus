@@ -36,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # Translations are only uploaded on request and never auto-approved, so machine drafts
       # from scripts/i18n/local_translate.py can't overwrite translators' approved work.
@@ -73,6 +75,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          # Full history lets check_shrink.py see English rewordings since a locale's last sync.
+          fetch-depth: 0
           # The Crowdin action pushes with the checkout's credentials. The default token makes the
           # push come from github-actions[bot], whose PR runs wait for manual approval.
           token: ${{ secrets.CROWDIN_PR_TOKEN || github.token }}
@@ -165,6 +169,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # Read-only: prints translated and approved percentages per language, so the repo can be
       # compared with Crowdin without a Crowdin login.

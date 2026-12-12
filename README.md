@@ -86,7 +86,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **Quick Settings tile**: Check and toggle the service from your notification panel.
 
 ### Managing apps
-*   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). An app with a scope off can't get around it with an interactive shell or its own background services.
+*   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). Turning off any scope also blocks shell commands, the interactive shell and the app's own background services for that app, and the choices are kept when Shizuku+ restarts.
 *   **Safe by default for other apps**: Shizuku+'s riskier APIs for other apps (other apps' private data, SMS, contacts, location, screenshots, input, reboot) stay off until you turn them on in **Developer options → Unrestricted access** (unlock Developer options by tapping the version 7 times in Settings → About).
 *   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up.
 *   **Bulk management**: Select several apps to grant, revoke or hide them at once.
@@ -190,8 +190,9 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [Shizuku (fork)](https://github.com/thedjchi/Shizuku) | thedjchi | Apache 2.0 | Intermediate fork with QoL improvements; carried the Android 17 compat work Shizuku+ adapted |
 | [Nightzuku](https://github.com/kerneldroid/Nightzuku) | kerneldroid | Apache 2.0 | Origin of the Android 17 hidden-API `deviceId` + Local Network Protection compatibility approach |
 | [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next) | rushiranpise | Apache 2.0 | High-reliability fork: watchdog auto-recovery, TCP persistence, and APK re-arm updates |
-| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | GPL-3.0 | Modernized Compose UI, biometric gates, and modular extensibility inspiration |
-| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | Apache 2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
+| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | Managed Drop-In work (being merged, #722) and CI hardening for release signing |
+| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | Apache 2.0 | Modernized Compose UI, biometric gates, and modular extensibility inspiration |
+| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
 | [Shizuku (fork)](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | Samsung UID 1000 system execution exploit |
 | [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | System UID privilege escalation concepts |
 | [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | Apache 2.0 | Device Owner binder sharing (Dhizuku Mode) |
@@ -246,7 +247,9 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 | [Haruue Icymoon](https://github.com/haruue) | Documentation & README improvements |
 | [djbclark](https://github.com/djbclark) | Fork-migration guide (`FORK_MIGRATION.md`); stock-API transaction-code, `onTransact` logging, locked-device ADB foreground-service, CI release-notes and bug-report link fixes (#572–#582) |
 | [Enursha](https://github.com/Enursha) | BinderContainer keep-rules and binder delivery to stock clients; manager "not running" status fix (#307, #308) |
-| [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation |
+| [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation; bottom navigation clearance fix (#644) |
+| [Beatrice-betty](https://github.com/Beatrice-betty) | Legacy `rish` support for clients such as MT Manager; Chinese translation completion (#612) |
+| [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds/package/editable attributes (#759) |
 
 **Translation Contributors**
 
@@ -254,7 +257,7 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 |----------|-------------|
 | Azerbaijani | [Figim](https://github.com/Figim) |
 | Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes) |
-| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228) |
+| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty) |
 | Ukrainian | [insabon](https://github.com/insabon), [AmakerGame](https://github.com/AmakerGame) |
 | Urdu | [hamzaharoon1314](https://github.com/hamzaharoon1314) |
 | French | [Ryfter](https://github.com/Ryfter), [T. Clement](https://github.com/thibaultclement) |

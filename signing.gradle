@@ -1,4 +1,8 @@
-def ksFile = rootProject.file("signing.properties")
+// SIGNING_PROPERTIES points at a signing.properties outside the checkout: the release CI job writes
+// it to $RUNNER_TEMP so the keystore never sits in the tree. Without it, the root signing.properties
+// is used as before. A relative KEYSTORE_FILE resolves against the module, not the properties file.
+def ksPath = System.getenv("SIGNING_PROPERTIES")
+def ksFile = ksPath ? new File(ksPath) : rootProject.file("signing.properties")
 def props = new Properties()
 if (ksFile.canRead()) {
     props.load(new FileInputStream(ksFile))

@@ -60,6 +60,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
     private lateinit var darkStylePreference: ConnectedButtonGroupPreference
     private lateinit var useSystemColorPreference: TwoStatePreference
     private lateinit var customAccentPreference: Preference
+    private lateinit var paletteStylePreference: Preference
     private lateinit var languagePreference: ListPreference
     private lateinit var translationPreference: Preference
     private lateinit var expressiveShapesPreference: TwoStatePreference
@@ -99,6 +100,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         darkStylePreference = requireNotNull(findPreference("dark_style"))
         useSystemColorPreference = requireNotNull(findPreference(KEY_USE_SYSTEM_COLOR))
         customAccentPreference = requireNotNull(findPreference("custom_accent"))
+        paletteStylePreference = requireNotNull(findPreference(ShizukuSettings.Keys.KEY_PALETTE_STYLE))
 
         nightModePreference.apply {
             value = ShizukuSettings.getNightMode()
@@ -143,6 +145,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                             // Hide (not grey out) the accent picker while system colors win:
                             // a disabled slider still showed a stale accent name.
                             setChildAvailable(customAccentPreference, !value)
+                            paletteStylePreference.isEnabled = !value
                             applyTheme(requiresRecreate = false)
                         }
                     }
@@ -164,6 +167,19 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                         // the next resume.
                         view?.post { applyTheme(requiresRecreate = true) }
                     }
+                }
+                true
+            }
+        }
+
+        // Greyed (not hidden) while system colours win; its summary says why. isEnabled is
+        // inverted from use_system_color, so android:dependency can't express it.
+        paletteStylePreference.apply {
+            isEnabled = !ThemeHelper.isUsingSystemColor()
+            setOnPreferenceChangeListener { _, newValue ->
+                // The palette style changes every colour role: recreate, as for the accent.
+                if (newValue is String && ShizukuSettings.getPaletteStyle() != newValue) {
+                    view?.post { applyTheme(requiresRecreate = true) }
                 }
                 true
             }

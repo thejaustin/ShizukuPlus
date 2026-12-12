@@ -5,6 +5,7 @@ import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbPairingTutorialActivity
+import af.shizuku.manager.app.ThemeHelper
 import af.shizuku.manager.databinding.ActivityOnboardingBinding
 import af.shizuku.manager.databinding.PageOnboardingSecurityDoctorBinding
 import af.shizuku.manager.databinding.PageOnboardingSetupBinding
@@ -995,6 +996,20 @@ class OnboardingActivity : AppActivity() {
             binding.cardRestoreBackup.applySpringTouch()
             binding.btnRestoreBackup.applySpringTouch()
             binding.btnPickBackupFile.applySpringTouch()
+
+            // New installs start on the Shizuku palette; this is where they can pick the phone's colours instead.
+            binding.toggleColors.check(if (ThemeHelper.isUsingSystemColor()) R.id.btn_colors_system else R.id.btn_colors_shizuku)
+            binding.toggleColors.addOnButtonCheckedListener { _, id, checked ->
+                if (!checked) return@addOnButtonCheckedListener
+                val system = id == R.id.btn_colors_system
+                if (system == ThemeHelper.isUsingSystemColor()) return@addOnButtonCheckedListener
+                ShizukuSettings
+                    .getPreferences()
+                    .edit()
+                    .putBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, system)
+                    .apply()
+                recreate()
+            }
 
             val foundBackup = findAvailableBackupFile()
             if (foundBackup != null) {

@@ -16,7 +16,7 @@
         android:background="@drawable/shape_droplet_background"
         android:backgroundTint="?colorPrimaryContainer"
         android:padding="10dp"
-        android:src="@drawable/ic_server_ok_24"
+        android:src="@drawable/ic_check_24"
         android:importantForAccessibility="no"
         android:tint="?colorOnPrimaryContainer" />
 
