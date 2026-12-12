@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
+import af.shizuku.common.util.WindowHierarchyStream
 import af.shizuku.server.IAICorePlus
 
 /**
@@ -23,9 +24,12 @@ class AICorePlusImpl(
 ) : IAICorePlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        // The stream code is inside the call range, so the per-call gate covers it too.
         rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "AICorePlus")
-        return super.onTransact(code, data, reply, flags)
+        return WindowHierarchyStream.onTransact(code, data, reply, ::openHierarchyStream) ||
+            super.onTransact(code, data, reply, flags)
     }
+
     companion object {
         private const val TAG = "AICorePlusImpl"
     }
@@ -189,13 +193,30 @@ class AICorePlusImpl(
         }
     }
 
-    override fun getWindowHierarchy(): String? {
-        if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("native_window_crawler")) return ""
+    /** Shared by the String API and the stream, so neither can skip a check the other makes. */
+    private fun hierarchyAllowed(): Boolean {
+        if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("native_window_crawler")) return false
         // The hierarchy carries the on-screen text, the same data as a screenshot.
         if (!personalData.asBoolean) {
             Log.w(TAG, "The window hierarchy needs the personal data developer option.")
-            return ""
+            return false
         }
+        return true
+    }
+
+    /** Large hierarchies go over a pipe; an empty stream means unavailable, like "" from the String API. */
+    private fun openHierarchyStream(): android.os.ParcelFileDescriptor {
+        if (!hierarchyAllowed()) return WindowHierarchyStream.pipe("")
+        val bridge = automationBridge ?: return WindowHierarchyStream.pipe("")
+        return try {
+            WindowHierarchyStream.open(bridge.asBinder()) ?: WindowHierarchyStream.pipe(bridge.windowHierarchy ?: "")
+        } catch (_: android.os.RemoteException) {
+            WindowHierarchyStream.pipe("")
+        }
+    }
+
+    override fun getWindowHierarchy(): String? {
+        if (!hierarchyAllowed()) return ""
         return try {
             automationBridge?.windowHierarchy ?: ""
         } catch (_: Exception) {
