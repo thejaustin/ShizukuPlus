@@ -58,7 +58,13 @@ class SilentInstallGrantTest {
         every { Runtime.getRuntime() } returns runtime
 
         mockkStatic(Android17Compat::class)
-        every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns ApplicationInfo().apply { uid = 10_200 }
+        // Mid-session the app is still the debug-patched build. Without the flag the constructor's
+        // background sweep may see a restored install and delete the originals before a test
+        // registers its session, which only shows up on slower or faster runners.
+        every { Android17Compat.getApplicationInfo(PKG, any(), any()) } returns ApplicationInfo().apply {
+            uid = 10_200
+            flags = ApplicationInfo.FLAG_DEBUGGABLE
+        }
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } returns PackageInfo().apply {
             requestedPermissions = arrayOf(CAMERA, INTERNET, LOCATION, CONTACTS)
             requestedPermissionsFlags = intArrayOf(3, 3, 1, 3)
