@@ -1926,9 +1926,9 @@ coordinator_root fix (carried to Apr 23).
   - User decides: `batch/security-prs` (djbclark #739/#740/#742/#744/#745) is already in this branch. Either merge those PRs on GitHub first, so they show as merged, or let them close when this branch lands. Also prerelease vs stable dispatch.
 
 ## 2026-12-11 — #758 CI, #759 merge, credit + closed-issue audit
-- #758: i18n shrink check now exempts keys whose English text changed (91b86420). 12 manager files re-run through spotless (28ff4179). All checks pass except lint-and-build, which was still pending.
-- #759 (annadostoevskaya) merged with its SHAs kept. The stream transaction goes through RiskyBinderGate and a shared `hierarchyAllowed()` (a02766f0), and the shell prints an error when the dump is empty (54c0b02b). Credited in CHANGELOG and README (4321cb35, local only).
-- Placeholder: 30c492db from #759 has author `Your Name <you@example.com>`. Fixing it needs a force-push of the published release branch, so it's waiting on the user.
+- #758: i18n shrink check now exempts keys whose English text changed (91b86420). 12 manager files re-run through spotless (e8dbcb6c). All checks pass except lint-and-build, which was still pending.
+- #759 (annadostoevskaya) merged with its SHAs kept. The stream transaction goes through RiskyBinderGate and a shared `hierarchyAllowed()` (dbdf79e3), and the shell prints an error when the dump is empty (1c9b4167). Credited in CHANGELOG and README (521628c6).
+- Placeholder fixed: #759's stream commit had author `Your Name <you@example.com>`. It was rebuilt as 8682e6f4 with Temirbek Rakhimgalyiev as author and force-pushed, together with the 5 commits after it. All other commits kept their IDs and signatures. #759 no longer auto-shows as merged and must be closed by hand.
 - Credits checked: NOTICE has AndroidAppProcess, Nightzuku, Shizuku-Next and TendCF. Stellar (MPL-2.0) and Shevery (Apache-2.0) licence columns are correct. UDhanika is udmodz0 (already credited). mcytd-trumpet's work is only in open PRs #737/#738, so credit them when those land.
 - Closed-PR audit: every external contribution that was closed instead of merged did land. Checked by SHA or content; djbclark's config-save fix landed squashed. 2ea3ab24 cited in #307 is really 24bb109c.
 - Sister repos since 11-10, checked against our code:
