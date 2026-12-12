@@ -1924,3 +1924,22 @@ coordinator_root fix (carried to Apr 23).
   - Service Doctor overhaul.
   - Marketplace phase 1.
   - User decides: `batch/security-prs` (djbclark #739/#740/#742/#744/#745) is already in this branch. Either merge those PRs on GitHub first, so they show as merged, or let them close when this branch lands. Also prerelease vs stable dispatch.
+
+## 2026-12-11 — #758 CI, #759 merge, credit + closed-issue audit
+- #758: i18n shrink check now exempts keys whose English text changed (91b86420). 12 manager files re-run through spotless (28ff4179). All checks pass except lint-and-build, which was still pending.
+- #759 (annadostoevskaya) merged with its SHAs kept. The stream transaction goes through RiskyBinderGate and a shared `hierarchyAllowed()` (a02766f0), and the shell prints an error when the dump is empty (54c0b02b). Credited in CHANGELOG and README (4321cb35, local only).
+- Placeholder: 30c492db from #759 has author `Your Name <you@example.com>`. Fixing it needs a force-push of the published release branch, so it's waiting on the user.
+- Credits checked: NOTICE has AndroidAppProcess, Nightzuku, Shizuku-Next and TendCF. Stellar (MPL-2.0) and Shevery (Apache-2.0) licence columns are correct. UDhanika is udmodz0 (already credited). mcytd-trumpet's work is only in open PRs #737/#738, so credit them when those land.
+- Closed-PR audit: every external contribution that was closed instead of merged did land. Checked by SHA or content; djbclark's config-save fix landed squashed. 2ea3ab24 cited in #307 is really 24bb109c.
+- Sister repos since 11-10, checked against our code:
+  - Not affected: Shevery SPAKE2 NUL bug (we use `sizeof`), Shevery cgroup hang (Rust starter only), Rikka#2800 onProcessStarted (hidden-compat 4.4.0 has it, kept by R8), thedjchi#320 A17 QPR3 MANAGE_DEBUGGING crash (putGlobalSafely catches it), thedjchi#330 metered hotspot (we use CONNECTED).
+  - Still worth reading: TendCF #26 single-server lock and #47 HEADLESS_START with a stale auth flag; Shizuku-Next #349 stock START/STOP actions in renamed builds and #353 wireless-debugging-off restart loop.
+- Our closed issues where users are still waiting, no replies drafted:
+  - #656: USB debugging comes back on when a wireless start runs. That is expected (adbd needs it), but Antigravity's reply said it wouldn't happen.
+  - #475: the user wants the reorder behaviour back (e6ba74fb).
+  - #447: TCP icon still missing (screenshot 09-05).
+  - #460 and #560: Dhizuku mode. Probably fixed by the 11-10 client compat work.
+  - #314: Compat Hub download. Probably fixed in r2436.
+  - #382: translation didn't apply.
+  - #369: asks for the Weblate link; it's Crowdin now.
+  - #208: Antigravity's reply was off-topic. Coexistence was fixed in 07316516.
