@@ -319,9 +319,18 @@ public class PlusShell {
                                      new ParcelFileDescriptor.AutoCloseInputStream(stream)) {
                             byte[] buffer = new byte[8192];
                             int count;
-                            while ((count = input.read(buffer)) != -1) System.out.write(buffer, 0, count);
-                            System.out.println();
-                            System.out.flush();
+                            long total = 0;
+                            while ((count = input.read(buffer)) != -1) {
+                                System.out.write(buffer, 0, count);
+                                total += count;
+                            }
+                            // An empty stream is how the server says the dump isn't allowed or available.
+                            if (total == 0) {
+                                LOGGER.e("Error: Failed to dump window hierarchy.");
+                            } else {
+                                System.out.println();
+                                System.out.flush();
+                            }
                         }
                         break;
                     }

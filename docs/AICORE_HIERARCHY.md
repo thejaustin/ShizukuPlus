@@ -26,8 +26,11 @@ The wire contract is defined by `WindowHierarchyStream` in `:common`:
   then the parcelled `ParcelFileDescriptor` when present.
 - `transact()` returning false means unsupported. The CLI then uses the legacy
   String method; the server similarly supports an older accessibility bridge.
-- Streaming preserves the server's `ai_core_master` / `native_window_crawler`
-  gates and the accessibility service's `ai_core_experimental` gate.
+- Streaming keeps every check the String method makes: the app's per-call
+  AICorePlus scope, the server's `ai_core_master` / `native_window_crawler`
+  gates, the "Personal data & device control" developer option (the tree holds
+  on-screen text), and the accessibility service's `ai_core_experimental` gate.
+  When any of them is off the stream is empty, like the String method's `""`.
 
 This optional transaction avoids renumbering methods or changing the separately
 versioned API submodule. External clients can adopt the same contract; existing

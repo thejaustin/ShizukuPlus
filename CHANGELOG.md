@@ -76,6 +76,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **AI Core+ screen dumps for big pages** — `plus aicore dump` now includes each control's screen position, app, and whether it is editable or visible, so a tool can tap what it reads. Very large pages, like long browser tabs, come through whole instead of failing, and text with quotes or `&` no longer breaks the output ([#759](https://github.com/thejaustin/ShizukuPlus/pull/759), thanks @annadostoevskaya).
 - **Updates and uninstalls are noticed every time** — If Android hadn't finished moving the app when Shizuku+ looked after an update, it could stop watching, so a later update or uninstall went unnoticed until the next restart. It now tries again until the app is in place.
 - **Starting without Wi-Fi no longer hangs** — With no Wi-Fi, starting through Wireless debugging waited for an authorization that never comes. It now falls back to the local connection on time.
 - **Sturdier wireless pairing** — On Android 12 and newer, pairing uses Android's public security API instead of a hidden one that future versions may remove.
