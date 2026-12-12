@@ -1,5 +1,6 @@
 package af.shizuku.manager.automation
 
+import af.shizuku.common.util.WindowHierarchyStream
 import af.shizuku.server.IAIAutomationBridge
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -20,6 +21,16 @@ import java.io.StringWriter
 class AICorePlusService : AccessibilityService() {
     private val bridge =
         object : IAIAutomationBridge.Stub() {
+            override fun onTransact(
+                code: Int,
+                data: android.os.Parcel,
+                reply: android.os.Parcel?,
+                flags: Int,
+            ): Boolean =
+                WindowHierarchyStream.onTransact(code, data, reply) {
+                    WindowHierarchyStream.pipe(this@AICorePlusService.dumpHierarchy())
+                } || super.onTransact(code, data, reply, flags)
+
             override fun getWindowHierarchy(): String = this@AICorePlusService.getWindowHierarchy()
 
             override fun simulateTouch(
