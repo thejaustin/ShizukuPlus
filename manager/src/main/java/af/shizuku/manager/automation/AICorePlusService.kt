@@ -28,7 +28,8 @@ class AICorePlusService : AccessibilityService() {
                 flags: Int,
             ): Boolean =
                 WindowHierarchyStream.onTransact(code, data, reply) {
-                    WindowHierarchyStream.pipe(this@AICorePlusService.dumpHierarchy())
+                    val xml = this@AICorePlusService.dumpHierarchy()
+                    WindowHierarchyStream.pipe(if (xml.startsWith("<error>")) "" else xml)
                 } ||
                     super.onTransact(code, data, reply, flags)
 

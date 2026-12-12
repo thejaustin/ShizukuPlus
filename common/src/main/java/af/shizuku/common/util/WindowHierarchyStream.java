@@ -57,15 +57,24 @@ public final class WindowHierarchyStream {
 
     /** The writer must run after returning the read end: XML can exceed pipe capacity too. */
     public static ParcelFileDescriptor pipe(String xml) throws IOException {
+        byte[] bytes = xml != null ? xml.getBytes(StandardCharsets.UTF_8) : new byte[0];
         ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
         Thread writer = new Thread(() -> {
-            try (ParcelFileDescriptor.AutoCloseOutputStream output =
-                         new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
-                output.write(xml.getBytes(StandardCharsets.UTF_8));
+            // Do not use try-with-resources: closing AutoCloseOutputStream before catch runs
+            // closes pipe[1] cleanly first, so closeWithError() fails and write errors are lost.
+            ParcelFileDescriptor.AutoCloseOutputStream output =
+                    new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]);
+            try {
+                output.write(bytes);
+                output.close();
             } catch (IOException e) {
                 try {
                     pipe[1].closeWithError("Hierarchy stream write failed");
                 } catch (IOException ignored) {
+                    try {
+                        output.close();
+                    } catch (IOException ignoredClose) {
+                    }
                 }
             }
         }, "aicore-hierarchy");
