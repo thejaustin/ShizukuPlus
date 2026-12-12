@@ -526,7 +526,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             if (uid == 2000 || uid == 0) {
                 String persistPort = android.os.SystemProperties.get("persist.adb.tcp.port", "");
                 String currentPort = android.os.SystemProperties.get("service.adb.tcp.port", "");
-                if (!persistPort.isEmpty() && !"-1".equals(persistPort) && !"0".equals(persistPort)) {
+                // adbd only runs while USB or wireless debugging is on. Restarting it when stopped would
+                // switch debugging back on behind the user's back (#656).
+                boolean adbdRunning = "running".equals(android.os.SystemProperties.get("init.svc.adbd", ""));
+                if (adbdRunning && !persistPort.isEmpty() && !"-1".equals(persistPort) && !"0".equals(persistPort)) {
                     if (currentPort.isEmpty() || "-1".equals(currentPort) || "0".equals(currentPort)) {
                         LOGGER.i("Restoring active ADB TCP mode (port %s) from persistent configuration", persistPort);
                         android.os.SystemProperties.set("service.adb.tcp.port", persistPort);

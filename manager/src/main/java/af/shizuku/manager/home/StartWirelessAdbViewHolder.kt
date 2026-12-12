@@ -119,11 +119,9 @@ class StartWirelessAdbViewHolder(
             context.sendBroadcast(Intent(context, NotifCancelReceiver::class.java))
 
             scope.launch {
-                // Off the main thread so the shell fallback (Android 17) lands before the check below.
-                if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
+                val canWriteSecure = context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+                if (canWriteSecure) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        af.shizuku.manager.utils.SettingsHelper
-                            .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
                         af.shizuku.manager.utils.SettingsHelper
                             .putGlobalSafely(context, "adb_allowed_connection_time", 0L)
                     }
@@ -150,6 +148,18 @@ class StartWirelessAdbViewHolder(
                 // wireless debugging can still be on. Only block when nothing indicates it is usable.
                 val wirelessDebuggingOn =
                     runCatching { Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) != 0 }.getOrDefault(false)
+                // Turn USB debugging on only when nothing else reaches adbd. Doing it on every start
+                // switched it back on for users who keep it off for apps that refuse to run with it (#656).
+                // Reads the raw setting, not isAdbEnabled(), so Android 17's redacted 0 still gets the write.
+                // Off the main thread so the shell fallback (Android 17) lands before the check below.
+                val usbDebuggingOff =
+                    runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 }.getOrDefault(true)
+                if (canWriteSecure && usbDebuggingOff && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        af.shizuku.manager.utils.SettingsHelper
+                            .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
+                    }
+                }
                 if (!EnvironmentUtils.isAdbEnabled() && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
                     WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                     return@launch
