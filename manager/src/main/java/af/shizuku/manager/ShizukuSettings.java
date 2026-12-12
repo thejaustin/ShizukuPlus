@@ -41,6 +41,7 @@ public class ShizukuSettings {
         public static final String KEY_LAST_PORT = "last_adb_port";
         public static final String KEY_TCP_AUTO_CLOSE_PORT = "tcp_auto_close_port";
         public static final String KEY_AUTO_DISABLE_USB_DEBUGGING = "auto_disable_usb_debugging";
+        public static final String KEY_AUTO_ENABLE_USB_DEBUGGING = "auto_enable_usb_debugging";
         public static final String KEY_LANGUAGE = "language";
         public static final String KEY_TRANSLATION = "translation";
         public static final String KEY_LIGHT_THEME = "light_theme";
@@ -732,6 +733,11 @@ public class ShizukuSettings {
 
     public static void setLastLaunchMode(@LaunchMethod int method) {
         getPreferences().edit().putInt("mode", method).apply();
+    }
+
+    /** Whether Start may switch USB debugging on when nothing else reaches adbd. On by default. */
+    public static boolean getAutoEnableUsbDebugging() {
+        return getPreferences().getBoolean(Keys.KEY_AUTO_ENABLE_USB_DEBUGGING, true);
     }
 
     public static boolean getAutoDisableUsbDebugging() {

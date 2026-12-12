@@ -135,6 +135,13 @@
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="auto_enable_usb_debugging"
+            android:title="@string/settings_auto_enable_usb_debugging"
+            android:summary="@string/settings_auto_enable_usb_debugging_summary"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_warning_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="auto_disable_usb_debugging"
             android:title="@string/settings_auto_disable_usb_debugging"
             android:summary="@string/settings_auto_disable_usb_debugging_summary"

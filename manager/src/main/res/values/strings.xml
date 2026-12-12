@@ -582,6 +582,8 @@
     <string name="settings_tcp_auto_close_port">Auto-close TCP port on stop</string>
     <string name="settings_auto_reconnect_mdns">Intelligent auto-reconnect</string>
     <string name="settings_auto_reconnect_mdns_summary">Automatically restart the server when the app opens if a wireless ADB port is already active</string>
+    <string name="settings_auto_enable_usb_debugging">Turn on USB debugging to start</string>
+    <string name="settings_auto_enable_usb_debugging_summary">When neither USB nor wireless debugging is on, switch on USB debugging so Start can connect. Turn off if you keep it off for apps that refuse to run with it.</string>
     <string name="settings_auto_disable_usb_debugging">Auto-disable USB debugging</string>
     <string name="settings_auto_disable_usb_debugging_summary">Disable USB debugging when stopping Shizuku</string>
     <string name="settings_language">Language</string>
