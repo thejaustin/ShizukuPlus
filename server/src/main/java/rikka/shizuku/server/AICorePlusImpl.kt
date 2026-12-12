@@ -210,7 +210,9 @@ class AICorePlusImpl(
         val bridge = automationBridge ?: return WindowHierarchyStream.pipe("")
         return try {
             WindowHierarchyStream.open(bridge.asBinder()) ?: WindowHierarchyStream.pipe(bridge.windowHierarchy ?: "")
-        } catch (_: android.os.RemoteException) {
+        } catch (e: Exception) {
+            // The bridge rethrows its own failures (e.g. pipe creation) through readException.
+            Log.w(TAG, "Window hierarchy stream failed", e)
             WindowHierarchyStream.pipe("")
         }
     }

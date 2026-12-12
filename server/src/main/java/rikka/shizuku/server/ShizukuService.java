@@ -103,6 +103,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 instanceLock = new android.net.LocalServerSocket("shizuku_plus_server.instance");
                 return true;
             } catch (java.io.IOException e) {
+                // Only a name already in use means another server. Any other failure (an SELinux
+                // denial on some ROMs) would otherwise stop the server from ever starting.
+                String msg = String.valueOf(e.getMessage());
+                if (!msg.contains("in use") && !msg.contains("EADDRINUSE")) {
+                    LOGGER.w(e, "Instance lock unavailable; continuing without it");
+                    return true;
+                }
                 if (android.os.SystemClock.uptimeMillis() >= deadline) return false;
                 try {
                     Thread.sleep(100);

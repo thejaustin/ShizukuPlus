@@ -552,6 +552,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="${applicationId}.START" />
+                <!-- The stock action, for clients that target this package with what they send to Shizuku -->
+                <action android:name="moe.shizuku.privileged.api.START" />
             </intent-filter>
         </receiver>
 
@@ -569,6 +571,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="${applicationId}.STOP" />
+                <!-- The stock action, for clients that target this package with what they send to Shizuku -->
+                <action android:name="moe.shizuku.privileged.api.STOP" />
             </intent-filter>
         </receiver>
 
