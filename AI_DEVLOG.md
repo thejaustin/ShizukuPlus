@@ -1926,7 +1926,7 @@ coordinator_root fix (carried to Apr 23).
   - User decides: `batch/security-prs` (djbclark #739/#740/#742/#744/#745) is already in this branch. Either merge those PRs on GitHub first, so they show as merged, or let them close when this branch lands. Also prerelease vs stable dispatch.
 
 ## 2026-12-11 — #758 CI, #759 merge, credit + closed-issue audit
-- #758: i18n shrink check now exempts keys whose English text changed (91b86420). 12 manager files re-run through spotless (e8dbcb6c). All checks pass except lint-and-build, which was still pending.
+- #758: i18n shrink check now exempts keys whose English text changed (91b86420). 12 manager files re-run through spotless (e8dbcb6c). lint-and-build then failed on a SilentInstallGrantTest race, fixed 2026-12-12 (fa3eafcf).
 - #759 (annadostoevskaya) merged with its SHAs kept. The stream transaction goes through RiskyBinderGate and a shared `hierarchyAllowed()` (dbdf79e3), and the shell prints an error when the dump is empty (1c9b4167). Credited in CHANGELOG and README (521628c6).
 - Placeholder fixed: #759's stream commit had author `Your Name <you@example.com>`. It was rebuilt as 8682e6f4 with Temirbek Rakhimgalyiev as author and force-pushed, together with the 5 commits after it. All other commits kept their IDs and signatures. #759 no longer auto-shows as merged and must be closed by hand.
 - Credits checked: NOTICE has AndroidAppProcess, Nightzuku, Shizuku-Next and TendCF. Stellar (MPL-2.0) and Shevery (Apache-2.0) licence columns are correct. UDhanika is udmodz0 (already credited). mcytd-trumpet's work is only in open PRs #737/#738, so credit them when those land.
@@ -1943,3 +1943,17 @@ coordinator_root fix (carried to Apr 23).
   - #382: translation didn't apply.
   - #369: asks for the Weblate link; it's Crowdin now.
   - #208: Antigravity's reply was off-topic. Coexistence was fixed in 07316516.
+
+## 2026-12-12 — reviewer pass on the audit, #656 fix, sister follow-ups
+- lint-and-build failure: ApkPatcherImpl's constructor starts a sweep that deletes `_orig_` files when the app is not debuggable. The test mock had no FLAG_DEBUGGABLE, so the sweep could delete the originals before a test registered its session. The mock now sets the flag (fa3eafcf).
+- "No updates from the in-app updater": nothing is broken. master hasn't been pushed since 12-07 (r3511) and the phone runs a local r3562, so no published build is newer. Merging #758 publishes the next prerelease.
+- #656 is a real bug; the 12-11 "expected" note was wrong. Start wrote ADB_ENABLED=1 on every tap. It now does so only when neither USB nor wireless debugging reaches adbd. AdbProxyService.enableAdbTcp (below API 37) and the server's ensureAdbTcpPersistence no longer restart adbd while debugging is off (80cde0b2). Not done: switching USB debugging back off after a start, because stopping adbd entirely can kill a shell-started server; needs a device test.
+- #548: README.zh-CN credits now match README.md (translators, Beatrice-betty, annadostoevskaya, TendCF row) and link Crowdin instead of Weblate (80cde0b2).
+- Reviewer verdicts on closed issues: #447 and #208 fixed; #369 confirmed; #475, #460/#560, #314 and #382 partial. The SHAs in the #594/#595 replies are wrong: the real ones are 14617263, 9ae889ff and cb75d446.
+- Sister follow-ups (6867b9b9): stock moe.shizuku.privileged.api START/STOP actions accepted, token-checked (Shizuku-Next #349); the AI Core+ stream catches every bridge failure; ProcessObserver gets the onTransact safety net UidObserver has; the instance lock only stands down on "address in use". TendCF #26 and #47 don't affect us (#47's receiver exists only in PR #722, so check it there).
+- Still open from the review:
+  - Shizuku-Next #353: the watchdog/AdbStartWorker turns wireless debugging back on after the user switches it off on Wi-Fi. A 1→0 change of adb_wifi_enabled should count as a user stop.
+  - check_shrink.py: the exemption can't apply in crowdin-sync (base = HEAD), and it ignores plurals/arrays.
+  - WindowHierarchyStream: write errors are lost and error text counts as a successful dump.
+  - Possible Android 17 redaction of adb_wifi_enabled (#355).
+- Still owed: posting AI-badged replies (needs user OK), closing #759 by hand, device checks from 12-10, the #475 "View command" check, pushing fa3eafcf..6867b9b9, deleting backup/pre-author-fix-2026-12-11.
