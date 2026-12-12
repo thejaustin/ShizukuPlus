@@ -621,8 +621,8 @@ jobs:
           # last prerelease. Falls back to the previous tag if the API call fails.
           STABLE_SPAN=""
           if [ "$IS_PRERELEASE" != "true" ]; then
-            PREV_STABLE=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
-              -q "[.[] | select(.prerelease == false and .draft == false and .tag_name != \"${TAG_NAME}\")][0].tag_name" 2>/dev/null || true)
+            PREV_STABLE=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+              -q ".[] | select(.prerelease == false and .draft == false and .tag_name != \"${TAG_NAME}\") | .tag_name" 2>/dev/null | head -n 1 || true)
             if [ -n "$PREV_STABLE" ] && git rev-parse -q --verify "refs/tags/$PREV_STABLE" >/dev/null; then
               PREV_TAG="$PREV_STABLE"
               STABLE_SPAN=1
