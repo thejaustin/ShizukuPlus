@@ -42,6 +42,7 @@ public class ShizukuSettings {
         public static final String KEY_TCP_AUTO_CLOSE_PORT = "tcp_auto_close_port";
         public static final String KEY_AUTO_DISABLE_USB_DEBUGGING = "auto_disable_usb_debugging";
         public static final String KEY_AUTO_ENABLE_USB_DEBUGGING = "auto_enable_usb_debugging";
+        public static final String KEY_STOP_ON_WIRELESS_ADB_OFF = "stop_on_wireless_adb_off";
         public static final String KEY_LANGUAGE = "language";
         public static final String KEY_TRANSLATION = "translation";
         public static final String KEY_LIGHT_THEME = "light_theme";
@@ -742,6 +743,14 @@ public class ShizukuSettings {
 
     public static boolean getAutoDisableUsbDebugging() {
         return getPreferences().getBoolean(Keys.KEY_AUTO_DISABLE_USB_DEBUGGING, false);
+    }
+
+    /**
+     * Whether switching off Wireless debugging while connected to Wi-Fi counts as a user stop,
+     * pausing Watchdog and auto-reconnect instead of turning Wireless debugging back on. On by default.
+     */
+    public static boolean isStopOnWirelessAdbOffEnabled() {
+        return getPreferences().getBoolean(Keys.KEY_STOP_ON_WIRELESS_ADB_OFF, true);
     }
 
     public static boolean isUsbPhoneSwitchNotifyEnabled() {

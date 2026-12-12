@@ -33,6 +33,23 @@ object SettingsHelper {
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    private val lastInternalWifiOffElapsedMs =
+        java.util.concurrent.atomic
+            .AtomicLong(-1L)
+
+    @androidx.annotation.VisibleForTesting
+    internal fun resetInternalWifiOffForTesting() {
+        lastInternalWifiOffElapsedMs.set(-1L)
+    }
+
+    /** True shortly after Shizuku+ itself switched adb_wifi_enabled off (auto-disable, TCP guard). */
+    fun wasRecentInternalWifiOff(windowMs: Long = 5_000L): Boolean {
+        val at = lastInternalWifiOffElapsedMs.get()
+        if (at < 0L) return false
+        val age = android.os.SystemClock.elapsedRealtime() - at
+        return age in 0L..windowMs
+    }
+
     /**
      * Settings.Global write for the adb_* keys. Android 17 also wants MANAGE_DEBUGGING for these,
      * which an app can't hold, so the direct write throws SecurityException even with
@@ -47,6 +64,9 @@ object SettingsHelper {
         key: String,
         value: Long,
     ): Boolean {
+        if (key == "adb_wifi_enabled" && value == 0L) {
+            lastInternalWifiOffElapsedMs.set(android.os.SystemClock.elapsedRealtime())
+        }
         try {
             if (Settings.Global.putLong(context.contentResolver, key, value)) return true
         } catch (e: SecurityException) {
@@ -96,17 +116,24 @@ object SettingsHelper {
     private fun putGlobalViaShell(
         key: String,
         value: Long,
-    ): Boolean =
-        try {
+    ): Boolean {
+        if (key == "adb_wifi_enabled" && value == 0L) {
+            lastInternalWifiOffElapsedMs.set(android.os.SystemClock.elapsedRealtime())
+        }
+        return try {
             if (!rikka.shizuku.Shizuku.pingBinder()) return false
             val p = rikka.shizuku.Shizuku.newProcess(arrayOf("settings", "put", "global", key, value.toString()), null, null)
             val ok = p.waitFor() == 0
             runCatching { p.destroy() }
+            if (key == "adb_wifi_enabled" && value == 0L) {
+                lastInternalWifiOffElapsedMs.set(android.os.SystemClock.elapsedRealtime())
+            }
             ok
         } catch (e: Exception) {
             timber.log.Timber.w(e, "Shell write of %s failed", key)
             false
         }
+    }
 
     fun hasWriteSecureSettings(context: Context): Boolean = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 

@@ -3,10 +3,14 @@ package af.shizuku.manager.utils
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import android.content.Context
+import android.database.ContentObserver
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import android.os.UserManager
+import android.provider.Settings
 import timber.log.Timber
 
 /**
@@ -38,12 +42,27 @@ object ReconnectTrigger {
     /** The Wi-Fi/Ethernet network last seen, so onLost can tell whether it was the LAN that dropped. */
     @Volatile private var lanNetwork: Network? = null
 
+    @Volatile private var lastObservedWifiAdbEnabled: Boolean? = null
+
+    @androidx.annotation.VisibleForTesting
+    internal var stateProviderForTesting: (() -> ShizukuStateMachine.State)? = null
+
     @Synchronized
     fun install(context: Context) {
         if (registered) return
         val app = context.applicationContext
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
         runCatching {
+            lastObservedWifiAdbEnabled = isWifiAdbEnabled(app)
+            app.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(WIFI_KEY),
+                false,
+                object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) {
+                        onWifiAdbSettingChanged(app, isWifiAdbEnabled(app))
+                    }
+                },
+            )
             cm.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onCapabilitiesChanged(
@@ -157,6 +176,56 @@ object ReconnectTrigger {
                 }
             }.onFailure { Timber.tag(TAG).w(it, "adb_wifi_enabled restore failed") }
         }.start()
+    }
+
+    private fun isWifiAdbEnabled(context: Context): Boolean =
+        runCatching {
+            Settings.Global.getInt(context.contentResolver, WIFI_KEY, 0) != 0
+        }.getOrDefault(false)
+
+    @androidx.annotation.VisibleForTesting
+    internal fun resetWifiObserverForTesting(initialEnabled: Boolean? = null) {
+        lastObservedWifiAdbEnabled = initialEnabled
+        stateProviderForTesting = null
+    }
+
+    /**
+     * When the user switches Wireless debugging off on Wi-Fi (1 -> 0), count it as a user stop so
+     * Watchdog and AdbStartWorker don't turn it right back on (#353 in Shizuku-Next).
+     * Wi-Fi disconnects and Shizuku+'s own writes are ignored.
+     */
+    internal fun onWifiAdbSettingChanged(
+        context: Context,
+        enabled: Boolean,
+    ): Boolean {
+        val wasEnabled = lastObservedWifiAdbEnabled
+        lastObservedWifiAdbEnabled = enabled
+        if (wasEnabled != true || enabled) return false
+        if (!shouldTreatWifiAdbOffAsUserStop(context)) return false
+        Timber.tag(TAG).i("Wireless debugging switched off while on Wi-Fi — marking user stop")
+        UserStopFlag.mark()
+        runCatching {
+            af.shizuku.manager.database.ActivityLogManager.log(
+                "Shizuku",
+                context.packageName,
+                "Connection: Wireless debugging switched off by user; pausing auto-restart",
+            )
+        }
+        runCatching {
+            af.shizuku.manager.worker.AdbStartWorker
+                .cancel(context)
+        }
+        return true
+    }
+
+    internal fun shouldTreatWifiAdbOffAsUserStop(context: Context): Boolean {
+        if (!ShizukuSettings.isStopOnWirelessAdbOffEnabled()) return false
+        if (SettingsHelper.wasRecentInternalWifiOff()) return false
+        if (ShizukuSettings.getLastLaunchMode() != ShizukuSettings.LaunchMethod.ADB) return false
+        val currentState = stateProviderForTesting?.invoke() ?: ShizukuStateMachine.get()
+        if (currentState == ShizukuStateMachine.State.STARTING) return false
+        if (UserStopFlag.isSet()) return false
+        return NetworkStateHelper.isWifiConnected(context) || NetworkStateHelper.isHotspotEnabled(context)
     }
 
     private const val WIFI_KEY = "adb_wifi_enabled"

@@ -587,6 +587,8 @@
     <string name="settings_auto_enable_usb_debugging_summary">When neither USB nor wireless debugging is on, switch on USB debugging so Start can connect. Turn off if you keep it off for apps that refuse to run with it.</string>
     <string name="settings_auto_disable_usb_debugging">Auto-disable USB debugging</string>
     <string name="settings_auto_disable_usb_debugging_summary">Disable USB debugging when stopping Shizuku</string>
+    <string name="settings_stop_on_wireless_adb_off">Pause restart when wireless debugging turns off</string>
+    <string name="settings_stop_on_wireless_adb_off_summary">When you switch off wireless debugging on Wi-Fi, pause Watchdog and auto-reconnect instead of turning it back on.</string>
     <string name="settings_language">Language</string>
     <string name="settings_translation">Participate in translation</string>
     <string name="translation_coverage_line">Human %1$d%% · machine %2$d%%</string>
