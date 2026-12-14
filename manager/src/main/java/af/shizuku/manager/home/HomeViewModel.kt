@@ -166,30 +166,14 @@ class HomeViewModel(
                     if (envPort > 0) envPort.toString() else ""
                 }
         val usbState = readProp("sys.usb.state")
-        val recordedTransport = ShizukuSettings.getLastStartTransport()
-        val recordedPort = ShizukuSettings.getLastStartPort()
-
-        // Prefer the transport recorded when Shizuku+ started the server, because Wireless ADB
-        // and USB connections often turn off or unplug immediately after startup.
-        return when (recordedTransport) {
-            "wireless_adb" -> {
-                val port = tlsPort.ifEmpty { if (recordedPort > 0) recordedPort.toString() else "" }
-                if (port.isNotEmpty()) "Wireless ADB ($port)" else "Wireless ADB"
-            }
-            "adb_tcp" -> {
-                val port = tcpPort.ifEmpty { if (recordedPort > 0) recordedPort.toString() else "" }
-                if (port.isNotEmpty()) "ADB over TCP ($port)" else "ADB over TCP"
-            }
-            "adb_usb" -> "ADB (USB)"
-            "device_owner" -> "Device Owner"
-            else ->
-                when {
-                    tlsPort.isNotEmpty() -> "Wireless ADB ($tlsPort)"
-                    tcpPort.isNotEmpty() -> "ADB over TCP ($tcpPort)"
-                    usbState.contains("adb") -> "ADB (USB)"
-                    else -> "ADB"
-                }
-        }
+        return StartMethodResolver.resolve(
+            uid = uid,
+            recordedTransport = ShizukuSettings.getLastStartTransport(),
+            recordedPort = ShizukuSettings.getLastStartPort(),
+            liveTlsPort = tlsPort,
+            liveTcpPort = tcpPort,
+            liveUsbState = usbState,
+        )
     }
 
     /**

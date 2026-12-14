@@ -424,6 +424,7 @@ class ViewModel(
 
     private suspend fun startRoot() {
         log("Starting with root...\n")
+        ShizukuSettings.recordStartTransport("root", 0)
 
         return withContext(Dispatchers.IO) {
             if (!Shell.getShell().isRoot) {

@@ -287,7 +287,7 @@ open class SettingsActivity :
                         !(
                             af.shizuku.manager.widget.FloatingNavBar
                                 .isTopLevel(this@SettingsActivity) &&
-                                currentTitle == getString(R.string.settings_title)
+                                supportFragmentManager.backStackEntryCount == 0
                         ),
                     onNavigateUp = {
                         if (!onSupportNavigateUp()) {
