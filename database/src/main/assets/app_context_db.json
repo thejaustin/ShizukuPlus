@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "apps": {
     "com.topjohnwu.magisk": {
       "description": "Magisk: The systemless root solution. Shizuku+ spoofs its presence to other apps.",
@@ -540,6 +540,425 @@
       "description": "CleanBar: Status bar and system UI tuner leveraging Shizuku elevated commands.",
       "verified": true,
       "shizuku_aware": true
+    },
+    "com.machiav3lli.fdroid": {
+      "description": "Neo Store: Modern F-Droid client supporting unattended silent installs and updates via Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.fdroid.fdroid": {
+      "description": "F-Droid: Open-source Android app catalog with privileged/Shizuku-assisted package installs.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.fdroid.basic": {
+      "description": "F-Droid Basic: Lightweight F-Droid client supporting unattended background updates.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "dev.imranr.obtainium": {
+      "description": "Obtainium: Tracks and installs app releases directly from GitHub/GitLab with Shizuku silent installs.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.aefyr.sai": {
+      "description": "SAI (Split APKs Installer): Installs and exports split APK bundles via Shizuku without root.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus",
+        "storage_proxy"
+      ]
+    },
+    "com.rosan.installer.x": {
+      "description": "InstallerX: Advanced package installer with custom install flags, downgrade, and Shizuku backend.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.smartpack.packagemanager": {
+      "description": "Package Manager: Inspect, disable, uninstall, and extract system/user apps via Shizuku or ADB.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus",
+        "shell_interceptor"
+      ]
+    },
+    "com.sunilpaulmathew.debloater": {
+      "description": "Universal Android Debloater / De-Bloater: Safely disable or uninstall OEM bloatware via Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus",
+        "shell_interceptor"
+      ]
+    },
+    "me.piebridge.brevent": {
+      "description": "Brevent: Prevents background apps from running or waking up using Shizuku/ADB without root.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "superfreeze.tool.android": {
+      "description": "SuperFreezZ: Open-source app freezer that stops background apps via Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "package_governor_plus"
+      ]
+    },
+    "net.typeblog.shelter": {
+      "description": "Shelter: Isolates and freezes apps inside an Android Work Profile.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.legendsayantan.shizutools": {
+      "description": "ShizuTools: Multi-tool utility suite (mixed audio, app tweaks, shell helpers) built for Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.zzzmode.appopsx": {
+      "description": "AppOpsX: Fine-grained Android AppOps permission manager powered by Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "dev.bluehouse.enablevolte": {
+      "description": "Pixel IMS: Enables VoLTE, VoWiFi, and 5G carrier overrides on Pixel devices via Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.kdrag0n.android.theme": {
+      "description": "Repainter: Customizes Material You dynamic color palettes using Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.tribalfs.gmh": {
+      "description": "Galaxy MaxHz: Adaptive refresh rate, resolution, and Doze controls for Samsung via Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "shell_interceptor"
+      ]
+    },
+    "com.arter97.auto90": {
+      "description": "AutoHz: Per-app refresh rate controller using Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "display_tuner_plus"
+      ]
+    },
+    "com.farmerbb.taskbar": {
+      "description": "Taskbar: Desktop-style start menu and freeform window launcher enhanced by Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "window_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.farmerbb.secondscreen.free": {
+      "description": "SecondScreen: Changes display resolution and DPI for external monitors via Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "com.draco.resolutionchanger": {
+      "description": "Resolution Changer: Adjusts screen resolution and density via Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "display_tuner_plus"
+      ]
+    },
+    "com.draco.purr": {
+      "description": "Purr: Simple DPI and resolution scaler powered by Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "display_tuner_plus"
+      ]
+    },
+    "com.pittvandewitt.wavelet": {
+      "description": "Wavelet: Headphone EQ and AutoEq profiles; enhanced session detection with DUMP permission via Shizuku.",
+      "verified": true
+    },
+    "com.jamworks.dynamicspot": {
+      "description": "dynamicSpot: Interactive notification island; optional ADB/Shizuku setup for system tweaks.",
+      "verified": true,
+      "enhancements": [
+        "status_bar_governor_plus"
+      ]
+    },
+    "com.kieronquinn.app.taptap": {
+      "description": "Tap, Tap: Back-tap gesture port for Android devices with optional Shizuku enhancements.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus"
+      ]
+    },
+    "by4a.setedit22": {
+      "description": "SetEdit: Edits Android System, Secure, and Global settings tables via Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "in.sunilpaulmathew.ashell": {
+      "description": "aShell: Local ADB shell runner powered directly by Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.draco.ladb": {
+      "description": "LADB: Local ADB shell client over wireless debugging.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "eu.sisik.hackendebug": {
+      "description": "Bugjaeger: Mobile ADB toolkit for shell commands, package installs, and logcat.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "package_governor_plus"
+      ]
+    },
+    "com.dp.logcatapp": {
+      "description": "Logcat Reader: Lightweight open-source logcat viewer with READ_LOGS granted via Shizuku.",
+      "verified": true
+    },
+    "com.pluscubed.matlog": {
+      "description": "MatLog: Material logcat reader with live filtering and READ_LOGS support.",
+      "verified": true
+    },
+    "com.sdex.activityrunner": {
+      "description": "Activity Manager: Inspect and launch hidden app activities via Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus"
+      ]
+    },
+    "rk.android.app.shortcutmaker": {
+      "description": "Shortcut Maker: Creates custom shortcuts to activities, intents, and system settings.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus"
+      ]
+    },
+    "com.absinthe.libchecker": {
+      "description": "LibChecker: Inspects native libraries, components, and SDKs inside installed APKs.",
+      "verified": true
+    },
+    "com.aurora.warden": {
+      "description": "Warden: Scans installed apps for embedded trackers and loggers; can disable components via Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.eu.exodus_privacy.exodusprivacy": {
+      "description": "Exodus Privacy: Audits installed apps for known trackers and permissions.",
+      "verified": true
+    },
+    "com.paget96.batteryguru": {
+      "description": "Battery Guru: Deep battery health, Doze tuning, and wakelock analytics with Shizuku/ADB.",
+      "verified": true,
+      "enhancements": [
+        "activity_manager_plus"
+      ]
+    },
+    "com.gsamlabs.bbm": {
+      "description": "GSam Battery Monitor: Detailed battery and wakelock stats with BATTERY_STATS via Shizuku.",
+      "verified": true
+    },
+    "com.celzero.bravedns": {
+      "description": "RethinkDNS: Open-source firewall, DNS resolver, and WireGuard VPN.",
+      "verified": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "eu.faircode.netguard": {
+      "description": "NetGuard: Rootless per-app firewall using local VPN.",
+      "verified": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "net.kollnig.missioncontrol.fdroid": {
+      "description": "TrackerControl: Monitors and blocks hidden app trackers.",
+      "verified": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.omarea.vtools": {
+      "description": "Scene: Advanced performance, thermal, and app-management toolkit with ADB/Shizuku and root modes.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.xayah.databackup.foss": {
+      "description": "DataBackup: Open-source app & data backup tool with Shizuku/root shell support.",
+      "verified": true,
+      "enhancements": [
+        "storage_proxy",
+        "shell_interceptor"
+      ],
+      "root_support": "partial"
+    },
+    "nextapp.fx": {
+      "description": "FX File Explorer: File manager with elevated storage access via Storage Proxy and SU Bridge.",
+      "verified": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.llamalab.automate": {
+      "description": "Automate: Flowchart-based Android automation with privileged ADB/Shizuku shell blocks.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.termux.api": {
+      "description": "Termux:API: Exposes Android hardware and system APIs to Termux scripts.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.termux.boot": {
+      "description": "Termux:Boot: Runs Termux startup scripts automatically on device boot.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "me.weishu.kernelsu": {
+      "description": "KernelSU: Kernel-based root solution for GKI devices. Recognized by Shizuku+ root compatibility.",
+      "verified": true,
+      "root_support": "partial"
+    },
+    "me.bmax.apatch": {
+      "description": "APatch: Kernel patching root solution for Android devices.",
+      "verified": true,
+      "root_support": "partial"
+    },
+    "io.github.huskydg.magisk": {
+      "description": "Kitsune Mask (Magisk Delta): Community Magisk fork with SuList support.",
+      "verified": true,
+      "root_support": "partial"
+    },
+    "com.sukisu.ultra": {
+      "description": "SukiSU Ultra: Community KernelSU fork with extended kernel features.",
+      "verified": true,
+      "root_support": "partial"
+    },
+    "app.lawnchair": {
+      "description": "Lawnchair: Open-source launcher supporting QuickSwitch and Shizuku-assisted integrations.",
+      "verified": true
+    },
+    "com.ai.assistance.operit": {
+      "description": "Operit: On-device AI assistant leveraging Shizuku/ADB for system automation.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "app.morphe.manager": {
+      "description": "Morphe Manager: Open-source Android app patcher supporting Shizuku silent installs and updates.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "app.revanced.manager.flutter": {
+      "description": "ReVanced Manager: Modular Android app patcher with Shizuku/root-assisted install options.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.rosan.installer.x.revived": {
+      "description": "InstallerX Revived: Material 3 Expressive package installer with Shizuku/Dhizuku silent install backend.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "xyz.jmir.tachiyomi.mi": {
+      "description": "Aniyomi: Open-source anime & manga reader using Shizuku for unattended extension installs.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.lsposed.lspatch": {
+      "description": "LSPatch: Non-root Xposed module patching framework using Shizuku for seamless APK management.",
+      "verified": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.ackites.nrfr": {
+      "description": "Nrfr: Rootless SIM carrier & country code override tool powered by Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "flar2.homebutton": {
+      "description": "Button Mapper: Remaps hardware buttons with extended system triggers via ADB/Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.deniscerri.ytdl": {
+      "description": "YTDLnis: Open-source yt-dlp audio/video downloader for Android.",
+      "verified": true
+    },
+    "com.sameerasw.essentials": {
+      "description": "Essentials: Curated Android system utilities and customization tweaks enhanced by Shizuku.",
+      "verified": true,
+      "enhancements": [
+        "shell_interceptor",
+        "display_tuner_plus"
+      ]
+    },
+    "com.kieronquinn.app.classicpowermenu": {
+      "description": "Classic Power Menu: Restores Android 11-style power menu with Wallet & Device Controls via Shizuku/root.",
+      "verified": true,
+      "enhancements": [
+        "window_manager_plus"
+      ]
     }
   }
 }
