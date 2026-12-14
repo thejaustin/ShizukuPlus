@@ -165,7 +165,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     DEFAULT_TAB_ORDER.split(",")
                 }
             }
-        val resolved = keys.mapNotNull { tabForKey(it) }.distinctBy { it.key }
+        val resolved =
+            keys
+                .mapNotNull { tabForKey(it) }
+                .filter { it.key != "plugins" || ShizukuSettings.isExperimentalModulesPluginsEnabled() }
+                .distinctBy { it.key }
         val clamped = resolved.take(5)
         return if (clamped.size >= 2) clamped else listOfNotNull(tabForKey("home"), tabForKey("apps"), tabForKey("settings"))
     }

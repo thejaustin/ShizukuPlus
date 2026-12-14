@@ -306,7 +306,7 @@ class HomeAdapter(
                         addItem(AppBackupViewHolder.CREATOR, status, id)
                     }
                 ID_PLUGINS ->
-                    if (isEditMode || ShizukuSettings.isShowPluginsHomeCard()) {
+                    if (ShizukuSettings.isExperimentalModulesPluginsEnabled() && (isEditMode || ShizukuSettings.isShowPluginsHomeCard())) {
                         addItem(PluginsHomeViewHolder.CREATOR, null, id)
                     }
                 ID_DEVICE_CONTROL ->

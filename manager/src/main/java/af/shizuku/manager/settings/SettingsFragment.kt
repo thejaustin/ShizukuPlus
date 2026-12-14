@@ -103,7 +103,7 @@ class SettingsFragment : BaseSettingsFragment() {
         )
 
         findPreference<Preference>("nav_modules_plugins")?.apply {
-            isVisible = ShizukuSettings.isShowPluginsInSettings()
+            isVisible = ShizukuSettings.isExperimentalModulesPluginsEnabled() && ShizukuSettings.isShowPluginsInSettings()
             if (isVisible) {
                 val count =
                     af.shizuku.manager.plugin.PluginManager
