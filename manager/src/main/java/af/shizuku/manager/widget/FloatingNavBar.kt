@@ -251,6 +251,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             is SystemHubActivity -> R.id.nav_hub
             is ServiceDoctorActivity -> R.id.nav_doctor
             is ShellTutorialActivity -> R.id.nav_terminal
+            is af.shizuku.manager.settings.ModulesPluginsActivity -> R.id.nav_plugins
             is SettingsActivity -> R.id.nav_settings
             else -> null
         }
@@ -262,6 +263,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             R.id.nav_hub -> SystemHubActivity::class.java
             R.id.nav_doctor -> ServiceDoctorActivity::class.java
             R.id.nav_terminal -> ShellTutorialActivity::class.java
+            R.id.nav_plugins -> af.shizuku.manager.settings.ModulesPluginsActivity::class.java
             R.id.nav_settings -> SettingsActivity::class.java
             else -> null
         }
@@ -288,7 +290,10 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             root.animate().cancel()
             root.alpha = 1f
             root.translationY = 0f
+            root.scaleX = 1f
+            root.scaleY = 1f
             root.visibility = View.VISIBLE
+            barStates[root]?.hidden = false
         }
         val nav = root.findViewById<BottomNavigationView>(R.id.floating_nav)
 
@@ -306,19 +311,21 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
         }
 
-        // Arriving from another tab: start on that tab and slide the indicator across, so the bar
-        // reads as one persistent control even though each screen owns its own copy.
+        // Arriving from another tab (cold or warm switch): start on the previous tab and glide the
+        // indicator across, so the bar reads as one persistent control across screens.
         val from = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
         activity.intent?.removeExtra(EXTRA_FROM_ITEM)
         nav.setOnItemSelectedListener(null)
-        if (isNew && from in order && from != selected) {
+        if (from in order && from != selected) {
             nav.selectedItemId = from
             nav.postDelayed({
+                if (activity.isFinishing || activity.isDestroyed) return@postDelayed
                 nav.setOnItemSelectedListener(null)
                 nav.selectedItemId = selected
+                animateTabSelection(nav, selected)
                 attachSelectListener(activity, nav, selected)
                 attachLongPressListeners(activity, nav)
-            }, 90)
+            }, 45)
         } else {
             nav.selectedItemId = selected
             attachSelectListener(activity, nav, selected)
@@ -416,11 +423,17 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         nav: BottomNavigationView,
         selected: Int,
     ) {
-        // Tapping the current tab again scrolls its page back to the top (M3 reselect).
+        // Tapping the current tab again pops nested settings sub-pages back to root and scrolls to top (M3 reselect).
         nav.setOnItemReselectedListener { item ->
             af.shizuku.manager.utils.HapticUtils
                 .tap(nav)
             animateTabSelection(nav, item.itemId)
+            if (activity is SettingsActivity && activity.supportFragmentManager.backStackEntryCount > 0) {
+                activity.supportFragmentManager.popBackStack(
+                    null,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE,
+                )
+            }
             val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@setOnItemReselectedListener
             findRecyclerView(content)?.smoothScrollToPosition(0)
             findNestedScrollView(content)?.smoothScrollTo(0, 0)
@@ -445,10 +458,12 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         val itemView = nav.findViewById<View>(itemId) ?: return
         val iconView = itemView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: itemView
+        // Cancel any in-flight spring so rapid re-taps don't stack or jitter.
+        iconView.cancelAllSprings()
         // springTo follows the animation scale, so this is a no-op visually with animations off.
         val attr = com.google.android.material.R.attr.motionSpringFastSpatial
-        iconView.springTo(SpringAnimation.SCALE_X, 1.10f, attr)
-        iconView.springTo(SpringAnimation.SCALE_Y, 1.10f, attr) {
+        iconView.springTo(SpringAnimation.SCALE_X, 1.12f, attr)
+        iconView.springTo(SpringAnimation.SCALE_Y, 1.12f, attr) {
             iconView.springTo(SpringAnimation.SCALE_X, 1f, attr)
             iconView.springTo(SpringAnimation.SCALE_Y, 1f, attr)
         }
@@ -571,6 +586,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         bar: View,
         hide: Boolean,
     ) {
+        if (hide && bar.height == 0) return
         val distance = bar.height + (bar.layoutParams as FrameLayout.LayoutParams).bottomMargin
         val duration = ShizukuSettings.scaledAnimationDuration(if (hide) 200 else 280)
         val interpolator =
@@ -579,10 +595,13 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             } else {
                 af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE
             }
+        val targetScale = if (hide && !isDocked()) 0.96f else 1f
         bar
             .animate()
             .translationY(if (hide) distance.toFloat() else 0f)
             .alpha(if (hide) 0f else 1f)
+            .scaleX(targetScale)
+            .scaleY(targetScale)
             .setDuration(duration)
             .setInterpolator(interpolator)
             .start()

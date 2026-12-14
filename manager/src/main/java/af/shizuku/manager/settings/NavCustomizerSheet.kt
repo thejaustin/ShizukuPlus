@@ -150,7 +150,12 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
             persist()
         }
 
-        val allTabs = FloatingNavBar.ALL_TABS
+        val allTabs =
+            FloatingNavBar.ALL_TABS.filter {
+                it.key != "plugins" ||
+                    af.shizuku.manager.ShizukuSettings
+                        .isExperimentalModulesPluginsEnabled()
+            }
         val availableTabs = allTabs.filter { it.key !in activeKeys }
 
         Column(
@@ -381,6 +386,14 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 else -> RoundedCornerShape(18.dp)
             }
         val iconSize = if (style == FloatingNavBar.STYLE_COMPACT) 18.dp else 20.dp
+        val labelMode =
+            af.shizuku.manager.ShizukuSettings
+                .getFloatingNavLabelMode()
+        var selectedKey by remember(keys) {
+            mutableStateOf(
+                if ("home" in keys) "home" else keys.firstOrNull().orEmpty(),
+            )
+        }
 
         Box(
             modifier =
@@ -410,22 +423,43 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 ) {
                     keys.forEach { key ->
                         val tab = FloatingNavBar.tabForKey(key) ?: return@forEach
-                        val isSelected = key == "home" || (keys.none { it == "home" } && key == keys.firstOrNull())
+                        val isSelected = key == selectedKey
+                        val showLabel =
+                            when (labelMode) {
+                                "labeled" -> true
+                                "unlabeled" -> false
+                                else -> isSelected
+                            }
 
-                        Box(
+                        Column(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(44.dp)
-                                    .clip(tabShape)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                    ),
-                            contentAlignment = Alignment.Center,
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .pointerInput(key) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val down = awaitPointerEvent()
+                                                if (down.changes.any { it.pressed }) {
+                                                    selectedKey = key
+                                                }
+                                            }
+                                        }
+                                    },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .width(if (isSelected) 48.dp else 32.dp)
+                                        .height(26.dp)
+                                        .clip(tabShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                        ),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(tab.iconRes),
@@ -438,6 +472,8 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                                         },
                                     modifier = Modifier.size(iconSize),
                                 )
+                            }
+                            if (showLabel) {
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = stringResource(tab.titleRes),
@@ -446,7 +482,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                                     overflow = TextOverflow.Ellipsis,
                                     color =
                                         if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                            MaterialTheme.colorScheme.secondary
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                         },
