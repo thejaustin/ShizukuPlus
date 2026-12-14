@@ -89,8 +89,7 @@ jobs:
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           # Same heap as the release job in app.yml, so R8 doesn't run out of memory here only.
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
-          ./gradlew :manager:assembleShizukuplusRelease \
-            -x uploadSentryProguardMappingsShizukuplusRelease --stacktrace
+          ./gradlew :manager:assembleShizukuplusRelease --stacktrace
 
       - name: Enable KVM hardware acceleration
         if: steps.changed.outputs.run == 'true'

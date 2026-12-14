@@ -288,22 +288,17 @@ jobs:
             echo "artifactName=shizukuplus-debug.apk" >> $GITHUB_OUTPUT
             echo "filePath=${RENAMED}" >> $GITHUB_OUTPUT
           else
-            CMD="./gradlew :manager:assembleShizukuplusRelease :manager:assembleDropinRelease :dhizuku-compat:assembleRelease $ARGS"
-            # Without SENTRY_AUTH_TOKEN, manager/build.gradle turns off native-symbol and
-            # source-context upload, so the Sentry plugin never registers those tasks, and
-            # Gradle fails task selection on -x for a task that does not exist.
-            SENTRY_SKIP=""
-            if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-              SENTRY_SKIP="-x uploadSentryNativeSymbolsForShizukuplusRelease \
-                -x uploadSentryNativeSymbolsForDropinRelease \
-                -x sentryUploadSourceBundleShizukuplusRelease \
-                -x sentryUploadSourceBundleDropinRelease"
-            fi
-            eval $CMD --stacktrace --info \
-              -x uploadSentryProguardMappingsShizukuplusRelease \
-              -x uploadSentryProguardMappingsDropinRelease \
-              $SENTRY_SKIP \
-              -x :manager:lint
+            CMD="./gradlew :manager:assembleShizukuplusRelease :manager:assembleDropinRelease :dhizuku-compat:assembleRelease :plugin-sentry:packageSentryPlugin $ARGS"
+            eval $CMD --stacktrace --info -x :manager:lint
+
+            # Verify zero Sentry tracker classes remain in the base release APKs
+            for APK_TO_AUDIT in $(find manager/build/outputs/apk -name "*.apk" -type f); do
+              if unzip -p "$APK_TO_AUDIT" 'classes*.dex' | grep -a -q "Lio/sentry/"; then
+                echo "::error::Tracker audit failed: found Lio/sentry/ reference in $APK_TO_AUDIT"
+                exit 1
+              fi
+              echo "Tracker audit passed (0 Sentry classes): $APK_TO_AUDIT"
+            done
 
             sign_apk() {
               local FILE="$1"

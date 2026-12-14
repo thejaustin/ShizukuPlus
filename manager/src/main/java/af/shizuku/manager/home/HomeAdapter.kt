@@ -41,6 +41,7 @@ class HomeAdapter(
         const val ID_DEVICE_CONTROL = 12L
         const val ID_PERMISSION_MANAGER = 13L
         const val ID_ALL_HIDDEN = 14L
+        const val ID_PLUGINS = 15L
 
         private val DEFAULT_ORDER =
             listOf(
@@ -50,6 +51,7 @@ class HomeAdapter(
                 ID_START_ADB,
                 ID_AUTOMATION,
                 ID_BACKUP,
+                ID_PLUGINS,
                 ID_DEVICE_CONTROL,
                 ID_PERMISSION_MANAGER,
                 ID_LEARN_MORE,
@@ -114,6 +116,8 @@ class HomeAdapter(
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
                 // it starts hidden by default without polluting the hidden set for all users.
                 ShizukuSettings.setBackupCardVisible(!ShizukuSettings.isBackupCardVisible())
+            } else if (cardId == ID_PLUGINS) {
+                ShizukuSettings.setShowPluginsHomeCard(!ShizukuSettings.isShowPluginsHomeCard())
             } else {
                 val hiddenSet = ShizukuSettings.getHiddenHomeCards().toMutableSet()
                 if (cardId.toString() in hiddenSet) {
@@ -301,6 +305,10 @@ class HomeAdapter(
                     if (isEditMode || ShizukuSettings.isBackupCardVisible()) {
                         addItem(AppBackupViewHolder.CREATOR, status, id)
                     }
+                ID_PLUGINS ->
+                    if (isEditMode || ShizukuSettings.isShowPluginsHomeCard()) {
+                        addItem(PluginsHomeViewHolder.CREATOR, null, id)
+                    }
                 ID_DEVICE_CONTROL ->
                     if (ShizukuSettings.isDeviceControlHomeEnabled()) {
                         addItem(DeviceControlViewHolder.CREATOR, status, id)
@@ -334,6 +342,7 @@ class HomeAdapter(
         holder.itemView.tag =
             when (id) {
                 ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
+                ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
                 else -> id.toString() in hidden
             }
 
@@ -342,6 +351,7 @@ class HomeAdapter(
             val isHidden =
                 when (id) {
                     ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
+                    ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
                     else -> id.toString() in hidden
                 }
             val iconRes = if (isHidden) R.drawable.ic_visibility_off_24 else R.drawable.ic_visibility_24

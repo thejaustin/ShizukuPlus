@@ -54,6 +54,8 @@ object SettingsBackupManager {
             ShizukuSettings.Keys.KEY_WATCHDOG_VENDOR_BATTERY_REPORTED,
             // Ephemeral runtime state
             ShizukuSettings.Keys.KEY_SENTRY_LIMIT_REACHED,
+            // Custom Sentry DSN contains a project key; keep it local to this device
+            ShizukuSettings.Keys.KEY_SENTRY_CUSTOM_DSN,
             ShizukuSettings.Keys.KEY_SERVER_STARTED_BUILD,
             ShizukuSettings.Keys.KEY_LAST_SETTLED_STATE,
             af.shizuku.manager.doctor.StartFailureLog.KEY_KIND,

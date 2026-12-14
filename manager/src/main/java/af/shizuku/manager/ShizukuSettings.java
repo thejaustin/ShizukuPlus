@@ -162,6 +162,18 @@ public class ShizukuSettings {
 
         public static final String KEY_EXPRESSIVE_SHAPES = "expressive_shapes";
         public static final String KEY_SENTRY_LIMIT_REACHED = "sentry_limit_reached";
+        // Granular Sentry plugin privacy & diagnostics toggles
+        public static final String KEY_SENTRY_NON_FATAL_ENABLED = "sentry_non_fatal_enabled";
+        public static final String KEY_SENTRY_SESSION_TRACKING_ENABLED = "sentry_session_tracking_enabled";
+        public static final String KEY_SENTRY_BREADCRUMBS_ENABLED = "sentry_breadcrumbs_enabled";
+        public static final String KEY_SENTRY_ANR_ENABLED = "sentry_anr_enabled";
+        public static final String KEY_SENTRY_NDK_ENABLED = "sentry_ndk_enabled";
+        public static final String KEY_SENTRY_DEVICE_TAGS_ENABLED = "sentry_device_tags_enabled";
+        public static final String KEY_SENTRY_WIFI_ONLY_ENABLED = "sentry_wifi_only_enabled";
+        public static final String KEY_SENTRY_CUSTOM_DSN = "sentry_custom_dsn";
+        // Modules & Plugins hub placement toggles
+        public static final String KEY_SHOW_PLUGINS_IN_SETTINGS = "show_plugins_in_settings";
+        public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
         public static final String KEY_EXPRESSIVE_ANIMATIONS = "expressive_animations";
         public static final String KEY_CHANGELOG_STYLE = "changelog_style";
         public static final String KEY_HAPTIC_FEEDBACK = "haptic_feedback";
@@ -950,6 +962,110 @@ public class ShizukuSettings {
                     .putBoolean(Keys.KEY_CRASH_REPORTING_ASKED, true)
                     .apply();
         }
+    }
+
+    public static boolean isSentryNonFatalEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_NON_FATAL_ENABLED, true);
+    }
+
+    public static void setSentryNonFatalEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_NON_FATAL_ENABLED, enabled).apply();
+    }
+
+    /** Off by default so enabling crash reporting never beacons on launch unless opted in. */
+    public static boolean isSentrySessionTrackingEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SENTRY_SESSION_TRACKING_ENABLED, false);
+    }
+
+    public static void setSentrySessionTrackingEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_SESSION_TRACKING_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryBreadcrumbsEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_BREADCRUMBS_ENABLED, true);
+    }
+
+    public static void setSentryBreadcrumbsEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_BREADCRUMBS_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryAnrEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_ANR_ENABLED, true);
+    }
+
+    public static void setSentryAnrEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_ANR_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryNdkEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SENTRY_NDK_ENABLED, false);
+    }
+
+    public static void setSentryNdkEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_NDK_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryDeviceTagsEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_DEVICE_TAGS_ENABLED, true);
+    }
+
+    public static void setSentryDeviceTagsEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_DEVICE_TAGS_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryWifiOnlyEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SENTRY_WIFI_ONLY_ENABLED, false);
+    }
+
+    public static void setSentryWifiOnlyEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_WIFI_ONLY_ENABLED, enabled).apply();
+    }
+
+    @NonNull
+    public static String getSentryCustomDsn() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "";
+        String v = p.getString(Keys.KEY_SENTRY_CUSTOM_DSN, "");
+        return v != null ? v : "";
+    }
+
+    public static void setSentryCustomDsn(@NonNull String dsn) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putString(Keys.KEY_SENTRY_CUSTOM_DSN, dsn.trim()).apply();
+    }
+
+    public static boolean isShowPluginsInSettings() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SHOW_PLUGINS_IN_SETTINGS, true);
+    }
+
+    public static void setShowPluginsInSettings(boolean show) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_IN_SETTINGS, show).apply();
+    }
+
+    public static boolean isShowPluginsHomeCard() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, false);
+    }
+
+    public static void setShowPluginsHomeCard(boolean show) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, show).apply();
     }
 
     /** Whether Tasker/Locale-compatible apps may start and stop the server through the plugin. */

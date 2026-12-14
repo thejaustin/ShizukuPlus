@@ -21,4 +21,5 @@
     <item name="tag_icon_glyph_tinted" type="id" />
     <item name="nav_doctor" type="id" />
     <item name="nav_terminal" type="id" />
+    <item name="nav_plugins" type="id" />
 </resources>

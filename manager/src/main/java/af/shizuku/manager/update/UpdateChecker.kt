@@ -1,8 +1,8 @@
 package af.shizuku.manager.update
 
 import af.shizuku.manager.BuildConfig
+import af.shizuku.telemetry.Telemetry
 import android.util.Xml
-import io.sentry.Sentry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -75,44 +75,42 @@ object UpdateChecker {
      */
     suspend fun checkForUpdate(channel: String = "stable"): CheckResult =
         withContext(Dispatchers.IO) {
-            val transaction = Sentry.startTransaction("UpdateCheck", "check_for_update")
-            Sentry.getSpan()?.setTag("channel", channel)
+            val span = Telemetry.startSpan("UpdateCheck", "check_for_update")
+            span?.setTag("channel", channel)
 
             try {
                 for (attempt in 0 until 2) {
                     if (attempt > 0) delay(RETRY_DELAY_MS)
-                    val span = transaction.startChild("github_api", "attempt_$attempt")
                     try {
                         val result = checkViaApi(channel)
-                        span.finish(io.sentry.SpanStatus.OK)
+                        span?.finish(ok = true)
                         return@withContext result
                     } catch (e: Exception) {
-                        span.throwable = e
-                        span.finish(io.sentry.SpanStatus.INTERNAL_ERROR)
                         if (e.isNetworkError()) {
                             Timber.tag(TAG).w("Update check attempt ${attempt + 1} failed (network): ${e.message}")
                         } else {
-                            Sentry.captureException(e)
+                            Telemetry.captureException(e)
+                            span?.finish(ok = false)
                             return@withContext CheckResult.NetworkError
                         }
                     }
                 }
 
                 Timber.tag(TAG).w("API unreachable after 2 attempts, trying Atom feed fallback")
-                val fallbackSpan = transaction.startChild("atom_feed", "fallback")
                 try {
                     val fallback = checkViaAtomFeed()
-                    fallbackSpan.finish(io.sentry.SpanStatus.OK)
-                    if (fallback != null) return@withContext CheckResult.UpdateAvailable(fallback)
+                    if (fallback != null) {
+                        span?.finish(ok = true)
+                        return@withContext CheckResult.UpdateAvailable(fallback)
+                    }
                 } catch (e: Exception) {
-                    fallbackSpan.throwable = e
-                    fallbackSpan.finish(io.sentry.SpanStatus.INTERNAL_ERROR)
                     Timber.tag(TAG).w(e, "Atom feed fallback also failed")
                 }
 
+                span?.finish(ok = false)
                 CheckResult.NetworkError
             } finally {
-                transaction.finish()
+                span?.finish(ok = true)
             }
         }
 

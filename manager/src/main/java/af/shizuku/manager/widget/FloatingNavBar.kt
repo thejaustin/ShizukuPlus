@@ -139,6 +139,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             ),
             TabSpec("doctor", R.id.nav_doctor, R.string.home_service_doctor_title, R.string.nav_tab_doctor_desc, R.drawable.ic_medical_services_24, ServiceDoctorActivity::class.java, shortcuts = listOf(SC_ROOT)),
             TabSpec("terminal", R.id.nav_terminal, R.string.home_terminal_title, R.string.nav_tab_terminal_desc, R.drawable.ic_terminal_24, ShellTutorialActivity::class.java, shortcuts = listOf(SC_SCRIPTING)),
+            TabSpec("plugins", R.id.nav_plugins, R.string.nav_plugins, R.string.nav_tab_plugins_desc, R.drawable.ic_integration_instructions_24, af.shizuku.manager.settings.ModulesPluginsActivity::class.java),
             TabSpec("settings", R.id.nav_settings, R.string.nav_settings, R.string.nav_tab_settings_desc, R.drawable.ic_settings_outline_24, SettingsActivity::class.java, shortcuts = listOf(SC_ROOT, SC_DOCTOR)),
         )
 

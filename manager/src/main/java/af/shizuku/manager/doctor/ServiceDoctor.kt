@@ -14,12 +14,11 @@ import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
+import af.shizuku.telemetry.Telemetry
 import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -641,10 +640,9 @@ object ServiceDoctor {
         if (isAutoHealingActive.compareAndSet(false, true)) {
             doctorScope.launch {
                 try {
-                    Sentry.addBreadcrumb(
-                        Breadcrumb("ServiceDoctor: Triggering adaptive background self-healing").apply {
-                            category = "shizuku.doctor"
-                        },
+                    Telemetry.addBreadcrumb(
+                        message = "ServiceDoctor: Triggering adaptive background self-healing",
+                        category = "shizuku.doctor",
                     )
                     delay(1500) // Brief delay to let transient state settle
                     val report = autoHeal(context)

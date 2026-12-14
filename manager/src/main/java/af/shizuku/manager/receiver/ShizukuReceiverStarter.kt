@@ -15,6 +15,8 @@ import af.shizuku.manager.starter.Starter
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.worker.AdbStartWorker
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.app.Notification
 import android.app.NotificationChannel
@@ -34,8 +36,6 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.topjohnwu.superuser.Shell
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -652,7 +652,7 @@ object ShizukuReceiverStarter {
         context: Context,
         forceStart: Boolean = false,
     ) {
-        Sentry.addBreadcrumb(Breadcrumb("Background Root start initiated").apply { category = "shizuku.starter" })
+        Telemetry.addBreadcrumb("Background Root start initiated", category = "shizuku.starter")
         if (!Shell.getShell().isRoot) {
             Shell.getCachedShell()?.close()
             // Plan B: Try direct su binary execution if su lives outside standard PATH (e.g. KernelSU / APatch / custom_su_path)
@@ -676,21 +676,19 @@ object ShizukuReceiverStarter {
                     }
                     Timber.tag(AppConstants.TAG).w("Direct su fallback failed for %s", suCandidates)
                     recoverFromFailedStart()
-                    Sentry.addBreadcrumb(
-                        Breadcrumb("Background Root start failed - direct su failed").apply {
-                            category = "shizuku.starter"
-                            level = io.sentry.SentryLevel.WARNING
-                        },
+                    Telemetry.addBreadcrumb(
+                        message = "Background Root start failed - direct su failed",
+                        category = "shizuku.starter",
+                        level = TelemetryLevel.WARNING,
                     )
                     tryFallbackToAdbFromRoot(context, forceStart)
                 }
                 return
             }
-            Sentry.addBreadcrumb(
-                Breadcrumb("Background Root start failed - no root").apply {
-                    category = "shizuku.starter"
-                    level = io.sentry.SentryLevel.WARNING
-                },
+            Telemetry.addBreadcrumb(
+                message = "Background Root start failed - no root",
+                category = "shizuku.starter",
+                level = TelemetryLevel.WARNING,
             )
             tryFallbackToAdbFromRoot(context, forceStart)
             return
@@ -704,22 +702,20 @@ object ShizukuReceiverStarter {
                 // left in STARTING, which update() preserves indefinitely while the binder is dead —
                 // so the watchdog (which only reacts to CRASHED) never retries and the UI shows a
                 // perpetual "Starting…".
-                Sentry.addBreadcrumb(
-                    Breadcrumb("Background Root start failed: starter exited ${result.code}").apply {
-                        category = "shizuku.starter"
-                        level = io.sentry.SentryLevel.ERROR
-                    },
+                Telemetry.addBreadcrumb(
+                    message = "Background Root start failed: starter exited ${result.code}",
+                    category = "shizuku.starter",
+                    level = TelemetryLevel.ERROR,
                 )
                 Timber.tag(AppConstants.TAG).e("Root starter exited with code ${result.code}")
                 recoverFromFailedStart()
                 tryFallbackToAdbFromRoot(context, forceStart)
             }
         } catch (e: Exception) {
-            Sentry.addBreadcrumb(
-                Breadcrumb("Background Root start failed: ${e.message}").apply {
-                    category = "shizuku.starter"
-                    level = io.sentry.SentryLevel.ERROR
-                },
+            Telemetry.addBreadcrumb(
+                message = "Background Root start failed: ${e.message}",
+                category = "shizuku.starter",
+                level = TelemetryLevel.ERROR,
             )
             Timber.tag(AppConstants.TAG).e(e, "Failed to start Shizuku with root")
             recoverFromFailedStart()

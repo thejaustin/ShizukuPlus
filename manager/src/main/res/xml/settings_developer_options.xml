@@ -70,6 +70,13 @@
             android:summary="@string/settings_reset_recommendations_summary"
             android:icon="@drawable/ic_settings_suggest_24" />
 
+        <Preference
+            android:key="dev_sentry_plugin"
+            android:title="@string/sentry_plugin_title"
+            android:summary="@string/sentry_plugin_status_not_installed"
+            android:icon="@drawable/ic_bug_report_24"
+            android:fragment="af.shizuku.manager.settings.SentryPluginSettingsFragment" />
+
         <!-- Key kept from the old "Vector acceleration" row: all it ever did was offer a crash report on
              the next launch of a build without automatic crash reporting (MainActivity). -->
         <af.shizuku.manager.settings.GrayableIconSwitchPreference

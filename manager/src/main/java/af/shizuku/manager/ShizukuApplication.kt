@@ -10,6 +10,8 @@ import af.shizuku.manager.utils.AppContextSettingsImpl
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.ThemeDelegateImpl
 import af.shizuku.manager.worker.RemoteDbSyncWorker
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -23,10 +25,6 @@ import androidx.core.os.LocaleListCompat
 import androidx.work.Configuration
 import com.airbnb.mvrx.Mavericks
 import com.topjohnwu.superuser.Shell
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
-import io.sentry.android.core.SentryAndroid
-import io.sentry.android.timber.SentryTimberTree
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +44,7 @@ import timber.log.Timber
  * Shizuku+ Application class
  *
  * Initialization order:
- * 1. Sentry (for crash reporting)
+ * 1. Optional telemetry plugin (only if installed & enabled by user)
  * 2. Static components (native libraries)
  * 3. Settings and managers
  * 4. State machine
@@ -141,345 +139,31 @@ class ShizukuApplication :
     }
 
     /**
-     * Initialize Sentry FIRST to catch all crashes including early startup failures
+     * Initialize the optional Sentry telemetry plugin if the user installed and enabled it.
+     * Base APK contains zero Sentry SDK classes; when disabled or uninstalled, [Telemetry]
+     * stays bound to [af.shizuku.telemetry.NoOpTelemetryPlugin].
      */
-    internal fun initializeSentryEarly() {
-        if (BuildConfig.SENTRY_DSN.isEmpty()) {
-            Timber.w("Sentry DSN is empty, skipping initialization")
-            return
-        }
-        // Consent first: nothing is sent until the user said yes (first-run prompt or setting).
+    internal fun initializeTelemetryPlugin() {
         if (!ShizukuSettings.isCrashReportingEnabled()) {
             Timber.i("Crash reporting is off")
+            Telemetry.detach()
             return
         }
-        if (Sentry.isEnabled()) return
+        if (Telemetry.isActive()) return
 
         af.shizuku.manager.utils.SentryEventDeduper
             .resetIfWindowExpired()
 
         if (ShizukuSettings.isSentryLimitReached()) {
-            Timber.i("Sentry quota reached, skipping initialization")
+            Timber.i("Telemetry quota reached, skipping plugin initialization")
             return
         }
 
         try {
-            SentryAndroid.init(this) { options ->
-                options.dsn = BuildConfig.SENTRY_DSN
-
-                // Screenshot/view-hierarchy attachments are billed against a separate (much
-                // smaller) attachment quota and bloat every event's payload size. This project
-                // is free-tier only (no budget for a paid plan), and per the class doc above
-                // Sentry here is "for crash reporting" - not full debugging context capture -
-                // so these stay off to conserve quota. Re-enable only if actively debugging a
-                // specific hard-to-diagnose UI issue, then turn back off.
-                options.isAttachScreenshot = false
-                options.isAttachViewHierarchy = false
-
-                // Screenshots are never attached: they can show anything on screen.
-
-                // Breadcrumbs are bundled into the event itself (not separately billed), so
-                // keep them for context. isEnableUserInteractionTracing and
-                // isEnableAutoActivityLifecycleTracing generate performance "transaction"
-                // events on their own quota, unrelated to actual crashes - since this project
-                // only needs crash reporting (not APM), those stay off entirely.
-                options.isEnableUserInteractionTracing = false
-                options.isEnableUserInteractionBreadcrumbs = true
-                options.isEnableAutoActivityLifecycleTracing = false
-
-                // ANR detection — 10s threshold avoids false positives from privileged
-                // system calls (__epoll_pwait / __ioctl) in the event loop
-                options.isAnrEnabled = true
-                options.anrTimeoutIntervalMillis = 10000L
-
-                // Performance monitoring / profiling off entirely - this is the single
-                // largest quota drain relative to actual crash-reporting value: at any sample
-                // rate > 0 it generates a transaction (and, with profilesSampleRate > 0, a
-                // profile) for every sampled activity lifecycle across every user's session,
-                // continuously, whether or not anything is actually wrong. None of that is
-                // needed for "did the app crash and why" - only error events are.
-                options.tracesSampleRate = 0.0
-                options.profilesSampleRate = 0.0
-
-                // Release tracking with GitHub integration
-                options.release = "shizuku-plus@${BuildConfig.VERSION_NAME}"
-                options.environment = if (BuildConfig.DEBUG) "development" else "production"
-                options.dist = "${BuildConfig.VERSION_CODE}"
-
-                // Session tracking for crash-free rate
-                options.isEnableAutoSessionTracking = true
-                options.sessionTrackingIntervalMillis = 30000L
-
-                // Include breadcrumbs for navigation tracking
-                options.maxBreadcrumbs = 100
-                // Logs become breadcrumbs: strip addresses, network names and emails first.
-                options.setBeforeBreadcrumb { breadcrumb, _ ->
-                    breadcrumb.message =
-                        af.shizuku.manager.utils.TelemetryScrubber
-                            .scrub(breadcrumb.message)
-                    breadcrumb
-                }
-
-                // Send default PII (for device info, not user data)
-                options.isSendDefaultPii = false
-
-                // Enable NDK crash reporting
-                options.isEnableNdk = true
-
-                // Add context about the app
-                options.setBeforeSend { event, _ ->
-                    // 1. Drop coroutine cancellations
-                    val throwable = event.throwable
-                    if (throwable is kotlinx.coroutines.CancellationException) return@setBeforeSend null
-
-                    // 2. Drop expected ADB connection failures (transient or user-induced)
-                    if (throwable is java.io.EOFException ||
-                        throwable is java.net.SocketException ||
-                        throwable is java.net.SocketTimeoutException ||
-                        throwable is java.net.ConnectException ||
-                        throwable is javax.net.ssl.SSLException ||
-                        throwable?.javaClass?.simpleName == "AdbKeyException" ||
-                        throwable?.javaClass?.simpleName == "AdbInvalidPairingCodeException"
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 3. Drop "Not an attached client" SecurityExceptions
-                    // (Common when apps call Shizuku immediately before the binder is received)
-                    if (throwable is SecurityException && throwable.message?.contains("is not an attached client") == true) {
-                        return@setBeforeSend null
-                    }
-                    // Same refusal from older servers, as IllegalStateException; caught ones only.
-                    if (!event.isCrashed && throwable is IllegalStateException && throwable.message?.contains("Not an attached client") == true) {
-                        return@setBeforeSend null
-                    }
-
-                    // 4. Drop FileNotFoundException for last_crash.txt — this file simply
-                    // doesn't exist on fresh installs or after a cache clear, and reading
-                    // it without a prior exists() check is expected behaviour in the crash
-                    // reporter. Not an actionable bug.
-                    if (throwable is java.io.FileNotFoundException &&
-                        throwable.message?.contains("last_crash") == true
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 5. Drop BackgroundServiceStartNotAllowedException / IllegalStateException
-                    // thrown when the OS refuses to start ShizukuLiveService from background.
-                    // These are caught at the call-site; Sentry captures them via the global
-                    // uncaught handler before our catch block in older SDK versions. They are
-                    // expected on API 31+ when the app is backgrounded.
-                    val simpleName = throwable?.javaClass?.simpleName ?: ""
-                    if (simpleName == "BackgroundServiceStartNotAllowedException" ||
-                        (
-                            throwable is IllegalStateException &&
-                                (
-                                    throwable.message?.contains("startForegroundService") == true ||
-                                        // Plain startService() from background on API 31+ (AutomationService /
-                                        // ShizukuLiveService). Already caught at the call site; expected, not a bug.
-                                        throwable.message?.contains("Not allowed to start service") == true
-                                )
-                        )
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    val message = throwable?.message ?: ""
-
-                    // 6. Drop hardware-keystore failures — OEM TrustZone/StrongBox (TEE) issues,
-                    //    not app bugs and not fixable from app code.
-                    if (simpleName == "KeyStoreException" ||
-                        (simpleName == "ProviderException" && message.contains("eystore")) ||
-                        message.contains("AndroidKeyStore is unusable") ||
-                        message.contains("Keystore operation failed")
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 7. Drop device-storage failures — full disk / filesystem IO (device state).
-                    if (simpleName == "SQLiteFullException" ||
-                        simpleName == "SQLiteDiskIOException" ||
-                        message.contains("ENOSPC") ||
-                        message.contains("No space left on device") ||
-                        message.contains("disk I/O error")
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 8. Drop the OEM WifiInfo-redaction SecurityException thrown out of
-                    //    ConnectivityManager.getNetworkCapabilities() on some ROMs — already caught
-                    //    defensively (AutomationService.checkNetworkState); non-eliminable from app code.
-                    if (throwable is SecurityException &&
-                        (message.contains("ACCESS_WIFI_STATE") || message.contains("getNetworkCapabilities"))
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 9. Drop SQLiteCantOpenDatabaseException for missing databases directory
-                    // (Happens sporadically when OS or user clears data/cache while in background)
-                    if (simpleName == "SQLiteCantOpenDatabaseException" &&
-                        throwable?.message?.contains("doesn't exist") == true
-                    ) {
-                        return@setBeforeSend null
-                    }
-                    // The same, or WorkManager touched before the first unlock, wrapped in another
-                    // exception (SHIZUKUPLUS-AE/AG/AR). Caught ones only, so a crash still reports.
-                    val causes = generateSequence(throwable) { it.cause }.take(8).toList()
-                    if (!event.isCrashed &&
-                        causes.any {
-                            (it.javaClass.simpleName == "SQLiteCantOpenDatabaseException" && it.message?.contains("doesn't exist") == true) ||
-                                it.message?.contains("direct boot") == true
-                        }
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 10. Drop Hardware Keystore failures (KeyPermanentlyInvalidatedException / KeyStoreException)
-                    if (throwable is java.security.KeyStoreException ||
-                        throwable is java.security.UnrecoverableKeyException ||
-                        simpleName == "KeyPermanentlyInvalidatedException" ||
-                        simpleName == "KeyStoreException"
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 11. Drop DeadObjectException from binder IPC when process terminates
-                    if (throwable is android.os.DeadObjectException || simpleName == "DeadObjectException") {
-                        return@setBeforeSend null
-                    }
-                    // Wrapped in RuntimeException (ShizukuRemoteProcess.destroy and friends); caught ones only.
-                    if (!event.isCrashed && causes.any { it is android.os.DeadObjectException }) {
-                        return@setBeforeSend null
-                    }
-
-                    // 12. Drop SecurityException for non-changeable system permissions
-                    if (throwable is SecurityException && throwable.message?.contains("is not a changeable permission type") == true) {
-                        return@setBeforeSend null
-                    }
-
-                    // 13. Crash deduplication — drop repeated occurrences of identical errors within 15 mins
-                    val eventTag = event.exceptions?.firstOrNull()?.type ?: event.throwable?.javaClass?.simpleName ?: "Error"
-                    val eventMsg = event.exceptions?.firstOrNull()?.value ?: event.message?.formatted ?: event.throwable?.message ?: ""
-                    if (!af.shizuku.manager.utils.SentryEventDeduper
-                            .shouldSend(eventTag, eventMsg)
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // 14. Session event cap — stop a crash/error loop from draining the quota
-                    if (sentrySessionEventCount.incrementAndGet() > MAX_SENTRY_EVENTS_PER_SESSION) {
-                        return@setBeforeSend null
-                    }
-
-                    // 15. Daily persistent event cap — hard stop at device daily limit (max 10/day)
-                    if (!af.shizuku.manager.utils.SentryEventDeduper
-                            .checkDailyLimitAndIncrement()
-                    ) {
-                        return@setBeforeSend null
-                    }
-
-                    // Add build config info to events
-                    event.setTag("version_name", BuildConfig.VERSION_NAME)
-                    event.setTag("version_code", BuildConfig.VERSION_CODE.toString())
-                    event.setTag("build_type", if (BuildConfig.DEBUG) "debug" else "release")
-
-                    // Add system state at time of crash
-                    try {
-                        event.setTag("shizuku_state", if (Shizuku.pingBinder()) "connected" else "disconnected")
-                        event.setTag("is_rooted", Shell.isAppGrantedRoot().toString())
-
-                        // Deep Vendor Diagnostics for Triage
-                        event.setTag("manufacturer", Build.MANUFACTURER)
-                        if (af.shizuku.manager.utils.EnvironmentUtils
-                                .isSamsung()
-                        ) {
-                            event.setTag(
-                                "oneui_version",
-                                af.shizuku.manager.utils.EnvironmentUtils
-                                    .getOneUiVersion()
-                                    .toString(),
-                            )
-                        }
-                        if (af.shizuku.manager.utils.EnvironmentUtils
-                                .isOppo() ||
-                            af.shizuku.manager.utils.EnvironmentUtils
-                                .isOnePlus()
-                        ) {
-                            event.setTag(
-                                "coloros_version",
-                                af.shizuku.manager.utils.EnvironmentUtils
-                                    .getColorOsVersion(),
-                            )
-                        }
-                        if (af.shizuku.manager.utils.EnvironmentUtils
-                                .isXiaomi()
-                        ) {
-                            event.setTag(
-                                "hyperos_version",
-                                af.shizuku.manager.utils.EnvironmentUtils
-                                    .getHyperOsVersion(),
-                            )
-                        }
-                        if (af.shizuku.manager.utils.EnvironmentUtils
-                                .isTCL()
-                        ) {
-                            event.setTag("vendor", "tcl")
-                        }
-                    } catch (_: Exception) {
-                        // Ignore errors during state collection
-                    }
-
-                    // Same scrub as breadcrumbs: exception messages can carry addresses ("connect to
-                    // 192.168.1.5:5555 failed").
-                    event.message?.let { m ->
-                        m.formatted =
-                            af.shizuku.manager.utils.TelemetryScrubber
-                                .scrub(m.formatted)
-                        m.message =
-                            af.shizuku.manager.utils.TelemetryScrubber
-                                .scrub(m.message)
-                    }
-                    event.exceptions?.forEach { ex ->
-                        ex.value =
-                            af.shizuku.manager.utils.TelemetryScrubber
-                                .scrub(ex.value)
-                    }
-
-                    // Our handler saved the crash log just before Sentry's ran: stamp it with this
-                    // event's id, so a crash report filed on GitHub names its exact Sentry issue.
-                    if (event.isCrashed) {
-                        event.eventId?.let {
-                            af.shizuku.manager.utils.CrashHandler
-                                .noteSentryEvent(this, it.toString())
-                        }
-                    }
-
-                    event
-                }
-            }
-
-            // Set user context (anonymous, for crash grouping)
-            Sentry.setUser(null) // Anonymous user
-            Sentry.setTag("app_variant", BuildConfig.VERSION_NAME)
-
-            // Plant Sentry Timber tree to automatically capture logs as breadcrumbs
-            // Sentry 8.x requires: (scopes, minEventLevel, minBreadcrumbLevel)
-            try {
-                Timber.plant(
-                    io.sentry.android.timber.SentryTimberTree(
-                        io.sentry.ScopesAdapter.getInstance(),
-                        io.sentry.SentryLevel.ERROR,
-                        io.sentry.SentryLevel.INFO,
-                    ),
-                )
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to plant SentryTimberTree")
-            }
-
-            Timber.d("Sentry initialized with release tracking and advanced monitoring")
+            af.shizuku.manager.plugin.PluginManager
+                .startSentryPlugin(this)
         } catch (e: Exception) {
-            Timber.e(e, "Failed to initialize Sentry early")
-            // Don't throw - allow app to continue even if Sentry fails
+            Timber.e(e, "Failed to initialize telemetry plugin")
         }
     }
 
@@ -515,7 +199,7 @@ class ShizukuApplication :
                 // Log and report but do NOT rethrow — ADB pairing features degrade gracefully.
                 // Common causes: SELinux policy on vendor ROMs, missing system dependency.
                 Timber.e(e, "libadb.so failed to load — ADB pairing features disabled")
-                Sentry.captureException(RuntimeException("libadb.so failed to load: ${e.message}", e))
+                Telemetry.captureException(RuntimeException("libadb.so failed to load: ${e.message}", e))
             }
         }
     }
@@ -784,33 +468,26 @@ class ShizukuApplication :
                     return@addSentryEventListener
                 }
 
-                val sentryLevel =
+                val telemetryLevel =
                     when (levelStr.uppercase()) {
-                        "INFO" -> io.sentry.SentryLevel.INFO
-                        "WARN", "WARNING" -> io.sentry.SentryLevel.WARNING
-                        "ERROR" -> io.sentry.SentryLevel.ERROR
-                        "FATAL" -> io.sentry.SentryLevel.FATAL
-                        "DEBUG" -> io.sentry.SentryLevel.DEBUG
-                        else -> io.sentry.SentryLevel.ERROR
+                        "INFO" -> TelemetryLevel.INFO
+                        "WARN", "WARNING" -> TelemetryLevel.WARNING
+                        "ERROR" -> TelemetryLevel.ERROR
+                        "FATAL" -> TelemetryLevel.FATAL
+                        "DEBUG" -> TelemetryLevel.DEBUG
+                        else -> TelemetryLevel.ERROR
                     }
 
-                io.sentry.Sentry.withScope { scope ->
-                    scope.setTag("server_side", "true")
-                    scope.setTag("server_tag", tag)
-                    val event = io.sentry.SentryEvent()
-                    event.level = sentryLevel
-                    val sentryMessage = io.sentry.protocol.Message()
-                    sentryMessage.formatted = "[$tag] $message"
-                    event.message = sentryMessage
-                    // Group by the server message, not by this listener's obfuscated frames, which
-                    // change every release and split one server bug into several issues.
-                    event.fingerprints = listOf("server", tag, message.replace(Regex("\\d+"), "#"))
+                val stacktrace =
                     jsonObject.optString("stacktrace").takeIf { it.isNotBlank() }?.let {
-                        event.setExtra("server_stacktrace", redactServerStackTrace(it))
+                        redactServerStackTrace(it)
                     }
-
-                    io.sentry.Sentry.captureEvent(event)
-                }
+                Telemetry.captureServerEvent(
+                    tag = tag,
+                    message = message,
+                    level = telemetryLevel,
+                    stacktrace = stacktrace,
+                )
             } catch (e: Exception) {
                 Timber.e(e, "Failed to parse and dispatch server Sentry event: $eventJson")
             }
@@ -879,8 +556,8 @@ class ShizukuApplication :
             ShizukuSettings.setLastSeenVersion(currentCode)
         }
 
-        // 2. Initialize Sentry FIRST to catch all crashes including early startup failures
-        initializeSentryEarly()
+        // 2. Initialize optional telemetry plugin if installed & enabled by user
+        initializeTelemetryPlugin()
 
         // 2. Register persistent crash handler
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -906,7 +583,7 @@ class ShizukuApplication :
         }
 
         // 3. Add breadcrumb for start
-        Sentry.addBreadcrumb(Breadcrumb("App started: ${BuildConfig.VERSION_NAME}"))
+        Telemetry.addBreadcrumb("App started: ${BuildConfig.VERSION_NAME}")
 
         // 4. Strict mode for debugging (DEBUG only)
         // Note: penaltyFlashScreen() intentionally removed to prevent red screen flashing
@@ -939,7 +616,7 @@ class ShizukuApplication :
             }
         } catch (e: Throwable) {
             Timber.e(e, "Failed to initialize managers")
-            Sentry.captureException(e)
+            Telemetry.captureException(e)
             if (e is Error) throw e
         }
 
@@ -948,7 +625,7 @@ class ShizukuApplication :
             ShizukuStateMachine.update()
         } catch (e: Exception) {
             Timber.e(e, "Failed to update state machine")
-            Sentry.captureException(e)
+            Telemetry.captureException(e)
         }
 
         // Retry the startup connection when Wi-Fi returns (opt-in via start on boot). Registered
@@ -962,7 +639,7 @@ class ShizukuApplication :
             .sync(this)
 
         Timber.d("Shizuku+ ${BuildConfig.VERSION_NAME} initialization complete")
-        Sentry.addBreadcrumb(Breadcrumb("App initialization complete"))
+        Telemetry.addBreadcrumb("App initialization complete")
     }
 
     private fun initPeerSettingsSync() {
