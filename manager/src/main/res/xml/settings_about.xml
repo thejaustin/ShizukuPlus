@@ -100,6 +100,12 @@
             android:icon="@drawable/ic_bug_report_24" />
 
         <Preference
+            android:key="about_crash_reporting_plugin"
+            android:title="@string/about_crash_reporting_plugin_title"
+            android:summary="@string/about_crash_reporting_plugin_summary_off"
+            android:icon="@drawable/ic_shield_24" />
+
+        <Preference
             android:key="open_source_licenses"
             android:title="@string/settings_open_source_licenses"
             android:summary="@string/settings_open_source_licenses_summary"

@@ -2483,4 +2483,19 @@
     <string name="onboarding_privacy_crash_summary">Shizuku+ ships with zero trackers. Keep it 100%% local, or install the optional Sentry plugin anytime in Modules &amp; Plugins or Developer Options.</string>
     <string name="onboarding_privacy_local_only">Stay private (Local only)</string>
     <string name="onboarding_privacy_install_plugin">Set up Sentry plugin</string>
+
+    <!-- Feature onboarding popup for the Plugin System (About / Dev Options) -->
+    <string name="about_crash_reporting_plugin_title">Crash reporting (Optional plugin)</string>
+    <string name="about_crash_reporting_plugin_summary_off">Off — zero trackers in base app. Tap to learn about the experimental plugin system.</string>
+    <string name="plugin_intro_dialog_title">Privacy-First Plugin System</string>
+    <string name="plugin_intro_dialog_message">Shizuku+ now ships with zero crash-reporting or tracking SDKs in the base APK for stronger privacy and clean tracker scans.\n\nIf you want to help diagnose bugs, Sentry crash reporting is available as an optional, Ed25519-signed plugin stored privately inside the app (no extra app in your app list) with granular privacy toggles.</string>
+    <string name="plugin_intro_dont_ask_again">Don\'t show this again</string>
+    <string name="plugin_intro_action_setup">Enable &amp; set up plugin</string>
+    <string name="plugin_intro_action_experimental">Experimental settings</string>
+    <string name="plugin_intro_action_stay_private">Stay private</string>
+    <string name="sentry_setup_step1_title">1. Download &amp; verify Sentry plugin</string>
+    <string name="sentry_setup_step2_title">2. Choose your privacy toggles</string>
+    <string name="sentry_setup_step2_summary">Available right after install — session tracking stays off by default</string>
+    <string name="sentry_setup_step3_title">3. Customize Modules &amp; Plugins placement</string>
+    <string name="sentry_setup_step3_summary">Pin to Settings, navigation bar, or Home screen (optional)</string>
 </resources>

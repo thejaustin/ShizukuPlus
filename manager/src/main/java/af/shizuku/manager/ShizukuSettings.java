@@ -173,6 +173,7 @@ public class ShizukuSettings {
         public static final String KEY_SENTRY_CUSTOM_DSN = "sentry_custom_dsn";
         // Modules & Plugins hub placement toggles
         public static final String KEY_EXPERIMENTAL_MODULES_PLUGINS = "experimental_modules_plugins_enabled";
+        public static final String KEY_PLUGIN_INTRO_DISMISSED = "plugin_system_intro_dismissed";
         public static final String KEY_SHOW_PLUGINS_IN_SETTINGS = "show_plugins_in_settings";
         public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
         public static final String KEY_EXPRESSIVE_ANIMATIONS = "expressive_animations";
@@ -1057,6 +1058,16 @@ public class ShizukuSettings {
     public static void setExperimentalModulesPluginsEnabled(boolean enabled) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_EXPERIMENTAL_MODULES_PLUGINS, enabled).apply();
+    }
+
+    public static boolean isPluginIntroDismissed() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_PLUGIN_INTRO_DISMISSED, false);
+    }
+
+    public static void setPluginIntroDismissed(boolean dismissed) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_PLUGIN_INTRO_DISMISSED, dismissed).apply();
     }
 
     public static boolean isShowPluginsInSettings() {

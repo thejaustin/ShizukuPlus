@@ -38,6 +38,11 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
 
         setUpPlusLogAccess()
 
+        findPreference<Preference>("dev_sentry_plugin")?.setOnPreferenceClickListener {
+            PluginSystemIntroDialog.openOrShowIntro(requireContext())
+            true
+        }
+
         // Hides the Backup & Restore category in Advanced (#461), which re-reads it on resume.
         findPreference<TwoStatePreference>("hide_backup_settings")?.apply {
             isChecked = ShizukuSettings.isHideBackupSettingsEnabled()

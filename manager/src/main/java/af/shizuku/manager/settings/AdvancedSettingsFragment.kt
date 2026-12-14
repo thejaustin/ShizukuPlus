@@ -175,8 +175,8 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
                     !af.shizuku.manager.plugin.PluginManager
                         .isSentryPluginInstalled(requireContext())
                 ) {
-                    // Guide the user to the Sentry Plugin Install & Setup screen instead of silently enabling
-                    SettingsActivity.openSentryPlugin(requireContext())
+                    // Guide the user through the privacy-first plugin intro & setup flow
+                    PluginSystemIntroDialog.openOrShowIntro(requireContext())
                     return@setOnPreferenceChangeListener false
                 }
                 ShizukuSettings.setCrashReportingEnabled(on)

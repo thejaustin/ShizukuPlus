@@ -40,6 +40,17 @@ open class SettingsActivity :
             }
             context.startActivity(intent)
         }
+
+        fun openExperimentalModules(context: android.content.Context) {
+            val intent =
+                android.content.Intent(context, SettingsActivity::class.java).apply {
+                    putExtra("highlight_key", af.shizuku.manager.ShizukuSettings.Keys.KEY_EXPERIMENTAL_MODULES_PLUGINS)
+                }
+            if (context !is android.app.Activity) {
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
     }
 
     private var currentTitle by mutableStateOf("")

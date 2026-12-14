@@ -60,6 +60,22 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         val navDevOptions = findPreference<Preference>("nav_developer_options")
         navDevOptions?.setAvailable(ShizukuSettings.isDevOptionsUnlocked())
 
+        findPreference<Preference>("about_crash_reporting_plugin")?.apply {
+            setCustomSummary(
+                if (af.shizuku.manager.plugin.PluginManager
+                        .isSentryPluginInstalled(context)
+                ) {
+                    PluginsSettingsFragment.sentryStatusSummary(context)
+                } else {
+                    getString(R.string.about_crash_reporting_plugin_summary_off)
+                },
+            )
+            setOnPreferenceClickListener {
+                PluginSystemIntroDialog.openOrShowIntro(requireContext())
+                true
+            }
+        }
+
         findPreference<Preference>("version")?.apply {
             setCustomSummary(BuildConfig.VERSION_NAME)
             setOnPreferenceClickListener {

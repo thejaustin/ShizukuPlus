@@ -76,13 +76,36 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
                         if (isInstalling) {
                             getString(R.string.sentry_plugin_installing)
                         } else {
-                            getString(R.string.sentry_plugin_install_title)
+                            getString(R.string.sentry_setup_step1_title)
                         }
                     summary = getString(R.string.sentry_plugin_install_summary)
                     setIcon(R.drawable.ic_install_24)
                     isEnabled = !isInstalling
                     setOnPreferenceClickListener {
                         installSentryPlugin()
+                        true
+                    }
+                },
+            )
+
+            setupCat.addPreference(
+                Preference(ctx).apply {
+                    key = "sentry_setup_step2"
+                    title = getString(R.string.sentry_setup_step2_title)
+                    summary = getString(R.string.sentry_setup_step2_summary)
+                    setIcon(R.drawable.ic_shield_24)
+                    isEnabled = false
+                },
+            )
+
+            setupCat.addPreference(
+                Preference(ctx).apply {
+                    key = "sentry_setup_step3"
+                    title = getString(R.string.sentry_setup_step3_title)
+                    summary = getString(R.string.sentry_setup_step3_summary)
+                    setIcon(R.drawable.ic_integration_instructions_24)
+                    setOnPreferenceClickListener {
+                        SettingsActivity.openPlugins(ctx)
                         true
                     }
                 },
