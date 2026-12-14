@@ -488,18 +488,35 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private val barStates = java.util.WeakHashMap<View, BarState>()
 
-    /** First appearance: rise from below with a short fade. Respects the system animation scale. */
+    /** First appearance: rise and settle on M3 Expressive springs. Respects system animation scale. */
     private fun playEntrance(root: View) {
         val rise = 56 * root.resources.displayMetrics.density
+        val startScale = if (isDocked()) 1f else 0.94f
+        root.cancelAllSprings()
         root.alpha = 0f
         root.translationY = rise
-        root
-            .animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(ShizukuSettings.scaledAnimationDuration(300))
-            .setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
-            .start()
+        root.scaleX = startScale
+        root.scaleY = startScale
+        root.springTo(
+            SpringAnimation.TRANSLATION_Y,
+            0f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.SCALE_X,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.SCALE_Y,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.ALPHA,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultEffects,
+        )
     }
 
     /** Observes scrolling to settle the bar into place at the base of the page and handle autohide. */
@@ -595,16 +612,19 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             } else {
                 af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE
             }
-        val targetScale = if (hide && !isDocked()) 0.96f else 1f
-        bar
-            .animate()
-            .translationY(if (hide) distance.toFloat() else 0f)
-            .alpha(if (hide) 0f else 1f)
-            .scaleX(targetScale)
-            .scaleY(targetScale)
-            .setDuration(duration)
-            .setInterpolator(interpolator)
-            .start()
+        val targetScale = if (hide && !isDocked()) 0.95f else 1f
+        val spatialAttr =
+            if (hide) {
+                com.google.android.material.R.attr.motionSpringFastSpatial
+            } else {
+                com.google.android.material.R.attr.motionSpringDefaultSpatial
+            }
+        val effectsAttr = com.google.android.material.R.attr.motionSpringFastEffects
+        bar.animate().cancel()
+        bar.springTo(SpringAnimation.TRANSLATION_Y, if (hide) distance.toFloat() else 0f, spatialAttr)
+        bar.springTo(SpringAnimation.SCALE_X, targetScale, spatialAttr)
+        bar.springTo(SpringAnimation.SCALE_Y, targetScale, spatialAttr)
+        bar.springTo(SpringAnimation.ALPHA, if (hide) 0f else 1f, effectsAttr)
         // A message sitting on the bar moves with it, on the same curve.
         af.shizuku.manager.app.SnackbarHelper
             .followBar(bar, hide, duration, interpolator)

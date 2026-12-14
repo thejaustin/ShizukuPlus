@@ -7,7 +7,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -431,6 +436,40 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                                 else -> isSelected
                             }
 
+                        val pillWidth by animateDpAsState(
+                            targetValue = if (isSelected) 48.dp else 32.dp,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            label = "navPreviewPillWidth",
+                        )
+                        val pillColor by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                            label = "navPreviewPillColor",
+                        )
+                        val iconTint by animateColorAsState(
+                            targetValue =
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                },
+                            animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                            label = "navPreviewIconTint",
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.06f else 1f,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            label = "navPreviewIconScale",
+                        )
+
                         Column(
                             modifier =
                                 Modifier
@@ -453,24 +492,17 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                             Box(
                                 modifier =
                                     Modifier
-                                        .width(if (isSelected) 48.dp else 32.dp)
+                                        .width(pillWidth)
                                         .height(26.dp)
                                         .clip(tabShape)
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                        ),
+                                        .background(pillColor),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(tab.iconRes),
                                     contentDescription = null,
-                                    tint =
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                                        },
-                                    modifier = Modifier.size(iconSize),
+                                    tint = iconTint,
+                                    modifier = Modifier.size(iconSize * iconScale),
                                 )
                             }
                             if (showLabel) {

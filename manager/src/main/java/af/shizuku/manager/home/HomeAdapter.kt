@@ -9,8 +9,10 @@ import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.MotionUtils.cancelAllSprings
 import af.shizuku.manager.utils.MotionUtils.isSpringing
+import af.shizuku.manager.utils.MotionUtils.springTo
 import android.os.Build
 import androidx.core.view.isVisible
+import androidx.dynamicanimation.animation.SpringAnimation
 import com.airbnb.mvrx.withState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -427,25 +429,43 @@ class HomeAdapter(
 
         if (animationsEnabled) {
             val density = view.resources.displayMetrics.density
+            view.cancelAllSprings()
             view.alpha = 0f
-            view.translationY = 24f * density
-            view.scaleX = 0.96f
-            view.scaleY = 0.96f
-            view
-                .animate()
-                ?.alpha(1f)
-                ?.translationY(0f)
-                ?.scaleX(1f)
-                ?.scaleY(1f)
-                ?.setDuration(
-                    af.shizuku.manager.ShizukuSettings
-                        .scaledAnimationDuration(380),
-                )?.setStartDelay(
-                    af.shizuku.manager.ShizukuSettings
-                        // Capped: a card first shown by scrolling shouldn't wait for every one above it.
-                        .scaledAnimationDuration(minOf(position, 5) * 45L),
-                )?.setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
-                ?.start()
+            view.translationY = 26f * density
+            view.scaleX = 0.95f
+            view.scaleY = 0.95f
+            val delayMs =
+                af.shizuku.manager.ShizukuSettings
+                    // Capped: a card first shown by scrolling shouldn't wait for every one above it.
+                    .scaledAnimationDuration(minOf(position, 5) * 38L)
+            val startSprings =
+                Runnable {
+                    view.springTo(
+                        SpringAnimation.TRANSLATION_Y,
+                        0f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.SCALE_X,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.SCALE_Y,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.ALPHA,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultEffects,
+                    )
+                }
+            if (delayMs > 0L) {
+                view.postDelayed(startSprings, delayMs)
+            } else {
+                startSprings.run()
+            }
         } else {
             view.alpha = 1f
             view.translationY = 0f
