@@ -176,6 +176,9 @@ public class ShizukuSettings {
         public static final String KEY_PLUGIN_INTRO_DISMISSED = "plugin_system_intro_dismissed";
         public static final String KEY_SHOW_PLUGINS_IN_SETTINGS = "show_plugins_in_settings";
         public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
+        // Recorded transport used for the most recent server start (root / wireless_adb / adb_tcp / adb_usb / device_owner)
+        public static final String KEY_LAST_START_TRANSPORT = "last_start_transport";
+        public static final String KEY_LAST_START_PORT = "last_start_port";
         public static final String KEY_EXPRESSIVE_ANIMATIONS = "expressive_animations";
         public static final String KEY_CHANGELOG_STYLE = "changelog_style";
         public static final String KEY_HAPTIC_FEEDBACK = "haptic_feedback";
@@ -1088,6 +1091,29 @@ public class ShizukuSettings {
     public static void setShowPluginsHomeCard(boolean show) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, show).apply();
+    }
+
+    @NonNull
+    public static String getLastStartTransport() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "";
+        String v = p.getString(Keys.KEY_LAST_START_TRANSPORT, "");
+        return v != null ? v : "";
+    }
+
+    public static int getLastStartPort() {
+        SharedPreferences p = getPreferences();
+        return p != null ? p.getInt(Keys.KEY_LAST_START_PORT, 0) : 0;
+    }
+
+    public static void recordStartTransport(@NonNull String transport, int port) {
+        SharedPreferences p = getPreferences();
+        if (p != null) {
+            p.edit()
+                    .putString(Keys.KEY_LAST_START_TRANSPORT, transport)
+                    .putInt(Keys.KEY_LAST_START_PORT, port)
+                    .apply();
+        }
     }
 
     /** Whether Tasker/Locale-compatible apps may start and stop the server through the plugin. */

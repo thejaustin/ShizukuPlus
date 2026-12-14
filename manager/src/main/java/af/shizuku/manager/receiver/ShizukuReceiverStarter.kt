@@ -653,6 +653,7 @@ object ShizukuReceiverStarter {
         forceStart: Boolean = false,
     ) {
         Telemetry.addBreadcrumb("Background Root start initiated", category = "shizuku.starter")
+        ShizukuSettings.recordStartTransport("root", 0)
         if (!Shell.getShell().isRoot) {
             Shell.getCachedShell()?.close()
             // Plan B: Try direct su binary execution if su lives outside standard PATH (e.g. KernelSU / APatch / custom_su_path)

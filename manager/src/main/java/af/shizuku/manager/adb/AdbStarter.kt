@@ -158,6 +158,11 @@ object AdbStarter {
 
                 connectAdaptive(activeHost, activePort, key, onPending) { client, connectedHost ->
                     Timber.tag(TAG).i("Connected to ADB at %s:%d; deploying starter command", connectedHost, activePort)
+                    val isTcpTransport = activePort == tcpPort || activePort == 5555
+                    ShizukuSettings.recordStartTransport(
+                        if (isTcpTransport) "adb_tcp" else "wireless_adb",
+                        activePort,
+                    )
                     log?.invoke("Successfully connected on port $activePort...\n")
                     client.runCommand("shell:${Starter.internalCommand}")
                     runCatching {
