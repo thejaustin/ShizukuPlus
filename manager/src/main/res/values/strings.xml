@@ -2394,6 +2394,7 @@
     <string name="cd_settings_more">More options</string>
 
     <!-- Modules & Plugins Hub -->
+    <string name="settings_experimental_category_featured">New &amp; Featured</string>
     <string name="settings_experimental_modules_plugins_title">Modules &amp; Plugins</string>
     <string name="settings_experimental_modules_plugins_summary">Enable the Modules &amp; Plugins hub across Settings, navigation bar, and Home screen</string>
     <string name="settings_plugins_title">Modules &amp; Plugins</string>
