@@ -41,6 +41,7 @@ public class ShizukuSettings {
         public static final String KEY_LAST_PORT = "last_adb_port";
         public static final String KEY_TCP_AUTO_CLOSE_PORT = "tcp_auto_close_port";
         public static final String KEY_AUTO_DISABLE_USB_DEBUGGING = "auto_disable_usb_debugging";
+        public static final String KEY_AUTO_DISABLE_WIRELESS_DEBUGGING = "auto_disable_wireless_debugging";
         public static final String KEY_AUTO_ENABLE_USB_DEBUGGING = "auto_enable_usb_debugging";
         public static final String KEY_STOP_ON_WIRELESS_ADB_OFF = "stop_on_wireless_adb_off";
         public static final String KEY_LANGUAGE = "language";
@@ -743,6 +744,17 @@ public class ShizukuSettings {
 
     public static boolean getAutoDisableUsbDebugging() {
         return getPreferences().getBoolean(Keys.KEY_AUTO_DISABLE_USB_DEBUGGING, false);
+    }
+
+    /**
+     * Whether Wireless debugging is switched off once an ADB start is confirmed running (#761).
+     * Separate from the USB toggle, which used to cover both. Until the user sets it, it follows
+     * the USB toggle so existing setups keep their behaviour.
+     */
+    public static boolean getAutoDisableWirelessDebugging() {
+        SharedPreferences p = getPreferences();
+        return p.getBoolean(Keys.KEY_AUTO_DISABLE_WIRELESS_DEBUGGING,
+                p.getBoolean(Keys.KEY_AUTO_DISABLE_USB_DEBUGGING, false));
     }
 
     /**
