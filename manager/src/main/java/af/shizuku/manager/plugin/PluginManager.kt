@@ -37,6 +37,9 @@ object PluginManager {
     const val PLUGIN_ID_SENTRY = "af.shizuku.plugin.sentry"
     const val SENTRY_ENTRY_CLASS = "af.shizuku.plugin.sentry.SentryTelemetryPlugin"
 
+    /** Plugin ids that may load code, and the only entry class each is allowed to load. */
+    private val PINNED_ENTRY_CLASSES = mapOf(PLUGIN_ID_SENTRY to SENTRY_ENTRY_CLASS)
+
     private const val PREFS_NAME = "shizuku_plugins"
     private const val KEY_INSTALLED_JSON = "installed_plugins_json"
     private const val KEY_CUSTOM_REPOS = "custom_repo_urls"
@@ -104,16 +107,20 @@ object PluginManager {
                     val obj = arr.optJSONObject(i) ?: continue
                     val filePath = obj.optString("filePath")
                     if (filePath.isBlank() || !File(filePath).isFile) continue
+                    val runtime = PluginRuntime.fromWire(obj.optString("runtime", "dex")) ?: continue
                     add(
                         InstalledPluginRecord(
                             id = obj.getString("id"),
                             name = obj.optString("name", obj.getString("id")),
                             version = obj.optString("version", "1.0.0"),
                             versionCode = obj.optInt("versionCode", 1),
-                            runtime = PluginRuntime.fromWire(obj.optString("runtime", "dex")),
+                            runtime = runtime,
                             trustTier = PluginTrustTier.fromWire(obj.optString("trustTier", "official")),
                             entryClass = obj.optString("entryClass", ""),
                             sha256 = obj.optString("sha256", ""),
+                            signature = obj.optString("signature", ""),
+                            minAppVersionCode = obj.optInt("minAppVersionCode", 0),
+                            permissions = PluginManifestParser.parseStringList(obj.optJSONArray("permissions")),
                             filePath = filePath,
                             installedAt = obj.optLong("installedAt", 0L),
                         ),
@@ -194,6 +201,25 @@ object PluginManager {
                 )
             }
 
+            val pinnedEntry = PINNED_ENTRY_CLASSES[descriptor.id]
+            if (descriptor.runtime == PluginRuntime.DEX) {
+                if (pinnedEntry == null) {
+                    return@withContext InstallResult.Failure("Unknown plugin id; refusing to install code plugin")
+                }
+                if (descriptor.entryClass.isNotBlank() && descriptor.entryClass != pinnedEntry) {
+                    return@withContext InstallResult.Failure("Plugin entry class does not match the pinned class")
+                }
+            }
+            val installed = getInstalledPlugin(context, descriptor.id)
+            if (installed != null && descriptor.versionCode < installed.versionCode) {
+                return@withContext InstallResult.Failure(
+                    "Refusing to downgrade from r${installed.versionCode} to r${descriptor.versionCode}",
+                )
+            }
+            if (descriptor.sha256.isBlank() || descriptor.signature.isBlank()) {
+                return@withContext InstallResult.Failure("Plugin manifest is missing its checksum or signature")
+            }
+
             val stagingDir = File(context.cacheDir, "plugin_staging").apply { mkdirs() }
             val ext = if (descriptor.runtime == PluginRuntime.DEX) "spp" else "sjs"
             val tempFile = File(stagingDir, "${descriptor.id}-${descriptor.versionCode}.$ext.tmp")
@@ -201,34 +227,23 @@ object PluginManager {
             try {
                 downloadToFile(descriptor.artifactUrl, tempFile)
 
-                // 1. Verify SHA-256 checksum
-                if (descriptor.sha256.isNotEmpty() &&
-                    !PluginSignatureVerifier.verifySha256(tempFile, descriptor.sha256)
-                ) {
+                // 1. Verify SHA-256 checksum (mandatory: empty/missing is a failure)
+                if (!PluginSignatureVerifier.verifySha256(tempFile, descriptor.sha256)) {
                     tempFile.delete()
                     return@withContext InstallResult.Failure("SHA-256 checksum mismatch")
                 }
 
-                // 2. Verify Ed25519 signature for official DEX plugins (mandatory in release builds)
-                if (descriptor.runtime == PluginRuntime.DEX) {
-                    val pinnedKey = BuildConfig.PLUGIN_PUBLIC_KEY.trim()
-                    if (pinnedKey.isNotEmpty()) {
-                        val validSig =
-                            PluginSignatureVerifier.verifyEd25519(
-                                tempFile,
-                                descriptor.signature,
-                                pinnedKey,
-                            )
-                        if (!validSig) {
-                            tempFile.delete()
-                            return@withContext InstallResult.Failure("Invalid official Ed25519 signature")
-                        }
-                    } else if (!BuildConfig.DEBUG) {
-                        tempFile.delete()
-                        return@withContext InstallResult.Failure(
-                            "Release build has no pinned plugin signing key configured",
-                        )
-                    }
+                // 2. Verify the Ed25519 signature over descriptor + artifact hash, for every
+                //    runtime (DEX and JS). Fails closed when no key is pinned.
+                val entryClass = if (descriptor.runtime == PluginRuntime.DEX) pinnedEntry.orEmpty() else descriptor.entryClass
+                if (!verifyDescriptorSignature(
+                        descriptor.id, descriptor.version, descriptor.versionCode, descriptor.runtime,
+                        entryClass, descriptor.minAppVersionCode, descriptor.sha256,
+                        descriptor.permissions, descriptor.signature,
+                    )
+                ) {
+                    tempFile.delete()
+                    return@withContext InstallResult.Failure("Invalid plugin signature (or no signing key pinned)")
                 }
 
                 val targetDir = File(pluginsRootDir(context), sanitizeId(descriptor.id)).apply { mkdirs() }
@@ -256,8 +271,11 @@ object PluginManager {
                         versionCode = descriptor.versionCode,
                         runtime = descriptor.runtime,
                         trustTier = descriptor.trustTier,
-                        entryClass = descriptor.entryClass.ifBlank { SENTRY_ENTRY_CLASS },
+                        entryClass = entryClass,
                         sha256 = computedSha,
+                        signature = descriptor.signature,
+                        minAppVersionCode = descriptor.minAppVersionCode,
+                        permissions = descriptor.permissions,
                         filePath = finalFile.absolutePath,
                         installedAt = System.currentTimeMillis(),
                     )
@@ -271,6 +289,26 @@ object PluginManager {
                 InstallResult.Failure(e.message ?: "Download failed", e)
             }
         }
+
+    private fun verifyDescriptorSignature(
+        id: String,
+        version: String,
+        versionCode: Int,
+        runtime: PluginRuntime,
+        entryClass: String,
+        minAppVersionCode: Int,
+        sha256: String,
+        permissions: List<String>,
+        signature: String,
+    ): Boolean {
+        val pinnedKey = BuildConfig.PLUGIN_PUBLIC_KEY.trim()
+        if (pinnedKey.isEmpty() || signature.isBlank() || sha256.isBlank()) return false
+        val message =
+            PluginSignatureVerifier.signedMessage(
+                id, version, versionCode, runtime, entryClass, minAppVersionCode, sha256, permissions,
+            )
+        return PluginSignatureVerifier.verifyEd25519(message, signature, pinnedKey)
+    }
 
     fun uninstallPlugin(
         context: Context,
@@ -308,10 +346,23 @@ object PluginManager {
         }
 
         val sppFile = File(record.filePath)
-        // Re-verify stored SHA-256 before loading from disk
-        if (record.sha256.isNotEmpty() && !PluginSignatureVerifier.verifySha256(sppFile, record.sha256)) {
+        val pinnedEntry = PINNED_ENTRY_CLASSES[PLUGIN_ID_SENTRY]!!
+        // Re-verify on every load: stored SHA-256 against the file, then the signature over the
+        // descriptor fields + that hash, and the pinned entry class. Fails closed.
+        val actualSha = if (sppFile.isFile) PluginSignatureVerifier.sha256Hex(sppFile) else ""
+        val intact =
+            record.runtime == PluginRuntime.DEX &&
+                record.sha256.isNotBlank() &&
+                actualSha.equals(record.sha256, ignoreCase = true) &&
+                (record.entryClass.isBlank() || record.entryClass == pinnedEntry) &&
+                verifyDescriptorSignature(
+                    record.id, record.version, record.versionCode, record.runtime,
+                    pinnedEntry, record.minAppVersionCode, record.sha256,
+                    record.permissions, record.signature,
+                )
+        if (!intact) {
             val err = "Plugin integrity check failed; please reinstall"
-            Timber.e("Sentry plugin SHA-256 mismatch on disk; refusing to load")
+            Timber.e("Sentry plugin integrity/signature check failed on load; refusing to load")
             prefs(ctx).edit().putString(KEY_LAST_LOAD_ERROR + PLUGIN_ID_SENTRY, err).apply()
             Telemetry.detach()
             return false
@@ -321,7 +372,7 @@ object PluginManager {
             DexPluginLoader.loadTelemetryPlugin(
                 context = ctx,
                 sppFile = sppFile,
-                entryClass = record.entryClass.ifBlank { SENTRY_ENTRY_CLASS },
+                entryClass = pinnedEntry,
             )
         if (plugin == null) {
             prefs(ctx)
@@ -448,6 +499,9 @@ object PluginManager {
                     put("trustTier", rec.trustTier.wireValue)
                     put("entryClass", rec.entryClass)
                     put("sha256", rec.sha256)
+                    put("signature", rec.signature)
+                    put("minAppVersionCode", rec.minAppVersionCode)
+                    put("permissions", JSONArray(rec.permissions))
                     put("filePath", rec.filePath)
                     put("installedAt", rec.installedAt)
                 },

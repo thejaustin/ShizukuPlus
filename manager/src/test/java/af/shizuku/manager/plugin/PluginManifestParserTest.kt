@@ -52,4 +52,13 @@ class PluginManifestParserTest {
         assertEquals(PluginRuntime.JS, js.runtime)
         assertEquals(PluginTrustTier.COMMUNITY, js.trustTier)
     }
+
+    @Test
+    fun `unknown runtime is rejected instead of defaulting to js`() {
+        val json =
+            """{"plugins":[{"id":"x.y","artifactUrl":"https://e.com/a","runtime":"wasm"}]}"""
+        assertEquals(0, PluginManifestParser.parseRepositoryManifest(json, "https://e.com").size)
+        assertEquals(null, PluginRuntime.fromWire("wasm"))
+        assertEquals(null, PluginRuntime.fromWire(null))
+    }
 }

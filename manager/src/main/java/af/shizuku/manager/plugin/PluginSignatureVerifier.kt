@@ -33,6 +33,33 @@ object PluginSignatureVerifier {
             .digest(bytes)
             .joinToString("") { "%02x".format(it) }
 
+    /**
+     * Canonical bytes covered by the Ed25519 signature: every descriptor field that influences
+     * what is installed/loaded, plus the artifact SHA-256 (which binds the bundle itself).
+     * Publishers must sign exactly this UTF-8 string.
+     */
+    fun signedMessage(
+        id: String,
+        version: String,
+        versionCode: Int,
+        runtime: PluginRuntime,
+        entryClass: String,
+        minAppVersionCode: Int,
+        sha256Hex: String,
+        permissions: List<String>,
+    ): ByteArray =
+        listOf(
+            "shizuku-plugin-v1",
+            "id=$id",
+            "version=$version",
+            "versionCode=$versionCode",
+            "runtime=${runtime.wireValue}",
+            "entryClass=$entryClass",
+            "minAppVersionCode=$minAppVersionCode",
+            "sha256=${sha256Hex.trim().lowercase()}",
+            "permissions=${permissions.sorted().joinToString(",")}",
+        ).joinToString("\n").toByteArray(Charsets.UTF_8)
+
     fun verifySha256(
         file: File,
         expectedHex: String,

@@ -18,8 +18,9 @@ enum class PluginRuntime(
     ;
 
     companion object {
-        fun fromWire(value: String?): PluginRuntime =
-            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: JS
+        /** Returns null for unknown runtimes; callers must reject them rather than guess. */
+        fun fromWire(value: String?): PluginRuntime? =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) }
     }
 }
 
@@ -71,6 +72,9 @@ data class InstalledPluginRecord(
     val trustTier: PluginTrustTier,
     val entryClass: String,
     val sha256: String,
+    val signature: String,
+    val minAppVersionCode: Int,
+    val permissions: List<String>,
     val filePath: String,
     val installedAt: Long,
 )
@@ -88,6 +92,8 @@ object PluginManifestParser {
             val id = obj.optString("id").trim()
             val artifactUrl = obj.optString("artifactUrl").trim()
             if (id.isEmpty() || artifactUrl.isEmpty()) continue
+            // Unknown plugin types are rejected, never defaulted to a runtime.
+            val runtime = PluginRuntime.fromWire(obj.optString("runtime", "dex")) ?: continue
             list.add(
                 PluginDescriptor(
                     id = id,
@@ -96,7 +102,7 @@ object PluginManifestParser {
                     version = obj.optString("version", "1.0.0"),
                     versionCode = obj.optInt("versionCode", 1),
                     minAppVersionCode = obj.optInt("minAppVersionCode", 0),
-                    runtime = PluginRuntime.fromWire(obj.optString("runtime", "dex")),
+                    runtime = runtime,
                     trustTier = PluginTrustTier.fromWire(obj.optString("trustTier", "community")),
                     artifactUrl = artifactUrl,
                     sha256 = obj.optString("sha256", "").trim(),
@@ -111,7 +117,7 @@ object PluginManifestParser {
         return list
     }
 
-    private fun parseStringList(arr: JSONArray?): List<String> {
+    fun parseStringList(arr: JSONArray?): List<String> {
         if (arr == null) return emptyList()
         return buildList(arr.length()) {
             for (i in 0 until arr.length()) {
