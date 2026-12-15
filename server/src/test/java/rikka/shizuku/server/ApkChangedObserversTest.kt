@@ -1,6 +1,9 @@
 package rikka.shizuku.server
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -10,6 +13,9 @@ import kotlin.test.assertTrue
 
 class ApkChangedObserversTest {
 
+    @TempDir
+    lateinit var apkDir: Path
+
     private fun listener() = object : ApkChangedListener {
         override fun onApkChanged() = Unit
     }
@@ -18,8 +24,9 @@ class ApkChangedObserversTest {
     fun `stop removes the observer once its last listener is gone`() {
         val a = listener()
         val b = listener()
-        ApkChangedObservers.start("/data/app/test-one/base.apk", a)
-        ApkChangedObservers.start("/data/app/test-one/base.apk", b)
+        val apkPath = apkDir.resolve("base.apk").toString()
+        assertTrue(ApkChangedObservers.start(apkPath, a))
+        assertTrue(ApkChangedObservers.start(apkPath, b))
         ApkChangedObservers.stop(a)
         assertEquals(1, ApkChangedObservers.observerCountForTest())
         ApkChangedObservers.stop(b)
@@ -37,13 +44,14 @@ class ApkChangedObserversTest {
         val go = CountDownLatch(1)
         val errors = Collections.synchronizedList(mutableListOf<Throwable>())
         repeat(threads) { t ->
+            val paths = List(16) { i -> Files.createDirectory(apkDir.resolve("app-$t-$i")).resolve("base.apk").toString() }
             pool.execute {
                 ready.countDown()
                 go.await()
                 try {
                     repeat(rounds) { i ->
                         val l = listener()
-                        ApkChangedObservers.start("/data/app/test-$t-${i % 16}/base.apk", l)
+                        assertTrue(ApkChangedObservers.start(paths[i % paths.size], l))
                         ApkChangedObservers.stop(l)
                     }
                 } catch (e: Throwable) {

@@ -1,5 +1,6 @@
 package rikka.shizuku.server
 
+import android.content.pm.ApplicationInfo
 import android.os.IBinder
 import android.os.Parcel
 import io.mockk.every
@@ -32,6 +33,9 @@ class SubBinderGateTest {
 
     @BeforeEach
     fun setup() {
+        mockkStatic(ManagerFlavours::class)
+        every { ManagerFlavours.primary() } returns ApplicationInfo().apply { uid = MANAGER_UID }
+
         mockkStatic(PackageManagerApis::class)
         every { PackageManagerApis.getPackagesForUidNoThrow(any()) } returns emptyList()
         every { PackageManagerApis.getPackagesForUidNoThrow(APP_UID) } returns listOf(APP_PACKAGE)
