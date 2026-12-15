@@ -858,7 +858,7 @@ class ShizukuApplication :
         // Watchdog setting: tells a new install (Watchdog on at its first server start) from an
         // update (keeps the off an absent setting meant). See decideWatchdogDefaultIfNeeded().
         ShizukuSettings.decideWatchdogDefaultIfNeeded(this)
-        ShizukuSettings.decideLegacyRishKeepaliveDefaultIfNeeded(this)
+        ShizukuSettings.seedDerivedDefaults()
         ShizukuSettings.decideSecurityDefaultsIfNeeded(this)
         ShizukuSettings.clearSeededCustomAppNameOnce()
 
