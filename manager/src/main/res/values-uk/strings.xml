@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">Необмежено</string>
     <string name="server_clients_connected">Підключено %1$d додатків</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Виразні форми іконок</string>
     <string name="settings_expressive_shapes_summary">Використовувати асиметричні форми листка та краплі для іконок</string>
@@ -251,7 +250,6 @@
     <string name="settings_lp_hide_from_list">Приховати зі списку</string>
     <!-- Onboarding -->
     <string name="onboarding_welcome_title">Ласкаво просимо до Shizuku+</string>
-    <string name="onboarding_welcome_desc">Вдосконалений Shizuku з потужними функціями керування додатками. Свайпи, швидкі дії та кастомізація — усе в одному місці.</string>
     <string name="onboarding_swipe_title">Жести за замовчуванням</string>
     <string name="onboarding_swipe_desc">За замовчуванням у списку додатків свайп вправо відкриває додаток, а свайп вліво — відкриває сторінку його системних налаштувань.</string>
     <string name="onboarding_gestures_title">Кастомні жести</string>
