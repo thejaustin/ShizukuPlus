@@ -42,7 +42,10 @@ class UiScreenshotTest {
     }
 
     /** Lays [content] out on a surface-coloured 360dp-wide frame, like it would sit on a screen. */
-    private fun frame(ctx: Context, content: View): View {
+    private fun frame(
+        ctx: Context,
+        content: View,
+    ): View {
         val surface = android.util.TypedValue()
         ctx.theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, surface, true)
         val dp = ctx.resources.displayMetrics.density
@@ -72,7 +75,11 @@ class UiScreenshotTest {
     }
 
     /** Real [CollapsiblePreferenceCategory] bound through the real preference adapter, collapsed. */
-    private fun categoryHeader(ctx: Context, checked: Int, total: Int): View {
+    private fun categoryHeader(
+        ctx: Context,
+        checked: Int,
+        total: Int,
+    ): View {
         val pm = PreferenceManager(ctx)
         val screen = pm.createPreferenceScreen(ctx)
         val category = CollapsiblePreferenceCategory(ctx)
@@ -94,7 +101,11 @@ class UiScreenshotTest {
         return holder.itemView
     }
 
-    private fun shoot(name: String, night: Boolean, build: (Context) -> View) {
+    private fun shoot(
+        name: String,
+        night: Boolean,
+        build: (Context) -> View,
+    ) {
         val ctx = themed(night)
         frame(ctx, build(ctx)).captureRoboImage("build/outputs/roborazzi/$name.png")
     }
