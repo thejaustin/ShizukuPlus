@@ -12,6 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -206,16 +210,50 @@ private val BoldTypography =
     }
 
 /**
- * Mirrors TextAppearance.OneUI.{HeadlineLarge,TitleLarge,TitleMedium} in themes_overlay.xml on
- * top of [base] (default or bold), like ThemeOverlay.OneUI over ThemeOverlay.Typography.Bold.
+ * One UI Sans: Samsung apps use the "sec" system family (/system/etc/fonts.xml, variable 100-900).
+ * Where it doesn't exist the platform default is used instead.
  */
-private fun oneUiTypography(base: Typography) =
-    base.copy(
-        headlineLarge =
-            base.headlineLarge.copy(fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = (-0.01).em),
-        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 22.sp),
-        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+private val OneUiSans =
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+            Font(DeviceFontFamilyName("sec"), it)
+        },
     )
+
+/**
+ * Mirrors TextAppearance.OneUI.* (and .Bold.*) in themes_overlay.xml: the One UI 9 scale measured
+ * from SecSettings - titles 600, body 400, buttons 15sp/600, no extra letter spacing. With [bold]
+ * every role goes one step heavier, like ThemeOverlay.OneUI.Bold.
+ */
+private fun oneUiTypography(base: Typography, bold: Boolean): Typography {
+    val title = if (bold) FontWeight.Bold else FontWeight.SemiBold
+    val body = if (bold) FontWeight.Medium else FontWeight.Normal
+    fun TextStyle.oneUi(weight: FontWeight, size: Int? = null) =
+        copy(
+            fontFamily = OneUiSans,
+            fontWeight = weight,
+            fontSize = size?.sp ?: fontSize,
+            letterSpacing = 0.sp,
+        )
+    val m3 = Typography()
+    return base.copy(
+        displayLarge = m3.displayLarge.oneUi(body),
+        displayMedium = m3.displayMedium.oneUi(body),
+        displaySmall = m3.displaySmall.oneUi(body),
+        headlineLarge = m3.headlineLarge.oneUi(title, 30),
+        headlineMedium = m3.headlineMedium.oneUi(title),
+        headlineSmall = m3.headlineSmall.oneUi(title),
+        titleLarge = m3.titleLarge.oneUi(title, 22),
+        titleMedium = m3.titleMedium.oneUi(title, 17),
+        titleSmall = m3.titleSmall.oneUi(title),
+        bodyLarge = m3.bodyLarge.oneUi(body),
+        bodyMedium = m3.bodyMedium.oneUi(body),
+        bodySmall = m3.bodySmall.oneUi(body),
+        labelLarge = m3.labelLarge.oneUi(title, 15),
+        labelMedium = m3.labelMedium.oneUi(title),
+        labelSmall = m3.labelSmall.oneUi(title),
+    )
+}
 
 private val SharpShapes =
     RoundedCornerShape(0.dp).let { sharp ->
@@ -271,7 +309,7 @@ fun AppTheme(
     val shapes =
         if (!isRoundedEdges) SharpShapes else remember(context, themeVersion) { androidShapes(context) }
     val baseTypography = if (isBoldTypography) BoldTypography else Typography()
-    val typography = if (isOneUi) oneUiTypography(baseTypography) else baseTypography
+    val typography = if (isOneUi) oneUiTypography(baseTypography, isBoldTypography) else baseTypography
 
     // M3 Expressive motion: springy, physics-based specs for every M3 component (switch thumbs,
     // sliders, tabs, segmented buttons, sheets). Standard scheme when the user turned it off.

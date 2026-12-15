@@ -169,9 +169,11 @@
     </style>
 
     <style name="TextAppearance.OneUI.CategoryTitle" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">sec</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
     </style>
 
     <!-- Every switch: check / X on the thumb (M3 "icon on both states"), tinted by MDC's state
