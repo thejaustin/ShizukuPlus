@@ -20,7 +20,12 @@ import af.shizuku.server.ITaskManagerPlus
  * The Bundle keys mirror rikka.shizuku.ShizukuPlusAPI.Tasks (the server does not depend on
  * the client API module, so the literals are duplicated here; keep them in sync).
  */
-class TaskManagerPlusImpl : ITaskManagerPlus.Stub() {
+class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : ITaskManagerPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "TaskManagerPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "TaskManagerPlus"

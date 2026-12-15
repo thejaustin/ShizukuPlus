@@ -88,19 +88,40 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
                         }
             }
 
+        val iconContainer =
+            MaterialCardView(context).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+                        marginEnd = dp(14)
+                    }
+                radius = dp(14).toFloat()
+                strokeWidth = 0
+                cardElevation = 0f
+                setCardBackgroundColor(
+                    resolveThemeColor(
+                        context,
+                        com.google.android.material.R.attr.colorPrimaryContainer,
+                        0xFFD3E3FD.toInt(),
+                    ),
+                )
+            }
+
         val iconView =
             ImageView(context).apply {
                 layoutParams =
-                    LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                        marginEnd = dp(14)
-                    }
+                    FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
                 setImageResource(topic.iconRes)
                 imageTintList =
                     ColorStateList.valueOf(
-                        resolveThemeColor(context, androidx.appcompat.R.attr.colorPrimary, 0xFF006C50.toInt()),
+                        resolveThemeColor(
+                            context,
+                            com.google.android.material.R.attr.colorOnPrimaryContainer,
+                            0xFF001D35.toInt(),
+                        ),
                     )
             }
-        headerLayout.addView(iconView)
+        iconContainer.addView(iconView)
+        headerLayout.addView(iconContainer)
 
         val headerTextLayout =
             LinearLayout(context).apply {
@@ -134,14 +155,18 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
         headerLayout.addView(headerTextLayout)
         root.addView(headerLayout)
 
-        // Content Card containing scrollable markdown content
+        // Content Card containing scrollable markdown content (M3 Expressive tonal surface)
         val contentCard =
             MaterialCardView(context).apply {
-                radius = 16f * density
+                radius = 24f * density
                 strokeWidth = 0
                 cardElevation = 0f
                 setCardBackgroundColor(
-                    resolveThemeColor(context, com.google.android.material.R.attr.colorSurfaceVariant, 0xFFF4F4F4.toInt()),
+                    resolveThemeColor(
+                        context,
+                        com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                        resolveThemeColor(context, com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF4F4F4.toInt()),
+                    ),
                 )
                 layoutParams =
                     LinearLayout
@@ -165,10 +190,10 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
 
         val contentTextView =
             TextView(context).apply {
-                setPadding(dp(16), dp(16), dp(16), dp(16))
-                useTextAppearance(com.google.android.material.R.attr.textAppearanceBodyMedium)
-                setTextColor(resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF333333.toInt()))
-                setLineSpacing(dp(3).toFloat(), 1.2f)
+                setPadding(dp(20), dp(18), dp(20), dp(18))
+                useTextAppearance(com.google.android.material.R.attr.textAppearanceBodyLarge)
+                setTextColor(resolveThemeColor(context, com.google.android.material.R.attr.colorOnSurface, 0xFF1C1B1F.toInt()))
+                setLineSpacing(dp(2).toFloat(), 1.3f)
             }
 
         // Render Markdown content using Markwon

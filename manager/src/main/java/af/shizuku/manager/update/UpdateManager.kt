@@ -42,6 +42,15 @@ class UpdateManager(
         private const val NOTIFICATION_ID = 1001
         private const val DOWNLOAD_ID_PREF = "update_download_id"
 
+        /**
+         * The shell command, run through Shizuku as the shell uid, that installs an APK of [size]
+         * bytes read from its stdin. `pm install -S` takes the APK on stdin since Android 5 (Pm's
+         * own session writer before Android 8, `cmd package install` after), so minSdk 24 is
+         * covered. No file is staged, so there is nothing at a shared path to plant or swap.
+         * `-d` is this path's existing downgrade policy, unchanged.
+         */
+        internal fun stdinInstallCommand(size: Long): String = "pm install -r -d -S $size 2>&1; echo EXIT:\$?"
+
         const val ACTION_MIGRATE_UPDATE = "af.shizuku.manager.action.MIGRATE_UPDATE"
         const val ACTION_SIGNATURE_MISMATCH = "af.shizuku.manager.action.SIGNATURE_MISMATCH"
         const val EXTRA_UPDATE_FILE_PATH = "af.shizuku.manager.extra.UPDATE_FILE_PATH"
@@ -807,13 +816,14 @@ class UpdateManager(
         notificationManager.notify(NOTIFICATION_ID + 2, notification)
     }
 
-    // Returns null on success, else the "Failure ..." line pm printed.
+    // Returns null on success, else the "Failure ..." line pm printed. pm reads the APK from this
+    // process's stdin (see stdinInstallCommand), never from a file in /data/local/tmp: that
+    // directory is writable by the shell uid, which every Shizuku-authorised app can run as.
     private fun installViaShizukuStdin(file: File): String? {
         return try {
+            // pm is told the size of exactly the bytes streamed.
             val apkBytes = file.readBytes()
-            val script =
-                "cat > /data/local/tmp/update.apk && chmod 644 /data/local/tmp/update.apk" +
-                    " && pm install -r -d /data/local/tmp/update.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/update.apk"
+            val script = stdinInstallCommand(apkBytes.size.toLong())
             val process =
                 rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", script), null, null)
                     ?: run {

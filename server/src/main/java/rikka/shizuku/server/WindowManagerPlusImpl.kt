@@ -23,7 +23,12 @@ import rikka.shizuku.server.util.ShellExecutor
  * 
  * Uses reflection to access hidden IActivityTaskManager and IWindowManager APIs.
  */
-class WindowManagerPlusImpl : IWindowManagerPlus.Stub() {
+class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IWindowManagerPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "WindowManagerPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
     companion object {
         private const val TAG = "WindowManagerPlusImpl"
         private const val TASK_SERVICE_NAME = "task"

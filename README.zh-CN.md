@@ -125,8 +125,9 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Shizuku（fork）](https://github.com/thedjchi/Shizuku) | thedjchi | Apache 2.0 | 带易用性改进的中间 fork；承接了 Shizuku+ 所改编的 Android 17 兼容工作 |
 | [Nightzuku](https://github.com/kerneldroid/Nightzuku) | kerneldroid | Apache 2.0 | Android 17 隐藏 API `deviceId` + 本地网络保护兼容方案的源头 |
 | [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next) | rushiranpise | Apache 2.0 | 高可靠性 fork：看门狗自动恢复、TCP 持久化与 APK 重新监听更新 |
-| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | GPL-3.0 | 现代 Compose UI、生物识别门禁与模块化扩展启发 |
-| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | Apache 2.0 | 细粒度多维权限体系与伴随生命周期绑定启发 |
+| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | 托管式 Drop-In 工作（合并中，#722）与发布签名的 CI 加固 |
+| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | Apache 2.0 | 现代 Compose UI、生物识别门禁与模块化扩展启发 |
+| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | 细粒度多维权限体系与伴随生命周期绑定启发 |
 | [Shizuku（fork）](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | 三星 UID 1000 系统执行利用 |
 | [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | 系统 UID 提权构想 |
 | [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | Apache 2.0 | 设备所有者 binder 共享（Dhizuku 模式） |
@@ -184,20 +185,26 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Haruue Icymoon](https://github.com/haruue) | 文档与 README 改进 |
 | [djbclark](https://github.com/djbclark) | Fork 迁移指南 (`FORK_MIGRATION.md`)；原生 API 事务码、`onTransact` 日志记录与锁屏 ADB 前台服务修复 (#572–#582) |
 | [Enursha](https://github.com/Enursha) | BinderContainer keep 规则与向原生客户端投递 binder；修复管理器「未运行」状态 (#307, #308) |
-| [udmodz0](https://github.com/udmodz0) | 生态工具、仓库自动化与 awesome-shizuku 维护 |
+| [udmodz0](https://github.com/udmodz0) | 生态工具、仓库自动化与 awesome-shizuku 维护；底部导航留白修复 (#644) |
+| [Beatrice-betty](https://github.com/Beatrice-betty) | 为 MT 管理器等客户端提供旧版 `rish` 支持；补全中文翻译 (#612) |
+| [annadostoevskaya](https://github.com/annadostoevskaya) | 面向大屏的 AI Core+ 窗口层级流式导出，含 bounds/package/editable 属性 (#759) |
 
 **翻译贡献者**
 
 | 语言 | 贡献者 |
 |----------|-------------|
-| 巴西葡萄牙语 | [odorizzioficial](https://github.com/odorizzioficial) |
+| 阿塞拜疆语 | [Figim](https://github.com/Figim) |
+| 巴西葡萄牙语 | [odorizzioficial](https://github.com/odorizzioficial)、[ViictorNunes](https://github.com/ViictorNunes) |
+| 简体中文 | [Yizutt](https://github.com/Yizutt)、[JeffioZ](https://github.com/JeffioZ)、[qianyumeng0228](https://github.com/qianyumeng0228)、[Beatrice-betty](https://github.com/Beatrice-betty) |
+| 乌克兰语 | [insabon](https://github.com/insabon)、[AmakerGame](https://github.com/AmakerGame) |
+| 乌尔都语 | [hamzaharoon1314](https://github.com/hamzaharoon1314) |
 | 法语 | [Ryfter](https://github.com/Ryfter)、[T. Clement](https://github.com/thibaultclement) |
 | 越南语 | [ThePrimalPea](https://github.com/ThePrimalPea) |
 | 菲律宾语 | [IverCoder](https://github.com/IverCoder) |
 | 意大利语 | [Dany-coder778](https://github.com/Dany-coder778) |
 | 日语 | [MES-mitutti](https://github.com/MES-mitutti) |
 
-*还有更多通过 Weblate 参与社区翻译的人 —— 感谢所有译者！*
+*还有更多通过 [Crowdin](https://crowdin.com/project/ShizukuPlus) 参与社区翻译的人 —— 感谢所有译者！*
 
 ### 鸣谢
 - 特别感谢 **AkayamiShurui42** 主动进行安全研究并提供稳定性补丁（参考：#239）。

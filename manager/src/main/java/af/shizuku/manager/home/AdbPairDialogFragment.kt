@@ -282,17 +282,17 @@ class AdbPairDialogFragment : DialogFragment() {
             is ConnectException ->
                 spec(
                     "failed:connect",
-                    R.drawable.ic_server_error_24,
+                    R.drawable.ic_priority_high_24,
                     PairingTone.PROBLEM,
                     R.string.pairing_v2_cant_connect_title,
                     getText(R.string.pairing_v2_cant_connect_text),
                 )
             is AdbKeyException ->
-                spec("failed:key", R.drawable.ic_server_error_24, PairingTone.PROBLEM, R.string.pairing_v2_key_title, getText(R.string.pairing_v2_key_text), doctor)
+                spec("failed:key", R.drawable.ic_priority_high_24, PairingTone.PROBLEM, R.string.pairing_v2_key_title, getText(R.string.pairing_v2_key_text), doctor)
             else ->
                 spec(
                     "failed:unknown",
-                    R.drawable.ic_server_error_24,
+                    R.drawable.ic_priority_high_24,
                     PairingTone.PROBLEM,
                     R.string.pairing_v2_failed_title,
                     getText(R.string.pairing_v2_failed_text),

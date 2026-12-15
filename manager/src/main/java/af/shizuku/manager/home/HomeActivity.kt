@@ -106,6 +106,11 @@ open class HomeActivity :
     // every subsequent resume/status-refresh if the first attempt doesn't produce a running binder
     // quickly enough (which would create a WorkManager queue pile-up).
     private var autoRestartAttempted = false
+    private var restoreNeighbours: () -> Unit = {}
+
+    // Held so onDestroy can remove it from the static HomeEditMode (LeakCanary: the listener kept
+    // every destroyed Home alive).
+    private var editModeListener: (() -> Unit)? = null
 
     // Compose state at class level so onResume() and appearanceChangeListener can update it
     // without being in onCreate()'s closure scope.
@@ -377,21 +382,7 @@ open class HomeActivity :
                     isOneHanded = isOneHanded,
                     isOneUi = isOneUi,
                     isServerRunning = isServerRunning,
-                    onStopClick = {
-                        if (ShizukuStateMachine.isRunning()) {
-                            MaterialAlertDialogBuilder(this)
-                                .setMessage(R.string.dialog_stop_message)
-                                .setPositiveButton(android.R.string.ok) { _, _ ->
-                                    ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPING)
-                                    runCatching {
-                                        af.shizuku.manager.utils.UserStopFlag
-                                            .mark()
-                                        Shizuku.exit()
-                                    }
-                                }.setNegativeButton(android.R.string.cancel, null)
-                                .show()
-                        }
-                    },
+                    onStopClick = { showStopServerDialog(this) },
                     onSettingsClick = {
                         startWithSceneTransition(Intent(this, SettingsActivity::class.java))
                     },
@@ -621,7 +612,7 @@ open class HomeActivity :
         val dexPadding = if (isDeX) (48 * resources.displayMetrics.density).toInt() else 0
 
         recyclerView.adapter = adapter
-        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+        recyclerView.itemAnimator = FluidMoveAnimator().apply { supportsChangeAnimations = false }
         recyclerView.fixEdgeEffect()
 
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(recyclerView) { v, insets ->
@@ -700,6 +691,42 @@ open class HomeActivity :
             )
         }
 
+        /** Fluid layering: while a card is held the rest recede a little, so it reads as lifted above them. */
+        fun dimNeighbours(held: View?) {
+            for (i in 0 until recyclerView.childCount) {
+                val child = recyclerView.getChildAt(i)
+                if (child === held) continue
+                val pos = recyclerView.getChildAdapterPosition(child)
+                if (pos == RecyclerView.NO_POSITION || !adapter.isDraggable(pos)) continue
+                child.springTo(SpringAnimation.SCALE_X, 0.97f, MaterialR.attr.motionSpringDefaultSpatial)
+                child.springTo(SpringAnimation.SCALE_Y, 0.97f, MaterialR.attr.motionSpringDefaultSpatial)
+                child.springTo(SpringAnimation.ALPHA, 0.8f, MaterialR.attr.motionSpringDefaultEffects)
+            }
+        }
+        restoreNeighbours = {
+            for (i in 0 until recyclerView.childCount) {
+                val child = recyclerView.getChildAt(i)
+                if (child.alpha == 1f && child.scaleX == 1f) continue
+                child.springTo(SpringAnimation.SCALE_X, 1f, MaterialR.attr.motionSpringDefaultSpatial)
+                child.springTo(SpringAnimation.SCALE_Y, 1f, MaterialR.attr.motionSpringDefaultSpatial)
+                child.springTo(SpringAnimation.ALPHA, 1f, MaterialR.attr.motionSpringDefaultEffects)
+            }
+        }
+
+        // Tracks whether a finger is down, so a hold's delayed drag only starts if it still is.
+        var fingerDown = false
+        recyclerView.addOnItemTouchListener(
+            object : RecyclerView.SimpleOnItemTouchListener() {
+                override fun onInterceptTouchEvent(
+                    rv: RecyclerView,
+                    e: android.view.MotionEvent,
+                ): Boolean {
+                    fingerDown = e.actionMasked != android.view.MotionEvent.ACTION_UP && e.actionMasked != android.view.MotionEvent.ACTION_CANCEL
+                    return false
+                }
+            },
+        )
+
         val dragCallback =
             object : ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP or ItemTouchHelper.DOWN,
@@ -708,10 +735,52 @@ open class HomeActivity :
                 // Holding any draggable card picks it up straight away; the holder's own long-click
                 // still enters edit mode, so hold -> edit mode -> drag is a single gesture. The
                 // drag handle path (startDragCallback) keeps working for edit mode's explicit grip.
-                override fun isLongPressDragEnabled() = !ShizukuSettings.isHomeLayoutLocked()
+                // Titles-only styles shrink the cards first, so a hold from normal mode enters edit mode
+                // and the drag starts once they've shrunk (see holdToDragCallback); picking a card up
+                // before that would shift it under the finger.
+                override fun isLongPressDragEnabled() =
+                    !ShizukuSettings.isHomeLayoutLocked() &&
+                        (!ShizukuSettings.isHomeDragCompact() || HomeEditMode.isActive)
+
+                // Fluid: a slightly longer, distance-scaled settle for the dropped card.
+                override fun getAnimationDuration(
+                    recyclerView: RecyclerView,
+                    animationType: Int,
+                    animateDx: Float,
+                    animateDy: Float,
+                ): Long {
+                    if (!ShizukuSettings.isHomeDragFluid()) return super.getAnimationDuration(recyclerView, animationType, animateDx, animateDy)
+                    val dp = kotlin.math.abs(animateDy) / resources.displayMetrics.density
+                    return ShizukuSettings.scaledAnimationDuration((200 + dp * 0.5f).toLong().coerceAtMost(340))
+                }
+
+                private var lastDragY = 0f
+                private var tilt = 0f
+
+                // Fluid: the held card leans a little into the direction it's travelling.
+                override fun onChildDraw(
+                    c: android.graphics.Canvas,
+                    rv: RecyclerView,
+                    vh: RecyclerView.ViewHolder,
+                    dX: Float,
+                    dY: Float,
+                    actionState: Int,
+                    isCurrentlyActive: Boolean,
+                ) {
+                    super.onChildDraw(c, rv, vh, dX, dY, actionState, isCurrentlyActive)
+                    if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && isCurrentlyActive && ShizukuSettings.isHomeDragFluid()) {
+                        val target = ((dY - lastDragY) * 0.12f).coerceIn(-2f, 2f)
+                        lastDragY = dY
+                        tilt += (target - tilt) * 0.25f
+                        vh.itemView.rotation = tilt
+                    }
+                }
 
                 // Set when a card actually changed places during this drag (Quick card moves).
                 private var movedThisDrag = false
+
+                // Card order when the drag began, for the Undo after a move.
+                private var orderAtDragStart: List<Long> = emptyList()
 
                 override fun getMovementFlags(
                     rv: RecyclerView,
@@ -738,7 +807,9 @@ open class HomeActivity :
                 ): Int {
                     val standard = super.interpolateOutOfBoundsScroll(recyclerView, viewSize, viewSizeOutOfBounds, totalSize, msSinceStartDirChange)
                     val direction = if (viewSizeOutOfBounds > 0) 1 else -1
-                    val capped = kotlin.math.min(kotlin.math.abs(standard), (20 * resources.displayMetrics.density).toInt())
+                    // Ease in over the first 400 ms at an edge so brushing it doesn't shoot the list away.
+                    val ease = (msSinceStartDirChange / 400f).coerceIn(0.25f, 1f)
+                    val capped = (kotlin.math.min(kotlin.math.abs(standard), (20 * resources.displayMetrics.density).toInt()) * ease).toInt().coerceAtLeast(1)
                     return capped * direction
                 }
 
@@ -762,11 +833,10 @@ open class HomeActivity :
                 ) = adapter.isDraggable(target.bindingAdapterPosition)
 
                 /**
-                 * Only cards ahead of the drag qualify, and only once the held card's center has
-                 * crossed theirs (in the grid: is inside them). Scoring by overlap let the card
-                 * just passed win again straight after a swap, so tall and short cards traded
-                 * places back and forth under a still finger. When a fast drag crosses several,
-                 * the farthest one is taken.
+                 * One column: the card goes to the slot it would land nearest to (HomeDragTarget),
+                 * so it trades places about half way over a neighbour instead of once it covers it.
+                 * Grid: only cards ahead of the drag qualify, once the held card's center is inside
+                 * them; when a fast drag crosses several, the farthest one is taken.
                  */
                 override fun chooseDropTarget(
                     selected: RecyclerView.ViewHolder,
@@ -775,6 +845,18 @@ open class HomeActivity :
                     curY: Int,
                 ): RecyclerView.ViewHolder? {
                     val view = selected.itemView
+                    if (spanCount <= 1) {
+                        val i =
+                            HomeDragTarget.choose(
+                                heldTop = curY,
+                                slotTop = view.top,
+                                heldHeight = view.height,
+                                targetTops = IntArray(dropTargets.size) { dropTargets[it].itemView.top },
+                                targetBottoms = IntArray(dropTargets.size) { dropTargets[it].itemView.bottom },
+                                band = (8 * resources.displayMetrics.density).toInt(),
+                            )
+                        return dropTargets.getOrNull(i)
+                    }
                     val centerX = curX + view.width / 2
                     val centerY = curY + view.height / 2
                     val dx = curX - view.left
@@ -783,19 +865,9 @@ open class HomeActivity :
                     var bestDistance = -1
                     for (target in dropTargets) {
                         val t = target.itemView
-                        val tCenterX = (t.left + t.right) / 2
-                        val tCenterY = (t.top + t.bottom) / 2
-                        val crossed =
-                            if (spanCount > 1) {
-                                centerX in t.left..t.right && centerY in t.top..t.bottom
-                            } else {
-                                (dy > 0 && t.top > view.top && centerY > tCenterY) ||
-                                    (dy < 0 && t.top < view.top && centerY < tCenterY)
-                            }
-                        // Grid: the target must lie the way the card is going, too.
-                        val ahead =
-                            spanCount <= 1 ||
-                                ((t.left - view.left) * dx >= 0 && (t.top - view.top) * dy >= 0)
+                        val crossed = centerX in t.left..t.right && centerY in t.top..t.bottom
+                        // The target must lie the way the card is going, too.
+                        val ahead = (t.left - view.left) * dx >= 0 && (t.top - view.top) * dy >= 0
                         if (!crossed || !ahead) continue
                         val distance = kotlin.math.abs(t.top - view.top) + kotlin.math.abs(t.left - view.left)
                         if (distance > bestDistance) {
@@ -816,6 +888,7 @@ open class HomeActivity :
                         // full rebind doesn't race with the active drag gesture.
                         adapter.isDragging = true
                         movedThisDrag = false
+                        orderAtDragStart = adapter.orderSnapshot()
                         HomeEditMode.beginHold()
                         HomeEditMode.enter()
                         for (i in 0 until recyclerView.childCount) {
@@ -825,6 +898,9 @@ open class HomeActivity :
                                 HomeEditMode.applyOverlayDirect(child)
                             }
                         }
+                        lastDragY = 0f
+                        tilt = 0f
+                        if (ShizukuSettings.isHomeDragFluid()) dimNeighbours(viewHolder?.itemView)
                         viewHolder?.itemView?.let { card ->
                             // The press feedback leaves a lifted card's scale to the drag.
                             card.setTag(R.id.tag_drag_lifted, true)
@@ -864,24 +940,55 @@ open class HomeActivity :
                     vh.itemView.springTo(SpringAnimation.SCALE_Y, 1f, MaterialR.attr.motionSpringDefaultSpatial)
                     vh.itemView.springTo(SpringAnimation.ALPHA, 1f, MaterialR.attr.motionSpringDefaultEffects)
                     vh.itemView.springTo(SpringAnimation.TRANSLATION_Z, 0f, MaterialR.attr.motionSpringDefaultEffects)
+                    restoreNeighbours()
+                    vh.itemView.springTo(SpringAnimation.ROTATION, 0f, MaterialR.attr.motionSpringDefaultSpatial)
                     adapter.persistCardOrder()
+                    val before = orderAtDragStart
+                    if (movedThisDrag && before.isNotEmpty() && before != adapter.orderSnapshot()) {
+                        SnackbarHelper.show(
+                            this@HomeActivity,
+                            findViewById(android.R.id.content) ?: window.decorView,
+                            msg = getString(R.string.home_card_moved),
+                            duration = Snackbar.LENGTH_LONG,
+                            actionText = getString(R.string.home_card_moved_undo),
+                            action = { adapter.restoreOrder(before) },
+                        )
+                    }
                     // Quick card moves: a hold that moved a card is a finished move, not a trip
                     // into edit mode. A hold without a move still opens edit mode.
                     if (movedThisDrag && HomeEditMode.enteredByHold && ShizukuSettings.isHomeQuickMoveEnabled()) {
                         HomeEditMode.exit()
                     }
                     movedThisDrag = false
-                    vh.itemView.post {
-                        if (!adapter.isDragging) {
-                            adapter.updateData()
-                        }
-                    }
+                    // Fluid: let the drop settle before every card is rebound.
+                    vh.itemView.postDelayed(
+                        {
+                            if (!adapter.isDragging) {
+                                adapter.updateData()
+                            }
+                        },
+                        if (ShizukuSettings.isHomeDragFluid()) 340L else 0L,
+                    )
                 }
             }
         val itemTouchHelper = ItemTouchHelper(dragCallback)
         itemTouchHelper.attachToRecyclerView(recyclerView)
 
         HomeEditMode.startDragCallback = { vh -> itemTouchHelper.startDrag(vh) }
+        HomeEditMode.holdToDragCallback = { vh ->
+            if (ShizukuSettings.isHomeDragCompact()) {
+                // Keep the Compose host from taking the gesture while the cards shrink.
+                recyclerView.parent?.requestDisallowInterceptTouchEvent(true)
+                recyclerView.postDelayed(
+                    {
+                        if (fingerDown && HomeEditMode.isActive && vh.bindingAdapterPosition != RecyclerView.NO_POSITION && vh.itemView.parent === recyclerView) {
+                            itemTouchHelper.startDrag(vh)
+                        }
+                    },
+                    ShizukuSettings.scaledAnimationDuration(260),
+                )
+            }
+        }
         HomeEditMode.moveCardCallback = { view, delta ->
             val from = recyclerView.getChildAdapterPosition(view)
             val to = from + delta
@@ -976,7 +1083,9 @@ open class HomeActivity :
             }
         onBackPressedDispatcher.addCallback(this, backCallback)
 
-        HomeEditMode.onChanged = {
+        val onEditModeChanged: () -> Unit = {
+            HomeTitleOnly.applyAll(recyclerView, { adapter.isDraggable(it) }, animate = true)
+            if (!HomeEditMode.isActive) restoreNeighbours()
             if (HomeEditMode.isActive) HapticUtils.gestureStart(recyclerView) else HapticUtils.gestureEnd(recyclerView)
             // Update Compose state and back callback immediately so the bar and handles
             // animate in sync. The adapter updateData() keeps its 150ms guard so that a
@@ -990,6 +1099,8 @@ open class HomeActivity :
                 adapter.updateData()
             }
         }
+        editModeListener = onEditModeChanged
+        HomeEditMode.addListener(onEditModeChanged)
 
         ShizukuStateMachine.addListener(stateListener)
         ShizukuStateMachine.onServerRejectsManager = rejectsManagerCallback
@@ -1198,6 +1309,7 @@ open class HomeActivity :
     }
 
     override fun onPause() {
+        restoreNeighbours()
         super.onPause()
         SnackbarHelper.dismiss()
     }
@@ -1219,8 +1331,11 @@ open class HomeActivity :
     }
 
     override fun onDestroy() {
-        HomeEditMode.onChanged = null
+        editModeListener?.let(HomeEditMode::removeListener)
+        editModeListener = null
+        adapter.release()
         HomeEditMode.startDragCallback = null
+        HomeEditMode.holdToDragCallback = null
         HomeEditMode.removeCardCallback = null
         HomeEditMode.moveCardCallback = null
         ShizukuStateMachine.removeListener(stateListener)

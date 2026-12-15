@@ -59,6 +59,24 @@ def section_of(changelog_lines):
     return sections
 
 
+# CHANGELOG sections were named differently over time ("Bug Fixes", "Fixes & Improvements"...).
+# Notes spanning several releases fold them into one heading each, in this order.
+CANONICAL = [
+    ("✨ Features", ("feature", "highlight", "what's new", "added")),
+    ("🔒 Security & Privacy", ("security", "privacy")),
+    ("🛠 Fixes & Improvements", ("fix", "bug", "crash")),
+    ("🎨 Look & Feel", ("look", "appearance", "visual", " ui")),
+]
+
+
+def canonical(section):
+    low = " " + (section or "").lower()
+    for i, (name, words) in enumerate(CANONICAL):
+        if any(w in low for w in words):
+            return i, name
+    return len(CANONICAL), section or "Changes"
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -71,11 +89,13 @@ def main():
     if not entries:
         return
     sections = section_of(git("show", f"{to}:CHANGELOG.md").splitlines())
-    grouped = {}
+    grouped, rank = {}, {}
     for e in entries:
-        grouped.setdefault(sections.get(e) or "Changes", []).append(e)
-    # Features first, then the rest in CHANGELOG order.
-    order = sorted(grouped, key=lambda s: 0 if "feature" in s.lower() or "added" in s.lower() else 1)
+        r, name = canonical(sections.get(e))
+        grouped.setdefault(name, []).append(e)
+        rank.setdefault(name, r)
+    # The four main headings first, then the rest in CHANGELOG order (sorted() is stable).
+    order = sorted(grouped, key=lambda s: rank[s])
 
     if "--title" in sys.argv:
         m = ENTRY.match(grouped[order[0]][0])

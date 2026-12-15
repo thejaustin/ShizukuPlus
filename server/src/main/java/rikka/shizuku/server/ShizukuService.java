@@ -103,6 +103,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 instanceLock = new android.net.LocalServerSocket("shizuku_plus_server.instance");
                 return true;
             } catch (java.io.IOException e) {
+                // Only a name already in use means another server. Any other failure (an SELinux
+                // denial on some ROMs) would otherwise stop the server from ever starting.
+                String msg = String.valueOf(e.getMessage());
+                boolean inUse = msg.contains("in use") || msg.contains("EADDRINUSE")
+                        || (e.getCause() instanceof android.system.ErrnoException
+                                && ((android.system.ErrnoException) e.getCause()).errno == android.system.OsConstants.EADDRINUSE);
+                if (!inUse) {
+                    LOGGER.w(e, "Instance lock unavailable; continuing without it");
+                    return true;
+                }
                 if (android.os.SystemClock.uptimeMillis() >= deadline) return false;
                 try {
                     Thread.sleep(100);
@@ -244,25 +254,84 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final String FEATURE_UNRESTRICTED_APP_DATA = "unrestricted_app_data";
     private static final String FEATURE_UNRESTRICTED_PERSONAL_DATA = "unrestricted_personal_data";
 
-    private final Lazy<VirtualMachineManagerImpl> virtualMachineManager = new Lazy<>(VirtualMachineManagerImpl::new);
+    /**
+     * What one sub-binder's getter checks before handing the binder out. The same rule is checked
+     * again on every call (RiskyBinderGate in each implementation's onTransact), because a client
+     * keeps the binder it was given: without the per-call check, removing an app's API scope or
+     * turning the feature off only stopped apps that had not fetched the binder yet.
+     */
+    static final class SubBinderRule {
+        final String name;
+        /** Per-app API scopes the binder falls under; each one turned off refuses it. */
+        final String[] scopes;
+        /** Feature flag or developer option that must be on, or null. */
+        final String feature;
+        /** Whether the manager gets the binder while {@link #feature} or {@link #consent} is off. */
+        final boolean managerAlways;
+        /** A second developer option that must also be on (for example personal data), or null. */
+        final String consent;
+
+        SubBinderRule(String name, String scope, String feature, boolean managerAlways) {
+            this(name, scope == null ? new String[0] : new String[] {scope}, feature, managerAlways, null);
+        }
+
+        SubBinderRule(String name, String[] scopes, String feature, boolean managerAlways, String consent) {
+            this.name = name;
+            this.scopes = scopes;
+            this.feature = feature;
+            this.managerAlways = managerAlways;
+            this.consent = consent;
+        }
+    }
+
+    static final SubBinderRule RULE_VIRTUAL_MACHINE_MANAGER = new SubBinderRule("VirtualMachineManager", null, "avf_manager", false);
+    static final SubBinderRule RULE_STORAGE_PROXY = new SubBinderRule("StorageProxy", null, "storage_proxy", false);
+    // The manager always gets AICore+ (System Hub reads getServerStats() through it).
+    static final SubBinderRule RULE_AI_CORE = new SubBinderRule("AICorePlus", null, "ai_core_plus", true);
+    static final SubBinderRule RULE_WINDOW_MANAGER = new SubBinderRule("WindowManagerPlus", null, "window_manager_plus", false);
+    // Sends app data to other devices, so it also needs the personal-data option and scope.
+    static final SubBinderRule RULE_CONTINUITY_BRIDGE = new SubBinderRule("ContinuityBridge",
+            new String[] {"personal_data"}, "continuity_bridge", false, FEATURE_UNRESTRICTED_PERSONAL_DATA);
+    static final SubBinderRule RULE_OVERLAY_MANAGER = new SubBinderRule("OverlayManagerPlus", null, "overlay_manager_plus", false);
+    static final SubBinderRule RULE_NETWORK_GOVERNOR = new SubBinderRule("NetworkGovernorPlus", "system_settings", "network_governor_plus", false);
+    static final SubBinderRule RULE_ACTIVITY_MANAGER = new SubBinderRule("ActivityManagerPlus", "activity_manager", "activity_manager_plus", false);
+    static final SubBinderRule RULE_TASK_MANAGER = new SubBinderRule("TaskManagerPlus", "activity_manager", "task_manager_plus", false);
+    static final SubBinderRule RULE_STATUS_BAR_GOVERNOR = new SubBinderRule("StatusBarGovernorPlus", "system_settings", "status_bar_governor_plus", false);
+    static final SubBinderRule RULE_PACKAGE_GOVERNOR = new SubBinderRule("PackageGovernorPlus", "package_manager", "package_governor_plus", false);
+    static final SubBinderRule RULE_DISPLAY_TUNER = new SubBinderRule("DisplayTunerPlus", "system_settings", "display_tuner_plus", false);
+    static final SubBinderRule RULE_APK_PATCHER = new SubBinderRule("ApkPatcher", "package_manager", null, false);
+    // The risky ones: the manager always gets them (its own backup screen uses BackupRestorePlus);
+    // third-party apps only while the user has turned on the matching developer option.
+    static final SubBinderRule RULE_APP_INSPECTOR = new SubBinderRule("AppInspector",
+            new String[] {"activity_manager", "personal_data"}, FEATURE_UNRESTRICTED_PERSONAL_DATA, true, null);
+    static final SubBinderRule RULE_PRIVILEGED_DATA_SOURCE = new SubBinderRule("PrivilegedDataSource",
+            new String[] {"personal_data"}, FEATURE_UNRESTRICTED_PERSONAL_DATA, true, null);
+    static final SubBinderRule RULE_BACKUP_RESTORE = new SubBinderRule("BackupRestorePlus", "package_manager", FEATURE_UNRESTRICTED_APP_DATA, true);
+    static final SubBinderRule RULE_DEVICE_CONTROL = new SubBinderRule("DeviceControlPlus",
+            new String[] {"system_settings", "personal_data"}, FEATURE_UNRESTRICTED_PERSONAL_DATA, true, null);
+
+    private final Lazy<VirtualMachineManagerImpl> virtualMachineManager = new Lazy<>(() -> new VirtualMachineManagerImpl(() -> isSubBinderAllowed(RULE_VIRTUAL_MACHINE_MANAGER)));
     private final Lazy<StorageProxyImpl> storageProxy = new Lazy<>(() -> new StorageProxyImpl(
+            () -> isSubBinderAllowed(RULE_STORAGE_PROXY),
             () -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA),
             () -> isRiskyBinderAllowed("StorageProxy.openContentUri", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
     private final AICorePlusImpl aiCorePlus;
-    private final Lazy<WindowManagerPlusImpl> windowManagerPlus = new Lazy<>(WindowManagerPlusImpl::new);
-    private final Lazy<ContinuityBridgeImpl> continuityBridge = new Lazy<>(ContinuityBridgeImpl::new);
-    private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(OverlayManagerPlusImpl::new);
-    private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(NetworkGovernorPlusImpl::new);
-    private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(ActivityManagerPlusImpl::new);
-    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(TaskManagerPlusImpl::new);
-    private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(StatusBarGovernorPlusImpl::new);
-    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(PackageGovernorPlusImpl::new);
-    private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(DisplayTunerPlusImpl::new);
-    private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isRiskyBinderAllowed("AppInspector", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
-    private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isRiskyBinderAllowed("PrivilegedDataSource", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
-    private final Lazy<BackupRestorePlusImpl> backupRestorePlus = new Lazy<>(() -> new BackupRestorePlusImpl(() -> isRiskyBinderAllowed("BackupRestorePlus", FEATURE_UNRESTRICTED_APP_DATA)));
-    private final Lazy<ApkPatcherImpl> apkPatcher = new Lazy<>(() -> new ApkPatcherImpl(() -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA)));
-    private final Lazy<DeviceControlPlusImpl> deviceControlPlus = new Lazy<>(() -> new DeviceControlPlusImpl(() -> isRiskyBinderAllowed("DeviceControlPlus", FEATURE_UNRESTRICTED_PERSONAL_DATA)));
+    private final Lazy<WindowManagerPlusImpl> windowManagerPlus = new Lazy<>(() -> new WindowManagerPlusImpl(() -> isSubBinderAllowed(RULE_WINDOW_MANAGER)));
+    private final Lazy<ContinuityBridgeImpl> continuityBridge = new Lazy<>(() -> new ContinuityBridgeImpl(() -> isSubBinderAllowed(RULE_CONTINUITY_BRIDGE)));
+    private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(() -> new OverlayManagerPlusImpl(() -> isSubBinderAllowed(RULE_OVERLAY_MANAGER)));
+    private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(() -> new NetworkGovernorPlusImpl(() -> isSubBinderAllowed(RULE_NETWORK_GOVERNOR)));
+    private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(() -> new ActivityManagerPlusImpl(() -> isSubBinderAllowed(RULE_ACTIVITY_MANAGER)));
+    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(() -> isSubBinderAllowed(RULE_TASK_MANAGER)));
+    private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(() -> new StatusBarGovernorPlusImpl(() -> isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)));
+    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)));
+    private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(() -> new DisplayTunerPlusImpl(() -> isSubBinderAllowed(RULE_DISPLAY_TUNER)));
+    private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isSubBinderAllowed(RULE_APP_INSPECTOR)));
+    private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)));
+    private final Lazy<BackupRestorePlusImpl> backupRestorePlus = new Lazy<>(() -> new BackupRestorePlusImpl(() -> isSubBinderAllowed(RULE_BACKUP_RESTORE)));
+    private final Lazy<ApkPatcherImpl> apkPatcher = new Lazy<>(() -> new ApkPatcherImpl(
+            () -> isSubBinderAllowed(RULE_APK_PATCHER),
+            () -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA)));
+    private final Lazy<DeviceControlPlusImpl> deviceControlPlus = new Lazy<>(() -> new DeviceControlPlusImpl(() -> isSubBinderAllowed(RULE_DEVICE_CONTROL)));
 
     // One-time backfill: re-grants the OS-level runtime permission for every already-authorized app.
     // Prior to the 741df2f4 fix (2026-07-19), grantRuntimePermission silently failed because no
@@ -467,7 +536,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             if (uid == 2000 || uid == 0) {
                 String persistPort = android.os.SystemProperties.get("persist.adb.tcp.port", "");
                 String currentPort = android.os.SystemProperties.get("service.adb.tcp.port", "");
-                if (!persistPort.isEmpty() && !"-1".equals(persistPort) && !"0".equals(persistPort)) {
+                // adbd only runs while USB or wireless debugging is on. Restarting it when stopped would
+                // switch debugging back on behind the user's back.
+                boolean adbdRunning = "running".equals(android.os.SystemProperties.get("init.svc.adbd", ""));
+                if (adbdRunning && !persistPort.isEmpty() && !"-1".equals(persistPort) && !"0".equals(persistPort)) {
                     if (currentPort.isEmpty() || "-1".equals(currentPort) || "0".equals(currentPort)) {
                         LOGGER.i("Restoring active ADB TCP mode (port %s) from persistent configuration", persistPort);
                         android.os.SystemProperties.set("service.adb.tcp.port", persistPort);
@@ -482,6 +554,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     public ShizukuService() {
         super();
+
+        // First, before anything can hand this binder to a client: the per-app scopes, the
+        // firewall and the unrestricted options as the manager last set them.
+        loadSecurityState(getConfigManager());
 
         Thread.setDefaultUncaughtExceptionHandler(this::onUncaughtException);
 
@@ -520,7 +596,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         configManager = getConfigManager();
         clientManager = getClientManager();
-        aiCorePlus = new AICorePlusImpl(clientManager, this);
+        aiCorePlus = new AICorePlusImpl(clientManager, this, () -> isSubBinderAllowed(RULE_AI_CORE),
+                () -> isRiskyBinderAllowed("AICorePlus", FEATURE_UNRESTRICTED_PERSONAL_DATA));
 
         watchManagerApk(ai.sourceDir);
 
@@ -611,16 +688,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public ShizukuUserServiceManager onCreateUserServiceManager() {
         // A user service runs the app's own code with Shizuku's access: it can run pm, am or
-        // settings without newProcess, so no scope can be checked inside it. Like an interactive
-        // shell, it's refused while "shell" or any tool scope is off for the app (#648: aShell
+        // settings without newProcess, so no scope can be checked inside it. Like any other shell,
+        // it's refused while "shell" or any tool scope is off for the app (#648: aShell
         // suspended apps through its user service with package_manager off).
-        return new ShizukuUserServiceManager(uid -> {
-            if (isAppScopeDisabled(uid, null, "shell")) return true;
-            for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
-                if (isAppScopeDisabled(uid, null, scope)) return true;
-            }
-            return false;
-        });
+        return new ShizukuUserServiceManager(uid -> shellBlockingScope(uid, null) != null, userServiceScopeLock());
     }
 
     @Override
@@ -706,33 +777,85 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (ai == null) {
             return false;
         }
+        updateManagerAppIds(ai);
+        return true;
+    }
+
+    // Unthrottled: the APK watch calls this after an update, when the ids may really have changed
+    // and a refresh a caller forced just before the update would otherwise hold it back.
+    private synchronized void updateManagerAppIds(ApplicationInfo ai) {
         managerAppId = ai.uid;
         String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
                 ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
         ApplicationInfo secondaryAi = Android17Compat.getApplicationInfo(otherApplicationId, 0, 0);
         secondaryManagerAppId = secondaryAi != null && isSignedLikeManager(otherApplicationId) ? secondaryAi.uid : -1;
         LOGGER.i("Re-resolved manager appId=%d secondary=%d", managerAppId, secondaryManagerAppId);
-        return true;
     }
 
     private static final long MANAGER_APK_SETTLE_MS = 1500;
 
+    /** The one listener on the manager's APK, so re-arming never leaves a stale one behind. */
+    private final ApkChangedListener managerApkListener =
+            () -> mainHandler.postDelayed(this::onManagerApkChanged, MANAGER_APK_SETTLE_MS);
+
+    /** True while a watch that couldn't be registered is waiting to be retried. */
+    private final java.util.concurrent.atomic.AtomicBoolean managerApkRetryPending =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
     /**
-     * Watches the manager's APK and automatically re-arms after updates.
-     * When the manager is updated, Android moves the APK to a new directory.
-     * Re-arming the watch on the new folder ensures subsequent updates or uninstalls are detected.
+     * Watches the manager's APK, and keeps watching it.
+     *
+     * The observer fires once, so it's armed again on the APK as it is now: an update moves the
+     * APK to a new folder, and an observer left on the old one would miss a later uninstall. The
+     * new folder can be missing for a moment, so a failed registration is retried, and the path is
+     * checked again once the package manager has settled. Adapted from Shizuku-Next
+     * (rushiranpise/Shizuku-Next, Apache-2.0).
      */
     private void watchManagerApk(String sourceDir) {
-        ApkChangedObservers.start(sourceDir, () -> mainHandler.postDelayed(() -> {
+        ApkChangedObservers.stop(managerApkListener);
+        if (!ApkChangedObservers.start(sourceDir, managerApkListener)) {
+            retryManagerApkWatch();
+            return;
+        }
+        mainHandler.postDelayed(() -> {
             ApplicationInfo now = getManagerApplicationInfo();
             if (now == null) {
-                LOGGER.w("manager app is uninstalled in user 0, exiting...");
-                saveConfigAndExit(ServerConstants.MANAGER_APP_NOT_FOUND);
+                exitManagerMissing();
                 return;
             }
-            refreshManagerAppIdsThrottled();
-            watchManagerApk(now.sourceDir);
-        }, MANAGER_APK_SETTLE_MS));
+            if (!sourceDir.equals(now.sourceDir) || !new java.io.File(sourceDir).exists()) {
+                updateManagerAppIds(now);
+                watchManagerApk(now.sourceDir);
+            }
+        }, MANAGER_APK_SETTLE_MS);
+    }
+
+    /** Retries a watch whose APK folder wasn't there yet, without stacking retries. */
+    private void retryManagerApkWatch() {
+        if (!managerApkRetryPending.compareAndSet(false, true)) {
+            return;
+        }
+        LOGGER.w("manager APK is not ready to watch, retrying...");
+        mainHandler.postDelayed(() -> {
+            managerApkRetryPending.set(false);
+            onManagerApkChanged();
+        }, MANAGER_APK_SETTLE_MS);
+    }
+
+    /** The APK changed: exits if the manager is gone, otherwise refreshes the ids and re-arms. */
+    private void onManagerApkChanged() {
+        ApplicationInfo now = getManagerApplicationInfo();
+        if (now == null) {
+            exitManagerMissing();
+            return;
+        }
+        updateManagerAppIds(now);
+        watchManagerApk(now.sourceDir);
+    }
+
+    private void exitManagerMissing() {
+        LOGGER.w("manager app is uninstalled in user 0, exiting...");
+        saveConfigAndExit(ServerConstants.MANAGER_APP_NOT_FOUND);
     }
 
     // Packages allowed to define a Shizuku API permission: the two manager flavors, the second of
@@ -1115,6 +1238,76 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private final java.util.Map<String, Boolean> featureEnabledMap = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, String> plusSettingsMap = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * The flags and settings that restrict clients, or lift a restriction, and so must not fall
+     * back to their defaults when the server restarts: they are stored in the config file as the
+     * manager pushes them and read back by {@link #loadSecurityState} before anyone is served.
+     * Flags are stored without the "_enabled" suffix ({@link #isFeatureEnabled} reads either).
+     * Everything else the manager pushes stays in memory only.
+     */
+    static final java.util.Set<String> PERSISTED_FEATURES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "binder_firewall", FEATURE_UNRESTRICTED_APP_DATA, FEATURE_UNRESTRICTED_PERSONAL_DATA)));
+    static final java.util.Set<String> PERSISTED_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "per_app_disabled_scopes", "firewall_blocked_descriptors",
+            "scopes_block_shell", "shell_allowed_packages")));
+
+    /**
+     * "false" lets apps with a tool scope off keep running shell commands (the scope then only
+     * covers the matching Binder APIs). Missing or anything else: such apps get no shell.
+     */
+    static final String SETTING_SCOPES_BLOCK_SHELL = "scopes_block_shell";
+    /** Packages, ';'-separated, that keep shell access with a tool scope off. Never "shell" itself. */
+    static final String SETTING_SHELL_ALLOWED_PACKAGES = "shell_allowed_packages";
+    /** The settings that decide who gets shell; a change to any of them re-checks user services. */
+    private static final java.util.Set<String> SHELL_ACCESS_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+            "per_app_disabled_scopes", SETTING_SCOPES_BLOCK_SHELL, SETTING_SHELL_ALLOWED_PACKAGES)));
+
+    // Set once the manager pushes the persistent "binder_firewall_persistent" switch separately
+    // from live "binder_firewall" effective state (which may carry temporary automation overrides).
+    private volatile boolean binderFirewallPersistentManaged = false;
+
+    // Serializes per_app_disabled_scopes updates + stopUserServicesWithoutShellAccess against
+    // ShizukuUserServiceManager.addUserService so a racing start cannot slip past the stop.
+    // Static: Service() creates the user service manager before this class's instance fields
+    // are initialized, so an instance field would still be null there and the two sides would
+    // end up holding different locks.
+    private static final Object USER_SERVICE_SCOPE_LOCK = new Object();
+
+    Object userServiceScopeLock() {
+        return USER_SERVICE_SCOPE_LOCK;
+    }
+
+    private static String featureKeyWithoutSuffix(String key) {
+        return key != null && key.endsWith("_enabled") ? key.substring(0, key.length() - "_enabled".length()) : key;
+    }
+
+    /**
+     * Applies the security state stored in the config file. Without it a server started at boot
+     * or by the watchdog ran with no per-app scopes and no firewall until the manager connected
+     * and pushed them, and a restricted client that attached first was unrestricted. The
+     * manager's push still overwrites each value (and stores the new one). A key in the file
+     * that is not one the server stores is ignored.
+     */
+    void loadSecurityState(ShizukuConfigManager config) {
+        try {
+            for (java.util.Map.Entry<String, Boolean> e : config.getSecurityFeatures().entrySet()) {
+                if (e.getValue() != null && PERSISTED_FEATURES.contains(e.getKey())) {
+                    featureEnabledMap.put(e.getKey(), e.getValue());
+                }
+            }
+            for (java.util.Map.Entry<String, String> e : config.getSecuritySettings().entrySet()) {
+                if (e.getValue() != null && PERSISTED_SETTINGS.contains(e.getKey())) {
+                    plusSettingsMap.put(e.getKey(), e.getValue());
+                }
+            }
+            LOGGER.i("security state from the config file: firewall=%b, per-app scope rules=%b, unrestricted app data=%b, personal data=%b",
+                    isFeatureEnabled("binder_firewall"), hasPerAppScopeRules(),
+                    isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA), isFeatureEnabled(FEATURE_UNRESTRICTED_PERSONAL_DATA));
+        } catch (Throwable tr) {
+            LOGGER.e(tr, "can't apply the stored security state; the server runs with its defaults until the manager syncs");
+        }
+    }
+
     private boolean isFeatureEnabled(String key) {
         // Hot path (several checks per transactRemote): one get per candidate key, no
         // containsKey + get double lookups or unboxing a value that could race to null.
@@ -1223,7 +1416,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (isManagerAppId(UserHandleCompat.getAppId(uid))) return false;
         String serialized = plusSettingsMap.get("per_app_disabled_scopes");
         if (serialized == null || serialized.isEmpty()) return false;
+        java.util.List<String> candidatePackages = scopeCandidatePackages(uid, callingPkg);
+        if (candidatePackages.isEmpty()) return false;
+        return disabledScopes(serialized, candidatePackages).contains(scope);
+    }
 
+    /** The packages whose scope rules bind this caller. */
+    private java.util.List<String> scopeCandidatePackages(int uid, String callingPkg) {
         java.util.List<String> candidatePackages = new java.util.ArrayList<>();
         if (callingPkg != null && !callingPkg.isEmpty() && !"unknown".equals(callingPkg)) {
             candidatePackages.add(callingPkg);
@@ -1239,21 +1438,148 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (candidatePackages.isEmpty()) {
             candidatePackages.addAll(PackageManagerApis.getPackagesForUidNoThrow(uid));
         }
-        if (candidatePackages.isEmpty()) return false;
+        return candidatePackages;
+    }
 
+    /** The scopes per_app_disabled_scopes ({@code pkg:scope|scope;...}) turns off for any of {@code packages}. */
+    static java.util.Set<String> disabledScopes(@Nullable String serialized, java.util.Collection<String> packages) {
+        java.util.Set<String> scopes = new java.util.HashSet<>();
+        if (serialized == null || serialized.isEmpty()) return scopes;
         for (String entry : serialized.split(";")) {
             int colon = entry.indexOf(':');
             if (colon <= 0) continue;
             String pkg = entry.substring(0, colon).trim();
-            if (!candidatePackages.contains(pkg)) continue;
-            String scopesPart = entry.substring(colon + 1);
-            for (String s : scopesPart.split("\\|")) {
-                if (scope.equals(s.trim())) {
-                    return true;
-                }
+            if (!packages.contains(pkg)) continue;
+            for (String s : entry.substring(colon + 1).split("\\|")) {
+                String scope = s.trim();
+                if (!scope.isEmpty()) scopes.add(scope);
             }
         }
-        return false;
+        return scopes;
+    }
+
+    static java.util.Set<String> splitPackages(@Nullable String serialized) {
+        java.util.Set<String> packages = new java.util.HashSet<>();
+        if (serialized == null || serialized.isEmpty()) return packages;
+        for (String p : serialized.split(";")) {
+            String pkg = p.trim();
+            if (!pkg.isEmpty()) packages.add(pkg);
+        }
+        return packages;
+    }
+
+    /**
+     * The one rule for who may run commands, used by every shell route and by the user-service
+     * stop: the scope that takes shell away from {@code packages}, or null.
+     *
+     * <ul>
+     *   <li>"shell" off always takes it away.</li>
+     *   <li>A tool scope off takes it away unless the user turned that off for everyone
+     *       ({@code toolScopesBlockShell} false) or for this app ({@code allowed} holds one of
+     *       its packages).</li>
+     * </ul>
+     */
+    @Nullable
+    static String blockingScope(java.util.Set<String> disabled, java.util.Collection<String> packages,
+                                boolean toolScopesBlockShell, java.util.Set<String> allowed) {
+        if (disabled.contains("shell")) return "shell";
+        if (!toolScopesBlockShell) return null;
+        for (String pkg : packages) {
+            if (allowed.contains(pkg)) return null;
+        }
+        for (String scope : TOOL_SCOPES) {
+            if (disabled.contains(scope)) return scope;
+        }
+        return null;
+    }
+
+    private boolean toolScopesBlockShell() {
+        return !"false".equals(plusSettingsMap.get(SETTING_SCOPES_BLOCK_SHELL));
+    }
+
+    /**
+     * The per-app scopes that stand for a command-line tool: package_manager (pm), activity_manager
+     * (am), appops and system_settings (settings, svc). With any of them off the app gets no shell
+     * at all, see {@link #shellBlockingScope}.
+     */
+    static final List<String> TOOL_SCOPES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+            "package_manager", "activity_manager", "appops", "system_settings"));
+
+    /**
+     * The scope that takes shell access away from this caller: "shell", or the first tool scope
+     * that is off; null when it may run commands.
+     *
+     * <p>A tool scope used to be enforced on newProcess by looking for the tool's name in the
+     * command line. That cannot be made to hold: {@code cmd <service>}, content, dumpsys, wm,
+     * device_config, a glob (/system/bin/p?), a brace expansion or a script file reach the same
+     * services without the name ever appearing. So the rule is by caller, not by command: while
+     * any tool scope is off, every way of running a command for the app is refused (newProcess
+     * and the SU bridge inside it, rish, user services).
+     *
+     * @param callingPkg the caller's package when known, otherwise null (looked up by uid)
+     */
+    @Nullable
+    String shellBlockingScope(int uid, String callingPkg) {
+        if (isManagerAppId(UserHandleCompat.getAppId(uid))) return null;
+        String serialized = plusSettingsMap.get("per_app_disabled_scopes");
+        if (serialized == null || serialized.isEmpty()) return null;
+        java.util.List<String> packages = scopeCandidatePackages(uid, callingPkg);
+        if (packages.isEmpty()) return null;
+        return blockingScope(disabledScopes(serialized, packages), packages, toolScopesBlockShell(),
+                splitPackages(plusSettingsMap.get(SETTING_SHELL_ALLOWED_PACKAGES)));
+    }
+
+    /**
+     * Throws when {@link #shellBlockingScope} names a scope for this caller.
+     *
+     * @param route what was asked for, for the log line: "newProcess", "rish"
+     */
+    // Static: one server per process, and it is there before any field initializer has run.
+    private static final java.util.Map<String, Long> shellRefusalLogged = new java.util.concurrent.ConcurrentHashMap<>();
+
+    void enforceShellAllowed(int uid, String callingPkg, String route) {
+        String scope = shellBlockingScope(uid, callingPkg);
+        if (scope == null) return;
+        String who = callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid;
+        LOGGER.w("%s refused for %s (UID=%d): its '%s' API scope is off, which takes away its shell",
+                route, who, uid, scope);
+        // Tell the user once a minute per app and route; apps that retry in a loop would flood the log.
+        long now = android.os.SystemClock.elapsedRealtime();
+        Long last = shellRefusalLogged.get(uid + "/" + route);
+        if (last == null || now - last >= 60_000L) {
+            shellRefusalLogged.put(uid + "/" + route, now);
+            try {
+                dispatchLog(callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid,
+                        "Shell command refused: its '" + scope + "' access is off");
+            } catch (Throwable ignored) {
+            }
+        }
+        throw new SecurityException("Permission denied: shell commands are refused for " + who
+                + " while its '" + scope + "' API scope is off in Shizuku+");
+    }
+
+    /**
+     * Stops the user services of every package that {@code serialized} (per_app_disabled_scopes)
+     * leaves without shell access. addUserService refuses new ones; without this a service
+     * started before the scope was turned off would keep running the app's code as Shizuku+.
+     */
+    private void stopUserServicesWithoutShellAccess() {
+        String serialized = plusSettingsMap.get("per_app_disabled_scopes");
+        if (serialized == null || serialized.isEmpty()) return;
+        boolean toolScopesBlock = toolScopesBlockShell();
+        java.util.Set<String> allowed = splitPackages(plusSettingsMap.get(SETTING_SHELL_ALLOWED_PACKAGES));
+        for (String entry : serialized.split(";")) {
+            int colon = entry.indexOf(':');
+            if (colon <= 0) continue;
+            String pkg = entry.substring(0, colon).trim();
+            java.util.List<String> one = java.util.Collections.singletonList(pkg);
+            if (blockingScope(disabledScopes(serialized, one), one, toolScopesBlock, allowed) == null) continue;
+            try {
+                getUserServiceManager().removeUserServicesForPackage(pkg);
+            } catch (Throwable tr) {
+                LOGGER.w(tr, "stopping user services of %s after a scope change", pkg);
+            }
+        }
     }
 
     @Override
@@ -1275,7 +1601,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             if (requiredScope != null && isAppScopeDisabled(uid, null, requiredScope)) {
                 LOGGER.w("Binder call blocked by per-app scope '%s': UID=%d, Descriptor=%s, Code=%d", requiredScope, uid, descriptor, code);
-                return true;
+                // Thrown here rather than returning true: the caller's message would blame the
+                // Binder Firewall, which the user may never have turned on.
+                throw new SecurityException("Permission denied: this app's '" + requiredScope
+                        + "' API scope is off in Shizuku+");
             }
         }
 
@@ -1283,13 +1612,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         boolean isBlocked = false;
 
-        // Block sensitive system operations for all other apps if firewall is active
+        // Block power actions for all other apps if firewall is active. Codes are looked up by
+        // method name: raw numbers differ between Android versions and blocked ordinary calls,
+        // which crashed callers like Canta (#346).
         if ("android.os.IPowerManager".equals(descriptor)) {
-            // 17 = reboot, 18 = shutdown
-            if (code == 17 || code == 18) isBlocked = true;
+            if (FIREWALL_POWER_MANAGER_CODES.contains(code)) isBlocked = true;
         } else if ("android.app.IActivityManager".equals(descriptor)) {
-            // Common heuristic for dangerous power/app actions
-            if (code == 50 || code == 61 || code == 78 || code == 103) isBlocked = true;
+            if (FIREWALL_ACTIVITY_MANAGER_CODES.contains(code)) isBlocked = true;
         }
 
         // Dynamic policy from settings
@@ -1305,6 +1634,29 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
 
         return isBlocked;
+    }
+
+    private static final java.util.Set<Integer> FIREWALL_POWER_MANAGER_CODES =
+            transactionCodes("android.os.IPowerManager$Stub", "reboot", "rebootSafeMode", "shutdown");
+    private static final java.util.Set<Integer> FIREWALL_ACTIVITY_MANAGER_CODES =
+            transactionCodes("android.app.IActivityManager$Stub", "shutdown", "restart");
+
+    /** Transaction codes of the named methods on this device; methods it doesn't have are skipped. */
+    static java.util.Set<Integer> transactionCodes(String stubClass, String... methods) {
+        java.util.Set<Integer> codes = new java.util.HashSet<>();
+        try {
+            Class<?> stub = Class.forName(stubClass);
+            for (String method : methods) {
+                try {
+                    java.lang.reflect.Field f = stub.getDeclaredField("TRANSACTION_" + method);
+                    f.setAccessible(true);
+                    codes.add(f.getInt(null));
+                } catch (Exception ignore) {}
+            }
+        } catch (Throwable t) {
+            LOGGER.w("Firewall: no transaction codes from %s", stubClass);
+        }
+        return java.util.Collections.unmodifiableSet(codes);
     }
 
     private static int TRANSACTION_getPackageInfo = -1;
@@ -1468,9 +1820,20 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
+        if ("binder_firewall_persistent".equals(key)) {
+            binderFirewallPersistentManaged = true;
+            configManager.setSecurityFeature("binder_firewall", enabled);
+            return;
+        }
         boolean isAutoGrantKey = "root_auto_grant".equals(key) || "root_auto_grant_enabled".equals(key);
         boolean wasAutoGrant = isAutoGrantKey && isFeatureEnabled("root_auto_grant");
         featureEnabledMap.put(key, enabled);
+        String storedKey = featureKeyWithoutSuffix(key);
+        if (PERSISTED_FEATURES.contains(storedKey)) {
+            if (!("binder_firewall".equals(storedKey) && binderFirewallPersistentManaged)) {
+                configManager.setSecurityFeature(storedKey, enabled);
+            }
+        }
         // Also when this server never saw it on (turned off while the server was down, or grants left
         // from an older build): any tracked grant left over means it is still to be taken back.
         if (isAutoGrantKey && !enabled && (wasAutoGrant || !configManager.getAutoGrantedPermissions().isEmpty())) {
@@ -1482,7 +1845,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
-        String previous = plusSettingsMap.put(key, value);
+        String previous;
+        if (SHELL_ACCESS_SETTINGS.contains(key)) {
+            synchronized (userServiceScopeLock()) {
+                previous = value == null ? plusSettingsMap.remove(key) : plusSettingsMap.put(key, value);
+                if (PERSISTED_SETTINGS.contains(key)) {
+                    configManager.setSecuritySetting(key, value);
+                }
+                if (!java.util.Objects.equals(previous, value)) {
+                    stopUserServicesWithoutShellAccess();
+                }
+            }
+        } else {
+            previous = plusSettingsMap.put(key, value);
+            if (PERSISTED_SETTINGS.contains(key)) {
+                configManager.setSecuritySetting(key, value);
+            }
+        }
         if ("adb_auth_timeout".equals(key) && !java.util.Objects.equals(previous, value)) {
             final String setting = value;
             new Thread(() -> {
@@ -1612,31 +1991,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // call visible regardless of which branch (if any) it hits.
         LOGGER.d("newProcess: %s -> %s", callingPkg, String.join(" ", cmd));
 
-        // Per-app granular API scope enforcement for shell/process execution (#645)
-        if (isAppScopeDisabled(callingUid, callingPkg, "shell")) {
-            LOGGER.w("newProcess blocked by per-app 'shell' scope for %s (UID=%d)", callingPkg, callingUid);
-            throw new SecurityException("Permission denied: Shell execution scope is disabled for " + callingPkg);
-        }
-        // Tools are matched as whole words anywhere in the command, so `sh -c "pm ..."`,
-        // `/system/bin/pm` and chained commands are caught too (#648).
-        for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.requiredScopes(cmd)) {
-            if (isAppScopeDisabled(callingUid, callingPkg, scope)) {
-                LOGGER.w("newProcess blocked by per-app '%s' scope for %s (UID=%d)", scope, callingPkg, callingUid);
-                throw new SecurityException("Permission denied: the '" + scope + "' API scope is disabled for " + callingPkg + " in Shizuku+");
-            }
-        }
-
-        // Scope rules can only be checked on a command they can read. For an app with any tool
-        // scope off, refuse shells fed on stdin, scripts and commands that build what they run.
-        if (rikka.shizuku.server.util.ScopeCommandMatcher.isOpaque(cmd)) {
-            for (String scope : rikka.shizuku.server.util.ScopeCommandMatcher.TOOL_SCOPES) {
-                if (isAppScopeDisabled(callingUid, callingPkg, scope)) {
-                    LOGGER.w("newProcess blocked: uncheckable command from %s with '%s' scope off", callingPkg, scope);
-                    throw new SecurityException("Permission denied: " + callingPkg + " has the '" + scope
-                            + "' API scope off in Shizuku+, and this command can't be checked against it");
-                }
-            }
-        }
+        // Per-app API scopes (#645): no shell for an app with "shell" or any tool scope off.
+        enforceShellAllowed(callingUid, callingPkg, "newProcess");
 
         // Catastrophic Command Interceptor (Storage Safety)
         if (isCatastrophicCommand(cmd)) {
@@ -1938,7 +2294,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else if (baseCmd.equals("setenforce") || baseCmd.equals("chcon") || baseCmd.equals("restorecon")) {
                     if (isFeatureEnabled("root_auto_grant")) {
                         LOGGER.i("SUBridge: mapping SELinux modification to AppOps elevation for caller package " + callingPkg);
-                        performAppOpsElevation(callingPkg, callingUid);
+                        elevateWithinScopes(callingPkg, callingUid, callingUid, callingPkg);
                     }
                     return newProcessInternal(new String[]{"true"}, env, dir);
                 } else if (baseCmd.equals("setprop") && cmd.length > 2) {
@@ -2041,6 +2397,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     if (isFeatureEnabled("root_auto_grant")) {
                         String targetPkg = cmd[2];
                         String perm = cmd[3];
+                        if (ServerConstants.isApiPermission(perm)) {
+                            // The API permission is handed out only through the consent flow.
+                            LOGGER.w("SUBridge: refused auto-grant of the Shizuku API permission to %s", targetPkg);
+                            return newProcessInternal(new String[]{"false"}, env, dir);
+                        }
                         LOGGER.i("SUBridge: auto-granting %s to %s via IPC", perm, targetPkg);
                         int grantUserId = UserHandleCompat.getUserId(callingUid);
                         try {
@@ -2564,8 +2925,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         if (target != null) {
                             String descriptor = descriptorOf(target);
                             if (descriptor != null) {
-                                // 1. Pass raw IPCs through Shizuku's Binder firewall
-                                if (isBinderCallBlocked(callingUid, descriptor, code)) {
+                                // 1. Pass raw IPCs through Shizuku's Binder firewall. A per-app
+                                // scope refusal throws; caught here, or the catch below lets it through.
+                                boolean blocked;
+                                try {
+                                    blocked = isBinderCallBlocked(callingUid, descriptor, code);
+                                } catch (SecurityException scopeOff) {
+                                    blocked = true;
+                                }
+                                if (blocked) {
                                     LOGGER.i("SUBridge: blocked raw service call to %s (%s) code %d", serviceName, descriptor, code);
                                     // Mock standard Android 'service call' success output
                                     return syntheticProcess(0, "Result: Parcel(00000000    '....')\n");
@@ -3064,6 +3432,39 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return new ParcelableListSlice<>(list);
     }
 
+    /**
+     * Whether a client's grantRuntimePermission / revokeRuntimePermission transaction (10005 / 10006)
+     * may go ahead.
+     *
+     * <p>Neither the transaction nor the caller's own grant says anything about which permission is
+     * meant, so the Shizuku API permission, in any of its three spellings, is refused here: handing
+     * it to another app is a silent grant of Shizuku access with no consent dialog, and taking it
+     * away signs that app out behind the user's back. The manager authorizes apps through its own
+     * call, not through these transactions. The per-app "appops" scope applies too, as it already
+     * does for the permission manager's binder (#645); these two transactions are answered here and
+     * never reach isBinderCallBlocked().
+     */
+    boolean mayChangeRuntimePermission(int callingUid, String permission) {
+        if (permission == null || permission.isEmpty()) {
+            return false;
+        }
+        if (ServerConstants.isApiPermission(permission)) {
+            LOGGER.w("Runtime permission change refused: %s is a Shizuku API permission (UID=%d)", permission, callingUid);
+            return false;
+        }
+        if (isAppScopeDisabled(callingUid, null, "appops")) {
+            LOGGER.w("Runtime permission change blocked by per-app scope 'appops': UID=%d, permission=%s", callingUid, permission);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * RishService's createHost: Service's constructor starts the rish codes at 30000
+     * ({@code RishConfig.init}), and createHost is the first.
+     */
+    static final int RISH_TRANSACTION_createHost = 30000;
+
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (isFeatureEnabled("binder_logging")) {
@@ -3077,6 +3478,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // method in Service.java. Without it, any process with a live IShizukuService binder could
         // read the full installed-package list (getApplications) or, worst case, receive the raw
         // DevicePolicyManager system binder (getDhizukuBinder) with zero authorization.
+        if (code == RISH_TRANSACTION_createHost) {
+            // rish is an interactive shell for the caller, answered by RishService in
+            // Service.onTransact; the per-app scopes apply to it as they do to newProcess.
+            enforceCallingPermission("createHost");
+            enforceShellAllowed(Binder.getCallingUid(), null, "rish");
+        }
         if (code == ServerConstants.BINDER_TRANSACTION_getApplications) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("getApplications");
@@ -3113,6 +3520,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             String permissionName = data.readString();
             int userId = data.readInt();
             reply.writeNoException();
+            if (!mayChangeRuntimePermission(Binder.getCallingUid(), permissionName)) {
+                reply.writeInt(0);
+                return true;
+            }
             try {
                 Android17Compat.grantRuntimePermission(packageName, permissionName, userId);
                 reply.writeInt(1);
@@ -3128,6 +3539,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             String permissionName = data.readString();
             int userId = data.readInt();
             reply.writeNoException();
+            if (!mayChangeRuntimePermission(Binder.getCallingUid(), permissionName)) {
+                reply.writeInt(0);
+                return true;
+            }
             try {
                 Android17Compat.revokeRuntimePermission(packageName, permissionName, userId);
                 reply.writeInt(1);
@@ -3529,125 +3944,131 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public IVirtualMachineManager getVirtualMachineManager() {
         enforceCallingPermission("getVirtualMachineManager");
-        if (!isFeatureEnabled("avf_manager")) return null;
+        if (!isSubBinderAllowed(RULE_VIRTUAL_MACHINE_MANAGER)) return null;
         return virtualMachineManager.get();
     }
 
     @Override
     public IStorageProxy getStorageProxy() {
         enforceCallingPermission("getStorageProxy");
-        if (!isFeatureEnabled("storage_proxy")) return null;
+        if (!isSubBinderAllowed(RULE_STORAGE_PROXY)) return null;
         return storageProxy.get();
     }
 
     @Override
     public IAICorePlus getAICorePlus() {
         enforceCallingPermission("getAICorePlus");
-        // The manager always gets it (System Hub reads getServerStats() through it); third-party
-        // clients only while the user has AICore+ enabled.
-        if (!isFeatureEnabled("ai_core_plus")
-                && !checkCallerManagerPermission("getAICorePlus", Binder.getCallingUid(), Binder.getCallingPid())) {
-            return null;
-        }
+        if (!isSubBinderAllowed(RULE_AI_CORE)) return null;
         return aiCorePlus;
     }
 
     @Override
     public IWindowManagerPlus getWindowManagerPlus() {
         enforceCallingPermission("getWindowManagerPlus");
-        if (!isFeatureEnabled("window_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_WINDOW_MANAGER)) return null;
         return windowManagerPlus.get();
     }
 
     @Override
     public IContinuityBridge getContinuityBridge() {
         enforceCallingPermission("getContinuityBridge");
-        if (!isFeatureEnabled("continuity_bridge")) return null;
+        if (!isSubBinderAllowed(RULE_CONTINUITY_BRIDGE)) return null;
         return continuityBridge.get();
     }
 
     @Override
     public IOverlayManagerPlus getOverlayManagerPlus() {
         enforceCallingPermission("getOverlayManagerPlus");
-        if (!isFeatureEnabled("overlay_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_OVERLAY_MANAGER)) return null;
         return overlayManagerPlus.get();
     }
 
     @Override
     public INetworkGovernorPlus getNetworkGovernorPlus() {
         enforceCallingPermission("getNetworkGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("network_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_NETWORK_GOVERNOR)) return null;
         return networkGovernorPlus.get();
     }
 
     @Override
     public IActivityManagerPlus getActivityManagerPlus() {
         enforceCallingPermission("getActivityManagerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isFeatureEnabled("activity_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_ACTIVITY_MANAGER)) return null;
         return activityManagerPlus.get();
     }
 
     @Override
     public ITaskManagerPlus getTaskManagerPlus() {
         enforceCallingPermission("getTaskManagerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isFeatureEnabled("task_manager_plus")) return null;
+        if (!isSubBinderAllowed(RULE_TASK_MANAGER)) return null;
         return taskManagerPlus.get();
     }
 
     @Override
     public IStatusBarGovernorPlus getStatusBarGovernorPlus() {
         enforceCallingPermission("getStatusBarGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("status_bar_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)) return null;
         return statusBarGovernorPlus.get();
     }
 
     @Override
     public IPackageGovernorPlus getPackageGovernorPlus() {
         enforceCallingPermission("getPackageGovernorPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
-        if (!isFeatureEnabled("package_governor_plus")) return null;
+        if (!isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)) return null;
         return packageGovernorPlus.get();
     }
 
     @Override
     public IDisplayTunerPlus getDisplayTunerPlus() {
         enforceCallingPermission("getDisplayTunerPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isFeatureEnabled("display_tuner_plus")) return null;
+        if (!isSubBinderAllowed(RULE_DISPLAY_TUNER)) return null;
         return displayTunerPlus.get();
     }
 
     @Override
     public IAppInspector getAppInspector() {
         enforceCallingPermission("getAppInspector");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "activity_manager")) return null;
-        if (!isRiskyBinderAllowed("getAppInspector", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_APP_INSPECTOR)) return null;
         return appInspector.get();
     }
 
     @Override
     public IPrivilegedDataSource getPrivilegedDataSource() {
         enforceCallingPermission("getPrivilegedDataSource");
-        if (!isRiskyBinderAllowed("getPrivilegedDataSource", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)) return null;
         return privilegedDataSource.get();
     }
 
     @Override
     public IBackupRestorePlus getBackupRestorePlus() {
         enforceCallingPermission("getBackupRestorePlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
-        if (!isRiskyBinderAllowed("getBackupRestorePlus", FEATURE_UNRESTRICTED_APP_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_BACKUP_RESTORE)) return null;
         return backupRestorePlus.get();
     }
 
     /**
-     * The manager always gets the risky sub-binders (its own backup screen uses BackupRestorePlus);
-     * third-party apps only while the user has turned on the matching developer option.
+     * Whether {@code callingUid} may be handed, or may call into, the sub-binder {@code rule}
+     * describes. The scope check exempts the manager by itself (isAppScopeDisabled).
      */
+    boolean isSubBinderAllowed(SubBinderRule rule, int callingUid, int callingPid) {
+        for (String scope : rule.scopes) {
+            if (isAppScopeDisabled(callingUid, null, scope)) return false;
+        }
+        boolean featureOn = rule.feature == null || isFeatureEnabled(rule.feature);
+        boolean consentOn = rule.consent == null || isFeatureEnabled(rule.consent);
+        if (featureOn && consentOn) return true;
+        // The manager is exempt only where the rule says so, and only from the consent option
+        // otherwise: an ordinary feature that is off stays off for it too.
+        if (!featureOn && !rule.managerAlways) return false;
+        return checkCallerManagerPermission(rule.name, callingUid, callingPid);
+    }
+
+    /** For the binder caller: the getter's caller, or inside a sub-binder's onTransact its client. */
+    private boolean isSubBinderAllowed(SubBinderRule rule) {
+        return isSubBinderAllowed(rule, Binder.getCallingUid(), Binder.getCallingPid());
+    }
+
+    /** The developer option is on, or the caller is the manager. */
     private boolean isRiskyBinderAllowed(String func, String featureKey) {
         if (isFeatureEnabled(featureKey)) return true;
         return checkCallerManagerPermission(func, Binder.getCallingUid(), Binder.getCallingPid());
@@ -3656,15 +4077,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public IApkPatcher getApkPatcher() {
         enforceCallingPermission("getApkPatcher");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "package_manager")) return null;
+        if (!isSubBinderAllowed(RULE_APK_PATCHER)) return null;
         return apkPatcher.get();
     }
 
     @Override
     public IDeviceControlPlus getDeviceControlPlus() {
         enforceCallingPermission("getDeviceControlPlus");
-        if (isAppScopeDisabled(Binder.getCallingUid(), null, "system_settings")) return null;
-        if (!isRiskyBinderAllowed("getDeviceControlPlus", FEATURE_UNRESTRICTED_PERSONAL_DATA)) return null;
+        if (!isSubBinderAllowed(RULE_DEVICE_CONTROL)) return null;
         return deviceControlPlus.get();
     }
 
@@ -3687,7 +4107,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             return;
         }
 
-        performAppOpsElevation(packageName, ai.uid);
+        // The caller's scopes, not the target's: an app may only name itself, and the manager
+        // (the user acting) is never limited.
+        elevateWithinScopes(packageName, ai.uid, callingUid, caller != null ? caller.packageName : null);
     }
 
     /** AppOps the manager itself needs; see grantManagerEssentialPermissions(). */
@@ -3749,12 +4171,71 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         "android:schedule_exact_alarm",
     };
 
-    private void performAppOpsElevation(String packageName, int uid) {
+    private static final String[] CLIENT_ELEVATION_PERMISSIONS = {
+        "android.permission.WRITE_SECURE_SETTINGS",
+        "android.permission.DUMP",
+    };
+
+    /** What one elevation hands out. */
+    static final class Elevation {
+        final String[] appOps;
+        final String[] permissions;
+
+        Elevation(String[] appOps, String[] permissions) {
+            this.appOps = appOps;
+            this.permissions = permissions;
+        }
+    }
+
+    /**
+     * What an elevation asked for by {@code callingUid} may include under its per-app API scopes
+     * (#645), or null when it may include nothing. Elevation is AppOps and permission grants, so
+     * the "appops" scope decides whether it happens at all, as it does for the permission
+     * manager's binder and for transactions 10005/10006. The other scopes take out the parts that
+     * would give back what they removed: "package_manager" the right to install packages,
+     * "system_settings" the settings ops and WRITE_SECURE_SETTINGS. The manager is never limited
+     * (isAppScopeDisabled).
+     */
+    Elevation elevationFor(int callingUid, String callingPkg) {
+        if (isAppScopeDisabled(callingUid, callingPkg, "appops")) return null;
+        boolean mayInstall = !isAppScopeDisabled(callingUid, callingPkg, "package_manager");
+        boolean maySettings = !isAppScopeDisabled(callingUid, callingPkg, "system_settings");
+        List<String> ops = new ArrayList<>();
+        for (String op : CLIENT_ELEVATION_APP_OPS) {
+            if (!mayInstall && op.equals("android:request_install_packages")) continue;
+            if (!maySettings && (op.equals("android:write_settings") || op.equals("android:access_restricted_settings"))) continue;
+            ops.add(op);
+        }
+        List<String> permissions = new ArrayList<>();
+        for (String permission : CLIENT_ELEVATION_PERMISSIONS) {
+            if (!maySettings && permission.equals("android.permission.WRITE_SECURE_SETTINGS")) continue;
+            permissions.add(permission);
+        }
+        return new Elevation(ops.toArray(new String[0]), permissions.toArray(new String[0]));
+    }
+
+    /**
+     * Elevates {@code packageName} as far as the caller's API scopes allow. Both ways in go
+     * through here: elevateApp() and the SU Bridge's SELinux mapping.
+     *
+     * @return false when the caller's "appops" scope is off and nothing was done.
+     */
+    boolean elevateWithinScopes(String packageName, int uid, int callingUid, String callingPkg) {
+        Elevation elevation = elevationFor(callingUid, callingPkg);
+        if (elevation == null) {
+            LOGGER.w("Elevation of %s blocked by per-app scope 'appops' (UID=%d)", packageName, callingUid);
+            return false;
+        }
+        performAppOpsElevation(packageName, uid, elevation);
+        return true;
+    }
+
+    private void performAppOpsElevation(String packageName, int uid, Elevation elevation) {
         LOGGER.i("Plus: elevating AppOps and permissions for " + packageName + " (UID " + uid + ")");
         try {
-            setAppOpsAllowedByName(packageName, uid, CLIENT_ELEVATION_APP_OPS);
+            setAppOpsAllowedByName(packageName, uid, elevation.appOps);
             // Also grant WRITE_SECURE_SETTINGS and DUMP via Binder IPC — no exec/fork required.
-            for (String perm : new String[]{"android.permission.WRITE_SECURE_SETTINGS", "android.permission.DUMP"}) {
+            for (String perm : elevation.permissions) {
                 try {
                     Android17Compat.grantRuntimePermission(packageName, perm, UserHandleCompat.getUserId(uid));
                 } catch (Exception e) {
@@ -3807,7 +4288,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     }
 
     private static final java.util.Set<String> MANAGER_ONLY_PLUS_SETTINGS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "shadow_hidden_packages", "per_app_disabled_scopes", "custom_su_path"));
+            "shadow_hidden_packages", "per_app_disabled_scopes", "custom_su_path", SETTING_SHELL_ALLOWED_PACKAGES));
 
     @Override
     public boolean isPlusFeatureEnabled(String key) {

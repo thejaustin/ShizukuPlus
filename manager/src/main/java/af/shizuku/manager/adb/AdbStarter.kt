@@ -14,6 +14,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import android.view.ContextThemeWrapper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -227,8 +228,9 @@ object AdbStarter {
         if (port !in 1..65535 || AdbAuthWait.isWaiting()) return true
         // USB debugging already off: adbd isn't listening, so there's no port to close. Turning it
         // back on here (the old first step) undid the user switching it off for an app that
-        // refuses to run with it on; the port came from persist.adb.tcp.port, which survives (#656).
-        if (Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0) return true
+        // refuses to run with it on; the port came from persist.adb.tcp.port, which survives.
+        // Android 17 redacts ADB_ENABLED to 0, so only skip on older builds.
+        if (Build.VERSION.SDK_INT < 37 && Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0) return true
         val result =
             runCatching {
                 if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {

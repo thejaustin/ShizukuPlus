@@ -96,6 +96,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                             javaClass.name,
                             it,
                             arguments?.getBoolean(SettingsLayoutStore.ARG_SHOW_ALL) == true,
+                            editing = layoutEditing,
                         ) { item -> (activity as? SettingsActivity)?.navigateToSetting(item, showAll = true) }
                     } catch (e: RuntimeException) {
                         timber.log.Timber
@@ -121,7 +122,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     fun setLayoutEditing(editing: Boolean) {
         if (layoutEditing == editing) return
         layoutEditing = editing
-        if (editing) preferenceScreen?.let { SettingsLayoutEditor.expandAll(it) }
+        if (SettingsLayoutStore.load().hidden.isNotEmpty()) {
+            rebuildPreferences()
+        } else if (editing) {
+            preferenceScreen?.let { SettingsLayoutEditor.expandAll(it) }
+        }
         applyEditBackdrop(animate = true)
     }
 

@@ -4,4 +4,7 @@
 # break compilation without paying for the full APK pipeline.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-bash gradlew :manager:compileShizukuplusReleaseKotlin :manager:compileShizukuplusReleaseJavaWithJavac "$@"
+if command -v devctl >/dev/null 2>&1; then
+  exec devctl run -- bash gradlew :manager:compileShizukuplusReleaseKotlin :manager:compileShizukuplusReleaseJavaWithJavac "$@"
+fi
+exec bash gradlew :manager:compileShizukuplusReleaseKotlin :manager:compileShizukuplusReleaseJavaWithJavac "$@"

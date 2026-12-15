@@ -81,6 +81,22 @@ class AdbProxyService : Service() {
                 Timber.tag(TAG).w("Shizuku service is not running and no root - cannot enable adbd TCP mode")
                 return false
             }
+            // Both debugging switches off: restarting adbd would bring it back against the user's
+            // choice. Android 17 redacts ADB_ENABLED to 0, so the check only runs below it.
+            if (android.os.Build.VERSION.SDK_INT < 37) {
+                val bothOff =
+                    runCatching {
+                        val cr = af.shizuku.manager.ShizukuApplication.appContext.contentResolver
+                        android.provider.Settings.Global
+                            .getInt(cr, android.provider.Settings.Global.ADB_ENABLED, 0) == 0 &&
+                            android.provider.Settings.Global
+                                .getInt(cr, "adb_wifi_enabled", 0) == 0
+                    }.getOrDefault(false)
+                if (bothOff) {
+                    Timber.tag(TAG).i("USB and wireless debugging are off - not restarting adbd for TCP mode")
+                    return false
+                }
+            }
             return try {
                 val currentPort = EnvironmentUtils.getAdbTcpPort()
                 if (currentPort == port ||

@@ -16,6 +16,7 @@
         app:tint="?colorOnSurfaceVariant" />
 
     <TextView
+        android:id="@android:id/title"
         style="@style/CardTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

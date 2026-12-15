@@ -53,6 +53,9 @@ class AppViewHolder(
     }
 
     companion object {
+        /** shell, package_manager, activity_manager, appops, system_settings, personal_data. */
+        private const val API_SCOPE_COUNT = 6
+
         @JvmField
         val CREATOR =
             Creator<PackageInfo> { inflater: LayoutInflater, parent: ViewGroup? ->
@@ -140,6 +143,8 @@ class AppViewHolder(
 
     private data class LpAction(
         val label: String,
+        @androidx.annotation.DrawableRes val icon: Int = R.drawable.ic_settings_outline_24,
+        val destructive: Boolean = false,
         val run: () -> Unit,
     )
 
@@ -169,10 +174,17 @@ class AppViewHolder(
                         appsAdapter.toggleSelection(capturedPackage)
                     }
                     else ->
-                        MaterialAlertDialogBuilder(context)
-                            .setTitle(appLabel)
-                            .setItems(enabled.map { it.label }.toTypedArray()) { _, i -> enabled[i].run() }
-                            .show()
+                        af.shizuku.manager.utils.ActionSheet.show(
+                            context,
+                            title = appLabel.toString(),
+                            subtitle = capturedPackage,
+                            headerIcon = runCatching { context.packageManager.getApplicationIcon(capturedPackage) }.getOrNull(),
+                            actions =
+                                enabled.map { a ->
+                                    af.shizuku.manager.utils.ActionSheet
+                                        .Action(a.label, a.icon, a.destructive, a.run)
+                                },
+                        )
                 }
             }
         }
@@ -192,7 +204,7 @@ class AppViewHolder(
         return buildList {
             if (ShizukuSettings.getLongPressOpenApp()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_open_app)) {
+                    LpAction(context.getString(R.string.app_management_context_open_app), R.drawable.ic_fullscreen_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: open_app")
                         val intent = pm.getLaunchIntentForPackage(capturedPackage)
                         if (intent != null) {
@@ -205,7 +217,7 @@ class AppViewHolder(
             }
             if (ShizukuSettings.getLongPressAppInfo()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_app_info)) {
+                    LpAction(context.getString(R.string.app_management_context_app_info), R.drawable.ic_info_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: app_info")
                         launchActivity(
                             context,
@@ -225,7 +237,7 @@ class AppViewHolder(
                         context.getString(R.string.app_management_context_grant)
                     }
                 add(
-                    LpAction(label) {
+                    LpAction(label, if (isGranted) R.drawable.ic_shield_24 else R.drawable.ic_check_24, destructive = isGranted) {
                         CoroutineScope(Dispatchers.IO).launch {
                             try {
                                 if (isGranted) {
@@ -254,7 +266,7 @@ class AppViewHolder(
             }
             if (ShizukuSettings.getLongPressHideFromList()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_hide)) {
+                    LpAction(context.getString(R.string.app_management_context_hide), R.drawable.ic_visibility_off_24) {
                         ActivityLogManager.log(appLabel, capturedPackage, "Long-press: hide_app")
                         (context as? Callbacks)?.onHideApp(capturedPackage)
                     },
@@ -264,7 +276,7 @@ class AppViewHolder(
             // Granular per-app API access scopes (#645)
             if (ShizukuSettings.getLongPressApiScopes()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_api_scopes)) {
+                    LpAction(context.getString(R.string.app_management_context_api_scopes), R.drawable.ic_settings_suggest_24) {
                         showApiScopesDialog(context, capturedPackage, appLabel)
                     },
                 )
@@ -278,7 +290,7 @@ class AppViewHolder(
                 metadata.recommendedPlusFeatures.isNotEmpty()
             ) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_plus_benefits)) {
+                    LpAction(context.getString(R.string.app_management_context_plus_benefits), R.drawable.ic_sparkle_24) {
                         showPlusBenefitsDialog(context, appLabel, metadata.recommendedPlusFeatures)
                     },
                 )
@@ -287,7 +299,7 @@ class AppViewHolder(
             // Bulk selection mode (#1)
             if (ShizukuSettings.getLongPressSelectMultiple()) {
                 add(
-                    LpAction(context.getString(R.string.app_management_context_select_multiple)) {
+                    LpAction(context.getString(R.string.app_management_context_select_multiple), R.drawable.ic_select_all_24) {
                         val appsAdapter = adapter as AppsAdapter
                         appsAdapter.isSelectionMode = true
                         appsAdapter.toggleSelection(capturedPackage)
@@ -326,7 +338,7 @@ class AppViewHolder(
                                     if (isResizable) R.string.lp_action_disable_freeform else R.string.lp_action_enable_freeform,
                                 )
                             add(
-                                LpAction(freeformLabel) {
+                                LpAction(freeformLabel, R.drawable.ic_window_24) {
                                     CoroutineScope(Dispatchers.IO).launch {
                                         try {
                                             val targetState = !isResizable
@@ -536,6 +548,7 @@ class AppViewHolder(
                 "activity_manager",
                 "appops",
                 "system_settings",
+                "personal_data",
             )
         val scopeLabels =
             arrayOf(
@@ -544,26 +557,51 @@ class AppViewHolder(
                 context.getString(R.string.api_scope_activity_manager),
                 context.getString(R.string.api_scope_appops),
                 context.getString(R.string.api_scope_system_settings),
+                context.getString(R.string.api_scope_personal_data),
             )
         val disabled = ShizukuSettings.getAppDisabledScopes(pkgName)
         val checked = BooleanArray(scopeKeys.size) { i -> scopeKeys[i] !in disabled }
 
-        // Shown under the list: commands typed into an already open interactive shell can't be
-        // inspected, so only turning off Shell blocks those.
+        // Shown under the list: a command line can't be reliably matched to one scope, so unless
+        // the user turned that off, the server refuses every shell route (newProcess, rish, user
+        // services) while any tool scope is off. Per app, "Keep shell commands" lifts that.
+        val blockShell = ShizukuSettings.isScopesBlockShellEnabled()
         val density = context.resources.displayMetrics.density
+        val padH = (24 * density).toInt()
+        val keepShell =
+            com.google.android.material.materialswitch.MaterialSwitch(context).apply {
+                setText(R.string.api_scopes_keep_shell)
+                isChecked = ShizukuSettings.isShellAllowedForApp(pkgName)
+                // With the global switch off it changes nothing, so it's hidden; the stored choice stays.
+                visibility = if (blockShell) View.VISIBLE else View.GONE
+                setPadding(0, (8 * density).toInt(), 0, 0)
+            }
+        val keepShellSummary =
+            TextView(context).apply {
+                setText(R.string.api_scopes_keep_shell_summary)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+                visibility = keepShell.visibility
+            }
         val note =
             TextView(context).apply {
-                setText(R.string.api_scopes_dialog_note)
+                setText(if (blockShell) R.string.api_scopes_dialog_note else R.string.api_scopes_dialog_note_relaxed)
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-                val padH = (24 * density).toInt()
+            }
+        // The note explains the switch, so it comes first.
+        val footer =
+            android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
                 setPadding(padH, (8 * density).toInt(), padH, (4 * density).toInt())
+                addView(note)
+                addView(keepShell)
+                addView(keepShellSummary)
             }
         MaterialAlertDialogBuilder(context)
             .setIcon(R.drawable.ic_shield_24)
             .setTitle(context.getString(R.string.api_scopes_dialog_title, appLabel))
             .setMultiChoiceItems(scopeLabels, checked) { _, which, isChecked ->
                 checked[which] = isChecked
-            }.setView(note)
+            }.setView(footer)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val newDisabled = mutableSetOf<String>()
                 for (i in scopeKeys.indices) {
@@ -571,14 +609,17 @@ class AppViewHolder(
                         newDisabled.add(scopeKeys[i])
                     }
                 }
-                ShizukuSettings.setAppDisabledScopes(pkgName, newDisabled)
+                // One call: the allow list is stored before the scopes, so a sync never sees the
+                // scope off without it and stops the app's running services.
+                ShizukuSettings.setAppScopeRules(pkgName, newDisabled, keepShell.isChecked)
                 ActivityLogManager.log(
                     appLabel,
                     pkgName,
                     if (newDisabled.isEmpty()) {
                         "API Scopes: all allowed"
                     } else {
-                        "API Scopes: restricted (${newDisabled.joinToString(", ")})"
+                        "API Scopes: restricted (${newDisabled.joinToString(", ")})" +
+                            if (blockShell && keepShell.isChecked) ", keeps shell" else ""
                     },
                 )
                 val pos = adapterPosition
@@ -788,7 +829,8 @@ class AppViewHolder(
             }
         if (disabledScopes.isNotEmpty()) {
             appContextView.visibility = View.VISIBLE
-            val badge = context.getString(R.string.api_scopes_restricted_badge, 5 - disabledScopes.size, 5)
+            val total = API_SCOPE_COUNT
+            val badge = context.getString(R.string.api_scopes_restricted_badge, (total - disabledScopes.size).coerceAtLeast(0), total)
             appContextView.text =
                 if (metadata != null) {
                     "$badge · ${metadata.description}"

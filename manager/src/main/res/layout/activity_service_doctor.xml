@@ -137,10 +137,8 @@
                     android:padding="16dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        style="@style/CardIcon"
                         android:src="@drawable/ic_monitor_heart_24"
-                        app:tint="?colorPrimary"
                         android:contentDescription="@null"
                         android:importantForAccessibility="no" />
 
@@ -183,10 +181,8 @@
                     android:paddingBottom="16dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        style="@style/CardIcon"
                         android:src="@drawable/ic_touch_app_24"
-                        app:tint="?colorPrimary"
                         android:contentDescription="@null" />
 
                     <LinearLayout
@@ -228,10 +224,8 @@
                     android:paddingBottom="16dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        style="@style/CardIcon"
                         android:src="@drawable/ic_warning_24"
-                        app:tint="?colorPrimary"
                         android:contentDescription="@null" />
 
                     <LinearLayout
@@ -274,10 +268,8 @@
                     android:padding="16dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        style="@style/CardIcon"
                         android:src="@drawable/ic_outline_notifications_active_24"
-                        app:tint="?colorPrimary"
                         android:contentDescription="@null" />
 
                     <LinearLayout
