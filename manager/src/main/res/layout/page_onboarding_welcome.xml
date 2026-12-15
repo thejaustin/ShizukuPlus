@@ -41,6 +41,29 @@
             android:gravity="center"
             android:lineSpacingMultiplier="1.3" />
 
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggle_colors"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <Button
+                android:id="@+id/btn_colors_shizuku"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/onboarding_colors_shizuku" />
+
+            <Button
+                android:id="@+id/btn_colors_system"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/onboarding_colors_system" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_restore_backup"
             android:layout_width="match_parent"

@@ -16,6 +16,7 @@ import rikka.hidden.compat.ActivityManagerApis
 import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.ShellExecutor
+import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.io.InputStream
 
@@ -308,29 +309,16 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun restoreExternalData(packageName: String?, tarStream: ParcelFileDescriptor?): Boolean {
         if (!InputValidationUtils.isValidPackageName(packageName) || tarStream == null) return false
-        val dir = "/sdcard/Android/data/$packageName"
-        File(dir).mkdirs()
-        return try {
-            val proc = ProcessBuilder("tar", "-xzf", "-", "-C", dir)
-                .redirectErrorStream(true).start()
-            drainQuietly(proc.inputStream)
-            Thread {
-                try {
-                    ParcelFileDescriptor.AutoCloseInputStream(tarStream).use { src ->
-                        proc.outputStream.use { dst -> src.copyTo(dst) }
-                    }
-                } catch (_: Exception) {
-                    proc.outputStream.runCatching { close() }
-                }
-            }.also { it.isDaemon = true }.start()
-            proc.waitFor() == 0
-        } catch (_: Exception) { false }
+        // Staged and checked before anything is extracted: see VettedArchive.
+        return VettedArchive.extract(tarStream, "/sdcard/Android/data/$packageName", null, TAG)
     }
 
     // ── Streaming APK Install ─────────────────────────────────────────────────
 
     override fun createInstallSession(packageName: String?): Int {
-        val output = ShellExecutor.exec("pm", "install-create", "-g")
+        // No -g: it granted the restored app every runtime permission it requests. A backup tool
+        // puts back the saved set with getPermissionState() / restorePermissions().
+        val output = ShellExecutor.exec("pm", "install-create")
         val match = Regex("\\[(\\d+)]").find(output)
         return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
     }
@@ -528,23 +516,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun restoreObbData(packageName: String?, tarStream: ParcelFileDescriptor?): Boolean {
         if (!InputValidationUtils.isValidPackageName(packageName) || tarStream == null) return false
-        val dir = "/sdcard/Android/obb/$packageName"
-        File(dir).mkdirs()
-        return try {
-            val proc = ProcessBuilder("tar", "-xzf", "-", "-C", dir)
-                .redirectErrorStream(true).start()
-            drainQuietly(proc.inputStream)
-            Thread {
-                try {
-                    ParcelFileDescriptor.AutoCloseInputStream(tarStream).use { src ->
-                        proc.outputStream.use { dst -> src.copyTo(dst) }
-                    }
-                } catch (_: Exception) {
-                    proc.outputStream.runCatching { close() }
-                }
-            }.also { it.isDaemon = true }.start()
-            proc.waitFor() == 0
-        } catch (_: Exception) { false }
+        return VettedArchive.extract(tarStream, "/sdcard/Android/obb/$packageName", null, TAG)
     }
 
     // ── Detailed Package Metadata ─────────────────────────────────────────────
@@ -735,6 +707,8 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun revokeRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.revokeRuntimePermission(packageName, permission, callingUserId())
             true
@@ -746,6 +720,8 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun grantRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
+        // Only the manager's consent flow grants or revokes Shizuku access itself.
+        if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.grantRuntimePermission(packageName, permission, callingUserId())
             true

@@ -42,6 +42,20 @@ public class BinderSender {
 
         private static final List<Integer> PID_LIST = new ArrayList<>();
 
+        // A method added to IProcessObserver in a newer Android has no override here and throws
+        // AbstractMethodError, which used to take the whole server down (Rikka#2800).
+        @Override
+        public boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply, int flags) throws RemoteException {
+            try {
+                return super.onTransact(code, data, reply, flags);
+            } catch (RemoteException e) {
+                throw e;
+            } catch (Throwable t) {
+                LOGGER.w(t, "ProcessObserver transaction %d failed", code);
+                return true;
+            }
+        }
+
         @Override
         public void onForegroundActivitiesChanged(int pid, int uid, boolean foregroundActivities) throws RemoteException {
             LOGGER.d("onForegroundActivitiesChanged: pid=%d, uid=%d, foregroundActivities=%s", pid, uid, foregroundActivities ? "true" : "false");

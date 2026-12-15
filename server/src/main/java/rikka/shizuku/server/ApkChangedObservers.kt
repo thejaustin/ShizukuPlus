@@ -4,6 +4,7 @@ import android.os.FileObserver
 import android.util.Log
 import java.io.File
 import java.util.*
+import java.util.concurrent.CopyOnWriteArraySet
 
 interface ApkChangedListener {
     fun onApkChanged()
@@ -13,43 +14,45 @@ private val observers = Collections.synchronizedMap(HashMap<String, ApkChangedOb
 
 object ApkChangedObservers {
 
-    // start() and stop() run on binder threads and, through a listener that re-registers (see
-    // ShizukuUserServiceManager), on the FileObserver thread. The map is a synchronizedMap, but
-    // that only makes single calls atomic: iterating it, or getOrPut's check-then-put, still
-    // races with a concurrent put (ConcurrentModificationException in the server, or two
-    // observers for one path). So each operation holds the map's own lock for its whole body.
-
+    /**
+     * Starts watching the folder that holds [apkPath] and adds [listener]. Returns false when the
+     * folder isn't there yet (mid-update), so the caller can retry instead of watching nothing.
+     */
     @JvmStatic
-    fun start(apkPath: String, listener: ApkChangedListener) {
+    fun start(apkPath: String, listener: ApkChangedListener): Boolean {
         // inotify watchs inode, if the there are still processes holds the file, DELTE_SELF will not be triggered
         // so we need to watch the parent folder
 
-        val path = File(apkPath).parent ?: return
+        val path = File(apkPath).parent ?: return false
         synchronized(observers) {
-            val observer = observers.getOrPut(path) {
-                ApkChangedObserver(path).apply {
-                    startWatching()
-                }
+            observers[path]?.let {
+                it.addListener(listener)
+                return true
             }
+            if (!File(path).isDirectory) return false
+            val observer = ApkChangedObserver(path)
+            observers[path] = observer
+            observer.startWatching()
             observer.addListener(listener)
+            return true
         }
     }
 
+    /**
+     * Removes [listener] everywhere and stops observers left without listeners. Iterates under the
+     * map's lock: an APK event removes its own observer from the FileObserver thread.
+     */
     @JvmStatic
     fun stop(listener: ApkChangedListener) {
         synchronized(observers) {
-            val pathToRemove = mutableListOf<String>()
-
-            for ((path, observer) in observers) {
+            val iterator = observers.values.iterator()
+            while (iterator.hasNext()) {
+                val observer = iterator.next()
                 observer.removeListener(listener)
-
                 if (!observer.hasListeners()) {
-                    pathToRemove.add(path)
+                    iterator.remove()
+                    observer.stopWatching()
                 }
-            }
-
-            for (path in pathToRemove) {
-                observers.remove(path)?.stopWatching()
             }
         }
     }
@@ -60,8 +63,8 @@ object ApkChangedObservers {
 
 class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) {
 
-    // Changed under ApkChangedObservers' lock, but read by onEvent on the FileObserver thread.
-    private val listeners = Collections.synchronizedSet(mutableSetOf<ApkChangedListener>())
+    // Read on the FileObserver thread while other threads add and remove.
+    private val listeners = CopyOnWriteArraySet<ApkChangedListener>()
 
     fun addListener(listener: ApkChangedListener): Boolean {
         return listeners.add(listener)
@@ -85,9 +88,8 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) 
         if (path == "base.apk") {
             stopWatching()
             observers.remove(this.path, this)
-            // Copy under the set's lock, then call outside it: a listener may call start()/stop().
-            val snapshot = synchronized(listeners) { ArrayList(listeners) }
-            snapshot.forEach { it.onApkChanged() }
+            // Copy-on-write iteration is safe when a listener calls start() or stop().
+            listeners.forEach { it.onApkChanged() }
         }
     }
 

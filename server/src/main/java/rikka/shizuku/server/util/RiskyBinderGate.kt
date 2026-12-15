@@ -4,14 +4,14 @@ import android.os.IBinder
 import java.util.function.BooleanSupplier
 
 /**
- * Per-call check for the sub-binders behind the "Unrestricted access" developer options.
- * The getter already refuses to hand them out while the option is off, but an app that got one
- * earlier keeps the binder; checking each transaction makes turning the option off take effect.
+ * Per-call check for the sub-binders. The getter already refuses to hand one out while its
+ * feature or developer option is off or the app's API scope was removed, but an app that got
+ * the binder earlier keeps it; checking each transaction makes the change take effect.
  */
 object RiskyBinderGate {
     fun enforce(code: Int, allowed: BooleanSupplier, name: String) {
         if (code in IBinder.FIRST_CALL_TRANSACTION..IBinder.LAST_CALL_TRANSACTION && !allowed.asBoolean) {
-            throw SecurityException("$name is turned off in Shizuku+ Developer options")
+            throw SecurityException("$name is turned off in Shizuku+, or this app's access to it was removed")
         }
     }
 }

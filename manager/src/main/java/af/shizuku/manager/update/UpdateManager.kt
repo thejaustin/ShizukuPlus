@@ -58,6 +58,9 @@ class UpdateManager(
         private const val NOTIFICATION_ID = 1001
         private const val DOWNLOAD_ID_PREF = "update_download_id"
 
+        internal fun stdinInstallCommand(size: Long): Array<String> =
+            arrayOf("pm", "install", "-r", "-S", size.toString())
+
         // Not sent by this fork (see showInstallNotification); kept for HomeActivity's handler.
         const val ACTION_MIGRATE_UPDATE = "af.shizuku.manager.action.MIGRATE_UPDATE"
         const val ACTION_SIGNATURE_MISMATCH = "af.shizuku.manager.action.SIGNATURE_MISMATCH"
@@ -827,11 +830,13 @@ class UpdateManager(
         notificationManager.notify(NOTIFICATION_ID + 2, notification)
     }
 
-    // Returns null on success, else the "Failure ..." line pm printed.
+    // Returns null on success, else the "Failure ..." line pm printed. pm reads the APK from this
+    // process's stdin (see stdinInstallCommand), never from a file in /data/local/tmp: that
+    // directory is writable by the shell uid, which every Shizuku-authorised app can run as.
     private fun installViaShizukuStdin(file: File): String? {
         return try {
             val process =
-                Shizuku.newProcess(arrayOf("pm", "install", "-r", "-S", file.length().toString()), null, null)
+                Shizuku.newProcess(stdinInstallCommand(file.length()), null, null)
                     ?: return "Shizuku install failed"
             val output: String
             val exitCode: Int

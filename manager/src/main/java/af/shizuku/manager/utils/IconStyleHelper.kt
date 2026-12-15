@@ -365,6 +365,9 @@ object IconStyleHelper {
     ) {
         val context = imageView.context
         val pill = pillBackground(context, pillColor)
+        // Layouts using the CardIcon styles carry a backgroundTint (tertiary container) that would
+        // recolour this pill and hide the colour passed in, so drop it before setting the pill.
+        imageView.backgroundTintList = null
         imageView.background = pill
         imageView.imageTintList = ColorStateList.valueOf(tintColor)
         val slotDp = ICON_DP + 2 * CARD_ICON_PADDING_DP

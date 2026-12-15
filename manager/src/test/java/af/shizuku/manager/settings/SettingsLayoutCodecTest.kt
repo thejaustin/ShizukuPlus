@@ -119,7 +119,7 @@ class SettingsLayoutCodecTest {
     @Test
     fun pageIdsAreStableAndRoundTrip() {
         assertEquals(
-            setOf("personalization", "behavior", "advanced", "developer", "experimental", "root", "about"),
+            setOf("personalization", "behavior", "advanced", "developer", "experimental", "modules", "root", "about"),
             SettingsPages.ids,
         )
         SettingsPages.ids.forEach { assertEquals(it, SettingsPages.idOf(SettingsPages.classOf(it)!!)) }

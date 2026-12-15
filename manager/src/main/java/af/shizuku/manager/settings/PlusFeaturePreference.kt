@@ -316,20 +316,17 @@ class PlusFeaturePreference(
                     )
                 }
 
-            // Drag handle indicator
+            // M3 Expressive drag handle
             val dragHandle =
-                android.view.View(context).apply {
-                    val params =
+                com.google.android.material.bottomsheet.BottomSheetDragHandleView(context).apply {
+                    layoutParams =
                         android.widget.LinearLayout
                             .LayoutParams(
-                                (36 * context.resources.displayMetrics.density).toInt(),
-                                (4 * context.resources.displayMetrics.density).toInt(),
+                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                             ).apply {
                                 gravity = android.view.Gravity.CENTER_HORIZONTAL
-                                bottomMargin = (16 * context.resources.displayMetrics.density).toInt()
                             }
-                    layoutParams = params
-                    setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant, 0xFFCCCCCC.toInt()))
                 }
             container.addView(dragHandle)
 
@@ -344,13 +341,18 @@ class PlusFeaturePreference(
                 }
             container.addView(titleTextView)
 
-            // Detail Card (container for content)
+            // Detail Card (M3 Expressive tonal surface)
             val cardView =
                 com.google.android.material.card.MaterialCardView(context).apply {
-                    radius = (16 * context.resources.displayMetrics.density)
+                    radius = (24 * context.resources.displayMetrics.density)
                     strokeWidth = 0
                     cardElevation = 0f
-                    setCardBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant, 0xFFF5F5F5.toInt()))
+                    setCardBackgroundColor(
+                        resolveColor(
+                            com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                            resolveColor(com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF5F5F5.toInt()),
+                        ),
+                    )
                     val params =
                         android.widget.LinearLayout
                             .LayoutParams(
@@ -365,9 +367,9 @@ class PlusFeaturePreference(
             val detailTextView =
                 TextView(context).apply {
                     text = detailText
-                    useTextAppearance(com.google.android.material.R.attr.textAppearanceBodyMedium)
-                    setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF333333.toInt()))
-                    setLineSpacing(0f, 1.25f)
+                    useTextAppearance(com.google.android.material.R.attr.textAppearanceBodyLarge)
+                    setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface, 0xFF1C1B1F.toInt()))
+                    setLineSpacing(0f, 1.3f)
                     setPadding(
                         (16 * context.resources.displayMetrics.density).toInt(),
                         (16 * context.resources.displayMetrics.density).toInt(),

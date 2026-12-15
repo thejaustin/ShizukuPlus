@@ -60,19 +60,14 @@ object HomeEditMode {
         listeners.remove(listener)
     }
 
-    var onChanged: (() -> Unit)?
-        get() = listeners.firstOrNull()
-        set(value) {
-            if (value != null && !listeners.contains(value)) {
-                listeners.add(value)
-            }
-        }
-
     private fun notifyChanged() {
         listeners.forEach { runCatching { it.invoke() } }
     }
 
     var startDragCallback: ((RecyclerView.ViewHolder) -> Unit)? = null
+
+    /** Called when a hold put Home into edit mode itself (the drag waits for the cards to shrink). */
+    var holdToDragCallback: ((RecyclerView.ViewHolder) -> Unit)? = null
     var removeCardCallback: ((Long) -> Unit)? = null
 
     /** Moves the card hosting the given view by [delta] positions (-1 up, +1 down); false if not possible. */
@@ -106,7 +101,10 @@ object HomeEditMode {
     ) {
         val enterEditMode =
             android.view.View.OnLongClickListener {
+                val wasActive = isActive
+                if (!wasActive) beginHold()
                 enter()
+                if (!wasActive && isActive) holdToDragCallback?.invoke(holder)
                 true
             }
         container.root.apply {

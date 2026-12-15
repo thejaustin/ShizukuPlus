@@ -146,14 +146,17 @@ SIGNED_APK="${TMPDIR_LOCAL}/sp-signed-$$.apk"
 # private storage like ~/.keys, never /sdcard), sign with it: the build then installs over the
 # published app, which a Device Owner app can't be uninstalled to make way for. Otherwise the
 # debug key, which needs the installed app removed first.
-if [[ -r signing.properties ]]; then
-    KS_FILE="$(sed -n 's/^KEYSTORE_FILE=//p' signing.properties)"
-    export SP_KS_PASS="$(sed -n 's/^KEYSTORE_PASSWORD=//p' signing.properties)"
-    export SP_KEY_PASS="$(sed -n 's/^KEYSTORE_ALIAS_PASSWORD=//p' signing.properties)"
+SIGNING_PROPS="${SIGNING_PROPERTIES:-}"
+[[ -z "$SIGNING_PROPS" && -r signing.properties ]] && SIGNING_PROPS=signing.properties
+[[ -z "$SIGNING_PROPS" && -r "$HOME/.keys/shizukuplus/signing.properties" ]] && SIGNING_PROPS="$HOME/.keys/shizukuplus/signing.properties"
+if [[ -n "$SIGNING_PROPS" && -r "$SIGNING_PROPS" ]]; then
+    KS_FILE="$(sed -n 's/^KEYSTORE_FILE=//p' "$SIGNING_PROPS")"
+    export SP_KS_PASS="$(sed -n 's/^KEYSTORE_PASSWORD=//p' "$SIGNING_PROPS")"
+    export SP_KEY_PASS="$(sed -n 's/^KEYSTORE_ALIAS_PASSWORD=//p' "$SIGNING_PROPS")"
     echo "▸ Signing with the release key …"
     apksigner sign \
         --ks "$KS_FILE" \
-        --ks-key-alias "$(sed -n 's/^KEYSTORE_ALIAS=//p' signing.properties)" \
+        --ks-key-alias "$(sed -n 's/^KEYSTORE_ALIAS=//p' "$SIGNING_PROPS")" \
         --ks-pass env:SP_KS_PASS \
         --key-pass env:SP_KEY_PASS \
         --out "$SIGNED_APK" \

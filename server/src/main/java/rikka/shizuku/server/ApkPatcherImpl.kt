@@ -9,27 +9,58 @@ import af.shizuku.server.IApkPatcher
 import af.shizuku.common.compat.Android17Compat
 import af.shizuku.common.util.UserHandleCompat
 import rikka.shizuku.server.util.InputValidationUtils
+import rikka.shizuku.server.util.PermissionSnapshot
 import rikka.shizuku.server.util.ShellExecutor
+import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
+ * @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]).
  * @param unrestricted the "Unrestricted app data access" developer option. Making an app
  *     debuggable lets the shell read and replace its private data, so starting a temp-debug
  *     session or moving data through one needs it on. Restoring the original APK never does,
  *     so turning the option off can't strand a patched app.
  */
-class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplier) : IApkPatcher.Stub() {
+class ApkPatcherImpl private constructor(
+    private val tmpDir: File,
+    private val allowed: java.util.function.BooleanSupplier,
+    private val unrestricted: java.util.function.BooleanSupplier,
+) : IApkPatcher.Stub() {
+    constructor(
+        allowed: java.util.function.BooleanSupplier,
+        unrestricted: java.util.function.BooleanSupplier,
+    ) : this(File(TMP_DIR), allowed, unrestricted)
+
+    internal constructor(
+        allowed: java.util.function.BooleanSupplier,
+        unrestricted: java.util.function.BooleanSupplier,
+        tmpDir: File,
+    ) : this(tmpDir, allowed, unrestricted)
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "ApkPatcher")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TMP_DIR = "/data/local/tmp/splus_td"
         private const val TAG = "ApkPatcher"
+        private val PERMISSION_NAME_REGEX = Regex("^[A-Za-z0-9._]+$")
     }
 
     // pkg → list of saved original APK paths (base first, then splits)
     private val sessions = ConcurrentHashMap<String, List<String>>()
+
+    // pkg → permissions it held before uninstall; backed on disk in tmpDir so a failed reinstall
+    // retry or a server restart can still restore the app's original runtime permissions.
+    private val grantedBefore = ConcurrentHashMap<String, List<String>>()
+
+    // Packages whose original APK reinstall succeeded in restoreOriginal() but whose re-grant
+    // failed: a retry re-grants from the saved snapshot rather than re-capturing stripped grants.
+    private val pendingRegrantOnly: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Packages inside prepareTempDebug(): their originals are on disk but not yet in [sessions].
     private val preparing: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -59,8 +90,40 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
             false
         }
 
+    private fun grantsFile(packageName: String): File = File(tmpDir, "${packageName}_perms.txt")
+
+    private fun saveGrants(packageName: String, grants: List<String>) {
+        grantedBefore[packageName] = grants
+        runCatching {
+            tmpDir.mkdirs()
+            grantsFile(packageName).writeText(grants.joinToString("\n"))
+        }.onFailure { e ->
+            Log.w(TAG, "could not persist permission snapshot for $packageName", e)
+        }
+    }
+
+    private fun loadSavedGrants(packageName: String): List<String>? {
+        grantedBefore[packageName]?.let { return it }
+        val file = grantsFile(packageName)
+        if (!file.isFile) return null
+        return runCatching {
+            val perms = file.readLines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && PERMISSION_NAME_REGEX.matches(it) }
+            grantedBefore[packageName] = perms
+            perms
+        }.onFailure { e ->
+            Log.w(TAG, "could not read persisted permission snapshot for $packageName", e)
+        }.getOrNull()
+    }
+
+    private fun clearSavedGrants(packageName: String) {
+        grantedBefore.remove(packageName)
+        runCatching { grantsFile(packageName).delete() }
+    }
+
     private fun savedOriginals(packageName: String): List<String> =
-        File(TMP_DIR)
+        tmpDir
             .listFiles()
             ?.filter { it.name.startsWith("${packageName}_orig_") }
             // base first, then splits, matching what prepareTempDebug records
@@ -84,7 +147,7 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
 
     private fun sweepStaleTempFiles() = synchronized(sweepLock) {
         val tracked = sessions.values.flatten().toSet()
-        File(TMP_DIR).listFiles()?.forEach { f ->
+        tmpDir.listFiles()?.forEach { f ->
             if (f.absolutePath in tracked) return@forEach
             if (preparing.any { f.name.startsWith("${it}_") }) return@forEach
             when {
@@ -93,6 +156,10 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
                 f.name.contains("_orig_") -> {
                     val pkg = f.name.substringBefore("_orig_")
                     if (isRestoredInstall(pkg)) f.delete()
+                }
+                f.name.endsWith("_perms.txt") -> {
+                    val pkg = f.name.substringBefore("_perms.txt")
+                    if (!sessions.containsKey(pkg) && !grantedBefore.containsKey(pkg) && isRestoredInstall(pkg)) f.delete()
                 }
             }
         }
@@ -121,21 +188,6 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         readSide
     } catch (_: Exception) { null }
 
-    private fun pipeFrom(pfd: ParcelFileDescriptor, vararg args: String): Boolean = try {
-        val proc = ProcessBuilder(*args)
-            .redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
-        Thread {
-            try {
-                ParcelFileDescriptor.AutoCloseInputStream(pfd).use { src ->
-                    proc.outputStream.use { dst -> src.copyTo(dst) }
-                }
-            } catch (_: Exception) {
-                proc.outputStream.runCatching { close() }
-            }
-        }.also { it.isDaemon = true }.start()
-        proc.waitFor() == 0
-    } catch (_: Exception) { false }
-
     private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
 
     private fun packageManagerService(): Any? = try {
@@ -146,8 +198,8 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
 
     // IPackageManager.deletePackageAsUser with DELETE_KEEP_DATA=1 flag.
     // Primary path for uninstalling during APK patching without wiping app data.
-    private fun uninstallKeepData(packageName: String): Boolean {
-        if (BootCriticalPackages.refuse(TAG, "uninstallKeepData", packageName, 0)) return false
+    private fun uninstallKeepData(packageName: String, userId: Int): Boolean {
+        if (BootCriticalPackages.refuse(TAG, "uninstallKeepData", packageName, userId)) return false
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = CountDownLatch(1)
@@ -177,8 +229,8 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
                     runCatching {
                         val DELETE_KEEP_DATA = 1
                         when (m.parameterTypes.size) {
-                            4 -> m.invoke(pm, packageName, observer, callingUserId(), DELETE_KEEP_DATA)
-                            5 -> m.invoke(pm, packageName, null, observer, callingUserId(), DELETE_KEEP_DATA)
+                            4 -> m.invoke(pm, packageName, observer, userId, DELETE_KEEP_DATA)
+                            5 -> m.invoke(pm, packageName, null, observer, userId, DELETE_KEEP_DATA)
                             else -> return@any false
                         }
                         true
@@ -191,7 +243,7 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         } catch (e: Exception) {
             Log.w(TAG, "uninstallKeepData IPC failed for $packageName, falling back to exec", e)
         }
-        return ShellExecutor.execCode("pm", "uninstall", "--user", "0", "-k", packageName) == 0
+        return ShellExecutor.execCode("pm", "uninstall", "--user", userId.toString(), "-k", packageName) == 0
     }
 
     private fun findAllApks(packageName: String): List<String> {
@@ -215,6 +267,24 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
     }
 
     /**
+     * Puts [packageName] back after uninstallKeepData() and gives it the permissions in [granted]
+     * (a [PermissionSnapshot] taken before the uninstall). The install itself grants nothing:
+     * it used to grant every runtime permission the app requests (`-g`, setGrantAllRequested),
+     * which handed the app camera, location, contacts and the rest without the user ever
+     * being asked. Re-granting the earlier set keeps the app working as it did.
+     */
+    private fun reinstall(packageName: String, apkPaths: List<String>, granted: List<String>, userId: Int): Boolean {
+        if (!installViaSession(apkPaths, userId)) return false
+        val result = PermissionSnapshot.regrant(packageName, userId, granted)
+        Log.i(TAG, "reinstalled $packageName for user $userId, re-granted ${result.granted} of ${granted.size} permissions it held")
+        if (!result.ok) {
+            Log.w(TAG, "failed to re-grant permissions for $packageName (user $userId): ${result.failed}")
+            return false
+        }
+        return true
+    }
+
+    /**
      * Install a list of APK files atomically via a pm install session.
      * Works for both single APKs and split APK sets.
      * All APKs must be signed with the same certificate.
@@ -222,17 +292,13 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
      * Primary: IPackageInstaller Binder IPC (Samsung SELinux compatible, no exec).
      * Fallback: pm install-create/write/commit exec (blocked on Samsung OneUI 8).
      */
-    private fun installViaSession(apkPaths: List<String>, grantPerms: Boolean = true): Boolean {
+    private fun installViaSession(apkPaths: List<String>, userId: Int): Boolean {
         if (apkPaths.isEmpty()) return false
         // Primary: IPackageInstaller Binder IPC
-        if (installViaSessionIpc(apkPaths, grantPerms)) return true
+        if (installViaSessionIpc(apkPaths, userId)) return true
         Log.w(TAG, "IPC install failed, falling back to exec pm install-create/write/commit")
-        // Fallback: exec-based (blocked on Samsung OneUI 8)
-        val sessionArgs = buildList {
-            add("pm"); add("install-create")
-            if (grantPerms) add("-g")
-        }
-        val sessionOut = ShellExecutor.exec(*sessionArgs.toTypedArray())
+        // Fallback: exec-based (blocked on Samsung OneUI 8). No -g: see reinstall().
+        val sessionOut = ShellExecutor.exec("pm", "install-create", "--user", userId.toString())
         val sessionId = Regex("\\[(\\d+)]").find(sessionOut)?.groupValues?.get(1)?.toIntOrNull()
             ?: return false
 
@@ -253,7 +319,7 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
 
     // IPC-based install via IPackageInstaller. Uses a raw Binder to implement
     // the IIntentSender callback without needing a Context or PendingIntent.
-    private fun installViaSessionIpc(apkPaths: List<String>, grantPerms: Boolean): Boolean {
+    private fun installViaSessionIpc(apkPaths: List<String>, userId: Int): Boolean {
         return try {
             val pm = packageManagerService() ?: return false
             val installer = pm.javaClass.methods.firstOrNull { it.name == "getPackageInstaller" }
@@ -262,23 +328,14 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
             // SessionParams: MODE_FULL_INSTALL = 1
             val paramsClass = Class.forName("android.content.pm.PackageInstaller\$SessionParams")
             val params = paramsClass.getConstructor(Int::class.java).newInstance(1)
-            if (grantPerms) {
-                runCatching { paramsClass.getMethod("setGrantAllRequested").invoke(params) }
-                    .onFailure {
-                        runCatching {
-                            paramsClass.getMethod("setGrantedRuntimePermissions", Array<String>::class.java)
-                                .invoke(params, null as Array<String>?)
-                        }
-                    }
-            }
 
             // createSession(params, callerPackageName, [attributionTag,] userId)
             val sessionId = installer.javaClass.methods.filter { it.name == "createSession" }
                 .firstNotNullOfOrNull { m ->
                     runCatching {
                         when (m.parameterTypes.size) {
-                            4 -> m.invoke(installer, params, "com.android.shell", null, 0) as? Int
-                            3 -> m.invoke(installer, params, "com.android.shell", 0) as? Int
+                            4 -> m.invoke(installer, params, "com.android.shell", null, userId) as? Int
+                            3 -> m.invoke(installer, params, "com.android.shell", userId) as? Int
                             2 -> m.invoke(installer, params, "com.android.shell") as? Int
                             else -> null
                         }?.takeIf { it >= 0 }
@@ -418,13 +475,13 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         val apkPaths = findAllApks(packageName)
         if (apkPaths.isEmpty()) return false
 
-        File(TMP_DIR).mkdirs()
+        tmpDir.mkdirs()
 
         // Save all original APKs to temp dir
         val origPaths = mutableListOf<String>()
         for (path in apkPaths) {
             val fileName = File(path).name  // base.apk, split_config.arm64_v8a.apk, etc.
-            val dest = "$TMP_DIR/${packageName}_orig_$fileName"
+            val dest = File(tmpDir, "${packageName}_orig_$fileName").absolutePath
             try {
                 File(path).copyTo(File(dest), overwrite = true)
             } catch (e: Exception) {
@@ -448,30 +505,48 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
                 val isBase = fileName.endsWith("_orig_base.apk") || !fileName.contains("split_")
                 val toSign = if (isBase) ApkBinaryXmlPatcher.patch(origBytes) else origBytes
                 val signed = ApkSigner.sign(toSign)
-                val patchedPath = "$TMP_DIR/${packageName}_dbg_${fileName.substringAfter("_orig_")}"
+                val patchedPath = File(tmpDir, "${packageName}_dbg_${fileName.substringAfter("_orig_")}").absolutePath
                 File(patchedPath).writeBytes(signed)
                 patchedPaths.add(patchedPath)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "patching or signing failed for $packageName", e)
             origPaths.forEach { File(it).delete() }
             patchedPaths.forEach { File(it).delete() }
             return false
         }
+
+        // Taken before the uninstall, which may drop the grants along with the package.
+        // Refuse to uninstall if the current grants cannot be read.
+        val userId = callingUserId()
+        val granted = PermissionSnapshot.capture(packageName, userId)
+        if (granted == null) {
+            Log.w(TAG, "refusing prepareTempDebug for $packageName (user $userId): could not capture granted permissions")
+            origPaths.forEach { File(it).delete() }
+            patchedPaths.forEach { File(it).delete() }
+            return false
+        }
+        saveGrants(packageName, granted)
 
         // pm uninstall -k preserves all app data
-        if (!uninstallKeepData(packageName)) {
+        if (!uninstallKeepData(packageName, userId)) {
             origPaths.forEach { File(it).delete() }
             patchedPaths.forEach { File(it).delete() }
+            clearSavedGrants(packageName)
             return false
         }
 
-        val installed = installViaSession(patchedPaths)
+        val installed = reinstall(packageName, patchedPaths, granted, userId)
         patchedPaths.forEach { File(it).delete() }
 
         if (!installed) {
-            // Attempt recovery by reinstalling the originals
-            installViaSession(origPaths)
-            origPaths.forEach { File(it).delete() }
+            // Attempt recovery by reinstalling the originals; keep originals and saved grants if recovery fails.
+            val stillInstalled = runCatching { Android17Compat.getApplicationInfo(packageName, 0L, userId) != null }.getOrDefault(false)
+            val recovered = (!stillInstalled || uninstallKeepData(packageName, userId)) && reinstall(packageName, origPaths, granted, userId)
+            if (recovered) {
+                clearSavedGrants(packageName)
+                origPaths.forEach { File(it).delete() }
+            }
             return false
         }
 
@@ -492,7 +567,9 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         if (!dataAccessAllowed()) return false
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
         if (sessionPaths(packageName) == null) return false
-        return pipeFrom(tarStream, "run-as", packageName, "tar", "-xzf", "-", "-C", "/data/data/$packageName")
+        // Staged and checked first: run-as confines tar to the app's uid, but a link in the
+        // archive could still aim a later entry at anything that uid can write.
+        return VettedArchive.extract(tarStream, "/data/data/$packageName", packageName, TAG)
     }
 
     override fun restoreOriginal(packageName: String?): Boolean {
@@ -500,14 +577,60 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
         val origPaths = sessionPaths(packageName) ?: return false
 
-        val installed = runCatching { Android17Compat.getApplicationInfo(packageName, 0L, 0) != null }.getOrDefault(true)
-        val ok = (!installed || uninstallKeepData(packageName)) && installViaSession(origPaths)
-        // Keep the originals when it didn't work: they may be the only copy of the app left.
-        if (ok) {
+        val userId = callingUserId()
+        if (packageName in pendingRegrantOnly) {
+            val saved = loadSavedGrants(packageName)
+            if (saved == null) {
+                Log.w(TAG, "restoreOriginal retry for $packageName (user $userId): missing saved permission snapshot")
+                return false
+            }
+            val result = PermissionSnapshot.regrant(packageName, userId, saved)
+            Log.i(TAG, "retried re-grant for $packageName (user $userId): ${result.granted} of ${saved.size}")
+            if (!result.ok) {
+                Log.w(TAG, "failed to re-grant permissions for $packageName (user $userId): ${result.failed}")
+                return false
+            }
+            pendingRegrantOnly.remove(packageName)
             sessions.remove(packageName)
+            clearSavedGrants(packageName)
             origPaths.forEach { File(it).delete() }
+            return true
         }
-        return ok
+
+        val installed = runCatching { Android17Compat.getApplicationInfo(packageName, 0L, userId) != null }.getOrDefault(true)
+        // What the patched build holds now, which includes anything the user changed during the
+        // session. If a failed patch left the app uninstalled, what it held before the session.
+        val granted = if (installed) {
+            val resolved = PermissionSnapshot.capture(packageName, userId) ?: loadSavedGrants(packageName)
+            if (resolved == null) {
+                Log.w(TAG, "refusing restoreOriginal for $packageName (user $userId): could not capture permissions and no saved snapshot exists")
+                return false
+            }
+            // Persist before uninstall so a retry or server restart after a failed reinstall keeps the snapshot.
+            saveGrants(packageName, resolved)
+            resolved
+        } else {
+            loadSavedGrants(packageName) ?: run {
+                Log.w(TAG, "restoreOriginal for uninstalled $packageName (user $userId): no saved permission snapshot; reinstalling without re-grants")
+                emptyList()
+            }
+        }
+        val installedOk = (!installed || uninstallKeepData(packageName, userId)) && installViaSession(origPaths, userId)
+        // Keep the originals and saved grants when it didn't work: they may be the only copy of the app left.
+        if (!installedOk) {
+            return false
+        }
+        val result = PermissionSnapshot.regrant(packageName, userId, granted)
+        Log.i(TAG, "reinstalled $packageName for user $userId, re-granted ${result.granted} of ${granted.size} permissions it held")
+        if (!result.ok) {
+            Log.w(TAG, "failed to re-grant permissions for $packageName (user $userId): ${result.failed}")
+            pendingRegrantOnly.add(packageName)
+            return false
+        }
+        sessions.remove(packageName)
+        clearSavedGrants(packageName)
+        origPaths.forEach { File(it).delete() }
+        return true
     }
 
     override fun streamOriginalApk(packageName: String?): ParcelFileDescriptor? {
@@ -534,7 +657,7 @@ class ApkPatcherImpl(private val unrestricted: java.util.function.BooleanSupplie
     override fun cleanupAllTempDebug() {
         // Sessions from a previous server run only exist as files, so collect those too.
         val fromDisk =
-            File(TMP_DIR).listFiles()?.mapNotNull { f ->
+            tmpDir.listFiles()?.mapNotNull { f ->
                 f.name.substringBefore("_orig_", "").takeIf { it.isNotEmpty() }
             }.orEmpty()
         for (pkg in (sessions.keys + fromDisk).toSet()) {

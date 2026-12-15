@@ -340,7 +340,16 @@ class ChangelogTimelineAdapter(
                     ChangeKind.UI -> com.google.android.material.R.attr.colorSecondaryContainer to com.google.android.material.R.attr.colorOnSecondaryContainer
                     else -> com.google.android.material.R.attr.colorSurfaceContainerHighest to com.google.android.material.R.attr.colorOnSurfaceVariant
                 }
-            val bg = color(card, bgAttr)
+            val bg =
+                if (bgAttr == com.google.android.material.R.attr.colorSurfaceContainerHighest) {
+                    // Neutral chip: one step above its card vanishes on AMOLED, so lift it with an onSurface wash.
+                    ColorUtils.compositeColors(
+                        ColorUtils.setAlphaComponent(color(card, com.google.android.material.R.attr.colorOnSurface), 0x24),
+                        color(card, com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                    )
+                } else {
+                    color(card, bgAttr)
+                }
             val fg = color(card, fgAttr)
             card.findViewById<MaterialCardView>(R.id.icon_chip).setCardBackgroundColor(bg)
             card.findViewById<ImageView>(R.id.icon).apply {

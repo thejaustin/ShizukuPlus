@@ -57,7 +57,7 @@ class ContinuityBridgeImplTest {
 
     @Test
     fun `syncData with null parameters returns false`() {
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val bundle = mockk<Bundle>(relaxed = true)
 
         assertFalse(bridge.syncData(null, "key", bundle))
@@ -71,14 +71,14 @@ class ContinuityBridgeImplTest {
     @Test
     fun `syncData returns false when SDK is below 35`() {
         setSdkInt(34)
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         assertFalse(bridge.syncData("device", "key", mockk<Bundle>(relaxed = true)))
     }
 
     @Test
     fun `syncData returns false and logs error when reflection fails`() {
         setSdkInt(35)
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val result = bridge.syncData("device", "key", mockk<Bundle>(relaxed = true))
 
         assertFalse(result)
@@ -90,14 +90,14 @@ class ContinuityBridgeImplTest {
 
     @Test
     fun `registerContinuityListener with null listener does nothing`() {
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         bridge.registerContinuityListener(null)
         verify { Log.w("ContinuityBridgeImpl", "registerContinuityListener called with null listener") }
     }
 
     @Test
     fun `registerContinuityListener handles RemoteException when linking to death`() {
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val listener = mockk<IBinder>()
         every { listener.linkToDeath(any(), any()) } throws RemoteException("Dead object")
 
@@ -108,7 +108,7 @@ class ContinuityBridgeImplTest {
     @Test
     fun `registerContinuityListener handles general Exception when getting service`() {
         setSdkInt(35)
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val listener = mockk<IBinder>(relaxed = true)
 
         bridge.registerContinuityListener(listener)
@@ -118,7 +118,7 @@ class ContinuityBridgeImplTest {
 
     @Test
     fun `requestHandoff with null parameters returns false`() {
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val bundle = mockk<Bundle>(relaxed = true)
         assertFalse(bridge.requestHandoff(null, bundle))
         assertFalse(bridge.requestHandoff("device", null))
@@ -129,14 +129,14 @@ class ContinuityBridgeImplTest {
     @Test
     fun `requestHandoff returns false when SDK is below 35`() {
         setSdkInt(34)
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         assertFalse(bridge.requestHandoff("device", mockk<Bundle>(relaxed = true)))
     }
 
     @Test
     fun `requestHandoff returns false when reflection fails`() {
         setSdkInt(35)
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val result = bridge.requestHandoff("device", mockk<Bundle>(relaxed = true))
 
         assertFalse(result)
@@ -150,7 +150,7 @@ class ContinuityBridgeImplTest {
         mockkStatic(ActivityManagerApis::class)
         every { ActivityManagerApis.getContentProviderExternal(any(), any(), any(), any()) } throws RuntimeException("Fallback failed")
 
-        val bridge = ContinuityBridgeImpl()
+        val bridge = ContinuityBridgeImpl { true }
         val devices = bridge.listEligibleDevices()
 
         assertTrue(devices.isEmpty())
@@ -176,7 +176,7 @@ class ContinuityBridgeImplTest {
         setSdkInt(34) // Forcing fallback
         mockSettingsProvider(null)
 
-        val devices = ContinuityBridgeImpl().listEligibleDevices()
+        val devices = ContinuityBridgeImpl { true }.listEligibleDevices()
 
         assertTrue(devices.isEmpty())
         verify { Log.d("ContinuityBridgeImpl", "No eligible devices found") }
@@ -187,7 +187,7 @@ class ContinuityBridgeImplTest {
         setSdkInt(34) // Forcing fallback
         mockSettingsProvider("device1,device2,,device3")
 
-        val devices = ContinuityBridgeImpl().listEligibleDevices()
+        val devices = ContinuityBridgeImpl { true }.listEligibleDevices()
 
         assertTrue(devices == listOf("device1", "device2", "device3"))
         verify { Log.d("ContinuityBridgeImpl", "Found 3 devices from settings") }

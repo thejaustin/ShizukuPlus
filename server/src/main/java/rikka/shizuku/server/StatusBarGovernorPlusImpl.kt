@@ -12,7 +12,13 @@ import rikka.hidden.compat.ActivityManagerApis
 import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.ShellExecutor
 
-class StatusBarGovernorPlusImpl : IStatusBarGovernorPlus.Stub() {
+/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
+class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IStatusBarGovernorPlus.Stub() {
+
+    override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+        rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "StatusBarGovernorPlus")
+        return super.onTransact(code, data, reply, flags)
+    }
 
     companion object {
         private const val TAG = "StatusBarGovernorPlus"

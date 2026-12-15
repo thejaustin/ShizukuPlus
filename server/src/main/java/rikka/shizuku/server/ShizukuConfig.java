@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class ShizukuConfig {
 
@@ -26,6 +27,17 @@ public class ShizukuConfig {
     // re-granted, so a manual `pm revoke` survives server restarts (#571).
     @SerializedName("autoGrantedPermissions")
     public List<String> autoGrantedPermissions = new ArrayList<>();
+
+    // Security state the manager pushed (ShizukuService.PERSISTED_FEATURES / PERSISTED_SETTINGS):
+    // the Binder Firewall switch, the two "unrestricted" developer options, the per-app API scopes
+    // and the firewall's blocked descriptors. Kept here so a server started at boot or by the
+    // watchdog enforces them before the manager has connected. Null in a file written before they
+    // were stored; a build that does not know them ignores them.
+    @SerializedName("securityFeatures")
+    public Map<String, Boolean> securityFeatures;
+
+    @SerializedName("securitySettings")
+    public Map<String, String> securitySettings;
 
     public static class PackageEntry extends ConfigPackageEntry {
 

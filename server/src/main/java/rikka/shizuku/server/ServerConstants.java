@@ -8,6 +8,17 @@ public class ServerConstants {
     public static final String PERMISSION_LEGACY = "af.shizuku.manager.permission.API_V23";
     public static final String PERMISSION_ORIGINAL = "moe.shizuku.manager.permission.API_V23";
 
+    /**
+     * True for any spelling of the Shizuku API permission. Holding it is what authorises a client,
+     * so no client-facing grant or revoke route may hand it out or take it away; only the
+     * manager's consent flow does that.
+     */
+    public static boolean isApiPermission(String permission) {
+        return PERMISSION.equals(permission)
+                || PERMISSION_LEGACY.equals(permission)
+                || PERMISSION_ORIGINAL.equals(permission);
+    }
+
     // Both the Plus and Drop-In flavors share this same server binary but ship under different
     // application ids. This defaults to the Plus id; ManagerFlavours.chooseAtStartUp() sets it
     // once, at start-up, to the installed flavor whose APK started the server, and nothing changes
