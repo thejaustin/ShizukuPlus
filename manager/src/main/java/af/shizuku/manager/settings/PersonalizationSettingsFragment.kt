@@ -552,16 +552,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                 true
             }
         }
-        findPreference<Preference>("expressive_dialogs_preview")?.setOnPreferenceClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_expressive_dialogs_preview_title)
-                .setMessage(R.string.settings_expressive_dialogs_preview_message)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-            true
-        }
-
         oneUiThemePreference = requireNotNull(findPreference(KEY_ONEUI_THEME))
         oneUiThemePreference.isChecked = ShizukuSettings.isOneUiThemeEnabled()
         oneUiThemePreference.setOnPreferenceChangeListener { _, newValue ->
