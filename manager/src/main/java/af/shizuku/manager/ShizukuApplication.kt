@@ -794,6 +794,23 @@ class ShizukuApplication :
                         else -> io.sentry.SentryLevel.ERROR
                     }
 
+                // Server warnings (binder send failed, setprop refused, kill-and-retry) were ~75% of
+                // the error quota and are expected conditions. Keep them as breadcrumbs so they
+                // still show up as context on the next real error.
+                if (sentryLevel == io.sentry.SentryLevel.WARNING ||
+                    sentryLevel == io.sentry.SentryLevel.INFO ||
+                    sentryLevel == io.sentry.SentryLevel.DEBUG
+                ) {
+                    io.sentry.Sentry.addBreadcrumb(
+                        io.sentry.Breadcrumb().apply {
+                            category = "server"
+                            level = sentryLevel
+                            this.message = "[$tag] $message"
+                        },
+                    )
+                    return@addSentryEventListener
+                }
+
                 io.sentry.Sentry.withScope { scope ->
                     scope.setTag("server_side", "true")
                     scope.setTag("server_tag", tag)
