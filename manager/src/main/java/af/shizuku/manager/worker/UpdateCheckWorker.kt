@@ -3,6 +3,7 @@ package af.shizuku.manager.worker
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.home.HomeActivity
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.update.UpdateChecker
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -67,7 +68,7 @@ class UpdateCheckWorker(
         private const val WORK_NAME = "background_update_check"
         private const val CHANNEL_ID = "update_available"
         private const val NOTIFICATION_ID = 1004
-        private const val RELEASES_URL = "https://github.com/thejaustin/ShizukuPlus/releases"
+        private const val RELEASES_URL = ReleaseUrls.PAGE
 
         /** Starts, changes or cancels the periodic check to match the setting. */
         fun schedule(context: Context) {

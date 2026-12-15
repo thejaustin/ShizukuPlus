@@ -11,6 +11,13 @@
         android:icon="@drawable/ic_bolt_24"
         app:collapsible="false">
 
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="fleet_access"
+            android:title="@string/fleet_access_title"
+            android:summary="@string/fleet_access_summary"
+            android:icon="@drawable/ic_settings_suggest_24"
+            android:persistent="false" />
+
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="custom_api_enabled"
             android:title="@string/settings_plus_app_controls"

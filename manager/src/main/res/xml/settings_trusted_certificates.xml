@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <Preference
+        android:key="cert_pick_app"
+        android:title="@string/cert_pick_app"
+        android:enabled="false" />
+    <Preference
+        android:key="cert_import"
+        android:title="@string/cert_import"
+        android:summary="@string/cert_import_detail"
+        android:enabled="false" />
+    <PreferenceCategory
+        android:key="cert_enrolled"
+        android:title="@string/cert_enrolled" />
+</PreferenceScreen>

@@ -21,6 +21,12 @@ object SettingsBackupManager {
             // world-readable reinstall copy, it hands out an authorized ADB shell. After a restore
             // the app makes a new key and asks for authorization once.
             "adbkey",
+            // The local ADB server pin and its daemon lifetime must stay on this installation.
+            af.shizuku.manager.adb.PreferenceAdbServerPinStore.CONNECT_KEY,
+            af.shizuku.manager.adb.PreferenceAdbServerPinStore.CONNECT_BOOT_KEY,
+            af.shizuku.manager.adb.PreferenceAdbServerPinStore.GENERATION_KEY,
+            "adb_server_pin_pending_port",
+            "adb_server_pin_pending_boot",
             // Whether to ask about the in-development Plus APIs belongs to this install's update.
             "in_dev_features_review",
             // Remote DB cache

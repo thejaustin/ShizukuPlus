@@ -51,6 +51,7 @@ internal object StartNotificationState {
          * connection can re-offer; [endsAtMs] is the wall-clock time the wait ends, if known.
          */
         data class Prompt(
+            val fingerprint: String?,
             val askAgain: AskAgain? = null,
             val endsAtMs: Long? = null,
         ) : Display

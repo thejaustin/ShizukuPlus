@@ -4,7 +4,9 @@ import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.AppContextManager
+import af.shizuku.manager.fleet.FleetApplyReport
 import af.shizuku.manager.home.ChangelogDialogFragment
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.update.UpdateDialogHelper
 import af.shizuku.manager.update.UpdateManager
@@ -13,6 +15,7 @@ import af.shizuku.manager.utils.HapticUtils
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
@@ -26,7 +29,7 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         private const val TAG = "AboutSettingsFragment"
         private const val KEY_CHECK_FOR_UPDATE = "check_for_update"
         private const val KEY_UPDATE_CHANNEL = "update_channel"
-        private const val RELEASES_URL = "https://github.com/thejaustin/ShizukuPlus/releases"
+        private const val RELEASES_URL = ReleaseUrls.PAGE
     }
 
     private val updateManager: UpdateManager by inject()
@@ -39,9 +42,7 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         val count = AppContextManager.appCount()
         pref.summary =
             if (last > 0) {
-                val checked =
-                    android.text.format.DateUtils
-                        .getRelativeTimeSpanString(last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
+                val checked = DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 getString(R.string.settings_update_app_database_status, count, checked)
             } else {
                 getString(R.string.settings_update_app_database_status_never, count)
@@ -88,6 +89,7 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         }
 
         setupUpdateCardPreference()
+        updateFleetProfileSummary()
 
         findPreference<Preference>("changelog")?.setOnPreferenceClickListener {
             val activity = activity as? androidx.fragment.app.FragmentActivity ?: return@setOnPreferenceClickListener true
@@ -155,6 +157,42 @@ class AboutSettingsFragment : BaseSettingsFragment() {
     override fun onResume() {
         super.onResume()
         updateLastCheckSummary()
+        updateFleetProfileSummary()
+    }
+
+    private fun updateFleetProfileSummary() {
+        val pref = findPreference<Preference>("fleet_profile_status") ?: return
+        val last =
+            if (af.shizuku.manager.fleet.FleetAccess
+                    .isEnabled(requireContext())
+            ) {
+                FleetApplyReport.read(requireContext())
+            } else {
+                null
+            }
+        setChildAvailable(pref, last != null)
+        if (last == null) return
+        val ago =
+            DateUtils.getRelativeTimeSpanString(
+                last.ts * 1000,
+                System.currentTimeMillis(),
+                DateUtils.MINUTE_IN_MILLIS,
+            )
+        pref.summary =
+            if (last.success) {
+                getString(R.string.settings_fleet_profile_applied, ago)
+            } else {
+                getString(R.string.settings_fleet_profile_failed, ago, last.message)
+            }
+    }
+
+    private fun setChildAvailable(
+        pref: Preference,
+        available: Boolean,
+    ) {
+        val key = pref.key ?: return
+        (pref.parent as? CollapsiblePreferenceCategory)?.setChildAvailable(key, available)
+            ?: run { pref.isVisible = available }
     }
 
     private fun setupUpdateCardPreference() {

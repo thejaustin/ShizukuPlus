@@ -41,6 +41,13 @@
             android:fragment="af.shizuku.manager.settings.RootIntegrationSettingsFragment" />
 
         <Preference
+            android:key="nav_trusted_certificates"
+            android:title="@string/cert_settings_title"
+            android:summary="@string/cert_settings_summary"
+            android:icon="@drawable/ic_shield_24"
+            android:fragment="af.shizuku.manager.settings.TrustedCertificatesFragment" />
+
+        <Preference
             android:key="nav_experimental"
             android:title="@string/settings_experimental_title"
             android:summary="@string/settings_experimental_summary"

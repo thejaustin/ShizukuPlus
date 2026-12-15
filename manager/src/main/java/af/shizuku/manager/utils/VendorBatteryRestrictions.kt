@@ -2,7 +2,6 @@ package af.shizuku.manager.utils
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
-import af.shizuku.manager.database.ActivityLogManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -269,7 +268,7 @@ object VendorBatteryRestrictions {
                         else -> continue
                     }
                 }
-            ActivityLogManager.log("Shizuku", context.packageName, action)
+            ManagerActivityLog.log(context, action)
         }
         lastLogged = reportSet
 

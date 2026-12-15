@@ -556,7 +556,7 @@ open class ApplicationManagementActivity :
             for ((pkg, uid) in targets) {
                 runCatching {
                     val was = AuthorizationManager.granted(pkg, uid)
-                    if (was == grant) return@runCatching
+                    if (was == grant || (!grant && TrustedSignerApps.isAlwaysAllowed(uid))) return@runCatching
                     if (grant) AuthorizationManager.grant(pkg, uid) else AuthorizationManager.revoke(pkg, uid)
                     changed += pkg to uid
                 }.onFailure { failed++ }
@@ -912,10 +912,13 @@ open class ApplicationManagementActivity :
                 // a grantedLoadJob that raced against this IO work and read the pre-toggle state.
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        if (AuthorizationManager.granted(item.packageName, uid)) {
-                            AuthorizationManager.revoke(item.packageName, uid)
-                        } else {
-                            AuthorizationManager.grant(item.packageName, uid)
+                        val auth = TrustedSignerApps.authorization(item.packageName, uid)
+                        if (auth.toggleable) {
+                            if (auth.granted) {
+                                AuthorizationManager.revoke(item.packageName, uid)
+                            } else {
+                                AuthorizationManager.grant(item.packageName, uid)
+                            }
                         }
                         withContext(Dispatchers.Main) {
                             HapticUtils.success(itemView)

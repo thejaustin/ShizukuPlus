@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fleet_access_title">Allow fleet administration</string>
+    <string name="fleet_access_summary">Let ADB shell, root and privileged system apps start or stop Shizuku, read status and logs, apply a settings profile, and replace the automation token. Apps already authorized to run shell commands can use these controls.</string>
+</resources>

@@ -5,6 +5,7 @@ import af.shizuku.manager.R
 import af.shizuku.manager.databinding.BugReportDialogBinding
 import af.shizuku.manager.ktx.applyTemplateArgs
 import af.shizuku.manager.ktx.asLink
+import af.shizuku.manager.update.ReleaseUrls
 import af.shizuku.manager.utils.CustomTabsHelper
 import af.shizuku.manager.worker.AdbStartWorker
 import android.app.Dialog
@@ -29,7 +30,7 @@ class BugReportDialog : DialogFragment() {
 
         val updateLink =
             getString(R.string.bug_report_dialog_link_update)
-                .asLink("https://github.com/thejaustin/ShizukuPlus/releases/latest")
+                .asLink("${ReleaseUrls.PAGE}/latest")
 
         val wikiLink =
             getString(R.string.bug_report_dialog_link_wiki)

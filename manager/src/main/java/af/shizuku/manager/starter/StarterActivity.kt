@@ -7,9 +7,9 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbAuthWait
 import af.shizuku.manager.adb.AdbKeyException
 import af.shizuku.manager.adb.AdbStarter
-import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.databinding.StarterActivityBinding
 import af.shizuku.manager.utils.HapticUtils
+import af.shizuku.manager.utils.ManagerActivityLog
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.app.Application
 import android.os.Bundle
@@ -175,6 +175,31 @@ class StarterActivity : AppBarActivity() {
                 .setOnCancelListener { finish() }
                 .show()
         }
+
+        viewModel.confirmChangedCert.observe(this) { state ->
+            if (state == null || isFinishing || isDestroyed) return@observe
+            binding.progressIndicator.visibility = View.GONE
+            binding.cancelButton.visibility = View.GONE
+            val fingerprint = state.seenPin.take(16).uppercase()
+            val message =
+                if (state.firstUse) {
+                    getString(R.string.adb_first_cert_message, fingerprint)
+                } else if (fingerprint.isNotEmpty()) {
+                    getString(R.string.adb_changed_cert_message_with_fingerprint, fingerprint)
+                } else {
+                    getString(R.string.adb_changed_cert_message)
+                }
+            MaterialAlertDialogBuilder(this)
+                .setTitle(if (state.firstUse) R.string.adb_first_cert_title else R.string.adb_changed_cert_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.adb_changed_cert_use_new) { _, _ ->
+                    binding.progressIndicator.visibility = View.VISIBLE
+                    binding.cancelButton.visibility = View.VISIBLE
+                    viewModel.confirmChangedCert()
+                }.setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
+                .setOnCancelListener { finish() }
+                .show()
+        }
     }
 
     private var hasStarted = false
@@ -183,8 +208,13 @@ class StarterActivity : AppBarActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && !hasStarted) {
             hasStarted = true
-            val port = intent.getIntExtra(EXTRA_PORT, 0)
-            val userGesture = intent.getBooleanExtra(EXTRA_USER_GESTURE, false)
+            // Launched through the exported alias means launched by another app: never connect
+            // to a port it chose (see the manifest comment on ExternalStarterActivity).
+            val external = intent.component?.className != StarterActivity::class.java.name
+            val port = if (external) 0 else intent.getIntExtra(EXTRA_PORT, 0)
+            // StarterActivity itself is not exported and no PendingIntent to it is mutable, so only
+            // this app's own code can set the extra; the exported alias never counts as a gesture.
+            val userGesture = UnansweredConfirmation.isUserGesture(external, intent.getBooleanExtra(EXTRA_USER_GESTURE, false))
 
             viewModel.start(
                 intent.getBooleanExtra(EXTRA_IS_ROOT, false),
@@ -238,8 +268,9 @@ class StarterActivity : AppBarActivity() {
          * Set only on a start that follows from a tap on the Home card's Start button: its direct
          * launches, and the discovery dialog that tap opens (AdbDialogFragment.forUserGesture).
          * Such a start is itself the explicit gesture the unanswered-prompt guard asks for, so it
-         * does not ask again. Other routes here (the start_service_via_wadb extra, a shortcut,
-         * onboarding) do not set it.
+         * does not ask again. Never set it on a path another app can reach: the exported
+         * start_service_via_wadb route, or a discovery dialog that route, a shortcut or onboarding
+         * opened.
          */
         const val EXTRA_USER_GESTURE = "$EXTRA.USER_GESTURE"
     }
@@ -259,6 +290,17 @@ class ViewModel(
 
     /** True while an ADB start is held for the user to confirm it (see [start]). */
     val confirmUnanswered = _confirmUnanswered as LiveData<Boolean>
+
+    data class ChangedCertState(
+        /** The SHA-256 pin seen from the changed certificate, if any. */
+        val seenPin: String,
+        val firstUse: Boolean = false,
+    )
+
+    private val _confirmChangedCert = MutableLiveData<ChangedCertState?>(null)
+
+    /** Non-null while an ADB start is asking the user to confirm a changed adbd key. */
+    val confirmChangedCert = _confirmChangedCert as LiveData<ChangedCertState?>
 
     private val handler =
         CoroutineExceptionHandler { _, throwable ->
@@ -280,6 +322,8 @@ class ViewModel(
     private var lastRoot = false
     private var lastSystem = false
     private var lastPort = 0
+    private var lastUserGesture = false
+    private var confirmedPin: String? = null
 
     fun start(
         root: Boolean,
@@ -290,14 +334,16 @@ class ViewModel(
         lastRoot = root
         lastSystem = isSystem
         lastPort = port
+        lastUserGesture = userGesture
         if (userGesture) confirmation.confirm()
         if (!root && !isSystem && port !in 1..65535) {
             log(error = IllegalArgumentException("Invalid port value: $port. Port must be between 1 and 65535."))
             return
         }
         if (started) return
-        // Not every route here is a fresh start gesture in the manager (the start_service_via_wadb
-        // extra, a shortcut, onboarding also open this screen). So once a
+        // Not every route here is a fresh start gesture in the manager: MainActivity is exported
+        // and turns its start_service_via_wadb extra into a launch of this screen, and a shortcut
+        // or onboarding also open it. So once a
         // dialog has gone unanswered, an ADB start waits for the user to confirm here first —
         // the one-dialog-per-explicit-start rule background triggers already follow — unless
         // the launch was itself a tap in the manager (EXTRA_USER_GESTURE). It is a question, not
@@ -319,7 +365,17 @@ class ViewModel(
                     startSys()
                 } else {
                     try {
-                        AdbStarter.startAdb(appContext, port, log = { log(it) })
+                        startAdbWithFallback(port, userGesture)
+                    } catch (e: af.shizuku.manager.adb.AdbServerPinException) {
+                        if (userGesture && e.seenPin != null && confirmedPin == null) {
+                            // The user made this start by hand: ask before replacing the pin. A
+                            // start without the gesture (exported intent, tile, boot, headless)
+                            // is reported as a normal failure.
+                            started = false
+                            _confirmChangedCert.postValue(ChangedCertState(e.seenPin, e is af.shizuku.manager.adb.AdbServerPinMissingException))
+                            return@launch
+                        }
+                        throw e
                     } catch (e: af.shizuku.manager.adb.AdbAuthPendingException) {
                         // Another start owns the authorisation dialog. Informational, not a failure:
                         // the generic handler would reset the owner's STARTING state to STOPPED and
@@ -327,24 +383,8 @@ class ViewModel(
                         log(appContext.getString(af.shizuku.manager.R.string.wadb_notification_awaiting_auth) + "\n")
                         started = false
                         return@launch
-                    } catch (e: Exception) {
-                        if (e is ConnectException || e is SocketTimeoutException) {
-                            log("\nPort $port did not respond. Probing fallback loopback ports...\n")
-                            val fallbackPort =
-                                withContext(Dispatchers.IO) {
-                                    af.shizuku.manager.adb.AdbPortProber
-                                        .findActiveLoopbackPort(appContext)
-                                }
-                            if (fallbackPort in 1..65535 && fallbackPort != port) {
-                                log("Found active ADB port $fallbackPort — reconnecting...\n")
-                                lastPort = fallbackPort
-                                AdbStarter.startAdb(appContext, fallbackPort, log = { log(it) })
-                            } else {
-                                throw e
-                            }
-                        } else {
-                            throw e
-                        }
+                    } finally {
+                        confirmedPin = null
                     }
                 }
                 Starter.waitForBinder({ log(it) })
@@ -355,15 +395,48 @@ class ViewModel(
     fun confirmUnanswered() {
         confirmation.confirm()
         _confirmUnanswered.value = false
-        start(lastRoot, lastSystem, lastPort)
+        start(lastRoot, lastSystem, lastPort, lastUserGesture)
+    }
+
+    fun confirmChangedCert() {
+        confirmedPin = _confirmChangedCert.value?.seenPin ?: return
+        _confirmChangedCert.value = null
+        start(lastRoot, lastSystem, lastPort, lastUserGesture)
     }
 
     fun retry() {
         started = false
         confirmation.confirm()
+        confirmedPin = null
         sb.clear()
         _output.postValue(Resource.success(sb))
-        start(lastRoot, lastSystem, lastPort)
+        start(lastRoot, lastSystem, lastPort, lastUserGesture)
+    }
+
+    /**
+     * The ADB start on [port]; when nothing answers there, once more on the port the loopback
+     * probe finds (the saved port is stale after a reboot or a pairing). The same gesture and
+     * confirmed key apply to that second port: no key was offered on the first.
+     */
+    private suspend fun startAdbWithFallback(
+        port: Int,
+        userGesture: Boolean,
+    ) {
+        try {
+            AdbStarter.startAdb(appContext, port, { log(it) }, userGesture = userGesture, confirmedPin = confirmedPin)
+        } catch (e: Exception) {
+            if (e !is ConnectException && e !is SocketTimeoutException) throw e
+            log("\nPort $port did not respond. Probing fallback loopback ports...\n")
+            val fallbackPort =
+                withContext(Dispatchers.IO) {
+                    af.shizuku.manager.adb.AdbPortProber
+                        .findActiveLoopbackPort(appContext)
+                }
+            if (fallbackPort !in 1..65535 || fallbackPort == port) throw e
+            log("Found active ADB port $fallbackPort — reconnecting...\n")
+            lastPort = fallbackPort
+            AdbStarter.startAdb(appContext, fallbackPort, { log(it) }, userGesture = userGesture, confirmedPin = confirmedPin)
+        }
     }
 
     private suspend fun startSys() {
@@ -453,7 +526,7 @@ class ViewModel(
                             }
                             if (proc.waitFor() == 0) {
                                 ShizukuStateMachine.update()
-                                ActivityLogManager.log("Shizuku", appContext.packageName, "Service started via root ($fallbackSu)")
+                                ManagerActivityLog.log(appContext, "Service started via root ($fallbackSu)")
                                 if (ShizukuSettings.isOnDeviceAdbTcpEnabled() ||
                                     (
                                         ShizukuSettings.getTcpMode() &&
@@ -489,7 +562,7 @@ class ViewModel(
                         if (cont.isActive) {
                             if (it.isSuccess) {
                                 ShizukuStateMachine.update()
-                                ActivityLogManager.log("Shizuku", appContext.packageName, "Service started via root")
+                                ManagerActivityLog.log(appContext, "Service started via root")
                                 if (ShizukuSettings.isOnDeviceAdbTcpEnabled() ||
                                     (
                                         ShizukuSettings.getTcpMode() &&

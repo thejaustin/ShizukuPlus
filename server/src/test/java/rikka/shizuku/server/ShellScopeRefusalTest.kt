@@ -40,6 +40,9 @@ class ShellScopeRefusalTest {
 
     @BeforeEach
     fun setup() {
+        mockkStatic(ManagerFlavours::class)
+        every { ManagerFlavours.primary() } returns ApplicationInfo().apply { uid = MANAGER_UID }
+
         mockkStatic(Binder::class)
         every { Binder.getCallingUid() } answers { callingUid }
         every { Binder.getCallingPid() } returns PID

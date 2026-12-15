@@ -12,8 +12,13 @@ import af.shizuku.manager.adb.StartNotificationState.AskAgain
 import af.shizuku.manager.adb.StartNotificationState.Display
 import af.shizuku.manager.adb.StartNotificationState.PendingReason
 import af.shizuku.manager.starter.Starter
+import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.HeadlessLogger
+import af.shizuku.manager.utils.ManagerActivityLog
+import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
+import af.shizuku.manager.utils.UserStopFlag
 import af.shizuku.manager.worker.AdbStartWorker
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.app.Notification
@@ -51,6 +56,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object ShizukuReceiverStarter {
     private const val TAG = "AdbStartNotification"
+
+    // HeadlessLogger component.
+    private const val LOG = "Starter"
+
     const val NOTIFICATION_ID = 1447
 
     // The start worker's foreground notification. WorkManager posts it and removes it again on its
@@ -73,6 +82,9 @@ object ShizukuReceiverStarter {
     fun start(
         context: Context,
         forceStart: Boolean = false,
+        // WirelessDebugging's quiet retry: a background start that may turn wireless debugging on
+        // while locked.
+        quiet: Boolean = false,
     ) {
         if (!forceStart &&
             (
@@ -81,28 +93,38 @@ object ShizukuReceiverStarter {
                     ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING
             )
         ) {
+            // Running is the common case (the watchdog asks often); only a start that was turned
+            // away for another reason is worth a line.
+            if (!ShizukuStateMachine.isRunning()) {
+                HeadlessLogger.init(context)
+                HeadlessLogger.i(LOG, "start skipped: state=${ShizukuStateMachine.get()} user=${UserHandleCompat.myUserId()}")
+            }
             return
         }
+        HeadlessLogger.init(context)
 
         // A connection is already holding adbd's "Allow USB debugging?" dialog open; any new
         // connection would queue another dialog (and enqueue() would cancel the waiting worker).
         if (ShizukuSettings.getLastLaunchMode() != LaunchMethod.ROOT && AdbAuthWait.isWaiting()) {
             Timber.tag(AppConstants.TAG).i("Start skipped: waiting for the adbd authorisation dialog to be answered")
+            HeadlessLogger.i(LOG, "start skipped: another start is waiting for the adbd authorisation dialog")
             return
         }
 
         // One dialog per boot or explicit start: once a dialog has gone unanswered, background
-        // triggers (QUICKBOOT_POWERON, the Tasker/Locale plugin) and the
+        // triggers that any app can fire (QUICKBOOT_POWERON, the Tasker/Locale plugin) and the
         // watchdog must not be able to raise a fresh dialog every 300 s. Explicit paths pass
-        // forceStart or clear the marker first (boot, token-authenticated broadcast,
+        // forceStart or clear the marker first (boot, headless, token-authenticated broadcast,
         // the notification's "Attempt now").
         if (!forceStart && ShizukuSettings.getLastLaunchMode() != LaunchMethod.ROOT && AdbAuthWait.isUnanswered()) {
             Timber.tag(AppConstants.TAG).i("Start skipped: adbd authorisation dialog went unanswered; waiting for an explicit start")
+            HeadlessLogger.i(LOG, "start skipped: the adbd authorisation dialog went unanswered; waiting for an explicit start")
             refreshNotification(context)
             return
         }
 
         if (ShizukuSettings.getLastLaunchMode() == LaunchMethod.ROOT) {
+            HeadlessLogger.i(LOG, "start: root")
             // Off the caller's thread: Watchdog, the boot receiver and the automation receivers
             // call this on main, and building the root shell (an su prompt, a slow Magisk or
             // KernelSU) then ran the starter synchronously there. One thread also keeps two
@@ -110,41 +132,40 @@ object ShizukuReceiverStarter {
             val app = context.applicationContext
             rootStarts.execute { rootStart(app, forceStart) }
         } else if (ShizukuSettings.getLastLaunchMode() == LaunchMethod.ADB) {
-            if (af.shizuku.manager.utils.SettingsHelper
-                    .canToggleAdb(context)
-            ) {
-                AdbStartWorker.enqueue(context, explicit = forceStart)
+            if (SettingsHelper.canToggleAdb(context)) {
+                HeadlessLogger.i(LOG, "start: adb, queueing the start worker (explicit=$forceStart${if (quiet) ", quiet" else ""})")
+                AdbStartWorker.enqueue(context, explicit = forceStart, quiet = quiet)
             } else {
                 // Fallback: if TCP mode or force-start WADB is enabled, or an ADB TCP/saved port is active,
                 // AdbStartWorker can connect without WRITE_SECURE_SETTINGS and auto-regrant it.
                 if (ShizukuSettings.getTcpMode() ||
                     ShizukuSettings.isForceStartWadbEnabled() ||
                     ShizukuSettings.getLastPort() > 0 ||
-                    af.shizuku.manager.utils.EnvironmentUtils
-                        .getAdbTcpPort() > 0
+                    EnvironmentUtils.getAdbTcpPort() > 0
                 ) {
-                    AdbStartWorker.enqueue(context, explicit = forceStart)
+                    HeadlessLogger.i(LOG, "start: adb without WRITE_SECURE_SETTINGS; a TCP or saved port may still answer (explicit=$forceStart)")
+                    AdbStartWorker.enqueue(context, explicit = forceStart, quiet = quiet)
                 } else {
+                    HeadlessLogger.w(LOG, "start: adb, but WRITE_SECURE_SETTINGS is not granted")
                     showPermissionErrorNotification(context)
                 }
             }
         } else {
             val app = context.applicationContext
-            if (af.shizuku.manager.utils.EnvironmentUtils
-                    .isRooted()
-            ) {
+            if (EnvironmentUtils.isRooted()) {
                 Timber.tag(AppConstants.TAG).i("Unknown launch mode, falling back to Root start")
+                HeadlessLogger.i(LOG, "start: launch mode ${ShizukuSettings.getLastLaunchMode()} unknown; the device is rooted, trying root")
                 rootStarts.execute { rootStart(app, forceStart) }
             } else if (ShizukuSettings.getTcpMode() ||
-                af.shizuku.manager.utils.EnvironmentUtils
-                    .getAdbTcpPort() > 0 ||
-                af.shizuku.manager.utils.SettingsHelper
-                    .hasWriteSecureSettings(context)
+                EnvironmentUtils.getAdbTcpPort() > 0 ||
+                SettingsHelper.hasWriteSecureSettings(context)
             ) {
                 Timber.tag(AppConstants.TAG).i("Unknown launch mode, falling back to ADB start")
-                AdbStartWorker.enqueue(context, explicit = forceStart)
+                HeadlessLogger.i(LOG, "start: launch mode ${ShizukuSettings.getLastLaunchMode()} unknown; trying adb (explicit=$forceStart)")
+                AdbStartWorker.enqueue(context, explicit = forceStart, quiet = quiet)
             } else {
                 Timber.tag(AppConstants.TAG).w("Background start not supported")
+                HeadlessLogger.w(LOG, "start: launch mode ${ShizukuSettings.getLastLaunchMode()} cannot start in the background")
             }
         }
     }
@@ -154,8 +175,7 @@ object ShizukuReceiverStarter {
     fun stop() {
         if (!ShizukuStateMachine.isRunning()) return
         // A deliberate stop (manual broadcast or automation): Watchdog and reconnect leave it.
-        af.shizuku.manager.utils.UserStopFlag
-            .mark()
+        UserStopFlag.mark()
         ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPING)
         runCatching { Shizuku.exit() }
             .onFailure { Timber.tag(AppConstants.TAG).w(it, "Shizuku.exit failed") }
@@ -249,7 +269,8 @@ object ShizukuReceiverStarter {
 
         val nb = NotificationCompat.Builder(context, CHANNEL_ID)
 
-        // BigTextStyle so a long message is readable in full when expanded.
+        // BigTextStyle so a long message (the authorisation wait carries a key fingerprint the
+        // user is asked to compare) is readable in full when expanded.
         if (msg != null) nb.setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg))
 
         return nb
@@ -476,9 +497,10 @@ object ShizukuReceiverStarter {
     fun postAuthPrompt(
         context: Context,
         attempt: Long,
+        fingerprint: String?,
     ) {
         appContext(context)
-        AdbAuthWait.postAuthPrompt()
+        AdbAuthWait.postAuthPrompt(fingerprint)
     }
 
     // Started once per process, from the first render. Every emission re-renders from a fresh read,
@@ -533,9 +555,7 @@ object ShizukuReceiverStarter {
         if (display == Display.Unknown) return
         runCatching {
             val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (!af.shizuku.manager.ShizukuSettings
-                    .isNotificationSystemEnabled()
-            ) {
+            if (!ShizukuSettings.isNotificationSystemEnabled()) {
                 nm.cancel(NOTIFICATION_ID)
                 nm.cancel(PERMISSION_NOTIFICATION_ID)
                 rendered = Display.None
@@ -587,8 +607,8 @@ object ShizukuReceiverStarter {
     }
 
     /**
-     * The held dialog's text. Toasts may be suppressed (seen on a Samsung S24), so it says
-     * where the user stands with "Ask again" and when the wait ends, as times
+     * The held dialog's text. Toasts may be suppressed (seen on a Samsung S24), so besides the key's
+     * fingerprint it says where the user stands with "Ask again" and when the wait ends, as times
      * of day: Display.Prompt carries both, so a change in either renders again.
      */
     private fun promptText(
@@ -607,7 +627,7 @@ object ShizukuReceiverStarter {
             }
         // The "last prompt" sentence already gives the end.
         val endsSentence = if (prompt.askAgain == AskAgain.Used) null else ends?.let { app.getString(R.string.wadb_notification_wait_ends, it) }
-        return listOfNotNull(app.getString(R.string.wadb_notification_awaiting_auth), askAgain, endsSentence)
+        return listOfNotNull(app.getString(R.string.wadb_notification_awaiting_auth), prompt.fingerprint, askAgain, endsSentence)
             .joinToString(". ")
     }
 
@@ -627,6 +647,9 @@ object ShizukuReceiverStarter {
                 .getInstance(app)
                 .getWorkInfosForUniqueWork(AdbStartWorker.UNIQUE_WORK_NAME)
                 .get(WORK_TIMEOUT_S, TimeUnit.SECONDS)
+                // A quiet retry (WirelessDebugging) shows nothing unless it runs as an ordinary
+                // start, which publishes its step.
+                .filterNot { AdbStartWorker.QUIET_TAG in it.tags && it.progress.getString(AdbStartWorker.KEY_STEP) == null }
                 .map { it.toWork() }
         }.onFailure { Timber.tag(TAG).w(it, "could not read the start work's state") }
             .getOrNull()
@@ -656,21 +679,13 @@ object ShizukuReceiverStarter {
         if (!Shell.getShell().isRoot) {
             Shell.getCachedShell()?.close()
             // Plan B: Try direct su binary execution if su lives outside standard PATH (e.g. KernelSU / APatch / custom_su_path)
-            val suCandidates =
-                af.shizuku.manager.utils.EnvironmentUtils
-                    .findSuBinaries()
+            val suCandidates = EnvironmentUtils.findSuBinaries()
             if (suCandidates.isNotEmpty()) {
                 // Receivers call start() on the main thread and the direct su run can take up to
                 // 15 s (root prompt); keep it off the main thread, past the broadcast ANR limit.
                 ShizukuStateMachine.set(ShizukuStateMachine.State.STARTING)
                 scope.launch(Dispatchers.IO) {
-                    // Every candidate, not just the first: an OEM su that refuses apps can come
-                    // ahead of the root manager's (#669).
-                    if (suCandidates.any {
-                            af.shizuku.manager.utils.EnvironmentUtils
-                                .runWithSuBinary(it, Starter.internalCommand)
-                        }
-                    ) {
+                    if (suCandidates.any { EnvironmentUtils.runWithSuBinary(it, Starter.internalCommand) }) {
                         ShizukuStateMachine.update()
                         return@launch
                     }
@@ -737,17 +752,11 @@ object ShizukuReceiverStarter {
             af.shizuku.manager.utils.SettingsHelper
                 .canToggleAdb(context) ||
                 ShizukuSettings.getTcpMode() ||
-                af.shizuku.manager.utils.EnvironmentUtils
-                    .getAdbTcpPort() > 0
+                EnvironmentUtils.getAdbTcpPort() > 0
         if (canTryAdb && (forceStart || !AdbAuthWait.isUnanswered()) && !AdbAuthWait.isWaiting()) {
             Timber.tag(AppConstants.TAG).i("Root start failed; falling back to Wireless ADB")
-            runCatching {
-                af.shizuku.manager.database.ActivityLogManager.log(
-                    "Shizuku",
-                    context.packageName,
-                    "Connection: Root start failed; falling back to Wireless ADB",
-                )
-            }
+            HeadlessLogger.i(LOG, "root start failed; falling back to adb (explicit=$forceStart)")
+            runCatching { ManagerActivityLog.log(context, "Connection: Root start failed; falling back to Wireless ADB") }
             AdbStartWorker.enqueue(context, explicit = forceStart)
         }
     }
@@ -760,9 +769,7 @@ object ShizukuReceiverStarter {
     }
 
     private fun showPermissionErrorNotification(context: Context) {
-        if (!af.shizuku.manager.ShizukuSettings
-                .isNotificationSystemEnabled()
-        ) {
+        if (!ShizukuSettings.isNotificationSystemEnabled()) {
             return
         }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

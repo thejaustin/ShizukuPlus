@@ -61,6 +61,27 @@ class AICorePlusImplTest {
     }
 
     @Test
+    fun `simulateTouch delegates to the automation bridge, not the shell`() {
+        val bridge = mockk<IAIAutomationBridge>()
+        every { bridge.simulateTouch(100.0f, 200.0f) } returns true
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertTrue("simulateTouch should return the automation bridge result", impl.simulateTouch(100.0f, 200.0f))
+        verify(exactly = 0) { runtimeMock.exec(any<String>()) }
+    }
+
+    @Test
+    fun `simulateTouch returns false when the automation bridge throws`() {
+        val bridge = mockk<IAIAutomationBridge>()
+        every { bridge.simulateTouch(100.0f, 200.0f) } throws RuntimeException("Mocked exception")
+        val impl = impl()
+        impl.setAutomationBridge(bridge)
+
+        assertFalse("simulateTouch should return false when the automation bridge throws", impl.simulateTouch(100.0f, 200.0f))
+    }
+
+    @Test
     fun `simulateText passes untrusted text as one argv entry, never through sh`() {
         val text = "a; rm -rf / #"
         val proc = mockk<Process>(relaxed = true)

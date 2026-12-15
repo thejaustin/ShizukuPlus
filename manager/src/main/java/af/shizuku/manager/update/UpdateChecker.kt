@@ -1,6 +1,7 @@
 package af.shizuku.manager.update
 
 import af.shizuku.manager.BuildConfig
+import android.os.Build
 import android.util.Xml
 import io.sentry.Sentry
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +25,12 @@ import javax.net.ssl.SSLException
 
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
-    private const val RELEASES_URL = "https://api.github.com/repos/thejaustin/ShizukuPlus/releases"
+    private const val RELEASES_URL = ReleaseUrls.API
     private const val LATEST_URL = "$RELEASES_URL/latest"
 
     // Fallback: GitHub's Atom feed is served from github.com CDN — different IP range
     // than api.github.com, so routing issues specific to that host don't affect it.
-    private const val ATOM_URL = "https://github.com/thejaustin/ShizukuPlus/releases.atom"
+    private const val ATOM_URL = "${ReleaseUrls.PAGE}.atom"
     private const val CONNECT_TIMEOUT_MS = 5_000
     private const val READ_TIMEOUT_MS = 8_000
     private const val RETRY_DELAY_MS = 2_000L
@@ -151,6 +152,12 @@ object UpdateChecker {
             }
 
         val tagName = json.getString("tag_name")
+        // The tag ends up in a file name and a notification. Git allows shell metacharacters in
+        // tag names, so accept only the shapes CI produces and ignore anything else.
+        if (!ReleaseUrls.isTag(tagName)) {
+            Timber.tag(TAG).w("Ignoring release with unexpected tag name")
+            return CheckResult.UpToDate
+        }
         val versionName = tagName.removePrefix("v")
         val isPrerelease = json.optBoolean("prerelease", false)
         val releaseNotes = json.optString("body", "")
@@ -163,25 +170,16 @@ object UpdateChecker {
                 .map { assets.getJSONObject(it) }
                 .filter { it.getString("name").endsWith(".apk", ignoreCase = true) }
 
-        val targetAsset =
-            if (isDropIn) {
-                apkAssets.firstOrNull {
-                    val name = it.getString("name")
-                    (name.contains("Drop-In", ignoreCase = true) || name.contains("dropin", ignoreCase = true)) &&
-                        !name.contains("Compat", ignoreCase = true)
-                }
-            } else {
-                apkAssets.firstOrNull {
-                    val name = it.getString("name")
-                    !name.contains("Drop-In", ignoreCase = true) &&
-                        !name.contains("dropin", ignoreCase = true) &&
-                        !name.contains("Compat", ignoreCase = true)
-                }
-            } ?: apkAssets.firstOrNull { !it.getString("name").contains("Compat", ignoreCase = true) }
+        val targetName = selectApkAssetName(apkAssets.map { it.getString("name") }, isDropIn, Build.SUPPORTED_ABIS, tagName)
+        val targetAsset = apkAssets.firstOrNull { it.getString("name") == targetName }
 
         val downloadUrl =
             targetAsset?.getString("browser_download_url")
                 ?: return CheckResult.UpToDate
+        if (!UpdateVerifier.isExpectedAsset(downloadUrl, tagName, targetName)) {
+            Timber.tag(TAG).w("Release metadata supplied an unexpected asset URL")
+            return CheckResult.NetworkError
+        }
 
         val versionCode = parseVersionCode(versionName)
         val currentVersionCode = parseVersionCode(BuildConfig.VERSION_NAME)
@@ -198,6 +196,29 @@ object UpdateChecker {
     }
 
     /**
+     * Picks the release APK this install should update to, or null if the release has none.
+     *
+     * Official releases use Shizuku+-<tag>.apk. Managed distributions can publish ABI-specific
+     * or universal builds. Keep the installed flavour and exclude the optional compat helpers.
+     */
+    internal fun selectApkAssetName(
+        apkNames: List<String>,
+        isDropIn: Boolean,
+        supportedAbis: Array<String>,
+        tagName: String,
+    ): String? {
+        fun String.isDropInAsset() = contains("drop-in", ignoreCase = true) || contains("dropin", ignoreCase = true)
+        val candidates = apkNames.filterNot { it.contains("compat", ignoreCase = true) }
+        if (isDropIn) return candidates.firstOrNull { it.isDropInAsset() }
+
+        val standard = candidates.filterNot { it.isDropInAsset() }
+        val primaryAbi = supportedAbis.firstOrNull()
+        return primaryAbi?.let { abi -> standard.firstOrNull { it.endsWith("-$abi.apk", ignoreCase = true) } }
+            ?: standard.firstOrNull { it.endsWith("-universal.apk", ignoreCase = true) }
+            ?: standard.singleOrNull { it == "Shizuku+-$tagName.apk" }
+    }
+
+    /**
      * Fetches the release notes body for a specific tag (e.g. "v13.6.0.r2162") — used by the
      * in-app changelog dialog to show what changed in the version the user just updated to,
      * as opposed to [checkForUpdate]'s "latest" which may have moved on by the time they open
@@ -206,6 +227,7 @@ object UpdateChecker {
      */
     suspend fun fetchReleaseNotesForTag(tag: String): String? =
         withContext(Dispatchers.IO) {
+            if (!ReleaseUrls.isTag(tag)) return@withContext null
             try {
                 val json = fetchJson("$RELEASES_URL/tags/$tag") as? JSONObject
                 val body = json?.optString("body", "")?.takeIf { it.isNotBlank() }
@@ -453,7 +475,7 @@ object UpdateChecker {
             while (eventType != XmlPullParser.END_DOCUMENT) {
                 if (eventType == XmlPullParser.START_TAG && parser.name == "link") {
                     val href = parser.getAttributeValue(null, "href") ?: ""
-                    if (href.contains("/releases/tag/")) {
+                    if (href.startsWith("${ReleaseUrls.PAGE}/tag/") && ReleaseUrls.isTag(href.removePrefix("${ReleaseUrls.PAGE}/tag/"))) {
                         val tagName = href.substringAfterLast("/releases/tag/")
                         val versionName = tagName.removePrefix("v")
                         val versionCode = parseVersionCode(versionName)

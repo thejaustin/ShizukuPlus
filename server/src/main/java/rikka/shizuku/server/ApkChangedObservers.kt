@@ -56,6 +56,9 @@ object ApkChangedObservers {
             }
         }
     }
+
+    @JvmStatic
+    internal fun observerCountForTest(): Int = observers.size
 }
 
 class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) {
@@ -84,9 +87,9 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) 
 
         if (path == "base.apk") {
             stopWatching()
-            // Remove from observers map so a subsequent start() on the same folder isn't handed a stopped observer
             observers.remove(this.path, this)
-            ArrayList(listeners).forEach { it.onApkChanged() }
+            // Copy-on-write iteration is safe when a listener calls start() or stop().
+            listeners.forEach { it.onApkChanged() }
         }
     }
 
