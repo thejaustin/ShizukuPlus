@@ -12,9 +12,47 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 
 @OptIn(ExperimentalMaterial3Api::class)
-class SettingsActivity :
+open class SettingsActivity :
     AppActivity(),
     PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
+    companion object {
+        private const val STATE_LAYOUT_EDITING = "layout_editing"
+        const val EXTRA_INITIAL_FRAGMENT = "extra_initial_fragment"
+
+        fun openPlugins(context: android.content.Context) {
+            val intent =
+                android.content.Intent(context, SettingsActivity::class.java).apply {
+                    putExtra(EXTRA_INITIAL_FRAGMENT, PluginsSettingsFragment::class.java.name)
+                }
+            if (context !is android.app.Activity) {
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+
+        fun openSentryPlugin(context: android.content.Context) {
+            val intent =
+                android.content.Intent(context, SettingsActivity::class.java).apply {
+                    putExtra(EXTRA_INITIAL_FRAGMENT, SentryPluginSettingsFragment::class.java.name)
+                }
+            if (context !is android.app.Activity) {
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+
+        fun openExperimentalModules(context: android.content.Context) {
+            val intent =
+                android.content.Intent(context, SettingsActivity::class.java).apply {
+                    putExtra("highlight_key", af.shizuku.manager.ShizukuSettings.Keys.KEY_EXPERIMENTAL_MODULES_PLUGINS)
+                }
+            if (context !is android.app.Activity) {
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    }
+
     private var currentTitle by mutableStateOf("")
     private var searchResults by mutableStateOf<List<SettingsSearchEngine.SettingItem>>(emptyList())
     var themeVersion by mutableStateOf(0)
@@ -172,10 +210,6 @@ class SettingsActivity :
             ?.unregisterOnSharedPreferenceChangeListener(prefsListener)
     }
 
-    private companion object {
-        const val STATE_LAYOUT_EDITING = "layout_editing"
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_LAYOUT_EDITING, layoutEditing)
@@ -253,7 +287,7 @@ class SettingsActivity :
                         !(
                             af.shizuku.manager.widget.FloatingNavBar
                                 .isTopLevel(this@SettingsActivity) &&
-                                currentTitle == getString(R.string.settings_title)
+                                supportFragmentManager.backStackEntryCount == 0
                         ),
                     onNavigateUp = {
                         if (!onSupportNavigateUp()) {
@@ -287,6 +321,7 @@ class SettingsActivity :
                         val existing = supportFragmentManager.findFragmentById(R.id.fragment_container)
                         if (existing == null) {
                             val highlightKey = intent?.getStringExtra("highlight_key")
+                            val initialFragmentName = intent?.getStringExtra(EXTRA_INITIAL_FRAGMENT)
                             val initialItem = highlightKey?.let { SettingsSearchEngine.findItemByKey(this@SettingsActivity, it) }
                             if (initialItem != null) {
                                 intent?.removeExtra("highlight_key")
@@ -315,6 +350,24 @@ class SettingsActivity :
                                         supportFragmentManager
                                             .beginTransaction()
                                             .replace(R.id.fragment_container, SettingsFragment())
+                                            .commitAllowingStateLoss()
+                                    }
+                                }
+                            } else if (!initialFragmentName.isNullOrBlank()) {
+                                val targetFrag =
+                                    runCatching {
+                                        supportFragmentManager.fragmentFactory.instantiate(classLoader, initialFragmentName)
+                                    }.getOrNull() ?: SettingsFragment()
+                                runCatching {
+                                    supportFragmentManager
+                                        .beginTransaction()
+                                        .replace(R.id.fragment_container, targetFrag)
+                                        .commitNowAllowingStateLoss()
+                                }.onFailure {
+                                    runCatching {
+                                        supportFragmentManager
+                                            .beginTransaction()
+                                            .replace(R.id.fragment_container, targetFrag)
                                             .commitAllowingStateLoss()
                                     }
                                 }

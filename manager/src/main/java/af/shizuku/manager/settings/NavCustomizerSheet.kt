@@ -7,7 +7,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -150,7 +155,12 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
             persist()
         }
 
-        val allTabs = FloatingNavBar.ALL_TABS
+        val allTabs =
+            FloatingNavBar.ALL_TABS.filter {
+                it.key != "plugins" ||
+                    af.shizuku.manager.ShizukuSettings
+                        .isExperimentalModulesPluginsEnabled()
+            }
         val availableTabs = allTabs.filter { it.key !in activeKeys }
 
         Column(
@@ -381,6 +391,14 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 else -> RoundedCornerShape(18.dp)
             }
         val iconSize = if (style == FloatingNavBar.STYLE_COMPACT) 18.dp else 20.dp
+        val labelMode =
+            af.shizuku.manager.ShizukuSettings
+                .getFloatingNavLabelMode()
+        var selectedKey by remember(keys) {
+            mutableStateOf(
+                if ("home" in keys) "home" else keys.firstOrNull().orEmpty(),
+            )
+        }
 
         Box(
             modifier =
@@ -410,34 +428,84 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 ) {
                     keys.forEach { key ->
                         val tab = FloatingNavBar.tabForKey(key) ?: return@forEach
-                        val isSelected = key == "home" || (keys.none { it == "home" } && key == keys.firstOrNull())
+                        val isSelected = key == selectedKey
+                        val showLabel =
+                            when (labelMode) {
+                                "labeled" -> true
+                                "unlabeled" -> false
+                                else -> isSelected
+                            }
 
-                        Box(
+                        val pillWidth by animateDpAsState(
+                            targetValue = if (isSelected) 48.dp else 32.dp,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            label = "navPreviewPillWidth",
+                        )
+                        val pillColor by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                            label = "navPreviewPillColor",
+                        )
+                        val iconTint by animateColorAsState(
+                            targetValue =
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                },
+                            animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                            label = "navPreviewIconTint",
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1.06f else 1f,
+                            animationSpec =
+                                spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            label = "navPreviewIconScale",
+                        )
+
+                        Column(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(44.dp)
-                                    .clip(tabShape)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                    ),
-                            contentAlignment = Alignment.Center,
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .pointerInput(key) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                val down = awaitPointerEvent()
+                                                if (down.changes.any { it.pressed }) {
+                                                    selectedKey = key
+                                                }
+                                            }
+                                        }
+                                    },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .width(pillWidth)
+                                        .height(26.dp)
+                                        .clip(tabShape)
+                                        .background(pillColor),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(tab.iconRes),
                                     contentDescription = null,
-                                    tint =
-                                        if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                                        },
-                                    modifier = Modifier.size(iconSize),
+                                    tint = iconTint,
+                                    modifier = Modifier.size(iconSize * iconScale),
                                 )
+                            }
+                            if (showLabel) {
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = stringResource(tab.titleRes),
@@ -446,7 +514,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                                     overflow = TextOverflow.Ellipsis,
                                     color =
                                         if (isSelected) {
-                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                            MaterialTheme.colorScheme.secondary
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                         },

@@ -171,11 +171,20 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             isChecked = ShizukuSettings.isCrashReportingEnabled()
             setOnPreferenceChangeListener { _, newValue ->
                 val on = newValue == true
+                if (on &&
+                    !af.shizuku.manager.plugin.PluginManager
+                        .isSentryPluginInstalled(requireContext())
+                ) {
+                    // Guide the user through the privacy-first plugin intro & setup flow
+                    PluginSystemIntroDialog.openOrShowIntro(requireContext())
+                    return@setOnPreferenceChangeListener false
+                }
                 ShizukuSettings.setCrashReportingEnabled(on)
                 if (on) {
-                    (requireActivity().application as? af.shizuku.manager.ShizukuApplication)?.initializeSentryEarly()
+                    (requireActivity().application as? af.shizuku.manager.ShizukuApplication)?.initializeTelemetryPlugin()
                 } else {
-                    io.sentry.Sentry.close()
+                    af.shizuku.telemetry.Telemetry
+                        .detach()
                 }
                 true
             }

@@ -1159,14 +1159,9 @@ open class HomeActivity :
         }
     }
 
-    // Asked once, after onboarding, never during it: crash reports are only sent after a yes.
+    // Crash reporting is now an optional downloadable plugin chosen in onboarding or Modules & Plugins.
     private fun maybeAskCrashReporting(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) return
-        if (af.shizuku.manager.BuildConfig.SENTRY_DSN
-                .isEmpty()
-        ) {
-            return
-        }
         if (ShizukuSettings.isCrashReportingAsked() || !ShizukuSettings.isOnboardingSeen()) return
         com.google.android.material.dialog
             .MaterialAlertDialogBuilder(this)
@@ -1177,7 +1172,8 @@ open class HomeActivity :
                 ShizukuSettings.setCrashReportingEnabled(false)
             }.setPositiveButton(R.string.crash_reporting_prompt_yes) { _, _ ->
                 ShizukuSettings.setCrashReportingEnabled(true)
-                (application as? af.shizuku.manager.ShizukuApplication)?.initializeSentryEarly()
+                af.shizuku.manager.settings.SettingsActivity
+                    .openSentryPlugin(this)
             }.setCancelable(false)
             .show()
     }

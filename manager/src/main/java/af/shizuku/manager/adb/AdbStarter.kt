@@ -9,6 +9,7 @@ import af.shizuku.manager.utils.AppToast
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
+import af.shizuku.telemetry.Telemetry
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.app.Activity
 import android.content.Context
@@ -18,7 +19,6 @@ import android.os.Build
 import android.provider.Settings
 import android.view.ContextThemeWrapper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.sentry.Sentry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -158,6 +158,11 @@ object AdbStarter {
 
                 connectAdaptive(activeHost, activePort, key, onPending) { client, connectedHost ->
                     Timber.tag(TAG).i("Connected to ADB at %s:%d; deploying starter command", connectedHost, activePort)
+                    val isTcpTransport = activePort == tcpPort || activePort == 5555
+                    ShizukuSettings.recordStartTransport(
+                        if (isTcpTransport) "adb_tcp" else "wireless_adb",
+                        activePort,
+                    )
                     log?.invoke("Successfully connected on port $activePort...\n")
                     client.runCommand("shell:${Starter.internalCommand}")
                     runCatching {
@@ -208,7 +213,7 @@ object AdbStarter {
                 }
             }
             if (e !is CancellationException && !e.isExpectedAdbError()) {
-                Sentry.captureException(e)
+                Telemetry.captureException(e)
             }
             throw e
         } finally {
@@ -253,7 +258,7 @@ object AdbStarter {
         result.onFailure {
             if (it is CancellationException) throw it
             if (!it.isExpectedAdbError(includeIllegalState = true)) {
-                Sentry.captureException(it)
+                Telemetry.captureException(it)
             }
             if (EnvironmentUtils.getAdbTcpPort() > 0) {
                 ShizukuStateMachine.update()

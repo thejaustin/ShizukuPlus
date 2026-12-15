@@ -129,13 +129,6 @@
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
         <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="true" />
 
-        <meta-data android:name="io.sentry.dsn" android:value="${sentryDsn}" />
-        <meta-data android:name="io.sentry.auto-init" android:value="false" />
-        <!-- Matches the manual init in ShizukuApplication: no tracing, no screenshots. -->
-        <meta-data android:name="io.sentry.traces-sample-rate" android:value="0.0" />
-        <meta-data android:name="io.sentry.attach-screenshot" android:value="false" />
-        <meta-data android:name="io.sentry.attach-view-hierarchy" android:value="false" />
-
         <!-- Main launcher activity -->
         <activity
             android:name=".MainActivity"
@@ -282,6 +275,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".settings.ModulesPluginsActivity"
+            android:exported="false"
+            android:label="@string/settings_plugins_title"
+            android:theme="@style/Theme" />
 
         <activity
             android:name=".onboarding.OnboardingActivity"

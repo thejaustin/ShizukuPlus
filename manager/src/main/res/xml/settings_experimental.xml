@@ -5,6 +5,39 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- Newest experimental features featured at the top for quick discovery. -->
+    <af.shizuku.manager.settings.CollapsiblePreferenceCategory
+        android:key="category_experimental_featured"
+        android:title="@string/settings_experimental_category_featured"
+        android:icon="@drawable/ic_sparkle_24"
+        app:collapsible="false">
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="experimental_modules_plugins_enabled"
+            android:title="@string/settings_experimental_modules_plugins_title"
+            android:summary="@string/settings_experimental_modules_plugins_summary"
+            android:icon="@drawable/ic_integration_instructions_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="settings_layout_editor"
+            android:title="@string/settings_layout_editor_title"
+            android:summary="@string/settings_layout_editor_summary"
+            android:icon="@drawable/ic_edit_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="switch_match_icon_color"
+            android:title="@string/settings_switch_match_icon_color_title"
+            android:summary="@string/settings_switch_match_icon_color_summary"
+            android:icon="@drawable/ic_palette_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+    </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
+
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_experimental_features"
         android:title="@string/settings_experimental_category_personalization"
@@ -62,22 +95,6 @@
             android:title="@string/settings_expressive_controls_preview_title"
             android:summary="@string/settings_expressive_controls_preview_summary"
             android:icon="@drawable/ic_animation_24"
-            android:defaultValue="false"
-            app:badgeType="experimental" />
-
-        <af.shizuku.manager.settings.PlusFeaturePreference
-            android:key="settings_layout_editor"
-            android:title="@string/settings_layout_editor_title"
-            android:summary="@string/settings_layout_editor_summary"
-            android:icon="@drawable/ic_edit_24"
-            android:defaultValue="false"
-            app:badgeType="experimental" />
-
-        <af.shizuku.manager.settings.PlusFeaturePreference
-            android:key="switch_match_icon_color"
-            android:title="@string/settings_switch_match_icon_color_title"
-            android:summary="@string/settings_switch_match_icon_color_summary"
-            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 

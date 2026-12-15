@@ -4,11 +4,11 @@ import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.ShizukuApplication
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.ActivityLogManager
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.content.pm.PackageManager
 import android.provider.Settings
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -100,10 +100,9 @@ object ShizukuStateMachine {
     init {
         Shizuku.addBinderReceivedListenerSticky(
             Shizuku.OnBinderReceivedListener {
-                Sentry.addBreadcrumb(
-                    Breadcrumb("Binder received - service is now RUNNING").apply {
-                        category = "shizuku.service"
-                    },
+                Telemetry.addBreadcrumb(
+                    message = "Binder received - service is now RUNNING",
+                    category = "shizuku.service",
                 )
                 binderReceivedThisProcess.set(true)
                 serverRejectsManager = false
@@ -125,11 +124,10 @@ object ShizukuStateMachine {
         )
         Shizuku.addBinderDeadListener(
             Shizuku.OnBinderDeadListener {
-                Sentry.addBreadcrumb(
-                    Breadcrumb("Binder dead - service connection lost").apply {
-                        category = "shizuku.service"
-                        level = io.sentry.SentryLevel.WARNING
-                    },
+                Telemetry.addBreadcrumb(
+                    message = "Binder dead - service connection lost",
+                    category = "shizuku.service",
+                    level = TelemetryLevel.WARNING,
                 )
                 setDead()
             },
@@ -369,7 +367,7 @@ object ShizukuStateMachine {
         }
 
     fun update(): State {
-        val span = Sentry.getSpan()?.startChild("ipc.shizuku", "pingBinder")
+        val span = Telemetry.startSpan("ipc.shizuku", "pingBinder")
         val isAlive =
             try {
                 Shizuku.pingBinder()

@@ -5,14 +5,13 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.home.HomeActivity
 import af.shizuku.manager.utils.AppToast
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
-import io.sentry.SentryLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,10 +61,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
 
-        Sentry.addBreadcrumb(
-            Breadcrumb("ADB Pairing Accessibility Service connected").apply {
-                category = "adb.pairing"
-            },
+        Telemetry.addBreadcrumb(
+            message = "ADB Pairing Accessibility Service connected",
+            category = "adb.pairing",
         )
 
         val isTv = EnvironmentUtils.isTelevision()
@@ -111,10 +109,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                 val idleTimeout = if (isTv) 180_000L else IDLE_TIMEOUT_MS
                 if (now - lastEventAt > idleTimeout || now - connectedAt > MAX_LIFETIME_MS) {
                     Timber.tag(TAG).w("Pairing discovery timed out")
-                    Sentry.addBreadcrumb(
-                        Breadcrumb("Pairing discovery timed out").apply {
-                            level = SentryLevel.WARNING
-                        },
+                    Telemetry.addBreadcrumb(
+                        message = "Pairing discovery timed out",
+                        level = TelemetryLevel.WARNING,
                     )
                     // No toast: by now the user has left Settings, so it would land on another app.
                     disableSelf()
@@ -162,10 +159,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         pairingStarted = true
         isPairing = true
         AdbPairingService.setState(AdbPairingService.Phase.PAIRING)
-        Sentry.addBreadcrumb(
-            Breadcrumb("Pairing code found on screen").apply {
-                category = "adb.pairing"
-            },
+        Telemetry.addBreadcrumb(
+            message = "Pairing code found on screen",
+            category = "adb.pairing",
         )
         pair(pairingPort, foundCode)
     }
@@ -184,7 +180,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                         AdbKey(PreferenceAdbKeyStore(ShizukuSettings.getPreferences()), "shizuku+")
                     } catch (e: Throwable) {
                         Timber.tag(TAG).e(e, "Failed to load AdbKey")
-                        Sentry.captureException(e)
+                        Telemetry.captureException(e)
                         toastMsg = getString(R.string.adb_error_key_store)
                         reason = AdbPairingService.Reason.KEY_STORE
                         return@launch
@@ -200,14 +196,13 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                             is ConnectException -> toastMsg = getString(R.string.cannot_connect_port)
                             is AdbInvalidPairingCodeException -> toastMsg = getString(R.string.paring_code_is_wrong)
                             is AdbKeyException -> toastMsg = getString(R.string.adb_error_key_store)
-                            else -> Sentry.captureException(it)
+                            else -> Telemetry.captureException(it)
                         }
                     }.onSuccess { paired ->
                         if (paired) {
-                            Sentry.addBreadcrumb(
-                                Breadcrumb("Pairing client succeeded").apply {
-                                    category = "adb.pairing"
-                                },
+                            Telemetry.addBreadcrumb(
+                                message = "Pairing client succeeded",
+                                category = "adb.pairing",
                             )
                             toastMsg = getString(R.string.notification_adb_pairing_succeed_title)
                             // The notification flow has nothing left to do.
@@ -233,11 +228,10 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                                 }
                             }
                         } else {
-                            Sentry.addBreadcrumb(
-                                Breadcrumb("Pairing client returned false").apply {
-                                    category = "adb.pairing"
-                                    level = SentryLevel.WARNING
-                                },
+                            Telemetry.addBreadcrumb(
+                                message = "Pairing client returned false",
+                                category = "adb.pairing",
+                                level = TelemetryLevel.WARNING,
                             )
                         }
                     }

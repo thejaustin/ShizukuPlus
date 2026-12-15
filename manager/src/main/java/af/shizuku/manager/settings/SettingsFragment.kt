@@ -101,6 +101,23 @@ class SettingsFragment : BaseSettingsFragment() {
         findPreference<Preference>("nav_behavior")?.setCustomSummary(
             if (behavior.isEmpty()) getString(R.string.settings_summary_manual_start) else behavior.joinToString(SEP),
         )
+
+        findPreference<Preference>("nav_modules_plugins")?.apply {
+            isVisible = ShizukuSettings.isExperimentalModulesPluginsEnabled() && ShizukuSettings.isShowPluginsInSettings()
+            if (isVisible) {
+                val count =
+                    af.shizuku.manager.plugin.PluginManager
+                        .getInstalledPlugins(ctx)
+                        .size
+                setCustomSummary(
+                    if (count > 0) {
+                        getString(R.string.home_plugins_summary_active, count)
+                    } else {
+                        getString(R.string.settings_plugins_summary)
+                    },
+                )
+            }
+        }
     }
 
     private fun updateStatusBanner() {

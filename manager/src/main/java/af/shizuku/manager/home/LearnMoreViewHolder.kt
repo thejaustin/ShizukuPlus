@@ -42,7 +42,11 @@ class LearnMoreViewHolder(
         HomeEditMode.applyOverlay(containerBinding)
         IconStyleHelper.applyToCardIcon(binding.icon, originalIcon, "home_learn_more")
 
-        val sentryLimitReached = ShizukuSettings.isSentryLimitReached()
+        val sentryLimitReached =
+            af.shizuku.manager.plugin.PluginManager
+                .isSentryPluginInstalled(context) &&
+                ShizukuSettings.isCrashReportingEnabled() &&
+                ShizukuSettings.isSentryLimitReached()
         val sentrySection = itemView.findViewById<View>(R.id.sentry_offline_section)
         sentrySection?.isVisible = sentryLimitReached
         if (sentryLimitReached) {

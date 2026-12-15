@@ -4,12 +4,11 @@ import af.shizuku.manager.home.ChangelogDialogFragment
 import af.shizuku.manager.home.HomeActivity
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.utils.ShizukuStateMachine
+import af.shizuku.telemetry.Telemetry
 import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -17,7 +16,7 @@ class MainActivity : HomeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         try {
             Timber.d("Calling super.onCreate")
-            Sentry.addBreadcrumb(Breadcrumb("Calling super.onCreate"))
+            Telemetry.addBreadcrumb("Calling super.onCreate")
             super.onCreate(savedInstanceState)
 
             // Check for previous crashes and offer to report — only for developers if Sentry is disabled.
@@ -25,7 +24,7 @@ class MainActivity : HomeActivity() {
             if (af.shizuku.manager.utils.CrashHandler
                     .getLastCrashReport(this) != null
             ) {
-                if (ShizukuSettings.isVectorEnabled() && BuildConfig.SENTRY_DSN.isEmpty()) {
+                if (ShizukuSettings.isVectorEnabled() && !Telemetry.isActive()) {
                     showCrashReportDialog()
                 }
             }
@@ -42,7 +41,7 @@ class MainActivity : HomeActivity() {
             val lastSeenOnboardingVersion = ShizukuSettings.getLastSeenOnboardingVersion()
 
             Timber.d("Checking onboarding status: lastSeen=$lastSeenOnboardingVersion, current=$currentCode")
-            Sentry.addBreadcrumb(Breadcrumb("Checking onboarding status: lastSeen=$lastSeenOnboardingVersion, current=$currentCode"))
+            Telemetry.addBreadcrumb("Checking onboarding status: lastSeen=$lastSeenOnboardingVersion, current=$currentCode")
             // Onboarding is for new installs only. People updating get What's New below instead:
             // sending them through onboarding's "new features" pages on every update finished this
             // activity before the changelog could show, and marked that version's changelog seen.
@@ -67,11 +66,11 @@ class MainActivity : HomeActivity() {
             maybePromptChangelogStyle()
 
             Timber.d("MainActivity onCreate complete")
-            Sentry.addBreadcrumb(Breadcrumb("MainActivity onCreate complete"))
+            Telemetry.addBreadcrumb("MainActivity onCreate complete")
         } catch (e: Exception) {
             Timber.e(e, "Crash in MainActivity.onCreate")
-            Sentry.addBreadcrumb(Breadcrumb("MainActivity crash: ${e.message}"))
-            Sentry.captureException(e)
+            Telemetry.addBreadcrumb("MainActivity crash: ${e.message}")
+            Telemetry.captureException(e)
             throw e
         }
     }
@@ -87,7 +86,7 @@ class MainActivity : HomeActivity() {
                 .reenableIfNeeded(this)
         } catch (e: Exception) {
             Timber.e(e, "Error in onStart")
-            Sentry.captureException(e)
+            Telemetry.captureException(e)
             throw e
         }
     }
@@ -212,7 +211,7 @@ class MainActivity : HomeActivity() {
                 }.show()
         } catch (e: Exception) {
             Timber.e(e, "showCrashReportDialog failed — clearing crash file silently")
-            Sentry.captureException(e)
+            Telemetry.captureException(e)
             af.shizuku.manager.utils.CrashHandler
                 .clearLastCrash(this)
         }

@@ -37,12 +37,6 @@
             android:summary="@string/settings_check_for_update_summary"
             android:icon="@drawable/ic_update_24" />
 
-        <Preference
-            android:key="update_app_database"
-            android:title="@string/settings_update_app_database"
-            android:summary="@string/settings_update_app_database_summary"
-            android:icon="@drawable/ic_autorenew" />
-
         <af.shizuku.manager.settings.ConnectedButtonGroupPreference
             android:key="update_channel"
             android:title="@string/settings_update_channel_title"
@@ -98,6 +92,12 @@
             android:key="report_bug"
             android:title="@string/settings_report_bug"
             android:icon="@drawable/ic_bug_report_24" />
+
+        <Preference
+            android:key="about_crash_reporting_plugin"
+            android:title="@string/about_crash_reporting_plugin_title"
+            android:summary="@string/about_crash_reporting_plugin_summary_off"
+            android:icon="@drawable/ic_shield_24" />
 
         <Preference
             android:key="open_source_licenses"

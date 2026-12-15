@@ -88,4 +88,17 @@ object SentryEventDeduper {
             ShizukuSettings.setSentryLimitReached(false)
         }
     }
+
+    /** Clears in-memory dedup state and persistent daily quota counters (Developer Options). */
+    @Synchronized
+    fun resetAll() {
+        lastSentAt.clear()
+        val prefs = ShizukuSettings.getPreferences() ?: return
+        prefs
+            .edit()
+            .putLong("sentry_daily_window_start", 0L)
+            .putInt("sentry_daily_event_count", 0)
+            .apply()
+        ShizukuSettings.setSentryLimitReached(false)
+    }
 }

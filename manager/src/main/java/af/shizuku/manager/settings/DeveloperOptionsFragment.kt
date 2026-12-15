@@ -22,6 +22,14 @@ import kotlinx.coroutines.withContext
 class DeveloperOptionsFragment : BaseSettingsFragment() {
     override fun getTitle(): CharSequence? = getString(R.string.settings_developer_options)
 
+    override fun onResume() {
+        super.onResume()
+        context?.let { ctx ->
+            findPreference<Preference>("dev_sentry_plugin")
+                ?.setCustomSummary(PluginsSettingsFragment.sentryStatusSummary(ctx))
+        }
+    }
+
     override fun onCreateSettingsPreferences(
         savedInstanceState: Bundle?,
         rootKey: String?,
@@ -29,6 +37,11 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_developer_options, rootKey)
 
         setUpPlusLogAccess()
+
+        findPreference<Preference>("dev_sentry_plugin")?.setOnPreferenceClickListener {
+            PluginSystemIntroDialog.openOrShowIntro(requireContext())
+            true
+        }
 
         // Hides the Backup & Restore category in Advanced (#461), which re-reads it on resume.
         findPreference<TwoStatePreference>("hide_backup_settings")?.apply {

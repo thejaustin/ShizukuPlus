@@ -151,6 +151,46 @@ jobs:
             **/build/test-results/
           retention-days: 7
 
+  # Draft: renders key screens with Robolectric + Roborazzi and uploads the PNGs so UI regressions
+  # (icon backings, colour clashes, chip consistency) can be reviewed from a phone. Record-only,
+  # never gates a release (not in release.needs) and never fails the workflow.
+  ui-screenshots:
+    needs: [pre-push-guard]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      ANDROID_HOME: "/usr/local/lib/android/sdk"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Render screenshots
+        run: ./gradlew :manager:testShizukuplusDebugUnitTest -PuiScreenshots --stacktrace
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ui-screenshots
+          path: manager/build/outputs/roborazzi/
+          if-no-files-found: warn
+          retention-days: 14
+
   build:
     needs: [pre-push-guard]
     runs-on: ubuntu-latest
@@ -288,22 +328,17 @@ jobs:
             echo "artifactName=shizukuplus-debug.apk" >> $GITHUB_OUTPUT
             echo "filePath=${RENAMED}" >> $GITHUB_OUTPUT
           else
-            CMD="./gradlew :manager:assembleShizukuplusRelease :manager:assembleDropinRelease :dhizuku-compat:assembleRelease $ARGS"
-            # Without SENTRY_AUTH_TOKEN, manager/build.gradle turns off native-symbol and
-            # source-context upload, so the Sentry plugin never registers those tasks, and
-            # Gradle fails task selection on -x for a task that does not exist.
-            SENTRY_SKIP=""
-            if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-              SENTRY_SKIP="-x uploadSentryNativeSymbolsForShizukuplusRelease \
-                -x uploadSentryNativeSymbolsForDropinRelease \
-                -x sentryUploadSourceBundleShizukuplusRelease \
-                -x sentryUploadSourceBundleDropinRelease"
-            fi
-            eval $CMD --stacktrace --info \
-              -x uploadSentryProguardMappingsShizukuplusRelease \
-              -x uploadSentryProguardMappingsDropinRelease \
-              $SENTRY_SKIP \
-              -x :manager:lint
+            CMD="./gradlew :manager:assembleShizukuplusRelease :manager:assembleDropinRelease :dhizuku-compat:assembleRelease :plugin-sentry:packageSentryPlugin $ARGS"
+            eval $CMD --stacktrace --info -x :manager:lint
+
+            # Verify zero Sentry tracker classes remain in the base release APKs
+            for APK_TO_AUDIT in $(find manager/build/outputs/apk -name "*.apk" -type f); do
+              if unzip -p "$APK_TO_AUDIT" 'classes*.dex' | grep -a -q "Lio/sentry/"; then
+                echo "::error::Tracker audit failed: found Lio/sentry/ reference in $APK_TO_AUDIT"
+                exit 1
+              fi
+              echo "Tracker audit passed (0 Sentry classes): $APK_TO_AUDIT"
+            done
 
             sign_apk() {
               local FILE="$1"

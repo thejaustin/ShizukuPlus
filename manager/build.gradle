@@ -8,7 +8,6 @@ plugins {
     id "dev.rikka.tools.refine"
     id "dev.rikka.tools.autoresconfig"
     id "dev.rikka.tools.materialthemebuilder"
-    id "io.sentry.android.gradle"
     id "org.jetbrains.kotlin.plugin.serialization"
     id "com.diffplug.spotless"
 }
@@ -19,9 +18,10 @@ android {
         applicationId = "af.shizuku.plus.api"
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName
-        def sentryDsn = project.findProperty('SENTRY_DSN') ?: ''
-        buildConfigField "String", "SENTRY_DSN", "\"${sentryDsn}\""
-        manifestPlaceholders = [sentryDsn: sentryDsn]
+        def pluginPublicKey = project.findProperty('PLUGIN_PUBLIC_KEY') ?: ''
+        def pluginRepoUrl = project.findProperty('PLUGIN_REPO_URL') ?: 'https://github.com/thejaustin/ShizukuPlus/releases/latest/download/plugins.json'
+        buildConfigField "String", "PLUGIN_PUBLIC_KEY", "\"${pluginPublicKey}\""
+        buildConfigField "String", "PLUGIN_REPO_URL", "\"${pluginRepoUrl}\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled true
         multiDexKeepProguard = file("multidex-keep.pro")
@@ -314,16 +314,15 @@ dependencies {
 
     implementation libs.appiconloader
 
-    implementation libs.sentry.android.core
-    implementation libs.sentry.android.fragment
-    implementation libs.sentry.android.timber
-    implementation libs.sentry.android.okhttp
+    implementation project(":telemetry-api")
 
     testImplementation libs.kotest.runner.junit6
     // Keeps every JUnit Platform artifact (launcher from Kotest, engine from vintage) on one version.
     testImplementation platform(libs.junit.bom)
     testImplementation libs.mockk
     testImplementation libs.robolectric
+    // Record-only UI screenshots (af.shizuku.manager.screenshots); see the ui-screenshots CI job.
+    testImplementation libs.roborazzi
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.androidx.work.test
     testImplementation libs.mavericks.testing
@@ -342,6 +341,14 @@ android {
     testOptions {
         unitTests.all { t ->
             t.useJUnitPlatform()
+            // Screenshot tests are record-only and run in their own CI job (-PuiScreenshots) so a
+            // rendering problem can never fail the unit-tests gate that release depends on.
+            if (project.hasProperty("uiScreenshots")) {
+                t.filter.includeTestsMatching("af.shizuku.manager.screenshots.*")
+                t.systemProperty "roborazzi.test.record", "true"
+            } else {
+                t.exclude "**/screenshots/**"
+            }
             // MockK needs ByteBuddy's agent. Load it up front instead of self-attaching, which
             // JDK 21 discourages and which fails outright on some JVMs (e.g. Termux on-device).
             t.doFirst {
@@ -363,34 +370,6 @@ androidComponents {
         ["org/conscrypt/**", "org/bouncycastle/**"].each { pattern ->
             variant.unitTest?.instrumentation?.excludes?.addAll(pattern)
         }
-    }
-}
-
-sentry {
-    org = "af-developments"
-    projectName = "shizukuplus"
-    def sentryToken = System.getenv("SENTRY_AUTH_TOKEN") ?: project.findProperty("SENTRY_AUTH_TOKEN")
-    authToken = sentryToken ?: ""
-    
-    if (sentryToken == null || sentryToken.isEmpty()) {
-        uploadNativeSymbols = false
-        includeNativeSources = false
-        includeSourceContext = false
-        autoUploadProguardMapping = provider { false }
-    } else {
-        uploadNativeSymbols = true
-        includeNativeSources = true
-        includeSourceContext = true
-        autoUploadProguardMapping = provider { true }
-    }
-    
-    // Track releases with git commit info
-    ignoredBuildTypes = ["debug"]
-
-    // Project uses Glance (compose-based widgets) but not full compose-ui.
-    // Disable Sentry's compose bytecode instrumentation to avoid R8 missing-class errors.
-    tracingInstrumentation {
-        enabled = false
     }
 }
 

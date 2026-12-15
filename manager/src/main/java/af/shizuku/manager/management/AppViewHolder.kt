@@ -670,6 +670,48 @@ class AppViewHolder(
                     isEnabled = ShizukuSettings.isNetworkGovernorPlusEnabled(),
                     highlightKey = "network_governor_plus_enabled",
                 )
+            "package_governor_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_package_governor_plus_title),
+                    isEnabled = ShizukuSettings.isPackageGovernorPlusEnabled(),
+                    highlightKey = "package_governor_plus_enabled",
+                )
+            "activity_manager_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_activity_manager_plus_title),
+                    isEnabled = ShizukuSettings.isActivityManagerPlusEnabled(),
+                    highlightKey = "activity_manager_plus_enabled",
+                )
+            "task_manager_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_task_manager_plus_title),
+                    isEnabled = ShizukuSettings.isTaskManagerPlusEnabled(),
+                    highlightKey = "task_manager_plus_enabled",
+                )
+            "display_tuner_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_display_tuner_plus_title),
+                    isEnabled = ShizukuSettings.isDisplayTunerPlusEnabled(),
+                    highlightKey = "display_tuner_plus_enabled",
+                )
+            "window_manager_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_window_manager_plus),
+                    isEnabled = ShizukuSettings.isWindowManagerPlusEnabled(),
+                    highlightKey = "window_manager_plus_enabled",
+                )
+            "status_bar_governor_plus" ->
+                GlobalPlusFeatureInfo(
+                    key = featureKey,
+                    title = context.getString(R.string.settings_status_bar_governor_plus_title),
+                    isEnabled = ShizukuSettings.isStatusBarGovernorPlusEnabled(),
+                    highlightKey = "status_bar_governor_plus_enabled",
+                )
             else -> null
         }
 

@@ -139,6 +139,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             ),
             TabSpec("doctor", R.id.nav_doctor, R.string.home_service_doctor_title, R.string.nav_tab_doctor_desc, R.drawable.ic_medical_services_24, ServiceDoctorActivity::class.java, shortcuts = listOf(SC_ROOT)),
             TabSpec("terminal", R.id.nav_terminal, R.string.home_terminal_title, R.string.nav_tab_terminal_desc, R.drawable.ic_terminal_24, ShellTutorialActivity::class.java, shortcuts = listOf(SC_SCRIPTING)),
+            TabSpec("plugins", R.id.nav_plugins, R.string.nav_plugins, R.string.nav_tab_plugins_desc, R.drawable.ic_integration_instructions_24, af.shizuku.manager.settings.ModulesPluginsActivity::class.java),
             TabSpec("settings", R.id.nav_settings, R.string.nav_settings, R.string.nav_tab_settings_desc, R.drawable.ic_settings_outline_24, SettingsActivity::class.java, shortcuts = listOf(SC_ROOT, SC_DOCTOR)),
         )
 
@@ -164,7 +165,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     DEFAULT_TAB_ORDER.split(",")
                 }
             }
-        val resolved = keys.mapNotNull { tabForKey(it) }.distinctBy { it.key }
+        val resolved =
+            keys
+                .mapNotNull { tabForKey(it) }
+                .filter { it.key != "plugins" || ShizukuSettings.isExperimentalModulesPluginsEnabled() }
+                .distinctBy { it.key }
         val clamped = resolved.take(5)
         return if (clamped.size >= 2) clamped else listOfNotNull(tabForKey("home"), tabForKey("apps"), tabForKey("settings"))
     }
@@ -246,6 +251,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             is SystemHubActivity -> R.id.nav_hub
             is ServiceDoctorActivity -> R.id.nav_doctor
             is ShellTutorialActivity -> R.id.nav_terminal
+            is af.shizuku.manager.settings.ModulesPluginsActivity -> R.id.nav_plugins
             is SettingsActivity -> R.id.nav_settings
             else -> null
         }
@@ -257,6 +263,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             R.id.nav_hub -> SystemHubActivity::class.java
             R.id.nav_doctor -> ServiceDoctorActivity::class.java
             R.id.nav_terminal -> ShellTutorialActivity::class.java
+            R.id.nav_plugins -> af.shizuku.manager.settings.ModulesPluginsActivity::class.java
             R.id.nav_settings -> SettingsActivity::class.java
             else -> null
         }
@@ -283,7 +290,10 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             root.animate().cancel()
             root.alpha = 1f
             root.translationY = 0f
+            root.scaleX = 1f
+            root.scaleY = 1f
             root.visibility = View.VISIBLE
+            barStates[root]?.hidden = false
         }
         val nav = root.findViewById<BottomNavigationView>(R.id.floating_nav)
 
@@ -301,19 +311,21 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
         }
 
-        // Arriving from another tab: start on that tab and slide the indicator across, so the bar
-        // reads as one persistent control even though each screen owns its own copy.
+        // Arriving from another tab (cold or warm switch): start on the previous tab and glide the
+        // indicator across, so the bar reads as one persistent control across screens.
         val from = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
         activity.intent?.removeExtra(EXTRA_FROM_ITEM)
         nav.setOnItemSelectedListener(null)
-        if (isNew && from in order && from != selected) {
+        if (from in order && from != selected) {
             nav.selectedItemId = from
             nav.postDelayed({
+                if (activity.isFinishing || activity.isDestroyed) return@postDelayed
                 nav.setOnItemSelectedListener(null)
                 nav.selectedItemId = selected
+                animateTabSelection(nav, selected)
                 attachSelectListener(activity, nav, selected)
                 attachLongPressListeners(activity, nav)
-            }, 90)
+            }, 45)
         } else {
             nav.selectedItemId = selected
             attachSelectListener(activity, nav, selected)
@@ -411,11 +423,17 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         nav: BottomNavigationView,
         selected: Int,
     ) {
-        // Tapping the current tab again scrolls its page back to the top (M3 reselect).
+        // Tapping the current tab again pops nested settings sub-pages back to root and scrolls to top (M3 reselect).
         nav.setOnItemReselectedListener { item ->
             af.shizuku.manager.utils.HapticUtils
                 .tap(nav)
             animateTabSelection(nav, item.itemId)
+            if (activity is SettingsActivity && activity.supportFragmentManager.backStackEntryCount > 0) {
+                activity.supportFragmentManager.popBackStack(
+                    null,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE,
+                )
+            }
             val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@setOnItemReselectedListener
             findRecyclerView(content)?.smoothScrollToPosition(0)
             findNestedScrollView(content)?.smoothScrollTo(0, 0)
@@ -440,10 +458,12 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         val itemView = nav.findViewById<View>(itemId) ?: return
         val iconView = itemView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: itemView
+        // Cancel any in-flight spring so rapid re-taps don't stack or jitter.
+        iconView.cancelAllSprings()
         // springTo follows the animation scale, so this is a no-op visually with animations off.
         val attr = com.google.android.material.R.attr.motionSpringFastSpatial
-        iconView.springTo(SpringAnimation.SCALE_X, 1.10f, attr)
-        iconView.springTo(SpringAnimation.SCALE_Y, 1.10f, attr) {
+        iconView.springTo(SpringAnimation.SCALE_X, 1.12f, attr)
+        iconView.springTo(SpringAnimation.SCALE_Y, 1.12f, attr) {
             iconView.springTo(SpringAnimation.SCALE_X, 1f, attr)
             iconView.springTo(SpringAnimation.SCALE_Y, 1f, attr)
         }
@@ -468,18 +488,35 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private val barStates = java.util.WeakHashMap<View, BarState>()
 
-    /** First appearance: rise from below with a short fade. Respects the system animation scale. */
+    /** First appearance: rise and settle on M3 Expressive springs. Respects system animation scale. */
     private fun playEntrance(root: View) {
         val rise = 56 * root.resources.displayMetrics.density
+        val startScale = if (isDocked()) 1f else 0.94f
+        root.cancelAllSprings()
         root.alpha = 0f
         root.translationY = rise
-        root
-            .animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(ShizukuSettings.scaledAnimationDuration(300))
-            .setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
-            .start()
+        root.scaleX = startScale
+        root.scaleY = startScale
+        root.springTo(
+            SpringAnimation.TRANSLATION_Y,
+            0f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.SCALE_X,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.SCALE_Y,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultSpatial,
+        )
+        root.springTo(
+            SpringAnimation.ALPHA,
+            1f,
+            com.google.android.material.R.attr.motionSpringDefaultEffects,
+        )
     }
 
     /** Observes scrolling to settle the bar into place at the base of the page and handle autohide. */
@@ -566,6 +603,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         bar: View,
         hide: Boolean,
     ) {
+        if (hide && bar.height == 0) return
         val distance = bar.height + (bar.layoutParams as FrameLayout.LayoutParams).bottomMargin
         val duration = ShizukuSettings.scaledAnimationDuration(if (hide) 200 else 280)
         val interpolator =
@@ -574,13 +612,19 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             } else {
                 af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE
             }
-        bar
-            .animate()
-            .translationY(if (hide) distance.toFloat() else 0f)
-            .alpha(if (hide) 0f else 1f)
-            .setDuration(duration)
-            .setInterpolator(interpolator)
-            .start()
+        val targetScale = if (hide && !isDocked()) 0.95f else 1f
+        val spatialAttr =
+            if (hide) {
+                com.google.android.material.R.attr.motionSpringFastSpatial
+            } else {
+                com.google.android.material.R.attr.motionSpringDefaultSpatial
+            }
+        val effectsAttr = com.google.android.material.R.attr.motionSpringFastEffects
+        bar.animate().cancel()
+        bar.springTo(SpringAnimation.TRANSLATION_Y, if (hide) distance.toFloat() else 0f, spatialAttr)
+        bar.springTo(SpringAnimation.SCALE_X, targetScale, spatialAttr)
+        bar.springTo(SpringAnimation.SCALE_Y, targetScale, spatialAttr)
+        bar.springTo(SpringAnimation.ALPHA, if (hide) 0f else 1f, effectsAttr)
         // A message sitting on the bar moves with it, on the same curve.
         af.shizuku.manager.app.SnackbarHelper
             .followBar(bar, hide, duration, interpolator)
