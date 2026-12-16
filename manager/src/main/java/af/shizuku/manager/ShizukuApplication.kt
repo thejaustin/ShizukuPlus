@@ -484,6 +484,17 @@ class ShizukuApplication :
                         else -> TelemetryLevel.ERROR
                     }
 
+                // Server warnings (binder send failed, setprop refused, kill-and-retry) were ~75% of
+                // the error quota and are expected conditions. Keep them as breadcrumbs so they
+                // still show up as context on the next real error.
+                if (telemetryLevel == TelemetryLevel.WARNING ||
+                    telemetryLevel == TelemetryLevel.INFO ||
+                    telemetryLevel == TelemetryLevel.DEBUG
+                ) {
+                    Telemetry.addBreadcrumb("[$tag] $message", "server", telemetryLevel)
+                    return@addSentryEventListener
+                }
+
                 val stacktrace =
                     jsonObject.optString("stacktrace").takeIf { it.isNotBlank() }?.let {
                         redactServerStackTrace(it)
@@ -524,7 +535,7 @@ class ShizukuApplication :
         // Watchdog setting: tells a new install (Watchdog on at its first server start) from an
         // update (keeps the off an absent setting meant). See decideWatchdogDefaultIfNeeded().
         ShizukuSettings.decideWatchdogDefaultIfNeeded(this)
-        ShizukuSettings.decideLegacyRishKeepaliveDefaultIfNeeded(this)
+        ShizukuSettings.seedDerivedDefaults()
         ShizukuSettings.decideSecurityDefaultsIfNeeded(this)
         ShizukuSettings.clearSeededCustomAppNameOnce()
 

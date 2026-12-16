@@ -22,7 +22,7 @@
             android:key="ai_core_master_enabled"
             android:title="@string/settings_ai_core_master"
             android:summary="@string/settings_ai_core_master_summary"
-            android:icon="@drawable/ic_integration_instructions_24"
+            android:icon="@drawable/ic_hub_24"
             android:defaultValue="false"
             android:dependency="ai_core_plus_enabled"
             app:badgeType="experimental" />
@@ -31,7 +31,7 @@
             android:key="npu_acceleration_enabled"
             android:title="@string/settings_npu_acceleration"
             android:summary="@string/settings_npu_acceleration_summary_v2"
-            android:icon="@drawable/ic_settings_suggest_24"
+            android:icon="@drawable/ic_neurology_24"
             android:defaultValue="false"
             android:dependency="ai_core_master_enabled"
             app:badgeType="experimental" />
@@ -40,7 +40,7 @@
             android:key="native_window_crawler_enabled"
             android:title="@string/settings_window_crawler"
             android:summary="@string/settings_window_crawler_summary"
-            android:icon="@drawable/ic_code_24"
+            android:icon="@drawable/ic_account_tree_24"
             android:defaultValue="false"
             android:dependency="ai_core_master_enabled"
             app:badgeType="experimental" />
@@ -49,7 +49,7 @@
             android:key="ai_core_experimental_enabled"
             android:title="@string/settings_ai_automation_experimental"
             android:summary="@string/settings_ai_automation_experimental_summary"
-            android:icon="@drawable/ic_science_24"
+            android:icon="@drawable/ic_smart_toy_24"
             android:defaultValue="false"
             android:dependency="ai_core_plus_enabled"
             app:badgeType="experimental" />
@@ -58,7 +58,7 @@
             android:key="continuity_bridge_enabled"
             android:title="@string/settings_continuity_bridge_title"
             android:summary="@string/settings_continuity_bridge_summary_v2"
-            android:icon="@drawable/ic_devices_24"
+            android:icon="@drawable/ic_cast_connected_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_continuity_bridge_title"
             app:infoDetail="@string/help_continuity_bridge_detail"

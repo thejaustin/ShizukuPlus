@@ -311,19 +311,19 @@
     </style>
     <style name="ShapeAppearance.OneUI.Corner.Large" parent="ShapeAppearance.Material3.Corner.Large">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">28dp</item>
+        <item name="cornerSize">26dp</item>
     </style>
     <style name="ShapeAppearance.OneUI.Corner.ExtraLarge" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">32dp</item>
+        <item name="cornerSize">26dp</item>
     </style>
     <style name="ShapeAppearance.OneUI.Corner.LargeIncreased" parent="ShapeAppearance.Material3.Corner.LargeIncreased">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">28dp</item>
+        <item name="cornerSize">26dp</item>
     </style>
     <style name="ShapeAppearance.OneUI.Corner.ExtraLargeIncreased" parent="ShapeAppearance.Material3.Corner.ExtraLargeIncreased">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">32dp</item>
+        <item name="cornerSize">30dp</item>
     </style>
     <style name="ShapeAppearance.OneUI.Corner.ExtraExtraLarge" parent="ShapeAppearance.Material3.Corner.ExtraExtraLarge">
         <item name="cornerFamily">rounded</item>
@@ -340,10 +340,27 @@
         <item name="shapeAppearanceCornerLargeIncreased">@style/ShapeAppearance.OneUI.Corner.LargeIncreased</item>
         <item name="shapeAppearanceCornerExtraLargeIncreased">@style/ShapeAppearance.OneUI.Corner.ExtraLargeIncreased</item>
         <item name="shapeAppearanceCornerExtraExtraLarge">@style/ShapeAppearance.OneUI.Corner.ExtraExtraLarge</item>
-        <!-- Bolder headline typography (One UI "SamsungOne" look) -->
+        <!-- One UI 9 type scale, measured from the device's SecSettings (sesl): One UI Sans
+             ("sec" in /system/etc/fonts.xml; falls back to the default font elsewhere), titles at
+             600 not 700, list titles 17sp/400, summaries 14sp/400, buttons 15sp/600, no extra
+             letter spacing. textStyle=bold is the API 24-27 fallback; textFontWeight wins on 28+. -->
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.OneUI.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.OneUI.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.OneUI.DisplaySmall</item>
         <item name="textAppearanceHeadlineLarge">@style/TextAppearance.OneUI.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.OneUI.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.OneUI.HeadlineSmall</item>
         <item name="textAppearanceTitleLarge">@style/TextAppearance.OneUI.TitleLarge</item>
         <item name="textAppearanceTitleMedium">@style/TextAppearance.OneUI.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.OneUI.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.OneUI.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.OneUI.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.OneUI.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.OneUI.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.OneUI.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.OneUI.LabelSmall</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.OneUI.ListItem</item>
+        <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.OneUI.ListItemSecondary</item>
         <!-- Preference screens: bold category headers + One UI item padding. The rikka library
              already sets listPreferredItemPadding* to 24dp/16dp and category title color to
              ?colorPrimary (whatever that resolves to - dynamic/accent/default), so those are
@@ -355,21 +372,196 @@
         <item name="android:listPreferredItemPaddingEnd">16dp</item>
     </style>
 
-    <!-- Samsung SESL: 34sp expanded title, 30sp when a subtitle sits under it (all our headers
-         have one). 38sp pushed long titles like "Application management" off the edge. -->
+    <!-- One UI + Bold typography: one weight step heavier, so turning Bold on still adds weight. -->
+    <style name="ThemeOverlay.OneUI.Bold" parent="">
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.OneUI.Bold.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.OneUI.Bold.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.OneUI.Bold.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.OneUI.Bold.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.OneUI.Bold.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.OneUI.Bold.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.OneUI.Bold.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.OneUI.Bold.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.OneUI.Bold.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.OneUI.Bold.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.OneUI.Bold.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.OneUI.Bold.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.OneUI.Bold.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.OneUI.Bold.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.OneUI.Bold.LabelSmall</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.OneUI.Bold.ListItem</item>
+    </style>
+
+    <style name="TextAppearance.OneUI.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.DisplayLarge" parent="TextAppearance.OneUI.DisplayLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.OneUI.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.DisplayMedium" parent="TextAppearance.OneUI.DisplayMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.OneUI.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.DisplaySmall" parent="TextAppearance.OneUI.DisplaySmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
     <style name="TextAppearance.OneUI.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">sec</item>
         <item name="android:textSize">30sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
     </style>
-    <!-- 22sp keeps titleLarge below headlineSmall (24sp); 26sp inverted the hierarchy. -->
+    <style name="TextAppearance.OneUI.Bold.HeadlineLarge" parent="TextAppearance.OneUI.HeadlineLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.HeadlineMedium" parent="TextAppearance.OneUI.HeadlineMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.HeadlineSmall" parent="TextAppearance.OneUI.HeadlineSmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
     <style name="TextAppearance.OneUI.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">sec</item>
         <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.TitleLarge" parent="TextAppearance.OneUI.TitleLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
     </style>
     <style name="TextAppearance.OneUI.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">sec</item>
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.TitleMedium" parent="TextAppearance.OneUI.TitleMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.TitleSmall" parent="TextAppearance.OneUI.TitleSmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.BodyLarge" parent="TextAppearance.OneUI.BodyLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.OneUI.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.BodyMedium" parent="TextAppearance.OneUI.BodyMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.OneUI.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.BodySmall" parent="TextAppearance.OneUI.BodySmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
+    <style name="TextAppearance.OneUI.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.LabelLarge" parent="TextAppearance.OneUI.LabelLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.LabelMedium" parent="TextAppearance.OneUI.LabelMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.LabelSmall" parent="TextAppearance.OneUI.LabelSmall">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="TextAppearance.OneUI.ListItem" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.ListItemSecondary" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.OneUI.Bold.ListItem" parent="TextAppearance.OneUI.ListItem">
+        <item name="android:textFontWeight">500</item>
     </style>
 
     <!--

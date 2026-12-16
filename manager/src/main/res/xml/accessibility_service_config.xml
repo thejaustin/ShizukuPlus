@@ -4,5 +4,6 @@
     android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="true"
+    android:notificationTimeout="200"
     android:packageNames="com.android.settings,com.android.tv.settings"
 />

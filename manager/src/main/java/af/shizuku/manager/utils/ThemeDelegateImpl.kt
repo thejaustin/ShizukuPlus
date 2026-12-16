@@ -83,6 +83,9 @@ class ThemeDelegateImpl : ThemeDelegate {
         // default) was applied above instead of competing with it, and needs no day/night variant.
         if (ShizukuSettings.isOneUiThemeEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_OneUI, true)
+            if (ShizukuSettings.isBoldTypographyEnabled()) {
+                theme.applyStyle(R.style.ThemeOverlay_OneUI_Bold, true)
+            }
         }
 
         // Corner rounding overlay applied last so it wins over both shape_style and One UI corners.

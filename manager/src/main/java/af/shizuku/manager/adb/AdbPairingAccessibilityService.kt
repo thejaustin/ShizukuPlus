@@ -38,6 +38,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         // Idle time (no Settings events) before the service turns itself off, and the hard cap.
         private const val IDLE_TIMEOUT_MS = 60_000L
         private const val MAX_LIFETIME_MS = 5 * 60_000L
+        private const val MAX_NODES_PER_SCAN = 400
 
         private val ipPortRegex = Regex("""(?:\d{1,3}\.){3}\d{1,3}:(\d{2,5})""")
 
@@ -135,6 +136,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         if (pairingStarted) return
         var port: Int? = null
         var code: String? = null
+        nodeBudget = MAX_NODES_PER_SCAN
         walk(root, 0) { text ->
             if (code == null) {
                 val compact = text.trim()
@@ -271,6 +273,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         visit: (String) -> Boolean,
     ): Boolean {
         if (node == null || depth > 15) return false // bounded: some OEM trees are deep
+        // Also bounded in breadth: this runs on the main thread for every content change, and
+        // large Settings trees caused ANRs (SHIZUKUPLUS-C7). The pairing dialog is small.
+        if (--nodeBudget < 0) return false
         val text = node.text?.toString()
         if (!text.isNullOrEmpty() && visit(text)) return true
         for (i in 0 until node.childCount) {
@@ -278,6 +283,8 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         }
         return false
     }
+
+    private var nodeBudget = 0
 
     override fun onInterrupt() {}
 
