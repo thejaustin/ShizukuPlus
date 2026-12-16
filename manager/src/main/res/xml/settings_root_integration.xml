@@ -29,6 +29,12 @@
         android:icon="@drawable/ic_terminal_24"
         android:defaultValue="true">
 
+        <Preference
+            android:key="interceptor_notice_su"
+            android:title="@string/settings_needs_interceptor_title"
+            android:summary="@string/settings_needs_interceptor_summary"
+            android:icon="@drawable/ic_warning_24" />
+
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="su_bridge_enabled"
             android:title="@string/settings_fake_su"
@@ -97,6 +103,12 @@
         android:title="@string/settings_root_category_mocking"
         android:icon="@drawable/ic_masks_24"
         android:defaultValue="false">
+
+        <Preference
+            android:key="interceptor_notice_mock"
+            android:title="@string/settings_needs_interceptor_title"
+            android:summary="@string/settings_needs_interceptor_summary"
+            android:icon="@drawable/ic_warning_24" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="stealth_mode"

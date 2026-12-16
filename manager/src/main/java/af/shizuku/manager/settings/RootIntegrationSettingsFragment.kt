@@ -238,6 +238,49 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
     override fun onResume() {
         super.onResume()
         applyModeConstraints()
+        applyInterceptorDependency()
+    }
+
+    private val summariesBeforeGrey = mutableMapOf<String, CharSequence?>()
+
+    /**
+     * The su bridge and the root mocking rows only work while Shell accelerator (Advanced,
+     * shell_interceptor_enabled) is on, which was invisible from here. While it is off, grey the
+     * rows, say why, and show a row that opens that switch.
+     */
+    private fun applyInterceptorDependency() {
+        val interceptorOn = ShizukuSettings.isShellInterceptorEnabled()
+        val gated =
+            listOf(
+                "su_bridge_enabled",
+                "custom_su_path",
+                "root_mocking_group",
+                "root_iptables_mocking_enabled",
+                "root_magisk_mocking_enabled",
+                "root_busybox_mocking_enabled",
+            )
+        for (key in gated) {
+            val pref = findPreference<Preference>(key) ?: continue
+            if (interceptorOn) {
+                pref.isEnabled = true
+                if (summariesBeforeGrey.containsKey(key)) pref.summary = summariesBeforeGrey.remove(key)
+            } else {
+                if (!summariesBeforeGrey.containsKey(key)) summariesBeforeGrey[key] = pref.summary
+                pref.isEnabled = false
+                pref.setSummary(R.string.settings_needs_interceptor_row_summary)
+            }
+        }
+        for (key in listOf("interceptor_notice_su", "interceptor_notice_mock")) {
+            val notice = findPreference<Preference>(key) ?: continue
+            setChildAvailable(notice, !interceptorOn)
+            notice.setOnPreferenceClickListener {
+                startActivity(
+                    Intent(it.context, SettingsActivity::class.java)
+                        .putExtra("highlight_key", ShizukuSettings.Keys.KEY_SHELL_INTERCEPTOR_ENABLED),
+                )
+                true
+            }
+        }
     }
 
     /** Expressive controls preview: iptables, Magisk and BusyBox mocking as one multi-select group (Magisk's Wallet warning etc. stay on the real rows). */

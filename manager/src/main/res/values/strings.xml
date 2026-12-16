@@ -661,6 +661,9 @@
     <string name="settings_themed_icon_summary">Use a Material You tinted version of the Shizuku+ icon when your launcher supports themed icons.</string>
     <string name="settings_themed_icon_open_settings">Open icon settings</string>
     <string name="settings_shell_interceptor">Shell accelerator</string>
+    <string name="settings_needs_interceptor_title">Shell accelerator is off</string>
+    <string name="settings_needs_interceptor_summary">The options below need it. Tap to open Shell accelerator in Advanced</string>
+    <string name="settings_needs_interceptor_row_summary">Needs Shell accelerator (Advanced) to be on</string>
     <string name="settings_shell_interceptor_summary">Accelerate shell commands via native APIs. Improves performance for MacroDroid and Tasker tasks.</string>
     <string name="settings_avf_manager_summary">Run isolated Microdroid or Linux VMs. Used with Hyperbox and Termux-VM to manage virtual environments.</string>
     <string name="settings_storage_proxy">Storage bridge</string>
