@@ -1,5 +1,6 @@
 package af.shizuku.manager.settings
 
+import af.shizuku.manager.plugin.modules.AiCoreModule
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import android.content.Context
@@ -198,6 +199,8 @@ object SettingsSearchEngine {
             if (!devUnlocked && item.fragmentClass == "af.shizuku.manager.settings.DeveloperOptionsFragment") return@run false
             // Experimental > Developer previews is hidden until Developer options are unlocked.
             if (!devUnlocked && item.categoryKey == DEV_PREVIEWS_CATEGORY) return@run false
+            // Built-in modules that are hidden right now (AI Core preview) stay out of search too.
+            if (item.fragmentClass == AI_CORE_FRAGMENT && !AiCoreModule.isAvailable()) return@run false
             // Experimental app identity rows stay out of search while the dev toggle is off.
             if (!appIdentityOn && item.key in APP_IDENTITY_KEYS) return@run false
             // Toggle button groups only exists with the expressive controls preview on.
@@ -211,5 +214,6 @@ object SettingsSearchEngine {
 
     private val TOGGLE_GROUP_KEYS = setOf("root_mocking_group", "verify_apk_group")
     private const val DEV_PREVIEWS_CATEGORY = "category_experimental"
+    private const val AI_CORE_FRAGMENT = "af.shizuku.manager.settings.AiCoreModuleFragment"
     private val APP_IDENTITY_KEYS = setOf("category_app_identity", "custom_icon_studio", "app_icon_alias", "custom_app_name")
 }

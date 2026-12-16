@@ -1,6 +1,7 @@
 package af.shizuku.manager.plugin.modules
 
 import af.shizuku.manager.R
+import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.plugin.PlusFeatureModule
 import af.shizuku.manager.settings.AiCoreModuleFragment
 import af.shizuku.manager.settings.SettingsActivity
@@ -13,6 +14,13 @@ object AiCoreModule : PlusFeatureModule {
     override val titleRes: Int = R.string.module_ai_core_title
     override val summaryRes: Int = R.string.module_ai_core_summary
     override val iconRes: Int = R.drawable.ic_sparkle_24
+
+    /** Still a developer preview: shown once Developer options are unlocked, or while any part of it is on. */
+    override fun isAvailable(): Boolean =
+        ShizukuSettings.isDevOptionsUnlocked() ||
+            ShizukuSettings.isAiCoreMasterEnabled() ||
+            ShizukuSettings.isAICorePlusEnabled() ||
+            ShizukuSettings.isAICoreExperimentalEnabled()
 
     override fun launchIntent(context: Context): Intent =
         Intent(context, SettingsActivity::class.java)

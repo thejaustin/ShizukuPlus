@@ -109,7 +109,7 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
         )
 
         // 2. Built-in Plus Modules (PlusFeatureRegistry)
-        val builtInModules = PlusFeatureRegistry.all()
+        val builtInModules = PlusFeatureRegistry.all().filter { it.isAvailable() }
         if (builtInModules.isNotEmpty()) {
             val builtInCat =
                 CollapsiblePreferenceCategory(ctx).apply {

@@ -28,6 +28,9 @@ interface PlusFeatureModule {
     @get:DrawableRes
     val iconRes: Int
 
+    /** Whether this module is listed (and searchable) right now; risky previews can stay hidden. */
+    fun isAvailable(): Boolean = true
+
     /** Builds the Intent that launches this feature's UI. */
     fun launchIntent(context: Context): Intent
 }
