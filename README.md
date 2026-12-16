@@ -106,7 +106,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **AMOLED+**: A true black dark mode.
 *   **Per-surface looks (experimental)**: Settings → Experimental features → Look & motion lets the Home status buttons and the navigation bar each follow your theme or be Material, AMOLED or Glass, with their own corner rounding.
 *   **Show unavailable settings**: Settings that only matter when a parent switch is on are hidden by default; Developer options can grey them out instead so you can see everything that exists.
-*   **One icon family**: Every icon is from Material Symbols Rounded, and each setting has its own icon that matches what it does. The selected navigation tab uses the filled version.
+*   **New icon set (experimental)**: Turn on Experimental → Look & motion → New icon set to try Material Symbols Rounded icons on settings rows and the navigation bar, where the selected tab uses the filled version. The classic icons stay the default for now.
 *   **One UI style**: Matches One UI 9's type sizes, weights and corners, for a Samsung phone that looks like the rest of its settings.
 *   **Expressive morphing icons**: Setting icons morph from an "off" shape into your chosen shape when you switch them on, with Spin, Morph, Pop, Sweep or Liquid motion. There are Material's shapes plus the original hand-built "classic" ones, and experimental switch designs where the icon itself is the switch.
 *   **Built-in help**: Offline guides with copyable commands and buttons that take you to the right place. Long-press any setting to see what it does and jump to its guide.

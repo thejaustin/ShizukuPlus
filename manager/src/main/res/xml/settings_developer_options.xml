@@ -12,7 +12,7 @@
             android:key="show_unavailable_settings"
             android:title="@string/settings_show_unavailable_title"
             android:summary="@string/settings_show_unavailable_summary"
-            android:icon="@drawable/ic_visibility_24"
+            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -26,14 +26,14 @@
             android:key="adaptive_recommendations_enabled"
             android:title="@string/settings_adaptive_recommendations_title"
             android:summary="@string/settings_adaptive_recommendations_summary"
-            android:icon="@drawable/ic_lightbulb_24"
+            android:icon="@drawable/ic_settings_suggest_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="adb_loopback_probe_enabled"
             android:title="@string/settings_adb_loopback_probe_title"
             android:summary="@string/settings_adb_loopback_probe_summary"
-            android:icon="@drawable/ic_radar_24"
+            android:icon="@drawable/ic_adb_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -47,7 +47,7 @@
             android:key="setting_disabling_optional"
             android:title="@string/settings_setting_disabling_optional_title"
             android:summary="@string/settings_setting_disabling_optional_summary"
-            android:icon="@drawable/ic_toggle_off_24"
+            android:icon="@drawable/ic_settings_suggest_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -61,14 +61,14 @@
             android:key="hide_backup_settings"
             android:title="@string/settings_hide_backup_settings"
             android:summary="@string/settings_hide_backup_settings_summary"
-            android:icon="@drawable/ic_hide_source_24"
+            android:icon="@drawable/ic_folder_24"
             android:defaultValue="false" />
 
         <Preference
             android:key="reset_recommendations"
             android:title="@string/settings_reset_recommendations_title"
             android:summary="@string/settings_reset_recommendations_summary"
-            android:icon="@drawable/ic_undo_24" />
+            android:icon="@drawable/ic_settings_suggest_24" />
 
         <Preference
             android:key="dev_sentry_plugin"
@@ -82,14 +82,14 @@
             android:key="vector_enabled"
             android:title="@string/settings_offer_crash_report_title"
             android:summary="@string/settings_offer_crash_report_summary"
-            android:icon="@drawable/ic_report_24"
+            android:icon="@drawable/ic_bug_report_24"
             android:defaultValue="false" />
 
         <Preference
             android:key="manual_report"
             android:title="@string/manual_report_title"
             android:summary="@string/manual_report_summary"
-            android:icon="@drawable/ic_feedback_24" />
+            android:icon="@drawable/ic_warning_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
@@ -147,7 +147,7 @@
             android:key="unrestricted_app_data_enabled"
             android:title="@string/settings_unrestricted_app_data_title"
             android:summary="@string/settings_unrestricted_app_data_summary"
-            android:icon="@drawable/ic_folder_open_24"
+            android:icon="@drawable/ic_folder_24"
             android:defaultValue="false"
             app:badgeType="experimental"
             app:severityBadge="dangerous" />
@@ -156,7 +156,7 @@
             android:key="unrestricted_personal_data_enabled"
             android:title="@string/settings_unrestricted_personal_data_title"
             android:summary="@string/settings_unrestricted_personal_data_summary"
-            android:icon="@drawable/ic_lock_open_24"
+            android:icon="@drawable/ic_shield_24"
             android:defaultValue="false"
             app:badgeType="experimental"
             app:severityBadge="dangerous" />

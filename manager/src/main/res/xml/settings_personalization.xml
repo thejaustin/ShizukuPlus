@@ -18,7 +18,7 @@
             android:key="dark_style"
             android:persistent="false"
             android:title="@string/settings_dark_style_title"
-            android:icon="@drawable/ic_outline_dark_mode_24"
+            android:icon="@drawable/ic_contrast_24"
             android:entries="@array/dark_styles"
             android:entryValues="@array/dark_styles_value" />
 
@@ -46,14 +46,14 @@
             android:key="palette_style"
             android:title="@string/settings_palette_style_title"
             android:defaultValue="shizuku"
-            android:icon="@drawable/ic_gradient_24" />
+            android:icon="@drawable/ic_sparkle_24" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="oneui_theme_enabled"
             android:title="@string/settings_oneui_theme"
             android:summary="@string/settings_oneui_theme_summary"
             android:defaultValue="false"
-            android:icon="@drawable/ic_style_24"
+            android:icon="@drawable/ic_space_dashboard_24"
             app:badgeType="oneui" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
@@ -128,25 +128,25 @@
             android:entries="@array/shape_styles"
             android:entryValues="@array/shape_styles_value"
             android:dependency="expressive_shapes"
-            android:icon="@drawable/ic_shapes_24" />
+            android:icon="@drawable/ic_settings_suggest_24" />
 
         <af.shizuku.manager.settings.ShapePickerPreference
             android:key="icon_morph_shape"
             android:title="@string/settings_icon_morph_shape_title"
-            android:icon="@drawable/ic_hexagon_24"
+            android:icon="@drawable/ic_interests_24"
             android:defaultValue="off" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="icon_morph_on_toggle"
             android:title="@string/settings_icon_morph_on_toggle_title"
             android:summary="@string/settings_icon_morph_on_toggle_summary"
-            android:icon="@drawable/ic_transform_24"
+            android:icon="@drawable/ic_animation_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.ShapePickerPreference
             android:key="icon_morph_off_shape"
             android:title="@string/settings_icon_morph_off_shape_title"
-            android:icon="@drawable/ic_circle_24"
+            android:icon="@drawable/ic_interests_24"
             android:defaultValue="circle" />
 
         <af.shizuku.manager.settings.SliderPreference
@@ -161,7 +161,7 @@
             android:key="apply_corner_rounding_to_home"
             android:title="@string/settings_apply_corner_rounding_to_home_title"
             android:summary="@string/settings_apply_corner_rounding_to_home_summary"
-            android:icon="@drawable/ic_view_module_24"
+            android:icon="@drawable/ic_nav_home_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -177,7 +177,7 @@
             android:key="status_outline_mode"
             android:title="@string/settings_show_status_card_outline"
             android:summary="@string/settings_show_status_card_outline_summary"
-            android:icon="@drawable/ic_border_color_24"
+            android:icon="@drawable/ic_border_style_24"
             android:persistent="false"
             android:entries="@array/status_outline_modes"
             android:entryValues="@array/status_outline_modes_value" />
@@ -217,7 +217,7 @@
             android:key="expressive_motion_scheme"
             android:title="@string/settings_expressive_motion_scheme"
             android:summary="@string/settings_expressive_motion_scheme_summary"
-            android:icon="@drawable/ic_moving_24"
+            android:icon="@drawable/ic_animation_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.MotionPreviewPreference
@@ -227,7 +227,7 @@
             android:key="wavy_progress"
             android:title="@string/settings_wavy_progress"
             android:summary="@string/settings_wavy_progress_summary"
-            android:icon="@drawable/ic_waves_24"
+            android:icon="@drawable/ic_speed_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.WavyProgressPreviewPreference
@@ -271,7 +271,7 @@
             android:key="expressive_dialogs"
             android:title="@string/settings_expressive_dialogs"
             android:summary="@string/settings_expressive_dialogs_summary"
-            android:icon="@drawable/ic_chat_bubble_24"
+            android:icon="@drawable/ic_space_dashboard_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -285,7 +285,7 @@
             android:title="@string/settings_one_handed_mode"
             android:summary="@string/settings_one_handed_mode_summary"
             android:defaultValue="false"
-            android:icon="@drawable/ic_back_hand_24"
+            android:icon="@drawable/ic_smartphone_24"
             app:badgeType="experimental" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
@@ -309,7 +309,7 @@
         <af.shizuku.manager.settings.ConnectedButtonGroupPreference
             android:key="floating_nav_style"
             android:title="@string/settings_floating_nav_style_title"
-            android:icon="@drawable/ic_bottom_navigation_24"
+            android:icon="@drawable/ic_space_dashboard_24"
             android:entries="@array/floating_nav_styles"
             android:entryValues="@array/floating_nav_styles_value"
             android:defaultValue="docked"
@@ -329,7 +329,7 @@
             android:entries="@array/floating_nav_label_modes"
             android:entryValues="@array/floating_nav_label_modes_value"
             android:dependency="floating_nav_enabled"
-            android:icon="@drawable/ic_title_24" />
+            android:icon="@drawable/ic_label_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="floating_nav_autohide"
@@ -397,14 +397,14 @@
             android:key="lock_home_layout"
             android:title="@string/settings_lock_home_layout"
             android:summary="@string/settings_lock_home_layout_summary"
-            android:icon="@drawable/ic_lock_24"
+            android:icon="@drawable/ic_shield_24"
             android:defaultValue="false" />
 
         <Preference
             android:key="rearrange_home_cards"
             android:title="@string/settings_rearrange_home_cards"
             android:summary="@string/settings_rearrange_home_cards_summary"
-            android:icon="@drawable/ic_dashboard_customize_24" />
+            android:icon="@drawable/ic_space_dashboard_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="companion_mode"
@@ -438,7 +438,7 @@
         <Preference
             android:key="translation"
             android:title="@string/settings_translation"
-            android:icon="@drawable/ic_groups_24"
+            android:icon="@drawable/ic_outline_translate_24"
             app:widgetLayout="@layout/preference_widget_open_in_new" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>

@@ -6,8 +6,10 @@ import io.kotest.matchers.shouldNotBe
 import java.io.File
 
 /**
- * Every 24dp icon is one family: Material Symbols Rounded (960 viewport), tinted by the theme.
- * A new ic_*_24 vector in the old Material Icons grid (24 viewport) or with a stray tint fails here.
+ * The experimental icon set (ic_*_24_ms) is one family: Material Symbols Rounded (960 viewport),
+ * tinted by the theme, and each one stands in for a classic ic_*_24 of the same name. The classic
+ * icons stay the default, so they are not checked for the grid; notification icons of either set
+ * must never carry a tint.
  */
 class IconFamilyTest :
     FunSpec({
@@ -37,16 +39,17 @@ class IconFamilyTest :
             name: String,
         ): String? = Regex("""android:$name\s*=\s*"([^"]*)"""").find(text)?.groupValues?.get(1)
 
-        test("24dp icons use Material Symbols Rounded") {
+        test("experimental 24dp icons use Material Symbols Rounded") {
             val dirs = drawableDirs()
             dirs.isEmpty() shouldNotBe true
             val bad = mutableListOf<String>()
             var checked = 0
             for (dir in dirs) {
-                dir.listFiles { f -> f.name.startsWith("ic_") && f.name.endsWith("_24.xml") }!!.forEach { f ->
+                dir.listFiles { f -> f.name.startsWith("ic_") && f.name.endsWith("_24_ms.xml") }!!.forEach { f ->
                     val name = f.name.removeSuffix(".xml")
                     val text = f.readText()
-                    if (!text.contains("<vector") || name in customIcons) return@forEach
+                    if (!File(dir, name.removeSuffix("_ms") + ".xml").isFile) bad += "$name: no classic icon of the same name"
+                    if (!text.contains("<vector") || name.removeSuffix("_ms") in customIcons) return@forEach
                     checked++
                     if (attr(text, "viewportWidth") != "960") bad += "$name: viewportWidth is not 960 (old Material Icons grid)"
                     val tint = attr(text, "tint")
@@ -58,6 +61,17 @@ class IconFamilyTest :
                 }
             }
             (checked > 0) shouldNotBe false
+            bad.shouldBeEmpty()
+        }
+
+        test("notification icons carry no tint in either set") {
+            val bad =
+                drawableDirs().flatMap { dir ->
+                    dir
+                        .listFiles { f -> f.name.startsWith(untintedPrefix) && f.name.endsWith(".xml") }!!
+                        .filter { attr(it.readText(), "tint") != null }
+                        .map { it.name }
+                }
             bad.shouldBeEmpty()
         }
     })

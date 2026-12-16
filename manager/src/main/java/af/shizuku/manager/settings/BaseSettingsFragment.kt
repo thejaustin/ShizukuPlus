@@ -106,6 +106,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     }
                 if (layoutEditing) SettingsLayoutEditor.expandAll(it)
             }
+            ExperimentalIcons.applyToTree(it)
             captureOriginalIcons(it)
             IconStyleHelper.applyToTree(requireContext(), it)
             fixDeprecatedListPreferenceSummaries(it)

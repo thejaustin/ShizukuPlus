@@ -40,19 +40,19 @@
             android:defaultValue="false"
             android:summary="@string/settings_auto_restart_after_update_summary"
             android:title="@string/settings_auto_restart_after_update"
-            android:icon="@drawable/ic_system_update_24" />
+            android:icon="@drawable/ic_refresh_24" />
 
         <Preference
             android:key="startup_scripts"
             android:title="@string/settings_startup_scripts_title"
             android:summary="@string/settings_startup_scripts_summary"
-            android:icon="@drawable/ic_code_blocks_24" />
+            android:icon="@drawable/ic_code_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="allow_automation_plugin"
             android:title="@string/settings_allow_automation_plugin_title"
             android:summary="@string/settings_allow_automation_plugin_summary"
-            android:icon="@drawable/ic_extension_24"
+            android:icon="@drawable/ic_bolt_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -60,7 +60,7 @@
             android:title="@string/settings_device_hardening"
             android:summary="@string/settings_device_hardening_summary"
             android:defaultValue="true"
-            android:icon="@drawable/ic_health_and_safety_24" />
+            android:icon="@drawable/ic_shield_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="device_hardening_own_battery"
@@ -99,7 +99,7 @@
             android:title="@string/settings_root_to_adb_fallback_title"
             android:summary="@string/settings_root_to_adb_fallback_summary"
             android:defaultValue="true"
-            android:icon="@drawable/ic_swap_horiz_24" />
+            android:icon="@drawable/ic_wadb_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
@@ -119,7 +119,7 @@
             android:title="@string/settings_auto_reconnect_mdns"
             android:summary="@string/settings_auto_reconnect_mdns_summary"
             android:defaultValue="false"
-            android:icon="@drawable/ic_wifi_find_24"
+            android:icon="@drawable/ic_server_restart"
             app:badgeType="adb" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -133,13 +133,13 @@
             android:key="legacy_pairing"
             android:summary="@string/settings_legacy_pairing_summary"
             android:title="@string/settings_legacy_pairing"
-            android:icon="@drawable/ic_pin_24" />
+            android:icon="@drawable/ic_numeric_1_circle_outline_24" />
 
         <ListPreference
             android:key="adb_auth_timeout"
             android:title="@string/settings_adb_auth_timeout"
             android:summary="@string/settings_adb_auth_timeout_summary"
-            android:icon="@drawable/ic_timer_24"
+            android:icon="@drawable/ic_adb_24"
             android:entries="@array/adb_auth_timeout_entries"
             android:entryValues="@array/adb_auth_timeout_values"
             android:defaultValue="system" />
@@ -155,14 +155,14 @@
             android:key="force_start_wadb"
             android:title="@string/settings_force_start_wadb"
             android:summary="@string/settings_force_start_wadb_summary"
-            android:icon="@drawable/ic_fast_forward_24"
+            android:icon="@drawable/ic_server_restart"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="adb_proxy_enabled"
             android:title="@string/settings_adb_proxy"
             android:summary="@string/settings_adb_proxy_summary"
-            android:icon="@drawable/ic_router_24"
+            android:icon="@drawable/ic_wadb_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -176,20 +176,20 @@
             android:key="auto_disable_usb_debugging"
             android:title="@string/settings_auto_disable_usb_debugging"
             android:summary="@string/settings_auto_disable_usb_debugging_summary"
-            android:icon="@drawable/ic_usb_off_24" />
+            android:icon="@drawable/ic_usb_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="auto_disable_wireless_debugging"
             android:title="@string/settings_auto_disable_wireless_debugging"
             android:summary="@string/settings_auto_disable_wireless_debugging_summary"
-            android:icon="@drawable/ic_wifi_off_24" />
+            android:icon="@drawable/ic_wadb_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="stop_on_wireless_adb_off"
             android:title="@string/settings_stop_on_wireless_adb_off"
             android:summary="@string/settings_stop_on_wireless_adb_off_summary"
             android:defaultValue="true"
-            android:icon="@drawable/ic_pause_circle_24" />
+            android:icon="@drawable/ic_wadb_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
@@ -211,7 +211,7 @@
             android:key="scopes_block_shell"
             android:title="@string/settings_scopes_block_shell"
             android:summary="@string/settings_scopes_block_shell_summary"
-            android:icon="@drawable/ic_shield_lock_24"
+            android:icon="@drawable/ic_shield_24"
             android:defaultValue="true" />
 
         <af.shizuku.manager.settings.TrustedNetworksRowPreference
@@ -224,7 +224,7 @@
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_verified_install"
         android:title="@string/settings_app_management_category_verified_install"
-        android:icon="@drawable/ic_verified_user_24"
+        android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
         <Preference
@@ -249,7 +249,7 @@
             android:entries="@array/assistant_levels"
             android:entryValues="@array/assistant_levels_values"
             android:persistent="false"
-            android:icon="@drawable/ic_support_agent_24" />
+            android:icon="@drawable/ic_outline_info_24" />
 
         <!-- No defaultValue: BehaviorSettingsFragment sets it from getHelperNotificationLevel(), which
              carries over the old "Crash notifications" switch. -->
@@ -271,14 +271,14 @@
             android:key="toasts_over_other_apps"
             android:title="@string/settings_toasts_over_other_apps"
             android:summary="@string/settings_toasts_over_other_apps_summary"
-            android:icon="@drawable/ic_layers_24"
+            android:icon="@drawable/ic_outline_info_24"
             android:defaultValue="false" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="live_activity_enabled"
             android:title="@string/settings_live_activity"
             android:summary="@string/settings_live_activity_summary"
-            android:icon="@drawable/ic_sensors_24"
+            android:icon="@drawable/ic_bolt_24"
             android:defaultValue="true" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
@@ -293,7 +293,7 @@
             android:key="legacy_rish_keepalive"
             android:title="@string/settings_legacy_rish_keepalive"
             android:summary="@string/settings_legacy_rish_keepalive_summary"
-            android:icon="@drawable/ic_terminal_24" />
+            android:icon="@drawable/ic_visibility_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 

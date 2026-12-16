@@ -261,6 +261,7 @@ public class ShizukuSettings {
         public static final String KEY_GRAYSCALE_OFF_ICONS = "grayscale_off_icons";
         /** Experimental: switches take the colour of the row icon's container. */
         public static final String KEY_SWITCH_MATCH_ICON_COLOR = "switch_match_icon_color";
+        public static final String KEY_EXPERIMENTAL_ICON_SET = "experimental_icon_set";
         public static final String KEY_SETTINGS_LAYOUT_EDITOR = "settings_layout_editor";
         public static final String KEY_FLOATING_NAV_LABEL_MODE = "floating_nav_label_mode";
         public static final String KEY_FLOATING_NAV_AUTOHIDE = "floating_nav_autohide";
@@ -1060,6 +1061,12 @@ public class ShizukuSettings {
     public static void setSentryCustomDsn(@NonNull String dsn) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putString(Keys.KEY_SENTRY_CUSTOM_DSN, dsn.trim()).apply();
+    }
+
+    /** Material Symbols Rounded icons on settings rows and the nav bar, instead of the classic set. */
+    public static boolean isExperimentalIconSetEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_ICON_SET, false);
     }
 
     public static boolean isExperimentalModulesPluginsEnabled() {

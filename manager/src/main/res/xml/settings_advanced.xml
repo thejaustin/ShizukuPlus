@@ -15,7 +15,7 @@
             android:key="custom_api_enabled"
             android:title="@string/settings_plus_app_controls"
             android:summary="@string/settings_plus_app_controls_summary"
-            android:icon="@drawable/ic_tune_24"
+            android:icon="@drawable/ic_code_24"
             android:defaultValue="true"
             app:badgeType="plus" />
 
@@ -32,7 +32,7 @@
             android:key="activity_manager_plus_enabled"
             android:title="@string/settings_activity_manager_plus_title"
             android:summary="@string/settings_activity_manager_plus_summary"
-            android:icon="@drawable/ic_memory_24"
+            android:icon="@drawable/ic_bolt_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_activity_manager_plus_title"
             app:infoDetail="@string/help_activity_manager_plus_detail"
@@ -42,7 +42,7 @@
             android:key="task_manager_plus_enabled"
             android:title="@string/settings_task_manager_plus_title"
             android:summary="@string/settings_task_manager_plus_summary"
-            android:icon="@drawable/ic_view_carousel_24"
+            android:icon="@drawable/ic_bolt_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_task_manager_plus_title"
             app:infoDetail="@string/help_task_manager_plus_detail"
@@ -52,7 +52,7 @@
             android:key="status_bar_governor_plus_enabled"
             android:title="@string/settings_status_bar_governor_plus_title"
             android:summary="@string/settings_status_bar_governor_plus_summary"
-            android:icon="@drawable/ic_web_asset_24"
+            android:icon="@drawable/ic_outline_expand_more_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_status_bar_governor_plus_title"
             app:infoDetail="@string/help_status_bar_governor_plus_detail"
@@ -82,7 +82,7 @@
             android:key="package_governor_plus_enabled"
             android:title="@string/settings_package_governor_plus_title"
             android:summary="@string/settings_package_governor_plus_summary"
-            android:icon="@drawable/ic_package_2_24"
+            android:icon="@drawable/ic_install_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_package_governor_plus_title"
             app:infoDetail="@string/help_package_governor_plus_detail"
@@ -122,7 +122,7 @@
             android:key="diagnostics_enabled"
             android:title="@string/settings_diagnostics_enabled"
             android:summary="@string/settings_diagnostics_enabled_summary"
-            android:icon="@drawable/ic_analytics_24"
+            android:icon="@drawable/ic_warning_24"
             android:defaultValue="true" />
 
         <!-- One control for both activity log switches (enable_activity_log + show_activity_log_home);
@@ -159,13 +159,13 @@
             android:key="package_identity_info"
             android:title="@string/settings_package_identity_category"
             android:summary="@string/settings_package_identity_roadmap"
-            android:icon="@drawable/ic_badge_24" />
+            android:icon="@drawable/ic_shield_24" />
 
         <Preference
             android:key="reset_adb_keys"
             android:title="@string/settings_reset_adb_keys"
             android:summary="@string/settings_reset_adb_keys_summary"
-            android:icon="@drawable/ic_lock_reset_24" />
+            android:icon="@drawable/ic_autorenew" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
@@ -173,26 +173,26 @@
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_backup"
         android:title="@string/settings_plus_category_backup_restore"
-        android:icon="@drawable/ic_settings_backup_restore_24"
+        android:icon="@drawable/ic_folder_24"
         android:defaultValue="false">
 
         <Preference
             android:key="backup_settings"
             android:title="@string/settings_backup_settings"
             android:summary="@string/settings_backup_settings_summary"
-            android:icon="@drawable/ic_backup_24" />
+            android:icon="@drawable/ic_folder_24" />
 
         <Preference
             android:key="restore_settings"
             android:title="@string/settings_restore_settings"
             android:summary="@string/settings_restore_settings_summary"
-            android:icon="@drawable/ic_restore_24" />
+            android:icon="@drawable/ic_install_24" />
 
         <Preference
             android:key="sync_peer_settings"
             android:title="@string/settings_sync_peer_title_generic"
             android:summary="@string/settings_sync_peer_summary_generic"
-            android:icon="@drawable/ic_sync_alt_24" />
+            android:icon="@drawable/ic_autorenew" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="auto_sync_peer_settings"

@@ -157,7 +157,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
-- **One icon family** — Every icon is now Material Symbols Rounded, each setting has an icon that matches what it does, and the selected navigation tab uses a filled icon.
+- **New icon set to try** — Experimental → Look & motion → New icon set swaps settings rows and the navigation bar to Material Symbols Rounded icons, and the selected tab gets a filled icon. The classic icons stay the default while the new set is reviewed.
 - **One UI 9 look** — The One UI style matches One UI 9's text sizes, weights and corner rounding.
 - **Palette styles and onboarding colour choice** — Settings → Personalization adds a **Palette style** picker (11 styles including Shizuku, Tonal spot, Vibrant and Expressive; tiles preview primary, secondary and tertiary swatches, with Shizuku as the default for new installs), and first-run setup lets you pick Shizuku colours or Phone colours.
 - **Fluid card moves by default** — Home cards now use Fluid motion when you move them, and icon containers use the Spin morph. Both are marked "(Default)". The card style is in Experimental features; the icon morph has moved to Developer options → Motion styles. <!--app: **Smoother card moves** — Moving Home cards now uses Fluid motion by default. -->

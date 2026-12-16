@@ -24,7 +24,7 @@
             android:key="settings_layout_editor"
             android:title="@string/settings_layout_editor_title"
             android:summary="@string/settings_layout_editor_summary"
-            android:icon="@drawable/ic_edit_note_24"
+            android:icon="@drawable/ic_edit_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -32,7 +32,7 @@
             android:key="switch_match_icon_color"
             android:title="@string/settings_switch_match_icon_color_title"
             android:summary="@string/settings_switch_match_icon_color_summary"
-            android:icon="@drawable/ic_format_color_fill_24"
+            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -41,7 +41,7 @@
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_experimental_features"
         android:title="@string/settings_experimental_category_personalization"
-        android:icon="@drawable/ic_nav_home_24"
+        android:icon="@drawable/ic_science_24"
         app:collapsible="false">
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
@@ -86,7 +86,7 @@
             android:key="experimental_screen_transitions"
             android:title="@string/settings_experimental_screen_transitions_title"
             android:summary="@string/settings_experimental_screen_transitions_summary"
-            android:icon="@drawable/ic_slideshow_24"
+            android:icon="@drawable/ic_speed_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -99,10 +99,18 @@
             app:badgeType="experimental" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="experimental_icon_set"
+            android:title="@string/settings_experimental_icon_set_title"
+            android:summary="@string/settings_experimental_icon_set_summary"
+            android:icon="@drawable/ic_category_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="grayscale_off_icons"
             android:title="@string/settings_grayscale_off_icons_title"
             android:summary="@string/settings_grayscale_off_icons_summary"
-            android:icon="@drawable/ic_filter_b_and_w_24"
+            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -110,7 +118,7 @@
             android:key="home_quick_move"
             android:title="@string/settings_home_quick_move_title"
             android:summary="@string/settings_home_quick_move_summary"
-            android:icon="@drawable/ic_open_with_24"
+            android:icon="@drawable/ic_drag_handle"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -118,7 +126,7 @@
             android:key="home_compact_cards"
             android:title="@string/settings_home_compact_cards_title"
             android:summary="@string/settings_home_compact_cards_summary"
-            android:icon="@drawable/ic_view_compact_24"
+            android:icon="@drawable/ic_space_dashboard_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -139,7 +147,7 @@
             android:entries="@array/switch_row_designs"
             android:entryValues="@array/switch_row_designs_values"
             android:defaultValue="standard"
-            android:icon="@drawable/ic_toggle_on_24" />
+            android:icon="@drawable/ic_animation_24" />
 
         <!-- Mix looks per surface: "Follow theme" keeps today's behaviour (Blur UI and AMOLED+). -->
         <rikka.preference.SimpleMenuPreference
@@ -149,7 +157,7 @@
             android:entries="@array/surface_styles"
             android:entryValues="@array/surface_styles_values"
             android:defaultValue="auto"
-            android:icon="@drawable/ic_smart_button_24" />
+            android:icon="@drawable/ic_palette_24" />
 
         <rikka.preference.SimpleMenuPreference
             android:key="style_nav_bar"
@@ -158,7 +166,7 @@
             android:entries="@array/surface_styles"
             android:entryValues="@array/surface_styles_values"
             android:defaultValue="auto"
-            android:icon="@drawable/ic_bottom_navigation_24" />
+            android:icon="@drawable/ic_palette_24" />
 
         <!-- "Follow" keeps the global Corner rounding. -->
         <rikka.preference.SimpleMenuPreference
@@ -168,14 +176,14 @@
             android:entries="@array/surface_corners"
             android:entryValues="@array/surface_corners_values"
             android:defaultValue="follow"
-            android:icon="@drawable/ic_rounded_corner_24" />
+            android:icon="@drawable/ic_palette_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_experimental_in_development"
         android:title="@string/settings_experimental_category_in_development"
-        android:icon="@drawable/ic_construction_24"
+        android:icon="@drawable/ic_science_24"
         app:collapsible="false">
 
         <af.shizuku.manager.settings.PlusFeaturePreference
@@ -190,7 +198,7 @@
             android:key="apps_dock_style"
             android:title="@string/settings_apps_dock_style"
             android:summary="@string/settings_apps_dock_style_summary"
-            android:icon="@drawable/ic_dock_to_bottom_24"
+            android:icon="@drawable/ic_space_dashboard_24"
             android:entries="@array/apps_dock_styles"
             android:entryValues="@array/apps_dock_styles_value"
             android:defaultValue="card"
@@ -200,7 +208,7 @@
             android:key="usb_phone_switch_notify"
             android:title="@string/settings_usb_phone_switch_notify"
             android:summary="@string/settings_usb_phone_switch_notify_in_development"
-            android:icon="@drawable/ic_usb_24"
+            android:icon="@drawable/ic_adb_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -208,7 +216,7 @@
             android:key="software_keystore_fallback_enabled"
             android:title="@string/settings_keystore_fallback"
             android:summary="@string/settings_keystore_fallback_in_development"
-            android:icon="@drawable/ic_enhanced_encryption_24"
+            android:icon="@drawable/ic_shield_24"
             android:defaultValue="false"
             app:badgeType="experimental"
             app:severityBadge="risky" />
@@ -217,7 +225,7 @@
             android:key="display_tuner_plus_enabled"
             android:title="@string/settings_display_tuner_plus_title"
             android:summary="@string/settings_display_tuner_plus_summary"
-            android:icon="@drawable/ic_display_settings_24"
+            android:icon="@drawable/ic_smartphone_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_display_tuner_plus_title"
             app:infoDetail="@string/help_display_tuner_plus_detail"
@@ -237,7 +245,7 @@
             android:key="overlay_manager_plus_enabled"
             android:title="@string/settings_overlay_manager_plus"
             android:summary="@string/settings_overlay_manager_plus_summary"
-            android:icon="@drawable/ic_format_paint_24"
+            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_overlay_manager_plus_title"
             app:infoDetail="@string/help_overlay_manager_plus_detail"
@@ -272,7 +280,7 @@
             android:key="spoof_device_enabled"
             android:title="@string/settings_spoof_device_experimental"
             android:summary="@string/settings_spoof_device_summary"
-            android:icon="@drawable/ic_devices_other_24"
+            android:icon="@drawable/ic_smartphone_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
@@ -290,7 +298,7 @@
             android:key="experimental_root_compat"
             android:title="@string/settings_experimental_root_experimental"
             android:summary="@string/settings_experimental_root_summary"
-            android:icon="@drawable/ic_root_24"
+            android:icon="@drawable/ic_science_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
