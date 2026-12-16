@@ -303,6 +303,10 @@ public class ShizukuSettings {
         public static final String KEY_AUTO_RECONNECT_MDNS = "auto_reconnect_mdns";
         public static final String KEY_STEALTH_MODE = "stealth_mode";
         public static final String KEY_DEVICE_HARDENING_ENABLED = "device_hardening_enabled";
+        public static final String KEY_DEVICE_HARDENING_OWN_BATTERY = "device_hardening_own_battery";
+        public static final String KEY_DEVICE_HARDENING_PHANTOM_LIMIT = "device_hardening_phantom_limit";
+        public static final String KEY_DEVICE_HARDENING_ALLOW_OTHERS = "device_hardening_allow_others";
+        public static final String KEY_DEVICE_HARDENING_STAGE_BINARY = "device_hardening_stage_binary";
         public static final String KEY_WATCHDOG_CRASH_ALERTS = "watchdog_crash_alerts";
         public static final String KEY_HELPER_NOTIFICATIONS = "helper_notifications";
         public static final String KEY_NOTIFICATION_SYSTEM_ENABLED = "notification_system_enabled";
@@ -1165,7 +1169,7 @@ public class ShizukuSettings {
         editor.apply();
     }
 
-    private static boolean hasEarlierBuildSettings(SharedPreferences prefs) {
+    public static boolean hasEarlierBuildSettings(SharedPreferences prefs) {
         for (String key : EARLIER_BUILD_KEYS) {
             if (prefs.contains(key)) return true;
         }
@@ -2561,6 +2565,36 @@ public class ShizukuSettings {
     public static boolean isDeviceHardeningEnabled() {
         SharedPreferences p = getPreferences();
         return p == null || p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true);
+    }
+
+    /** A hardening part is on when the master switch and its own switch are. Absent children read as their XML default. */
+    private static boolean hardeningChild(String key, boolean def) {
+        SharedPreferences p = getPreferences();
+        return p == null || (p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true) && p.getBoolean(key, def));
+    }
+
+    /** Doze whitelist, standby bucket and app-ops for this app only. */
+    public static boolean isHardeningOwnBatteryEnabled() {
+        return hardeningChild(Keys.KEY_DEVICE_HARDENING_OWN_BATTERY, true);
+    }
+
+    /** The phantom-process limit, a system-wide device_config change. */
+    public static boolean isHardeningPhantomLimitEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true)
+                && p.getBoolean(Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT, false);
+    }
+
+    /** Doze-exempting other apps (Termux and companions). */
+    public static boolean isHardeningAllowOthersEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true)
+                && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ALLOW_OTHERS, false);
+    }
+
+    /** Copying the starter binary to /data/local/tmp. */
+    public static boolean isHardeningStageBinaryEnabled() {
+        return hardeningChild(Keys.KEY_DEVICE_HARDENING_STAGE_BINARY, true);
     }
 
     public static void setDeviceHardeningEnabled(boolean enabled) {

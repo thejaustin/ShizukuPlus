@@ -62,6 +62,38 @@
             android:icon="@drawable/ic_health_and_safety_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_own_battery"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_own_battery"
+            android:summary="@string/settings_hardening_own_battery_summary"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_speed_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_stage_binary"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_stage_binary"
+            android:summary="@string/settings_hardening_stage_binary_summary"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_folder_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_phantom_limit"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_phantom_limit"
+            android:summary="@string/settings_hardening_phantom_limit_summary"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_memory_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_allow_others"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_allow_others"
+            android:summary="@string/settings_hardening_allow_others_summary"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_nav_apps_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="root_to_adb_fallback_enabled"
             android:title="@string/settings_root_to_adb_fallback_title"
             android:summary="@string/settings_root_to_adb_fallback_summary"

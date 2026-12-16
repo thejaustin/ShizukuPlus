@@ -565,7 +565,15 @@
     <string name="settings_watchdog_auto_restart_summary">Off, the Watchdog only shows the status notification and tells you when Shizuku+ stops</string>
     <string name="settings_watchdog_not_running">On, not running right now</string>
     <string name="settings_device_hardening">Device hardening &amp; keepalive</string>
-    <string name="settings_device_hardening_summary">Exempt Shizuku and terminal clients from Doze, auto-grant WRITE_SECURE_SETTINGS, sync starter binaries, and while the Watchdog is on, lift background and battery limits on this app</string>
+    <string name="settings_device_hardening_summary">Master switch for the options below. Turning it off turns all of them off</string>
+    <string name="settings_hardening_own_battery">Protect Shizuku+ from battery limits</string>
+    <string name="settings_hardening_own_battery_summary">Exempt this app from Doze, keep its standby bucket active, allow background app-ops and let it grant itself WRITE_SECURE_SETTINGS. Affects only this app</string>
+    <string name="settings_hardening_stage_binary">Stage the starter binary</string>
+    <string name="settings_hardening_stage_binary_summary">Copy the starter to /data/local/tmp so it can be launched from a shell</string>
+    <string name="settings_hardening_phantom_limit">Lift the phantom-process limit</string>
+    <string name="settings_hardening_phantom_limit_summary">Changes a system-wide Android setting so background processes of every app are no longer capped</string>
+    <string name="settings_hardening_allow_others">Exempt Termux and companion apps from Doze</string>
+    <string name="settings_hardening_allow_others_summary">Also keeps Termux, its API app and similar terminal clients out of battery optimization</string>
     <string name="doctor_check_device_hardening">Device Hardening &amp; Doze Exemption</string>
     <string name="device_hardening_applied">Device hardening &amp; Doze optimizations applied</string>
     <string name="settings_tcp_mode_summary">"Keeps an ADB port open so Shizuku+ can restart without Wi-Fi (after it has started once since reboot). Other devices on the same network can reach the port, though they still need your authorization."</string>

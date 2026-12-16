@@ -459,6 +459,12 @@ object SettingsBackupManager {
                     editor.apply()
                     true
                 }
+            // Settings a backup from an older build doesn't know (the device-hardening parts) get
+            // the value that build's behaviour implies, not what this device seeded at first launch.
+            runCatching {
+                af.shizuku.manager.settings.DerivedDefaults
+                    .seedAfterRestore(prefs, { obj.has(it) }, EXCLUDED_KEYS)
+            }
             // Old backups carry the pre-merge corner keys.
             ShizukuSettings.migrateCornerSettingsIfNeeded()
             ShizukuSettings.syncAllPlusFeaturesToServer()

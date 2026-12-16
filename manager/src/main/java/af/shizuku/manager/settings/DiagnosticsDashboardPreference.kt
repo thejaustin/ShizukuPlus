@@ -143,7 +143,7 @@ class DiagnosticsDashboardPreference
             }
 
             // Diagnostic 9: Device Hardening disabled
-            if (!ShizukuSettings.isDeviceHardeningEnabled()) {
+            if (!ShizukuSettings.isHardeningOwnBatteryEnabled()) {
                 activeWarnings.add(
                     WarningItem(
                         id = "device_hardening_disabled",
@@ -244,6 +244,11 @@ class DiagnosticsDashboardPreference
                         "device_hardening_disabled" -> {
                             // Same as turning it on in Behavior: the setting alone doesn't harden anything.
                             ShizukuSettings.setDeviceHardeningEnabled(true)
+                            ShizukuSettings
+                                .getPreferences()
+                                ?.edit()
+                                ?.putBoolean(ShizukuSettings.Keys.KEY_DEVICE_HARDENING_OWN_BATTERY, true)
+                                ?.apply()
                             notifyChanged()
                             val appContext = context.applicationContext
                             kotlinx.coroutines.MainScope().launch {

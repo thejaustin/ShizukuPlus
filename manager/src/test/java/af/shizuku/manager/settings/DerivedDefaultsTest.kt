@@ -38,6 +38,52 @@ class DerivedDefaultsTest :
             plus.getBoolean(Keys.KEY_LEGACY_RISH_KEEPALIVE, true) shouldBe false
         }
 
+        val parts =
+            listOf(
+                Keys.KEY_DEVICE_HARDENING_OWN_BATTERY,
+                Keys.KEY_DEVICE_HARDENING_STAGE_BINARY,
+                Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT,
+                Keys.KEY_DEVICE_HARDENING_ALLOW_OTHERS,
+            )
+
+        test("an update with hardening on gets every part on") {
+            val prefs = FakePrefs()
+            prefs.edit().putInt(Keys.KEY_LAST_SEEN_VERSION, 1).commit()
+            DerivedDefaults.seed(prefs)
+            parts.map { prefs.getBoolean(it, false) } shouldBe listOf(true, true, true, true)
+        }
+
+        test("an update with hardening off gets every part off") {
+            val prefs = FakePrefs()
+            prefs.edit().putBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, false).commit()
+            DerivedDefaults.seed(prefs)
+            parts.map { prefs.getBoolean(it, true) } shouldBe listOf(false, false, false, false)
+        }
+
+        test("a new install keeps the two system-wide parts off") {
+            val prefs = FakePrefs()
+            DerivedDefaults.seed(prefs)
+            parts.map { prefs.getBoolean(it, false) } shouldBe listOf(true, true, false, false)
+        }
+
+        test("a restored backup without the part keys gets them from the parent") {
+            val prefs = FakePrefs()
+            DerivedDefaults.seed(prefs) // the new install's own seeding, system parts off
+            prefs.edit().putBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true).commit()
+            DerivedDefaults.seedAfterRestore(prefs, { false }, emptySet())
+            parts.map { prefs.getBoolean(it, false) } shouldBe listOf(true, true, true, true)
+            prefs.edit().putBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, false).commit()
+            DerivedDefaults.seedAfterRestore(prefs, { false }, emptySet())
+            parts.map { prefs.getBoolean(it, true) } shouldBe listOf(false, false, false, false)
+        }
+
+        test("a restore keeps part keys the backup holds") {
+            val prefs = FakePrefs()
+            prefs.edit().putBoolean(Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT, false).commit()
+            DerivedDefaults.seedAfterRestore(prefs, { it == Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT }, emptySet())
+            prefs.getBoolean(Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT, true) shouldBe false
+        }
+
         // The settings screen shows an unset switch with its XML default; the getter uses its own.
         // When they differ the switch reads off while the feature is on. Either make them match
         // or register the key in DerivedDefaults.

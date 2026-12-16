@@ -1,5 +1,6 @@
 package af.shizuku.manager.utils
 
+import af.shizuku.manager.ShizukuSettings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -209,64 +210,74 @@ object DeviceOptimizer {
 
             val pkgName = context.packageName
 
-            // 1. Whitelist Shizuku from Doze / Battery Optimization
-            runCommand("dumpsys deviceidle whitelist +$pkgName")
-            onAppWhitelistedForTesting?.invoke(pkgName)
+            val ownBattery = ShizukuSettings.isHardeningOwnBatteryEnabled()
 
-            // 1b. AppOps for background execution and standby bucket resilience
-            runCommand("cmd appops set $pkgName RUN_ANY_IN_BACKGROUND allow")
-            runCommand("cmd appops set $pkgName RUN_IN_BACKGROUND allow")
-            runCommand("am set-standby-bucket $pkgName active")
+            if (ownBattery) {
+                // 1. Whitelist Shizuku from Doze / Battery Optimization
+                runCommand("dumpsys deviceidle whitelist +$pkgName")
+                onAppWhitelistedForTesting?.invoke(pkgName)
 
-            // 1c. Android 12+ (API 31+) / 14+ / 16 Phantom Process Killer bypass
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // 1b. AppOps for background execution and standby bucket resilience
+                runCommand("cmd appops set $pkgName RUN_ANY_IN_BACKGROUND allow")
+                runCommand("cmd appops set $pkgName RUN_IN_BACKGROUND allow")
+                runCommand("am set-standby-bucket $pkgName active")
+            }
+
+            // 1c. Android 12+ (API 31+) / 14+ / 16 Phantom Process Killer bypass. System-wide.
+            if (ShizukuSettings.isHardeningPhantomLimitEnabled() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 runCommand("device_config put activity_manager max_phantom_processes 2147483647")
                 runCommand("device_config set_sync_disabled_for_tests persistent")
             }
 
-            // 2. Whitelist known terminal and companion packages if installed
-            val clientPackages =
-                listOf(
-                    "com.termux",
-                    "com.termux.api",
-                    "in.hridayan.ashell",
-                    "com.rubex.nfile",
-                )
-            val pm = context.packageManager
-            for (client in clientPackages) {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        pm.getPackageInfo(client, PackageManager.PackageInfoFlags.of(0))
-                    } else {
-                        @Suppress("DEPRECATION")
-                        pm.getPackageInfo(client, 0)
+            // 2. Whitelist known terminal and companion packages if installed (other apps)
+            if (ShizukuSettings.isHardeningAllowOthersEnabled()) {
+                val clientPackages =
+                    listOf(
+                        "com.termux",
+                        "com.termux.api",
+                        "in.hridayan.ashell",
+                        "com.rubex.nfile",
+                    )
+                val pm = context.packageManager
+                for (client in clientPackages) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pm.getPackageInfo(client, PackageManager.PackageInfoFlags.of(0))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getPackageInfo(client, 0)
+                        }
+                        runCommand("dumpsys deviceidle whitelist +$client")
+                    } catch (_: PackageManager.NameNotFoundException) {
+                        // Ignore uninstalled packages
                     }
-                    runCommand("dumpsys deviceidle whitelist +$client")
-                } catch (_: PackageManager.NameNotFoundException) {
-                    // Ignore uninstalled packages
                 }
             }
 
-            // 3. Grant WRITE_SECURE_SETTINGS to self if not granted
-            if (!SettingsHelper.hasWriteSecureSettings(context)) {
-                runCommand("pm grant $pkgName android.permission.WRITE_SECURE_SETTINGS")
-            }
+            if (ownBattery) {
+                // 3. Grant WRITE_SECURE_SETTINGS to self if not granted
+                if (!SettingsHelper.hasWriteSecureSettings(context)) {
+                    runCommand("pm grant $pkgName android.permission.WRITE_SECURE_SETTINGS")
+                }
 
-            // 4. Set AppOps for background resilience
-            runCommand("appops set $pkgName SYSTEM_ALERT_WINDOW allow")
-            runCommand("appops set $pkgName GET_USAGE_STATS allow")
-            runCommand("appops set $pkgName SCHEDULE_EXACT_ALARM allow")
+                // 4. Set AppOps for background resilience
+                runCommand("appops set $pkgName SYSTEM_ALERT_WINDOW allow")
+                runCommand("appops set $pkgName GET_USAGE_STATS allow")
+                runCommand("appops set $pkgName SCHEDULE_EXACT_ALARM allow")
+            }
 
             // 5. Sync native starter binary to /data/local/tmp/shizuku
-            try {
-                val starterFile = File(context.applicationInfo.nativeLibraryDir, "libshizuku.so")
-                if (starterFile.exists()) {
-                    val tmpPath = "/data/local/tmp/shizuku"
-                    runCommand("cp ${starterFile.absolutePath} $tmpPath")
-                    runCommand("chmod 755 $tmpPath")
+            if (ShizukuSettings.isHardeningStageBinaryEnabled()) {
+                try {
+                    val starterFile = File(context.applicationInfo.nativeLibraryDir, "libshizuku.so")
+                    if (starterFile.exists()) {
+                        val tmpPath = "/data/local/tmp/shizuku"
+                        runCommand("cp ${starterFile.absolutePath} $tmpPath")
+                        runCommand("chmod 755 $tmpPath")
+                    }
+                } catch (e: Exception) {
+                    Timber.tag("DeviceOptimizer").w(e, "Failed to sync starter binary")
                 }
-            } catch (e: Exception) {
-                Timber.tag("DeviceOptimizer").w(e, "Failed to sync starter binary")
             }
 
             true
