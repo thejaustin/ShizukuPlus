@@ -2499,4 +2499,15 @@
     <string name="sentry_setup_step2_summary">Available right after install — session tracking stays off by default</string>
     <string name="sentry_setup_step3_title">3. Customize Modules &amp; Plugins placement</string>
     <string name="sentry_setup_step3_summary">Pin to Settings, navigation bar, or Home screen (optional)</string>
+    <!-- Built-in modules (Plugins & Modules hub) -->
+    <string name="module_moved_summary">Moved to Plugins &amp; Modules</string>
+    <string name="module_ai_core_title">AI Core</string>
+    <string name="module_ai_core_summary">AI Core, NPU acceleration and the continuity bridge</string>
+    <string name="module_ai_core_category">AI Core</string>
+    <string name="module_dhizuku_title">Dhizuku</string>
+    <string name="module_dhizuku_summary">Dhizuku mode, Device Owner setup and device-owner tools</string>
+    <string name="module_dhizuku_category">Dhizuku</string>
+    <string name="module_apk_scan_title">Virus scanning</string>
+    <string name="module_apk_scan_summary">Check apps that ask for access with a local scan, VirusTotal or Pithus</string>
+    <string name="module_apk_scan_category">Virus scanning</string>
 </resources>

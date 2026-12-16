@@ -8,7 +8,6 @@
         android:icon="@drawable/ic_power_settings_new_24"
         android:defaultValue="true">
 
-
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="start_on_boot"
             android:title="@string/settings_start_on_boot"
@@ -76,7 +75,6 @@
         android:title="@string/settings_behavior_category_wireless_adb"
         android:icon="@drawable/ic_adb_24"
         android:defaultValue="true">
-
 
         <af.shizuku.manager.settings.WirelessAdbPreference
             android:key="wireless_adb_card"
@@ -162,7 +160,6 @@
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
-
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="binder_firewall_enabled"
             android:title="@string/settings_binder_firewall"
@@ -191,56 +188,20 @@
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
-        <!-- Opt-in checks shown under each access request (RequestPermissionActivity). The online
-             ones need an API key: VerifiedInstallPrefs asks for it before they turn on. -->
-        <!-- Expressive controls preview: the three checks below as one button group. -->
-        <af.shizuku.manager.settings.ConnectedToggleGroupPreference
-            android:key="verify_apk_group"
-            android:title="@string/settings_verify_group_title"
-            android:summary="@string/settings_verify_group_summary"
-            android:icon="@drawable/ic_shield_24"
-            app:isPreferenceVisible="false" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_local"
-            android:title="@string/settings_verify_apk_local_title"
-            android:summary="@string/settings_verify_apk_local_badge"
-            android:icon="@drawable/ic_shield_24"
-            android:defaultValue="false" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_virustotal"
-            android:title="@string/settings_verify_apk_virustotal_title"
-            android:summary="@string/settings_verify_apk_virustotal_badge"
-            android:icon="@drawable/ic_update_24"
-            android:defaultValue="false" />
-
         <Preference
-            android:key="virustotal_api_key_manage"
-            android:title="@string/settings_verify_virustotal_key_row"
-            android:icon="@drawable/ic_edit_24" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_pithus"
-            android:title="@string/settings_verify_apk_pithus_title"
-            android:summary="@string/settings_verify_apk_pithus_badge"
-            android:icon="@drawable/ic_admin_panel_settings_24"
-            android:defaultValue="false" />
-
-        <Preference
-            android:key="pithus_api_key_manage"
-            android:title="@string/settings_verify_pithus_key_row"
-            android:icon="@drawable/ic_edit_24" />
+            android:key="moved_apk_scan_module"
+            android:title="@string/module_apk_scan_title"
+            android:summary="@string/module_moved_summary"
+            android:icon="@drawable/ic_shield_24"
+            android:fragment="af.shizuku.manager.settings.ApkScanModuleFragment" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
-
 
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_behavior_notifications"
         android:title="@string/settings_behavior_category_notifications"
         android:icon="@drawable/ic_notifications_24"
         android:defaultValue="false">
-
 
         <!-- A preset over the switches below; shows Custom when they've been set one by one. -->
         <rikka.preference.SimpleMenuPreference
@@ -288,7 +249,6 @@
         android:title="@string/settings_behavior_category_compat"
         android:icon="@drawable/ic_devices_24"
         android:defaultValue="false">
-
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="legacy_rish_keepalive"

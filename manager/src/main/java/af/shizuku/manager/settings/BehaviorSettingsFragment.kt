@@ -280,21 +280,6 @@ class BehaviorSettingsFragment :
         networkCategory.setChildAvailable(KEY_LEGACY_PAIRING, !EnvironmentUtils.isTelevision())
 
         syncModeVisibility()
-
-        // App safety check: attached last so nothing later replaces their change listeners (the
-        // API key veto).
-        VerifiedInstallPrefs.attach(this)
-        bindToggleGroup(
-            groupKey = "verify_apk_group",
-            categoryKey = "category_verified_install",
-            rowKeys = listOf("verify_apk_local", "verify_apk_virustotal", "verify_apk_pithus"),
-            labels =
-                listOf(
-                    getString(R.string.settings_verify_group_local),
-                    getString(R.string.settings_verify_group_virustotal),
-                    getString(R.string.settings_verify_group_pithus),
-                ),
-        )
     }
 
     /**
@@ -407,7 +392,6 @@ class BehaviorSettingsFragment :
             .maybeRecommendBatterySaver(requireContext())
         // Pick up changes made outside the card (e.g. TcpNetworkGuard, quick settings tile).
         wirelessAdbPreference.reload()
-        VerifiedInstallPrefs.refresh(this)
     }
 
     override fun onPause() {
@@ -422,7 +406,6 @@ class BehaviorSettingsFragment :
     ) {
         if (key in assistantKeys) refreshAssistantLevel()
         if (key == KEY_WATCHDOG) syncWatchdogPreference()
-        if (key in VerifiedInstallPrefs.WATCHED_KEYS) VerifiedInstallPrefs.refresh(this)
         if (key == NetworkTrust.KEY_MODE || key == NetworkTrust.KEY_AUTO_CLOSE || key == NetworkTrust.KEY_TRUSTED_SSIDS) {
             context?.let {
                 TcpNetworkGuard.sync(it)

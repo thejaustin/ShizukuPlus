@@ -324,6 +324,12 @@ class ShizukuApplication :
             .initialize(this)
         af.shizuku.manager.plugin.PlusFeatureRegistry
             .register(af.shizuku.manager.scripting.ScriptingFeatureModule)
+        af.shizuku.manager.plugin.PlusFeatureRegistry
+            .register(af.shizuku.manager.plugin.modules.AiCoreModule)
+        af.shizuku.manager.plugin.PlusFeatureRegistry
+            .register(af.shizuku.manager.plugin.modules.DhizukuModule)
+        af.shizuku.manager.plugin.PlusFeatureRegistry
+            .register(af.shizuku.manager.plugin.modules.ApkScanModule)
 
         // Auto-run snippets start from ShizukuStateMachine's RUNNING transition, which knows the trigger.
 

@@ -54,6 +54,9 @@ object SettingsSearchEngine {
             R.xml.settings_experimental to "af.shizuku.manager.settings.ExperimentalSettingsFragment",
             R.xml.settings_root_integration to "af.shizuku.manager.settings.RootIntegrationSettingsFragment",
             R.xml.settings_about to "af.shizuku.manager.settings.AboutSettingsFragment",
+            R.xml.settings_module_ai_core to "af.shizuku.manager.settings.AiCoreModuleFragment",
+            R.xml.settings_module_dhizuku to "af.shizuku.manager.settings.DhizukuModuleFragment",
+            R.xml.settings_module_apk_scan to "af.shizuku.manager.settings.ApkScanModuleFragment",
         )
 
     fun init(context: Context) {
