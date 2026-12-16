@@ -12,7 +12,8 @@
             android:key="start_on_boot"
             android:title="@string/settings_start_on_boot"
             android:summary="@string/settings_start_on_boot_summary"
-            android:icon="@drawable/ic_power_settings_new_24" />
+            android:icon="@drawable/ic_power_settings_new_24"
+            android:defaultValue="true" />
 
         <!-- Not persistent: the fragment sets the switch from the service's state, and a persisted
              switch wrote that state back as the setting, an off that cancelled a new install's
