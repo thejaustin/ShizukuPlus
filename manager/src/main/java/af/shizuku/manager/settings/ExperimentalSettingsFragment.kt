@@ -60,7 +60,7 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
         findPreference<androidx.preference.Preference>("category_experimental")?.isVisible =
             ShizukuSettings.isDevOptionsUnlocked()
 
-        // AI Core moved to Plugins & Modules but is still a developer preview: same gate as there.
+        // AI Core moved to Modules & Plugins but is still a developer preview: same gate as there.
         findPreference<androidx.preference.Preference>("moved_ai_core_module")?.let { row ->
             val show = af.shizuku.manager.plugin.modules.AiCoreModule.isAvailable()
             (row.parent as? CollapsiblePreferenceCategory)?.setChildAvailable(row.key, show) ?: run { row.isVisible = show }

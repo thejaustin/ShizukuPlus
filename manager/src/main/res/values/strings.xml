@@ -2506,8 +2506,8 @@
     <string name="sentry_setup_step2_summary">Available right after install — session tracking stays off by default</string>
     <string name="sentry_setup_step3_title">3. Customize Modules &amp; Plugins placement</string>
     <string name="sentry_setup_step3_summary">Pin to Settings, navigation bar, or Home screen (optional)</string>
-    <!-- Built-in modules (Plugins & Modules hub) -->
-    <string name="module_moved_summary">Moved to Plugins &amp; Modules</string>
+    <!-- Built-in modules (Modules & Plugins hub) -->
+    <string name="module_moved_summary">Moved to Modules &amp; Plugins</string>
     <string name="module_ai_core_title">AI Core</string>
     <string name="module_ai_core_summary">AI Core, NPU acceleration and the continuity bridge</string>
     <string name="module_ai_core_category">AI Core</string>
