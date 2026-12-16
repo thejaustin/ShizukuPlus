@@ -297,7 +297,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             nav.menu.clear()
             activeTabs.forEach { tab ->
                 val item = nav.menu.add(android.view.Menu.NONE, tab.id, android.view.Menu.NONE, tab.titleRes)
-                item.setIcon(tab.iconRes)
+                item.setIcon(barIcon(tab.iconRes))
             }
         }
 
@@ -405,6 +405,18 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     /** Tab to give TalkBack focus to once the bar has been rebuilt after a move. */
     private var pendingA11yFocusKey: String? = null
+
+    /** The bar's own icon for [res]: outlined while the tab is idle, filled once it is selected. */
+    @DrawableRes
+    private fun barIcon(
+        @DrawableRes res: Int,
+    ): Int =
+        when (res) {
+            R.drawable.ic_nav_home_24 -> R.drawable.ic_nav_home_tab
+            R.drawable.ic_nav_apps_24 -> R.drawable.ic_nav_apps_tab
+            R.drawable.ic_nav_hub_24 -> R.drawable.ic_nav_hub_tab
+            else -> res
+        }
 
     private fun attachSelectListener(
         activity: Activity,

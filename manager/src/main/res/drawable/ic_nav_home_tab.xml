@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nav bar tab icon: filled when the tab is selected, outlined otherwise. Only for the bar's own
+     menu items: Compose painterResource cannot load a selector, use ic_nav_home_24 there. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_nav_home_filled_24" android:state_checked="true" />
+    <item android:drawable="@drawable/ic_nav_home_24" />
+</selector>
