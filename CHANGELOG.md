@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked.
 - **Per-app free-form and feature hints** — the app sheet in Apps can let one app be resized or opened in a free-form window, and shows which Plus features an app would benefit from, with a link to turn them on ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635)).
 - **Edit settings layout (experimental)** — Settings → Experimental → "Edit settings layout" adds an Edit layout item to the ⋮ menu in Settings. Long-press a row to drag it; tap it to rename it, pick another icon, or move it to another section or page (it shows there as a shortcut), or make your own section. Search finds rows by your names. Reset layout puts everything back.
 - **Hide individual settings rows (experimental)** — When editing the settings layout, tapping a row now lets you hide it ("Hide setting") and restore hidden rows later.
@@ -45,6 +46,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Fluid Home card dragging** — Dynamic overlap-area and center-containment target resolution, card-wide drag touches in edit mode, and smooth edge auto-scrolling.
 
 ### 🔒 Security & Privacy
+- **No crash-reporting SDK in the app** — Crash reporting moved into a separate, signed Sentry plugin you download from Modules & Plugins. Without it, the app sends no crash reports. Session tracking in the plugin is off by default.
 - **Turn off personal-data access for one app** — an app's API scopes now include "Personal data & device control". Turning it off stops that app from using the Shizuku+ APIs for SMS, contacts, location, phone identifiers, screenshots and input, even while the global developer option is on. It covers those APIs only: to also stop the app reading the same data with shell commands, turn off Shell too. Device handoff (Continuity) now also needs that developer option, like the other personal-data APIs.
 - **Shizuku+ no longer asks for location** — the precise location permission was left over from an older Trusted Wi-Fi picker that needed it to read the network name. Nothing uses it now, so it is gone. The privacy notes now also say plainly that the "Personal data & device control" option covers phone identifiers such as the IMEI and phone number ([#755](https://github.com/thejaustin/ShizukuPlus/issues/755)).
 - **Apps can't hand out or take away Shizuku access** — an app you had already allowed could grant or revoke the Shizuku permission for other apps through several runtime-permission calls, with no prompt. Those calls now refuse the Shizuku permissions and respect the app's "appops" scope ([#739](https://github.com/thejaustin/ShizukuPlus/pull/739), thanks @djbclark).
@@ -80,6 +82,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Start on boot only controls the start** — Turning it off no longer also stops the Watchdog, automations, USB-debugging auto-disable and SU Bridge setup after a reboot. Your current choice is kept.
 - **Respect your USB and wireless debugging switches** — Behavior settings now include **Turn on USB debugging to start** (on by default; turn off on Android 11+ to go straight to wireless debugging) and **Pause restart when wireless debugging turns off** (on by default; switching wireless debugging off on Wi-Fi pauses Watchdog and auto-reconnect instead of turning it back on). Restoring TCP mode also no longer restarts adbd while debugging is off.
 - **AI Core+ screen dumps for big pages** — `plus aicore dump` now includes each control's screen position, app, and whether it is editable or visible, so a tool can tap what it reads. Very large pages, like long browser tabs, come through whole instead of failing, and text with quotes or `&` no longer breaks the output ([#759](https://github.com/thejaustin/ShizukuPlus/pull/759), thanks @annadostoevskaya).
 - **Updates and uninstalls are noticed every time** — If Android hadn't finished moving the app when Shizuku+ looked after an update, it could stop watching, so a later update or uninstall went unnoticed until the next restart. It now tries again until the app is in place.
@@ -151,6 +154,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
+- **One icon family** — Every icon is now Material Symbols Rounded, each setting has an icon that matches what it does, and the selected navigation tab uses a filled icon.
+- **One UI 9 look** — The One UI style matches One UI 9's text sizes, weights and corner rounding.
 - **Palette styles and onboarding colour choice** — Settings → Personalization adds a **Palette style** picker (11 styles including Shizuku, Tonal spot, Vibrant and Expressive; tiles preview primary, secondary and tertiary swatches, with Shizuku as the default for new installs), and first-run setup lets you pick Shizuku colours or Phone colours.
 - **Fluid card moves by default** — Home cards now use Fluid motion when you move them, and icon containers use the Spin morph. Both are marked "(Default)". The card style is in Experimental features; the icon morph has moved to Developer options → Motion styles. <!--app: **Smoother card moves** — Moving Home cards now uses Fluid motion by default. -->
 - **Titles only card style** — An experimental card style that shrinks every Home card to its icon and title while you arrange them, so cards are short and easy to move past each other. Pick it in Experimental features → Card moving style.

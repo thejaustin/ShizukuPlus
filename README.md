@@ -73,7 +73,7 @@ Alternatively, install the **Drop-In** build, which registers as `moe.shizuku.pr
 
 ## 🔒 Privacy & Backups
 
-Nothing leaves your device except update checks, a public app-compatibility list from this repo and, only if you opt in, crash reports (with addresses and other apps' commands stripped) and the safety check's VirusTotal or Pithus hash lookups. Backups never carry your ADB key or the list of apps you allowed, your scanner API keys and trusted Wi-Fi names stay out of cloud backups, plain exports and the reinstall copy (only the encrypted export and the on-device sync with the Drop-In carry them), and the risky APIs for other apps are off until you turn them on. The details, with links to the code, are in [docs/PRIVACY.md](docs/PRIVACY.md).
+Nothing leaves your device except update checks, a public app-compatibility list from this repo and, only if you opt in, crash reports (with addresses and other apps' commands stripped). The app itself has no crash-reporting or tracking SDK: crash reports need the optional, signed Sentry plugin from Modules & Plugins. The other opt-in traffic is the safety check's VirusTotal or Pithus hash lookups. Backups never carry your ADB key or the list of apps you allowed, your scanner API keys and trusted Wi-Fi names stay out of cloud backups, plain exports and the reinstall copy (only the encrypted export and the on-device sync with the Drop-In carry them), and the risky APIs for other apps are off until you turn them on. The details, with links to the code, are in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## ✨ What Shizuku+ Adds
 
@@ -88,7 +88,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 ### Managing apps
 *   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). Turning off any scope also blocks shell commands, the interactive shell and the app's own background services for that app, and the choices are kept when Shizuku+ restarts.
 *   **Safe by default for other apps**: Shizuku+'s riskier APIs for other apps (other apps' private data, SMS, contacts, location, screenshots, input, reboot) stay off until you turn them on in **Developer options → Unrestricted access** (unlock Developer options by tapping the version 7 times in Settings → About).
-*   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up.
+*   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up. Its settings are in **Modules & Plugins → Virus scanning**.
 *   **Bulk management**: Select several apps to grant, revoke or hide them at once.
 *   **Sorting**: A sort chip leads the filter row: name, last installed, last updated or granted first, and tap again to reverse.
 *   **Swipe actions**: Pick what swiping left, swiping right and the long-press menu do in the app list. They're also in the TalkBack actions menu.
@@ -96,7 +96,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **App backup & restore**: Back up and restore apps, including split APKs and their data, to a folder you choose, and freeze or unfreeze them.
 
 ### Root, Dhizuku and theming
-*   **Dhizuku Mode**: Shizuku+ can act as the Device Owner and share that with Dhizuku apps (Hail, OwnDroid and others), without root. "Activate now" sets it up through the running service, so no computer is needed. While it's active, Android blocks new Secure Folder, work profiles and similar, and the setup tells you that first. An experimental limited mode uses Profile Owner instead, for when Secure Folder or another profile is already there.
+*   **Dhizuku Mode**: Shizuku+ can act as the Device Owner and share that with Dhizuku apps (Hail, OwnDroid and others), without root. "Activate now" sets it up through the running service, so no computer is needed. While it's active, Android blocks new Secure Folder, work profiles and similar, and the setup tells you that first. An experimental limited mode uses Profile Owner instead, for when Secure Folder or another profile is already there. Its settings and the device-owner tools are in **Modules & Plugins → Dhizuku** (Root integration links there too).
 *   **Root Compatibility Hub & SU Bridge**: Lets apps that expect root run common `su` commands through Shizuku+ instead (details under Backporting & Optimizations below). Magic Setup points installed root apps at the SU Bridge in one tap.
 *   **Theming on One UI 8+**: The System theming bridge lets Hex Installer and Substratum apply overlays without root on Android 16/17 and One UI 8+. It's still being built, so it's off by default in Settings → Experimental features.
 
@@ -106,6 +106,8 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **AMOLED+**: A true black dark mode.
 *   **Per-surface looks (experimental)**: Settings → Experimental features → Look & motion lets the Home status buttons and the navigation bar each follow your theme or be Material, AMOLED or Glass, with their own corner rounding.
 *   **Show unavailable settings**: Settings that only matter when a parent switch is on are hidden by default; Developer options can grey them out instead so you can see everything that exists.
+*   **One icon family**: Every icon is from Material Symbols Rounded, and each setting has its own icon that matches what it does. The selected navigation tab uses the filled version.
+*   **One UI style**: Matches One UI 9's type sizes, weights and corners, for a Samsung phone that looks like the rest of its settings.
 *   **Expressive morphing icons**: Setting icons morph from an "off" shape into your chosen shape when you switch them on, with Spin, Morph, Pop, Sweep or Liquid motion. There are Material's shapes plus the original hand-built "classic" ones, and experimental switch designs where the icon itself is the switch.
 *   **Built-in help**: Offline guides with copyable commands and buttons that take you to the right place. Long-press any setting to see what it does and jump to its guide.
 *   **Activity log**: A timeline of what the service and apps did, with search, filters, date groups, repeated events grouped together, and export.
@@ -119,7 +121,7 @@ Shizuku+ offers extra system interfaces to other apps. None of these exist in st
 *   **VM Manager** (*experimental*): Create, start and stop AVF virtual machines, on devices whose firmware supports AVF. ([added](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6))
 *   **Privileged Storage Proxy**: Fast access to shared storage and read-only access to installed APKs for backup and file tools. Other apps' private data (`/data/data/`, `/Android/data/`, `/Android/obb/`) is off by default; turn on **Developer options → Unrestricted app data access** for tools like Neo Backup. `/data/data/` also needs root. ([added](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6))
 *   **Device Spoofing** (*Spoof Device Identity*, *experimental*): Present a different device identity to get past device-specific restrictions. ([added](https://github.com/thejaustin/ShizukuPlus/commit/11867f44))
-*   **Intelligence Bridge** (*AI Core Plus*, *experimental*): Screen context for AI tools (pixel colors, layer captures, system context). NPU scheduling isn't offered: there's no public API for it, so the call says "not supported" instead of pretending ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)). ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
+*   **Intelligence Bridge** (*AI Core Plus*, *experimental*): Screen context for AI tools (pixel colors, layer captures, system context). Its settings are in **Modules & Plugins → AI Core**, which shows once Developer options are unlocked or if you already had AI Core on. NPU scheduling isn't offered: there's no public API for it, so the call says "not supported" instead of pretending ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)). ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
 *   **Window tuner** (*Window Manager Plus*, *experimental*): Force free-form resizing, manage the Bubble Bar, and keep overlays alive. ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
 *   **System Theming Bridge** (*Overlay Manager Plus*, *experimental*): Privileged overlay management for rootless theming (e.g. Hex Installer). ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
 *   **Network & DNS Governor**: Manage Private DNS and firewall routing for rootless ad-blockers. ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
@@ -146,6 +148,7 @@ Shizuku+ makes regular Shizuku apps faster and more compatible without any code 
 ## ⚙️ Modular Control
 
 Everything Shizuku+ adds can be switched off:
+*   **Modules & Plugins** (*experimental*, turn it on in Settings → Experimental features): one place for the optional plugins (for now the signed Sentry crash-reporting plugin, which is kept outside the app) and the built-in modules (AI Core, Dhizuku and Virus scanning). You choose whether it shows in Settings, the navigation bar or on Home. The module screens also open from their old places in Settings, even with the hub off.
 *   **Settings → Advanced & diagnostics → Plus APIs**: the shell interceptor and the Plus APIs that are ready (storage, network, process control)
 *   **Settings → Experimental features**: the Plus APIs and features still being built, plus optional look-and-feel choices (Look & motion, greyscale icons, compact cards), all off by default
 *   **Home**: hide or rearrange cards in edit mode
