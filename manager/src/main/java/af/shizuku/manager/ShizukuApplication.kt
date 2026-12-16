@@ -391,9 +391,9 @@ class ShizukuApplication :
             ShizukuSettings.setMigratedToAppCompatLocales()
         }
 
-        // One-time sync so the "Start on boot" toggle (Settings > Behavior) reflects reality from
-        // the first time anyone looks at it - see syncStartOnBootDefaultIfNeeded()'s doc comment.
-        ShizukuSettings.syncStartOnBootDefaultIfNeeded(this)
+        // "Start on boot" is a plain preference now and the boot receiver always stays enabled; this
+        // stores the old disabled-receiver state as the preference, then re-enables the receiver.
+        ShizukuSettings.migrateStartOnBootToPreferenceIfNeeded(this)
         // Before any activity themes itself: Rounded edges / card corner styles -> Corner rounding.
         ShizukuSettings.migrateCornerSettingsIfNeeded()
         // Before the first Plus feature sync sends the firewall state to the server.

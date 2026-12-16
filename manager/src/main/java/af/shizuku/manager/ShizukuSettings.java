@@ -32,6 +32,7 @@ public class ShizukuSettings {
     public static class Keys {
         public static final String KEY_START_ON_BOOT = "start_on_boot";
         public static final String KEY_SYNCED_START_ON_BOOT_DEFAULT = "synced_start_on_boot_default";
+        public static final String KEY_START_ON_BOOT_DECOUPLED = "start_on_boot_decoupled";
         public static final String KEY_WATCHDOG = "watchdog";
         public static final String KEY_WATCHDOG_DEFAULT = "watchdog_default";
         public static final String KEY_WATCHDOG_EXEMPTION_PENDING = "watchdog_exemption_pending";
@@ -848,59 +849,55 @@ public class ShizukuSettings {
         return p != null && p.getBoolean(Keys.KEY_BOOTLOADER_FASTBOOTD_REBOOT_ENABLED, false);
     }
 
+    /**
+     * Whether Shizuku starts itself after a reboot. Stored as a preference; the boot receiver stays
+     * enabled either way, because it also carries the watchdog re-arm, the automation restart, the
+     * ADB TCP reapply, the USB-debugging auto-disable and the SU bridge redeploy, none of which
+     * belong to this switch. Absent reads as on, the earlier default.
+     */
     public static boolean getStartOnBoot(Context context) {
-        ComponentName bootCompleteReceiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
-        int state = context.getPackageManager().getComponentEnabledSetting(bootCompleteReceiver);
-        // COMPONENT_ENABLED_STATE_DEFAULT (nobody has ever called setComponentEnabledSetting on
-        // this component) must fall back to the manifest's own android:enabled="true" declaration,
-        // not read as "off" - otherwise this reports false while BootCompleteReceiver is actually
-        // live and auto-starting on every boot regardless, same bug syncStartOnBootDefaultIfNeeded()
-        // migrates existing installs past. Kept as a real fallback (not just relying on that
-        // one-time migration having run) in case a backup/restore or partial data clear ever loses
-        // the migration flag without also losing the component-enabled-state override.
-        if (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
-            return true;
-        }
-        return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        SharedPreferences prefs = getPreferences();
+        return prefs == null || prefs.getBoolean(Keys.KEY_START_ON_BOOT, true);
     }
 
     public static void setStartOnBoot(Context context, boolean enable) {
+        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
+        setBootReceiverEnabled(context);
+    }
+
+    private static void setBootReceiverEnabled(Context context) {
         ComponentName bootCompleteReceiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
-        context.getPackageManager().setComponentEnabledSetting(
+        PackageManager pm = context.getPackageManager();
+        if (pm.getComponentEnabledSetting(bootCompleteReceiver) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return;
+        pm.setComponentEnabledSetting(
             bootCompleteReceiver,
-            enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP
         );
-        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
     }
 
     /**
-     * getStartOnBoot() reads getComponentEnabledSetting(), which returns COMPONENT_ENABLED_STATE_DEFAULT
-     * (not COMPONENT_ENABLED_STATE_ENABLED) for anyone who has never explicitly touched the "Start on
-     * boot" toggle - even though BootCompleteReceiver's manifest declaration is android:enabled="true",
-     * so it's actually live and DOES auto-start on every boot for those users. That made the Settings
-     * toggle silently report "off" while the boot-triggered start (and its notification) still fired
-     * regardless - the toggle didn't reflect, let alone control, the real behavior. Call once, on first
-     * launch, to make the explicit component-enabled-state match the manifest's declared default so the
-     * toggle is accurate from the first time anyone looks at it; not a behavior change for anyone who
-     * already relies on boot auto-start, since it stays enabled either way.
-     *
-     * This migration guard must NEVER overwrite an explicit DISABLED state - if the user has
-     * already turned off "Start on boot", don't re-enable it even if the migration flag was lost
-     * (e.g. partial backup restore, data clear). Bug #516: the unconditional setStartOnBoot(true)
-     * call was re-enabling boot start after Samsung One UI backup/restore ops reset device-protected
-     * storage, silently undoing the user's preference on the next app launch.
+     * Earlier builds turned "Start on boot" off by disabling the whole BootCompleteReceiver, which
+     * also stopped the watchdog re-arm, the automation restart, the ADB TCP reapply, the boot-time
+     * USB-debugging disable and the SU bridge redeploy after an update. The switch is now a plain
+     * preference and the receiver stays enabled. Once: read what the old state meant (a disabled
+     * receiver is an explicit off, anything else is on unless a stored preference says off), store
+     * it as the preference FIRST, then re-enable the receiver, so nobody who turned it off is turned
+     * back on. Called from Application.onCreate, which also runs for a MY_PACKAGE_REPLACED that the
+     * disabled receiver would otherwise never see.
      */
-    public static void syncStartOnBootDefaultIfNeeded(Context context) {
+    public static void migrateStartOnBootToPreferenceIfNeeded(Context context) {
         SharedPreferences prefs = getPreferences();
-        if (prefs == null || prefs.getBoolean(Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT, false)) return;
-        // Only promote DEFAULT → ENABLED; never touch an explicitly DISABLED component.
+        if (prefs == null || prefs.getBoolean(Keys.KEY_START_ON_BOOT_DECOUPLED, false)) return;
         ComponentName receiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
         int state = context.getPackageManager().getComponentEnabledSetting(receiver);
-        if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
-            setStartOnBoot(context, true);
-        }
-        prefs.edit().putBoolean(Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT, true).apply();
+        boolean effective = state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                && prefs.getBoolean(Keys.KEY_START_ON_BOOT, true);
+        prefs.edit()
+                .putBoolean(Keys.KEY_START_ON_BOOT, effective)
+                .putBoolean(Keys.KEY_START_ON_BOOT_DECOUPLED, true)
+                .commit();
+        setBootReceiverEnabled(context);
     }
 
     /**
