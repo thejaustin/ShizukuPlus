@@ -46,7 +46,7 @@
             android:key="dhizuku_limited_mode"
             android:title="@string/settings_dhizuku_limited_mode_title"
             android:summary="@string/settings_dhizuku_limited_mode_summary"
-            android:icon="@drawable/ic_admin_panel_settings_24"
+            android:icon="@drawable/ic_shield_person_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 
