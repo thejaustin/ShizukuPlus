@@ -41,12 +41,12 @@
             android:key="update_app_database"
             android:title="@string/settings_update_app_database"
             android:summary="@string/settings_update_app_database_summary"
-            android:icon="@drawable/ic_autorenew" />
+            android:icon="@drawable/ic_database_24" />
 
         <af.shizuku.manager.settings.ConnectedButtonGroupPreference
             android:key="update_channel"
             android:title="@string/settings_update_channel_title"
-            android:icon="@drawable/ic_science_24"
+            android:icon="@drawable/ic_alt_route_24"
             android:entries="@array/update_channel_entries"
             android:entryValues="@array/update_channel_values"
             android:defaultValue="stable" />
@@ -68,7 +68,7 @@
             android:entryValues="@array/update_check_interval_values"
             android:defaultValue="0"
             android:summary="%s"
-            android:icon="@drawable/ic_notifications_24" />
+            android:icon="@drawable/ic_schedule_24" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
