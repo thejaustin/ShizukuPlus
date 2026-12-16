@@ -167,27 +167,10 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_advanced, rootKey)
         val context = requireContext()
 
-        findPreference<androidx.preference.TwoStatePreference>(ShizukuSettings.Keys.KEY_CRASH_REPORTING)?.apply {
-            isChecked = ShizukuSettings.isCrashReportingEnabled()
-            setOnPreferenceChangeListener { _, newValue ->
-                val on = newValue == true
-                if (on &&
-                    !af.shizuku.manager.plugin.PluginManager
-                        .isSentryPluginInstalled(requireContext())
-                ) {
-                    // Guide the user through the privacy-first plugin intro & setup flow
-                    PluginSystemIntroDialog.openOrShowIntro(requireContext())
-                    return@setOnPreferenceChangeListener false
-                }
-                ShizukuSettings.setCrashReportingEnabled(on)
-                if (on) {
-                    (requireActivity().application as? af.shizuku.manager.ShizukuApplication)?.initializeTelemetryPlugin()
-                } else {
-                    af.shizuku.telemetry.Telemetry
-                        .detach()
-                }
-                true
-            }
+        // Crash reporting lives on the Sentry plugin screen; the stored key is unchanged.
+        findPreference<Preference>("moved_crash_reporting_module")?.setOnPreferenceClickListener {
+            SettingsActivity.openSentryPlugin(it.context)
+            true
         }
 
         findPreference<Preference>("service_doctor")?.setOnPreferenceClickListener {
