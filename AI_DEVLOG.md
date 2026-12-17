@@ -1965,3 +1965,9 @@ coordinator_root fix (carried to Apr 23).
 - **Wireless debugging off = user stop (Shizuku-Next #353)**: added Behavior toggle **"Pause restart when wireless debugging turns off"** (`stop_on_wireless_adb_off`, default on) and an `adb_wifi_enabled` `ContentObserver` in `ReconnectTrigger` (`1 -> 0` while on Wi-Fi/hotspot outside `STARTING` and outside Shizuku+'s own `SettingsHelper` writes marks `UserStopFlag` and cancels `AdbStartWorker`; `WirelessAdbUserStopTest`, 7/7).
 - **Android 17 `stopTcp`**: `AdbStarter.stopTcp()` now skips its `ADB_ENABLED == 0` early-return on `SDK_INT >= 37`, where Android 17 redacts `ADB_ENABLED` to `0`.
 - **Release & changelog prep**: filled missing `CHANGELOG.md` entries since `13.7.0.r3511` (`#741` tar restore vetting, `#743` per-call sub-binder checks, palette styles & onboarding colours, top-bar stop / quick-move Undo / layout-editor hide setting) and added `--paginate` to `app.yml`'s `PREV_STABLE` lookup so future stable releases still find `v13.6.0.r2551` past page 1 (>100 prereleases).
+
+## 2026-12-17 — Sentry fixes, where we left off
+- Wiki master ae455ca pushed; `next-release` (70c4bbe) held for release.
+- a7c4ce16 + 38f046bd + 8a66a7c8 (unpushed): compat hub treats vendor `Failure [-NN]`, EXIT:137 and DeadObject as expected with a generic toast (SHIZUKUPLUS-9N); Pie server uses GET_SIGNATURES, and the user-service token / restore staging name no longer need SecureRandom (SHIZUKUPLUS-C2, also seen on 8.1 with `javacrypto not found`). API 416305e on fix/process-holder-leak carries the token fallback.
+- Push order when told: API fix/process-holder-leak (153d27a, 416305e) → feat/sentry-plugin-system → wiki next-release at release. Don't resolve Sentry issues without asking.
+- Untested on device: the C2 path can't reproduce on Android 16.
