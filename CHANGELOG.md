@@ -82,8 +82,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
-- **Older phones: apps can use Shizuku+ services again** — on some Android 8.1 and 9 phones, an app starting a Shizuku+ background service could crash Shizuku+. It now keeps running.
-- **Clearer message when the system refuses the compatibility helper install** — if the phone's installer rejects it with its own error code, or the install is interrupted, you get a short explanation instead of a generic error.
+- **Fewer crashes on older phones** — on some Android 8.1 and 9 phones, Shizuku+ no longer crashes when an app starts its background service.
+- **Clearer compatibility helper install errors** — if the phone's installer rejects the helper with its own error code, or another Shizuku fork already uses its name, the message says so.
 - **Start on boot only controls the start** — Turning it off no longer also stops the Watchdog, automations, USB-debugging auto-disable and SU Bridge setup after a reboot. Your current choice is kept.
 - **Device hardening shows its parts** — Device hardening now has four switches under it: keep Shizuku+ out of battery limits, stage the starter binary, lift the system-wide phantom-process limit, and exempt Termux and other companion apps from Doze. The last two change things outside Shizuku+, so they start off on new installs; updates keep what you had.
 - **Clearer root-compatibility settings** — With Shell accelerator off, the SU Bridge and root-mocking settings are greyed out and say so, with a link to the switch.

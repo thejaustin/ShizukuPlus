@@ -333,6 +333,7 @@ class ShizukuCompanionViewHolder(
                                     "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
                                     "INSTALL_FAILED_VERSION_DOWNGRADE",
                                     "INSTALL_FAILED_DUPLICATE_PERMISSION",
+                                    "INSTALL_FAILED_CONFLICTING_PROVIDER",
                                     "redeclare permission",
                                 ).any { installOutput.contains(it) }
                         if (expected) {
@@ -372,9 +373,10 @@ class ShizukuCompanionViewHolder(
                             installOutput.contains("INSTALL_FAILED_VERSION_DOWNGRADE") ->
                                 Toast.makeText(v.context, R.string.compat_hub_install_fail_downgrade, Toast.LENGTH_LONG).show()
                             installOutput.contains("INSTALL_FAILED_DUPLICATE_PERMISSION") ||
+                                installOutput.contains("INSTALL_FAILED_CONFLICTING_PROVIDER") ||
                                 installOutput.contains("redeclare permission") -> {
                                 val owner =
-                                    Regex("already owned by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
+                                    Regex("already (?:owned|used) by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
                                         ?: v.context.getString(R.string.compat_hub_install_fail_permission_owner_unknown)
                                 Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_permission_conflict, owner), Toast.LENGTH_LONG).show()
                             }
