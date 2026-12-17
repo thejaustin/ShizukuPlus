@@ -32,6 +32,9 @@ class ShizukuCompanionViewHolder(
     private val homeModel: HomeViewModel,
 ) : BaseViewHolder<Pair<Boolean, Boolean>>(containerBinding.root) {
     companion object {
+        /** `Failure [-99]` with no INSTALL_FAILED name: a vendor installer code, not an AOSP one. */
+        private val OEM_INSTALL_CODE = Regex("""Failure \[(-\d+)]""")
+
         fun creator(
             scope: CoroutineScope,
             homeModel: HomeViewModel,
@@ -311,6 +314,11 @@ class ShizukuCompanionViewHolder(
                         val expected =
                             installOutput.isBlank() ||
                                 installOutput.contains("no privileged access") ||
+                                // Shizuku+ died or the shell was killed mid-install.
+                                installOutput.contains("DeadObjectException") ||
+                                installOutput.contains("EXIT:137") ||
+                                // A bare negative code is an OEM installer refusal (ColorOS -99).
+                                OEM_INSTALL_CODE.containsMatchIn(installOutput) ||
                                 listOf(
                                     "INSTALL_FAILED_USER_RESTRICTED",
                                     "INSTALL_FAILED_ABORTED",
@@ -369,6 +377,13 @@ class ShizukuCompanionViewHolder(
                                     Regex("already owned by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
                                         ?: v.context.getString(R.string.compat_hub_install_fail_permission_owner_unknown)
                                 Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_permission_conflict, owner), Toast.LENGTH_LONG).show()
+                            }
+                            installOutput.contains("DeadObjectException") ||
+                                installOutput.contains("EXIT:137") ->
+                                Toast.makeText(v.context, R.string.compat_hub_install_fail, Toast.LENGTH_SHORT).show()
+                            OEM_INSTALL_CODE.containsMatchIn(installOutput) -> {
+                                val code = OEM_INSTALL_CODE.find(installOutput)!!.groupValues[1]
+                                Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_oem, code), Toast.LENGTH_LONG).show()
                             }
                             installOutput.contains("INSTALL_FAILED_USER_RESTRICTED") ||
                                 installOutput.contains("INSTALL_FAILED_VERIFICATION_FAILURE") ||

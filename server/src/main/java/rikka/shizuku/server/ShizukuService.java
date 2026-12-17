@@ -746,7 +746,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @SuppressWarnings("deprecation")
     private static Signature[] currentSigners(String packageName) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // On Pie, GET_SIGNING_CERTIFICATES parcels the signers' public keys as serialized Conscrypt
+        // objects. Reading them in app_process fails to link NativeCrypto and poisons the security
+        // providers, so every later UUID.randomUUID() throws (SHIZUKUPLUS-C2). GET_SIGNATURES leaves
+        // signingInfo null there and carries no key objects.
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
             PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES, 0);
             if (pi == null || pi.signingInfo == null) return null;
             return pi.signingInfo.hasMultipleSigners()
