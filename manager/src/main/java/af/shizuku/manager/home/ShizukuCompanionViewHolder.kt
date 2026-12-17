@@ -32,7 +32,7 @@ class ShizukuCompanionViewHolder(
     private val homeModel: HomeViewModel,
 ) : BaseViewHolder<Pair<Boolean, Boolean>>(containerBinding.root) {
     companion object {
-        /** `Failure [-99]` with no INSTALL_FAILED name: a vendor installer code, not an AOSP one. */
+        /** `Failure [-99]` with no INSTALL_FAILED name: a vendor-specific installer code. */
         private val OEM_INSTALL_CODE = Regex("""Failure \[(-\d+)]""")
 
         fun creator(
