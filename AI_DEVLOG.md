@@ -1968,6 +1968,6 @@ coordinator_root fix (carried to Apr 23).
 
 ## 2026-12-17 — Sentry fixes, where we left off
 - Wiki master ae455ca pushed; `next-release` (70c4bbe) held for release.
-- a7c4ce16 + 38f046bd + 8a66a7c8 (unpushed): compat hub treats vendor `Failure [-NN]`, EXIT:137 and DeadObject as expected with a generic toast (SHIZUKUPLUS-9N); Pie server uses GET_SIGNATURES, and the user-service token / restore staging name no longer need SecureRandom (SHIZUKUPLUS-C2, also seen on 8.1 with `javacrypto not found`). API 416305e on fix/process-holder-leak carries the token fallback.
-- Push order when told: API fix/process-holder-leak (153d27a, 416305e) → feat/sentry-plugin-system → wiki next-release at release. Don't resolve Sentry issues without asking.
+- a7c4ce16 + 38f046bd + 8a66a7c8 (unpushed): compat hub treats vendor `Failure [-NN]`, EXIT:137 and DeadObject as expected with a generic toast (SHIZUKUPLUS-9N); Pie server uses GET_SIGNATURES, and the user-service token / restore staging name no longer need SecureRandom (SHIZUKUPLUS-C2, also seen on 8.1 with `javacrypto not found`). API 416305e + 08dd8fc (/dev/urandom) on fix/process-holder-leak carry the token fallback. 61f7b42b adds CONFLICTING_PROVIDER as expected.
+- Push order when told: API fix/process-holder-leak (153d27a, 416305e, 08dd8fc) → feat/sentry-plugin-system → wiki next-release at release. Don't resolve Sentry issues without asking.
 - Untested on device: the C2 path can't reproduce on Android 16.
