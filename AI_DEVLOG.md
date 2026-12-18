@@ -1978,3 +1978,11 @@ coordinator_root fix (carried to Apr 23).
 - ObtainiumPlus 5C: knock-on from 5D/5E, fixed by ec9e0bfac on feat/upstream-deps-m3e-2026-12; leave open for the next release.
 - vscreen on r3634 (partial): Home, Settings, About, the What's New → Feature Tour sequence (no crash, but it never hit the BZ state-saved path, so BZ is unverified) and the icon flag. Not tested: module screens/redirects, hardening children, shell accelerator grey-out, crash reporting redirect, start_on_boot, compat hub toasts. D4/CZ/D0 compile-only. D1 is r3303 (old build), not a regression. Found that toggling a recreate-flag in Experimental (icon set) dropped to the Settings root: FloatingNavBar set selectedItemId with the reselect listener still attached, which pops the back stack. Fixed by clearing that listener during programmatic selection.
 - Tip: the last rows of Experimental sit under the floating nav; scroll before tapping them in vscreen. The phone ran at devctl crit (heat) the whole session.
+
+### 2026-12-17 (late)
+- Tests: server 189/189 pass locally. Manager: 188 pass; the 54 failures (and database's 8) are all UnsatisfiedLinkError, the native libraries Robolectric/Conscrypt can't load on the phone. Full `spotlessCheck` passes after db56135a (formatting only).
+- d80a868a: the Plugins and Sentry plugin pages keep their scroll position when they rebuild (shared `keepingScrollPosition`). FakeAdbClientHandler refuses shell opens while the binder isn't received (SHIZUKUPLUS-CQ; events are from r3258, the fix is still worth having). Compile-only, not device-tested.
+- Audited settings for "a toggle must stay in place": the recreate paths share e957f4d2's fix; `highlight_key` is already consumed once; `themeVersion` only redraws the top bar. Personalization's recreate toggles are not device-checked.
+- CT (settings put pre-write NPE) is still open. The current code can't send it: the server Logger forwards only ERROR and the manager turns WARN into breadcrumbs, and r3511 had both. Likely a server process from an older build still running after the update (same theme as AF-1306). Not confirmed.
+- Not examined yet: AM/D2/B5 timeouts.
+- Design research direction recorded (One UI one-handed motion, Samsung/Google APK study, M3E fluid animations, shared setting-preview frame); to run as its own session before any more Plus Expressive picks.
