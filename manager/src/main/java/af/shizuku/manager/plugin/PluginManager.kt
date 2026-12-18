@@ -237,9 +237,15 @@ object PluginManager {
                 //    runtime (DEX and JS). Fails closed when no key is pinned.
                 val entryClass = if (descriptor.runtime == PluginRuntime.DEX) pinnedEntry.orEmpty() else descriptor.entryClass
                 if (!verifyDescriptorSignature(
-                        descriptor.id, descriptor.version, descriptor.versionCode, descriptor.runtime,
-                        entryClass, descriptor.minAppVersionCode, descriptor.sha256,
-                        descriptor.permissions, descriptor.signature,
+                        descriptor.id,
+                        descriptor.version,
+                        descriptor.versionCode,
+                        descriptor.runtime,
+                        entryClass,
+                        descriptor.minAppVersionCode,
+                        descriptor.sha256,
+                        descriptor.permissions,
+                        descriptor.signature,
                     )
                 ) {
                     tempFile.delete()
@@ -305,7 +311,14 @@ object PluginManager {
         if (pinnedKey.isEmpty() || signature.isBlank() || sha256.isBlank()) return false
         val message =
             PluginSignatureVerifier.signedMessage(
-                id, version, versionCode, runtime, entryClass, minAppVersionCode, sha256, permissions,
+                id,
+                version,
+                versionCode,
+                runtime,
+                entryClass,
+                minAppVersionCode,
+                sha256,
+                permissions,
             )
         return PluginSignatureVerifier.verifyEd25519(message, signature, pinnedKey)
     }
@@ -356,9 +369,15 @@ object PluginManager {
                 actualSha.equals(record.sha256, ignoreCase = true) &&
                 (record.entryClass.isBlank() || record.entryClass == pinnedEntry) &&
                 verifyDescriptorSignature(
-                    record.id, record.version, record.versionCode, record.runtime,
-                    pinnedEntry, record.minAppVersionCode, record.sha256,
-                    record.permissions, record.signature,
+                    record.id,
+                    record.version,
+                    record.versionCode,
+                    record.runtime,
+                    pinnedEntry,
+                    record.minAppVersionCode,
+                    record.sha256,
+                    record.permissions,
+                    record.signature,
                 )
         if (!intact) {
             val err = "Plugin integrity check failed; please reinstall"

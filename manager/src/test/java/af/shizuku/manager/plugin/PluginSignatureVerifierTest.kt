@@ -88,7 +88,10 @@ class PluginSignatureVerifierTest {
 
     @Test
     fun `verifySha256 rejects empty expected hash`() {
-        val f = java.io.File.createTempFile("plug", ".bin").apply { writeText("x") }
+        val f =
+            java.io.File
+                .createTempFile("plug", ".bin")
+                .apply { writeText("x") }
         assertFalse(PluginSignatureVerifier.verifySha256(f, ""))
         f.delete()
     }

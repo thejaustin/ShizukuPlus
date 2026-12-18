@@ -172,7 +172,6 @@ class DhizukuModuleFragment : BaseSettingsFragment() {
             }
             true
         }
-
     }
 
     private fun isDeviceOwnerActive(ctx: Context): Boolean =

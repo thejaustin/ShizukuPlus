@@ -426,7 +426,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     @DrawableRes
     private fun barIcon(
         @DrawableRes res: Int,
-    ): Int = af.shizuku.manager.settings.ExperimentalIcons.navTab(res)
+    ): Int =
+        af.shizuku.manager.settings.ExperimentalIcons
+            .navTab(res)
 
     private fun attachSelectListener(
         activity: Activity,

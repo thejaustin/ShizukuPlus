@@ -32,9 +32,14 @@ class PluginSigningFixtureTest {
     ): ByteArray =
         // Same inputs PluginManager.install uses: DEX plugins sign the pinned entry class.
         PluginSignatureVerifier.signedMessage(
-            d.id, d.version, d.versionCode, d.runtime,
+            d.id,
+            d.version,
+            d.versionCode,
+            d.runtime,
             if (d.runtime == PluginRuntime.DEX) PluginManager.SENTRY_ENTRY_CLASS else d.entryClass,
-            d.minAppVersionCode, sha, d.permissions,
+            d.minAppVersionCode,
+            sha,
+            d.permissions,
         )
 
     private fun accepts(

@@ -1,8 +1,8 @@
 package af.shizuku.manager.settings
 
-import af.shizuku.manager.plugin.modules.AiCoreModule
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.plugin.modules.AiCoreModule
 import android.content.Context
 import org.xmlpull.v1.XmlPullParser
 import timber.log.Timber
