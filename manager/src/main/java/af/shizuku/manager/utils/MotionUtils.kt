@@ -35,12 +35,20 @@ object MotionUtils {
      * Spatial springs may overshoot; use an Effects spring for alpha and colour. A context without
      * a Material3 theme gets a plain no-bounce spring instead of MDC's exception.
      */
+    private val SPATIAL_SPRINGS =
+        setOf(
+            MaterialR.attr.motionSpringFastSpatial,
+            MaterialR.attr.motionSpringDefaultSpatial,
+            MaterialR.attr.motionSpringSlowSpatial,
+        )
+
+    /** The theme's spring for [attr] (which holds the design theme), tuned by the Feel setting. */
     fun spring(
         context: Context,
         @AttrRes attr: Int,
     ): SpringForce =
         try {
-            MaterialMotion.resolveThemeSpringForce(context, attr, 0)
+            DesignMotion.adjust(MaterialMotion.resolveThemeSpringForce(context, attr, 0), attr in SPATIAL_SPRINGS)
         } catch (e: IllegalArgumentException) {
             SpringForce()
                 .setStiffness(SpringForce.STIFFNESS_MEDIUM)

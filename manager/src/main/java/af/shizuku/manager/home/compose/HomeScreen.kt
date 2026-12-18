@@ -77,11 +77,16 @@ fun HomeScreen(
     // statusBars as 0 still give us the correct top offset and the icons remain clickable.
     val statusBarPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
-    // When one-handed or One UI: expanded viewing area occupies ~38% of screen height,
-    // letting the thumb reach the interaction zone below. Otherwise stay at a flat 64dp bar.
+    // When one-handed or One UI: expanded viewing area occupies ~38% of screen height (or the
+    // Appearance height setting while design themes are on; One UI's own is 36%), letting the
+    // thumb reach the interaction zone below. Otherwise stay at a flat 64dp bar.
     val expandedHeight =
         if (isOneHanded || isOneUi) {
-            (screenHeightDp * 0.38f).coerceIn(240.dp, 360.dp)
+            (
+                screenHeightDp *
+                    af.shizuku.manager.ShizukuSettings
+                        .getOneHandedHeaderFraction()
+            ).coerceIn(240.dp, 420.dp)
         } else {
             64.dp
         }

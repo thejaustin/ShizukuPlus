@@ -90,6 +90,15 @@
             android:defaultValue="false"
             app:badgeType="experimental" />
 
+        <!-- Shows Design theme, Feel and the one-handed header height in Appearance > Motion. -->
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="experimental_design_themes"
+            android:title="@string/settings_experimental_design_themes_title"
+            android:summary="@string/settings_experimental_design_themes_summary"
+            android:icon="@drawable/ic_animation_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="expressive_controls_preview"
             android:title="@string/settings_expressive_controls_preview_title"

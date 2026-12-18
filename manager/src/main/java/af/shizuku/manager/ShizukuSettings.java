@@ -248,6 +248,16 @@ public class ShizukuSettings {
         public static final String KEY_EXPRESSIVE_CONTROLS_PREVIEW = "expressive_controls_preview";
         /** Personalization: Material 3 Expressive (springy) vs Standard motion scheme. Default on. */
         public static final String KEY_EXPRESSIVE_MOTION_SCHEME = "expressive_motion_scheme";
+        /** Experimental: shows the design theme, Feel and one-handed motion rows in Appearance. */
+        public static final String KEY_EXPERIMENTAL_DESIGN_THEMES = "experimental_design_themes";
+        /** Appearance: standard / expressive / expressive_plus / oneui. Unset reads the old switch above. */
+        public static final String KEY_DESIGN_THEME = "design_theme";
+        /** Appearance: default / softer / snappier / bouncy tuning on top of the design theme. */
+        public static final String KEY_MOTION_FEEL = "motion_feel";
+        /** Appearance: "follow" the design theme, or a design theme of its own for one-handed mode. */
+        public static final String KEY_ONE_HANDED_MOTION = "one_handed_motion";
+        /** Appearance: one-handed big title area as a percentage of the screen height, "25".."50". */
+        public static final String KEY_ONE_HANDED_HEADER_HEIGHT = "one_handed_header_height";
         /** Personalization: wavy vs flat progress indicators. Default off (flat). */
         public static final String KEY_WAVY_PROGRESS = "wavy_progress";
         /** Experimental: dropping a Home card you moved by holding it leaves edit mode again. */
@@ -494,8 +504,61 @@ public class ShizukuSettings {
      * Off (and animator scale 0, via getAnimationDurationScale) still wins, and Off falls back to Standard.
      */
     public static boolean isExpressiveMotionScheme() {
-        return isExpressiveAnimationsEnabled()
-                && getPreferences().getBoolean(Keys.KEY_EXPRESSIVE_MOTION_SCHEME, true);
+        return !"standard".equals(getDesignTheme());
+    }
+
+    public static boolean isExperimentalDesignThemesEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_DESIGN_THEMES, false);
+    }
+
+    /**
+     * The motion design theme: standard, expressive, expressive_plus or oneui. Only read while the
+     * Experimental "Design themes" row is on; otherwise (and for backups from before it existed)
+     * the old Expressive motion switch decides between expressive and standard. Animations Off
+     * always gives standard.
+     */
+    public static String getDesignTheme() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "expressive";
+        if (!isExpressiveAnimationsEnabled()) return "standard";
+        if (isExperimentalDesignThemesEnabled()) {
+            String v = p.getString(Keys.KEY_DESIGN_THEME, null);
+            if ("standard".equals(v) || "expressive".equals(v) || "expressive_plus".equals(v) || "oneui".equals(v)) {
+                return v;
+            }
+        }
+        return p.getBoolean(Keys.KEY_EXPRESSIVE_MOTION_SCHEME, true) ? "expressive" : "standard";
+    }
+
+    public static String getMotionFeel() {
+        SharedPreferences p = getPreferences();
+        if (p == null || !isExperimentalDesignThemesEnabled()) return "default";
+        String v = p.getString(Keys.KEY_MOTION_FEEL, "default");
+        return v == null ? "default" : v;
+    }
+
+    /** One-handed mode's own design theme, or the app's when it follows (or the row is hidden). */
+    public static String getOneHandedDesignTheme() {
+        SharedPreferences p = getPreferences();
+        String app = getDesignTheme();
+        if (p == null || !isExperimentalDesignThemesEnabled() || !isExpressiveAnimationsEnabled()) {
+            return app;
+        }
+        String v = p.getString(Keys.KEY_ONE_HANDED_MOTION, "follow");
+        return v == null || "follow".equals(v) ? app : v;
+    }
+
+    /** One-handed big title share of the screen height; 0.38 (the old fixed value) while the row is hidden. */
+    public static float getOneHandedHeaderFraction() {
+        SharedPreferences p = getPreferences();
+        if (p == null || !isExperimentalDesignThemesEnabled()) return 0.38f;
+        try {
+            int pct = Integer.parseInt(p.getString(Keys.KEY_ONE_HANDED_HEADER_HEIGHT, "36"));
+            return Math.max(25, Math.min(50, pct)) / 100f;
+        } catch (NumberFormatException e) {
+            return 0.36f;
+        }
     }
 
     public static boolean isHapticFeedbackEnabled() {

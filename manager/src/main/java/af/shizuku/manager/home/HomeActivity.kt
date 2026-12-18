@@ -367,6 +367,9 @@ open class HomeActivity :
                 isExpressiveMotion =
                     af.shizuku.manager.ShizukuSettings
                         .isExpressiveMotionScheme(),
+                motionScheme =
+                    af.shizuku.manager.utils.DesignMotion
+                        .composeScheme(),
                 darkTheme = androidx.compose.foundation.isSystemInDarkTheme(),
                 isBlackNightTheme =
                     af.shizuku.manager.app.ThemeHelper

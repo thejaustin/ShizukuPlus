@@ -690,4 +690,72 @@
         <item name="motionSpringSlowEffects">@style/Motion.Material3.Spring.Standard.Slow.Effects</item>
     </style>
 
+    <!-- Design theme Expressive Plus: our livelier spatial springs. Values must match DesignMotion.THEMES (DesignMotionTest checks). -->
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.FastSpatial" parent="">
+        <item name="stiffness">1000</item>
+        <item name="damping">0.62</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.DefaultSpatial" parent="">
+        <item name="stiffness">450</item>
+        <item name="damping">0.74</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.SlowSpatial" parent="">
+        <item name="stiffness">240</item>
+        <item name="damping">0.78</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.FastEffects" parent="">
+        <item name="stiffness">4200</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.DefaultEffects" parent="">
+        <item name="stiffness">1800</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.ExpressivePlus.SlowEffects" parent="">
+        <item name="stiffness">900</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="ThemeOverlay.Motion.ExpressivePlus" parent="">
+        <item name="motionSpringFastSpatial">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.FastSpatial</item>
+        <item name="motionSpringDefaultSpatial">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.DefaultSpatial</item>
+        <item name="motionSpringSlowSpatial">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.SlowSpatial</item>
+        <item name="motionSpringFastEffects">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.FastEffects</item>
+        <item name="motionSpringDefaultEffects">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.DefaultEffects</item>
+        <item name="motionSpringSlowEffects">@style/Motion.ShizukuPlus.Spring.ExpressivePlus.SlowEffects</item>
+    </style>
+
+    <!-- Design theme One UI: critically damped springs matching One UI's measured timings. Values must match DesignMotion.THEMES. -->
+    <style name="Motion.ShizukuPlus.Spring.OneUi.FastSpatial" parent="">
+        <item name="stiffness">375</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.OneUi.DefaultSpatial" parent="">
+        <item name="stiffness">166</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.OneUi.SlowSpatial" parent="">
+        <item name="stiffness">111</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.OneUi.FastEffects" parent="">
+        <item name="stiffness">3360</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.OneUi.DefaultEffects" parent="">
+        <item name="stiffness">1500</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="Motion.ShizukuPlus.Spring.OneUi.SlowEffects" parent="">
+        <item name="stiffness">375</item>
+        <item name="damping">1</item>
+    </style>
+    <style name="ThemeOverlay.Motion.OneUi" parent="">
+        <item name="motionSpringFastSpatial">@style/Motion.ShizukuPlus.Spring.OneUi.FastSpatial</item>
+        <item name="motionSpringDefaultSpatial">@style/Motion.ShizukuPlus.Spring.OneUi.DefaultSpatial</item>
+        <item name="motionSpringSlowSpatial">@style/Motion.ShizukuPlus.Spring.OneUi.SlowSpatial</item>
+        <item name="motionSpringFastEffects">@style/Motion.ShizukuPlus.Spring.OneUi.FastEffects</item>
+        <item name="motionSpringDefaultEffects">@style/Motion.ShizukuPlus.Spring.OneUi.DefaultEffects</item>
+        <item name="motionSpringSlowEffects">@style/Motion.ShizukuPlus.Spring.OneUi.SlowEffects</item>
+    </style>
+
 </resources>
