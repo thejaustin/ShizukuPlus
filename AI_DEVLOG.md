@@ -1997,4 +1997,5 @@ coordinator_root fix (carried to Apr 23).
 - vscreen on r3642 (built over the installed app): gate toggles in place; rows show/hide; "Expressive+" fits; summaries and preview label update live without scrolling; gate off restores the old switch. User's settings put back (gate off, Expressive). Frame capture is too coarse to judge spring shape: the feel of each theme still needs a human look.
 - The build script couldn't restart the server (it runs as root, pid 10149); the manager-side change didn't need it.
 - Next (phase 2): one_handed_motion row + wiring (`getOneHandedDesignTheme` unused), one-handed header collapse/snap, fluid controls behind sub-toggles, shared preview frame. Rerun the Google design study first (the Haiku run hit the rate limit).
+- Follow-up commit: the 420dp header cap now applies only with the gate on (gate off keeps 360dp); DesignMotionTest checks composeScheme output, 15/15. The header height slider was not looked at on the phone.
 - Unpushed. Push order when told: API fix/process-holder-leak → feat/sentry-plugin-system → feat/expressive-plus → wiki next-release.
