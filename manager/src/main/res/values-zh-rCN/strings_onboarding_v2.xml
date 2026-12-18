@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_v2_page_position">第 %1$d 页，共 %2$d 页</string>
+    <string name="onboarding_v2_setup_suggested">推荐用于此手机</string>
+    <string name="onboarding_v2_setup_other_ways">其他启动方式</string>
+    <string name="onboarding_v2_status_starting">正在启动</string>
+    <string name="onboarding_v2_status_failed">启动失败</string>
+    <string name="onboarding_v2_status_not_running">未在运行</string>
+    <string name="onboarding_v2_status_blocked">需先完成一步</string>
+    <string name="onboarding_v2_setup_starting_title">正在启动 %1$s…</string>
+    <string name="onboarding_v2_setup_starting_desc">这需要几秒钟。</string>
+    <string name="onboarding_v2_setup_failed_title">未能启动</string>
+    <string name="onboarding_v2_setup_failed_desc">请重试，或打开服务医生查看问题所在。</string>
+    <string name="onboarding_v2_setup_retry">重试</string>
+    <string name="onboarding_v2_setup_open_doctor">打开服务医生</string>
+    <string name="onboarding_v2_setup_root_title">使用 root 启动</string>
+    <string name="onboarding_v2_setup_old_android_title">无线配对需要 Android 11</string>
+    <string name="onboarding_v2_setup_old_android_desc">此手机运行的是 Android %1$s。用电脑执行一条 ADB 命令启动一次即可。之后它可以自行恢复运行，直到手机重新启动。</string>
+    <string name="onboarding_v2_setup_dev_off_title">开启开发者选项</string>
+    <string name="onboarding_v2_setup_dev_off_desc">在设置中打开“关于手机”（部分手机在“软件信息”下），连续点击“版本号”7 次，然后回到这里。</string>
+    <string name="onboarding_v2_setup_open_about">打开关于手机</string>
+    <string name="onboarding_v2_setup_wifi_off_title">连接到 Wi-Fi</string>
+    <string name="onboarding_v2_setup_wifi_off_desc">无线调试仅在手机连接 Wi-Fi 时可用。它不需要联网，也不会通过网络发送任何内容。</string>
+    <string name="onboarding_v2_setup_open_wifi">打开 Wi-Fi 设置</string>
+    <string name="onboarding_v2_setup_pair_title">配对此手机</string>
+    <string name="onboarding_v2_setup_pair_desc">只需一步。Android 会显示配对码，在这里输入即可，无需电脑。</string>
+    <string name="onboarding_v2_setup_start_title">启动 %1$s</string>
+    <string name="onboarding_v2_setup_start_desc">此手机已配对。启动需要开启无线调试并连接 Wi-Fi。</string>
+    <string name="onboarding_v2_setup_pair_again">重新配对</string>
+    <string name="onboarding_v2_preview_card_title">服务</string>
+    <string name="onboarding_v2_preview_notification_header">%1$s · 现在</string>
+    <string name="onboarding_v2_preview_notification_title">服务已停止</string>
+    <string name="onboarding_v2_preview_notification_text">点按“启动”即可恢复。</string>
+    <string name="onboarding_v2_preview_a11y_off">预览：不显示额外内容。安全警告仍会显示。</string>
+    <string name="onboarding_v2_preview_a11y_quiet">预览：主屏幕上会显示一个小标签，提示有事需要你处理。</string>
+    <string name="onboarding_v2_preview_a11y_balanced">预览：主屏幕上会显示一张卡片，提示服务已停止，并带有“修复”按钮。</string>
+    <string name="onboarding_v2_preview_a11y_active">预览：主屏幕上显示同样的卡片，另有一条服务已停止的通知。</string>
+</resources>
