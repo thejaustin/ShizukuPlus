@@ -109,7 +109,9 @@ class AboutSettingsFragment : BaseSettingsFragment() {
                         Timber.w(e, "Failed to fetch releases for in-app changelog")
                         emptyList()
                     }
-                if (isAdded && !isDetached) {
+                // The fetch can outlast the screen: the user may have left (e.g. into the feature
+                // tour) and the state is saved by then, when show() throws (SHIZUKUPLUS-BZ).
+                if (isAdded && !isDetached && !activity.supportFragmentManager.isStateSaved) {
                     ChangelogDialogFragment
                         .newInstance(releases, currentTag)
                         .show(activity.supportFragmentManager, ChangelogDialogFragment.TAG)

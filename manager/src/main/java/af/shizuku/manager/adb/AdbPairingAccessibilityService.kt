@@ -15,6 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,6 +54,13 @@ class AdbPairingAccessibilityService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // Node lookups are binder calls into the app that owns the window; a busy Settings process can
+    // hold them for seconds (SHIZUKUPLUS-D4, getSource on HyperOS). Scans run here, one at a time,
+    // off the main thread, and only the newest event is kept while one is running.
+    private val scanDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val pendingEvents = Channel<AccessibilityEvent>(Channel.CONFLATED)
+
+    @Volatile
     private var pairingStarted = false
     private var connectedAt = 0L
 
@@ -92,6 +100,17 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         // No "monitoring" toast: the service can be switched on from outside Shizuku+, and the
         // pairing notification already says it is waiting for a code.
 
+        serviceScope.launch(scanDispatcher) {
+            for (event in pendingEvents) {
+                if (pairingStarted) break
+                val root =
+                    runCatching { event.source?.let { rootOf(it) } }.getOrNull()
+                        ?: rootInActiveWindow
+                        ?: continue
+                scan(root)
+            }
+        }
+
         connectedAt = SystemClock.elapsedRealtime()
         lastEventAt = connectedAt
         // Turn off when the user stops using Settings for a minute (or after five minutes at most),
@@ -103,7 +122,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                 // The dialog may show the code before mDNS resolves its port and then send no
                 // further events: look again once the port is known.
                 if (AdbPairingService.discoveredPairingPort > 0) {
-                    rootInActiveWindow?.let { scan(it) }
+                    withContext(scanDispatcher) { rootInActiveWindow?.let { scan(it) } }
                     if (pairingStarted) return@launch
                 }
                 val now = SystemClock.elapsedRealtime()
@@ -127,9 +146,10 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         lastEventAt = SystemClock.elapsedRealtime()
 
         // Look at the whole window the event came from: the code and the IP:port are separate
-        // views of the same dialog, and both must come from it.
-        val root = event.source?.let { rootOf(it) } ?: rootInActiveWindow ?: return
-        scan(root)
+        // views of the same dialog, and both must come from it. The platform recycles the event
+        // after this returns, so the scan gets a copy.
+        @Suppress("DEPRECATION")
+        pendingEvents.trySend(AccessibilityEvent.obtain(event))
     }
 
     private fun scan(root: AccessibilityNodeInfo) {
@@ -273,8 +293,8 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         visit: (String) -> Boolean,
     ): Boolean {
         if (node == null || depth > 15) return false // bounded: some OEM trees are deep
-        // Also bounded in breadth: this runs on the main thread for every content change, and
-        // large Settings trees caused ANRs (SHIZUKUPLUS-C7). The pairing dialog is small.
+        // Also bounded in breadth: large Settings trees made scans slow (SHIZUKUPLUS-C7, ANRs
+        // while scans still ran on the main thread). The pairing dialog is small.
         if (--nodeBudget < 0) return false
         val text = node.text?.toString()
         if (!text.isNullOrEmpty() && visit(text)) return true
