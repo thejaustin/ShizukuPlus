@@ -1,8 +1,10 @@
 package af.shizuku.manager.utils
 
+import androidx.compose.animation.core.SpringSpec
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 
 /**
@@ -57,6 +59,26 @@ class DesignMotionTest :
                 val bouncy = DesignMotion.springs(DesignMotion.EXPRESSIVE, DesignMotion.FEEL_BOUNCY)
                 bouncy.fastEffects.damping shouldBe 1f
                 DesignMotion.tune(base.defaultEffects, DesignMotion.FEEL_BOUNCY, spatial = false) shouldBe base.defaultEffects
+            }
+        }
+
+        // What Compose actually runs: the library's own schemes for Standard / Expressive (which must
+        // match THEMES), ours for the rest and whenever a Feel is set.
+        listOf(DesignMotion.STANDARD, DesignMotion.EXPRESSIVE, DesignMotion.EXPRESSIVE_PLUS, DesignMotion.ONE_UI).forEach { theme ->
+            listOf(DesignMotion.FEEL_DEFAULT, DesignMotion.FEEL_SNAPPIER, DesignMotion.FEEL_BOUNCY).forEach { feel ->
+                test("composeScheme($theme, $feel) runs the expected springs") {
+                    val scheme = DesignMotion.composeScheme(theme, feel)
+                    val want = DesignMotion.springs(theme, feel)
+                    val spatial = scheme.defaultSpatialSpec<Float>().shouldBeInstanceOf<SpringSpec<Float>>()
+                    spatial.stiffness shouldBe (want.defaultSpatial.stiffness plusOrMinus 0.5f)
+                    spatial.dampingRatio shouldBe (want.defaultSpatial.damping plusOrMinus 0.001f)
+                    val fast = scheme.fastSpatialSpec<Float>().shouldBeInstanceOf<SpringSpec<Float>>()
+                    fast.stiffness shouldBe (want.fastSpatial.stiffness plusOrMinus 0.5f)
+                    fast.dampingRatio shouldBe (want.fastSpatial.damping plusOrMinus 0.001f)
+                    val effects = scheme.defaultEffectsSpec<Float>().shouldBeInstanceOf<SpringSpec<Float>>()
+                    effects.stiffness shouldBe (want.defaultEffects.stiffness plusOrMinus 0.5f)
+                    effects.dampingRatio shouldBe 1f
+                }
             }
         }
     })

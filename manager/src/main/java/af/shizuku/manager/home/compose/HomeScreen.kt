@@ -86,7 +86,16 @@ fun HomeScreen(
                 screenHeightDp *
                     af.shizuku.manager.ShizukuSettings
                         .getOneHandedHeaderFraction()
-            ).coerceIn(240.dp, 420.dp)
+            ).coerceIn(
+                240.dp,
+                if (af.shizuku.manager.ShizukuSettings
+                        .isExperimentalDesignThemesEnabled()
+                ) {
+                    420.dp
+                } else {
+                    360.dp
+                },
+            )
         } else {
             64.dp
         }
