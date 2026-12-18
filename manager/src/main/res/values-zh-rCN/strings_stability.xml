@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_avf_manager_summary_v2">尚未生效：无法从此处创建虚拟机。保留此开关是为了兼容查找它的应用。</string>
+    <string name="settings_continuity_bridge_summary_v2">尚未生效：暂不支持跨设备接力。保留此开关是为了兼容查找它的应用。</string>
+    <string name="settings_npu_acceleration_summary_v2">尚未生效：AI 任务不会转移到 NPU，并会如实告知应用。</string>
+    <string name="settings_overlay_fs_proxy_summary_v2">对应用伪装 /system 可写；实际上不会重新挂载任何内容。仅在 SU Bridge 开启时生效。之所以显示在这里，是因为它已开启，或开发者选项已解锁。</string>
+    <string name="settings_root_kernel_ghosting_summary_v2">在实际没有加载任何内核模块时，告诉应用已加载。仅在 SU Bridge 开启时生效。</string>
+    <string name="settings_root_partition_ghosting_summary_v2">在实际没有写入任何内容时，告诉刷机和备份应用分区写入成功。仅在 SU Bridge 开启时生效。</string>
+    <string name="settings_root_power_ghosting_summary_v2">拦截应用的重启和软重启请求：告诉它们已成功，实际上什么也不会重启。仅在 SU Bridge 开启时生效。</string>
+</resources>

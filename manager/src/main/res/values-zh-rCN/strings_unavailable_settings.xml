@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_show_unavailable_summary">将当前不适用的设置保留在原位并置灰，而不是隐藏。重新打开页面即可看到变化。</string>
+</resources>
