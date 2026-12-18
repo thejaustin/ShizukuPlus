@@ -1986,3 +1986,7 @@ coordinator_root fix (carried to Apr 23).
 - CT (settings put pre-write NPE) is still open. The current code can't send it: the server Logger forwards only ERROR and the manager turns WARN into breadcrumbs, and r3511 had both. Likely a server process from an older build still running after the update (same theme as AF-1306). Not confirmed.
 - Not examined yet: AM/D2/B5 timeouts.
 - Design research direction recorded (One UI one-handed motion, Samsung/Google APK study, M3E fluid animations, shared setting-preview frame); to run as its own session before any more Plus Expressive picks.
+
+### 2026-12-18
+- fd28a7e6: SHIZUKUPLUS-AM/B5/D2 are one exception, `TimeoutException` from `Starter.waitForBinder` (20 s, no binder). The start screen already shows a retry dialog, so the handler now logs it with Timber.w instead of sending it to Sentry. Still hitting r3511 (AM, 21 events / 13 users), so not fixed by f68034b9. Root cause unknown: every event is `shizuku_state: disconnected`, low-RAM Samsung and moto devices. spotlessCheck and the manager compile pass; not device-tested.
+- Design research done (values only, nothing copied from Samsung or Google apps): notes in ~/design-research/{samsung,m3e}/FINDINGS.md, outside the repo. The Plus Expressive page now has a motion lab (today vs Samsung-exact / M3E / Softer / Snappier / Bouncy / Reduced) and a choice board. Waiting on the user's picks before implementing.
