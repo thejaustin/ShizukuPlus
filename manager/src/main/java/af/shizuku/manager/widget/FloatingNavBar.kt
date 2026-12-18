@@ -315,12 +315,16 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         // indicator across, so the bar reads as one persistent control across screens.
         val from = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
         activity.intent?.removeExtra(EXTRA_FROM_ITEM)
+        // Setting selectedItemId on the tab that is already selected fires the reselect listener,
+        // which pops Settings sub-pages to root; drop both listeners while selecting in code.
         nav.setOnItemSelectedListener(null)
+        nav.setOnItemReselectedListener(null)
         if (from in order && from != selected) {
             nav.selectedItemId = from
             nav.postDelayed({
                 if (activity.isFinishing || activity.isDestroyed) return@postDelayed
                 nav.setOnItemSelectedListener(null)
+                nav.setOnItemReselectedListener(null)
                 nav.selectedItemId = selected
                 animateTabSelection(nav, selected)
                 attachSelectListener(activity, nav, selected)

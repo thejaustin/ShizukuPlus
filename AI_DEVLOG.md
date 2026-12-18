@@ -1971,3 +1971,10 @@ coordinator_root fix (carried to Apr 23).
 - a7c4ce16 + 38f046bd + 8a66a7c8 (unpushed): compat hub treats vendor `Failure [-NN]`, EXIT:137 and DeadObject as expected with a generic toast (SHIZUKUPLUS-9N); Pie server uses GET_SIGNATURES, and the user-service token / restore staging name no longer need SecureRandom (SHIZUKUPLUS-C2, also seen on 8.1 with `javacrypto not found`). API 416305e + 08dd8fc (/dev/urandom) on fix/process-holder-leak carry the token fallback. 61f7b42b adds CONFLICTING_PROVIDER as expected.
 - Push order when told: API fix/process-holder-leak (153d27a, 416305e, 08dd8fc) → feat/sentry-plugin-system → wiki next-release at release. Don't resolve Sentry issues without asking.
 - Untested on device: the C2 path can't reproduce on Android 16.
+
+## 2026-12-17 (cont'd) — more Sentry fixes + vscreen pass on r3634
+- 1d3bb396 (unpushed): D4 pairing accessibility ANR (scan moved off main via a conflated channel), BZ changelog dialog after state save, CZ AutomationService startForeground with no rules, D0 "allow all" SecurityException while another Shizuku owns the service.
+- Already covered: CB/CY and D3 earlier on this branch; CP/CG (server OOM) by API fix/process-holder-leak. Not looked at yet: CQ, CT, AK/AJ/AY/D1, AM/D2/B5.
+- ObtainiumPlus 5C: knock-on from 5D/5E, fixed by ec9e0bfac on feat/upstream-deps-m3e-2026-12; leave open for the next release.
+- vscreen on r3634: Home, Settings, About fine; What's New → Feature Tour race no crash and the sheet re-attached after returning. Found that toggling a recreate-flag in Experimental (icon set) dropped to the Settings root: FloatingNavBar set selectedItemId with the reselect listener still attached, which pops the back stack. Fixed by clearing that listener during programmatic selection.
+- Tip: the last rows of Experimental sit under the floating nav; scroll before tapping them in vscreen. The phone ran at devctl crit (heat) the whole session.

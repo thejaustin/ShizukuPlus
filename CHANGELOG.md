@@ -86,6 +86,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Clearer compatibility helper install errors** — if the phone's installer rejects the helper with its own error code, or another Shizuku fork already uses its name, the message says so.
 - **Smoother wireless debugging pairing** — reading the pairing code from Settings no longer freezes Shizuku+ when the Settings app is slow to answer.
 - **Fewer crashes in settings and automation** — opening the changelog and then leaving the screen, turning on automation with no rules set, and "allow all" while another Shizuku app owns the service no longer crash or log errors for every app.
+- **Settings stay on the page you were on** — changing a look in Experimental (such as the icon set) no longer throws you back to the top of Settings.
 - **Start on boot only controls the start** — Turning it off no longer also stops the Watchdog, automations, USB-debugging auto-disable and SU Bridge setup after a reboot. Your current choice is kept.
 - **Device hardening shows its parts** — Device hardening now has four switches under it: keep Shizuku+ out of battery limits, stage the starter binary, lift the system-wide phantom-process limit, and exempt Termux and other companion apps from Doze. The last two change things outside Shizuku+, so they start off on new installs; updates keep what you had.
 - **Clearer root-compatibility settings** — With Shell accelerator off, the SU Bridge and root-mocking settings are greyed out and say so, with a link to the switch.
