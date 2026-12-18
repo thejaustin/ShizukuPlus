@@ -2,6 +2,7 @@ package af.shizuku.manager.settings
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.utils.DesignMotion
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +49,8 @@ class MotionPreviewPreference
         attrs: AttributeSet? = null,
     ) : Preference(context, attrs),
         SharedPreferences.OnSharedPreferenceChangeListener {
-        private val expressive = mutableStateOf(ShizukuSettings.isExpressiveMotionScheme())
+        private val theme = mutableStateOf(DesignMotion.theme())
+        private val feel = mutableStateOf(DesignMotion.feel())
         private val motionOn = mutableStateOf(ShizukuSettings.scaledAnimationDuration(200) > 0)
 
         init {
@@ -59,7 +60,8 @@ class MotionPreviewPreference
         }
 
         private fun sync() {
-            expressive.value = ShizukuSettings.isExpressiveMotionScheme()
+            theme.value = DesignMotion.theme()
+            feel.value = DesignMotion.feel()
             motionOn.value = ShizukuSettings.scaledAnimationDuration(200) > 0
         }
 
@@ -84,14 +86,15 @@ class MotionPreviewPreference
             val cv =
                 holder.findViewById(R.id.preference_compose_view) as? ComposeView
                     ?: holder.itemView as? ComposeView ?: return
-            cv.setPreferenceContent { MotionPreview(expressive.value, motionOn.value) }
+            cv.setPreferenceContent { MotionPreview(theme.value, feel.value, motionOn.value) }
         }
     }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MotionPreview(
-    expressive: Boolean,
+    theme: String,
+    feel: String,
     motionOn: Boolean,
 ) {
     var atEnd by remember { mutableStateOf(false) }
@@ -102,7 +105,7 @@ private fun MotionPreview(
         }
         atEnd = false
     }
-    val scheme = if (expressive) MotionScheme.expressive() else MotionScheme.standard()
+    val scheme = remember(theme, feel) { DesignMotion.composeScheme(theme, feel) }
     val fraction by animateFloatAsState(
         targetValue = if (atEnd) 1f else 0f,
         animationSpec = if (motionOn) scheme.defaultSpatialSpec() else snap(),
@@ -110,14 +113,7 @@ private fun MotionPreview(
     )
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Text(
-            text =
-                stringResource(
-                    when {
-                        !motionOn -> R.string.settings_motion_preview_still
-                        expressive -> R.string.settings_motion_preview_expressive
-                        else -> R.string.settings_motion_preview_standard
-                    },
-                ),
+            text = if (motionOn) previewLabel(theme, feel) else stringResource(R.string.settings_motion_preview_still),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -142,4 +138,29 @@ private fun MotionPreview(
             )
         }
     }
+}
+
+/** "Expressive+", or "Expressive+ · Bouncy" when a Feel tunes it. */
+@Composable
+private fun previewLabel(
+    theme: String,
+    feel: String,
+): String {
+    val name =
+        stringResource(
+            when (theme) {
+                DesignMotion.STANDARD -> R.string.design_theme_standard
+                DesignMotion.EXPRESSIVE_PLUS -> R.string.design_theme_expressive_plus
+                DesignMotion.ONE_UI -> R.string.design_theme_oneui
+                else -> R.string.design_theme_expressive
+            },
+        )
+    val feelRes =
+        when (feel) {
+            DesignMotion.FEEL_SOFTER -> R.string.motion_feel_softer
+            DesignMotion.FEEL_SNAPPIER -> R.string.motion_feel_snappier
+            DesignMotion.FEEL_BOUNCY -> R.string.motion_feel_bouncy
+            else -> return name
+        }
+    return stringResource(R.string.settings_motion_preview_with_feel, name, stringResource(feelRes))
 }
