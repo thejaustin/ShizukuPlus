@@ -263,7 +263,15 @@ class ViewModel(
     private val handler =
         CoroutineExceptionHandler { _, throwable ->
             // No root on a root start is the user's device, not a bug; the screen already says so.
-            if (throwable !is CancellationException && throwable !is NotRootedException) {
+            // A start that never bound within 20 s (Starter.waitForBinder) is a device/ADB condition
+            // the error dialog already explains with a retry; filing it made 3 Sentry groups of
+            // 34 reports with no stack to act on (SHIZUKUPLUS-AM/B5/D2). Starter.kt records the
+            // binder state as a breadcrumb and the log below keeps the detail.
+            if (throwable is TimeoutException) {
+                timber.log.Timber
+                    .tag("StarterActivity")
+                    .w(throwable, "Service did not connect in time")
+            } else if (throwable !is CancellationException && throwable !is NotRootedException) {
                 af.shizuku.telemetry.Telemetry
                     .captureException(throwable)
             }
