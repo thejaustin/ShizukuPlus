@@ -43,7 +43,9 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
         rebuildScreen()
     }
 
-    private fun rebuildScreen() {
+    private fun rebuildScreen() = keepingScrollPosition { rebuildScreenContent() }
+
+    private fun rebuildScreenContent() {
         val ctx = context ?: return
         val screen = preferenceScreen ?: return
         screen.removeAll()

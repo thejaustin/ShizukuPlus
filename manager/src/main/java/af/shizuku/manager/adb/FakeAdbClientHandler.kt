@@ -153,6 +153,13 @@ class FakeAdbClientHandler(
         cmd: String,
     ) {
         val localId = localIdCounter.getAndIncrement()
+        // A client can open a shell while Shizuku itself isn't running yet; newProcess() would
+        // throw "binder haven't been received" (SHIZUKUPLUS-CQ). Refuse the channel quietly.
+        if (!Shizuku.pingBinder()) {
+            Timber.tag(TAG).w("Shell open refused: Shizuku is not running")
+            writeMessage(AdbMessage(AdbProtocol.A_CLSE, 0, remoteId, ByteArray(0)))
+            return
+        }
         try {
             // Acknowledge the OPEN
             writeMessage(AdbMessage(AdbProtocol.A_OKAY, localId, remoteId, ByteArray(0)))

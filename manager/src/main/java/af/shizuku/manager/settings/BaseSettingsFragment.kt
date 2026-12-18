@@ -168,11 +168,20 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 
     /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
-    fun rebuildPreferences() {
+    fun rebuildPreferences() =
+        keepingScrollPosition {
+            originalIcons.clear()
+            buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        }
+
+    /**
+     * Runs [rebuild] (which may clear and re-add every preference) and puts the list back where
+     * it was, so changing a setting never throws the page back to the top.
+     */
+    protected fun keepingScrollPosition(rebuild: () -> Unit) {
         val rv = listView
         val state = rv?.layoutManager?.onSaveInstanceState()
-        originalIcons.clear()
-        buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        rebuild()
         rv?.post { state?.let { rv.layoutManager?.onRestoreInstanceState(it) } }
     }
 
