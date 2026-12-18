@@ -357,6 +357,20 @@
         <item>snappier</item>
         <item>bouncy</item>
     </string-array>
+    <string-array name="one_handed_motions">
+        <item>@string/one_handed_motion_follow</item>
+        <item>@string/design_theme_standard</item>
+        <item>@string/design_theme_expressive</item>
+        <item>@string/design_theme_expressive_plus</item>
+        <item>@string/design_theme_oneui</item>
+    </string-array>
+    <string-array name="one_handed_motions_value" translatable="false">
+        <item>follow</item>
+        <item>standard</item>
+        <item>expressive</item>
+        <item>expressive_plus</item>
+        <item>oneui</item>
+    </string-array>
     <string-array name="one_handed_header_heights" translatable="false">
         <item>25%</item>
         <item>30%</item>

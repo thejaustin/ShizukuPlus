@@ -713,6 +713,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             ShizukuSettings.Keys.KEY_DESIGN_THEME,
             ShizukuSettings.Keys.KEY_MOTION_FEEL,
             ShizukuSettings.Keys.KEY_ONE_HANDED_HEADER_HEIGHT,
+            ShizukuSettings.Keys.KEY_ONE_HANDED_MOTION,
         )) {
             findPreference<Preference>(key)?.setAvailable(themesOn)
         }

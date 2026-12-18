@@ -135,6 +135,26 @@ object DesignMotion {
         return force.setStiffness(tuned.stiffness).setDampingRatio(tuned.damping)
     }
 
+    /**
+     * The one-handed header's snap after a release. Always critically damped: the header's offset is
+     * clamped at both ends, so an overshoot would stall there and rebound as a hitch. Settle times
+     * (5.83 / sqrt(k)): Standard ~220 ms, Expressive ~300 ms, Expressive Plus ~275 ms, One UI ~250 ms
+     * (its slow-release snap). The Feel scales the stiffness only.
+     */
+    fun headerSnap(
+        theme: String,
+        feel: String = feel(),
+    ): Spring {
+        val stiffness =
+            when (theme) {
+                STANDARD -> 700f
+                EXPRESSIVE_PLUS -> 450f
+                ONE_UI -> 544f
+                else -> 380f
+            }
+        return tune(Spring(stiffness, 1f), feel, spatial = true).copy(damping = 1f)
+    }
+
     /** The Compose scheme for [theme] and [feel]: the library's own when nothing is changed. */
     fun composeScheme(
         theme: String = theme(),

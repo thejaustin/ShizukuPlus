@@ -19,7 +19,7 @@
     <string name="settings_expressive_motion_scheme">Springy motion</string>
     <string name="settings_expressive_motion_scheme_summary">Bouncy Material 3 Expressive springs. Turn off for the calmer Standard motion. Animations above still decide whether anything moves</string>
     <string name="settings_experimental_design_themes_title">Design themes</string>
-    <string name="settings_experimental_design_themes_summary">Choose how the app moves in Appearance: Standard, Expressive, Expressive Plus or One UI, plus a Feel and a one-handed header height</string>
+    <string name="settings_experimental_design_themes_summary">Choose how the app moves in Appearance: Standard, Expressive, Expressive Plus or One UI, plus a Feel and the one-handed header\'s height and motion</string>
     <string name="settings_design_theme">Design theme</string>
     <string name="design_theme_standard">Standard</string>
     <string name="design_theme_expressive">Expressive</string>
@@ -36,6 +36,8 @@
     <string name="motion_feel_snappier">Snappier</string>
     <string name="motion_feel_bouncy">Bouncy</string>
     <string name="settings_one_handed_header_height">One-handed header height</string>
+    <string name="settings_one_handed_motion">One-handed header motion</string>
+    <string name="one_handed_motion_follow">Same as design theme</string>
     <string name="settings_wavy_progress">Wavy progress</string>
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
     <string name="settings_motion_preview_with_feel">%1$s · %2$s</string>

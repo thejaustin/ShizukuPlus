@@ -81,4 +81,17 @@ class DesignMotionTest :
                 }
             }
         }
+        // The header's offset is clamped at both ends, so its snap must never overshoot.
+        listOf(DesignMotion.STANDARD, DesignMotion.EXPRESSIVE, DesignMotion.EXPRESSIVE_PLUS, DesignMotion.ONE_UI).forEach { theme ->
+            test("headerSnap($theme) is critically damped for every Feel") {
+                listOf(DesignMotion.FEEL_DEFAULT, DesignMotion.FEEL_SOFTER, DesignMotion.FEEL_SNAPPIER, DesignMotion.FEEL_BOUNCY).forEach { feel ->
+                    DesignMotion.headerSnap(theme, feel).damping shouldBe 1f
+                }
+            }
+        }
+
+        test("One UI header snap settles in about 250 ms") {
+            val k = DesignMotion.headerSnap(DesignMotion.ONE_UI, DesignMotion.FEEL_DEFAULT).stiffness
+            (5.83f / kotlin.math.sqrt(k)) shouldBe (0.25f plusOrMinus 0.01f)
+        }
     })

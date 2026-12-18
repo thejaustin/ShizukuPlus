@@ -2,6 +2,7 @@ package af.shizuku.manager.home.compose
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.utils.DesignMotion
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.widget.FloatingNavBar
@@ -132,10 +133,25 @@ fun HomeScreen(
             val fraction = state.collapsedFraction
             if (fraction > 0.001f && fraction < 0.999f) {
                 val target = if (fraction >= 0.5f) state.heightOffsetLimit else 0f
-                Animatable(state.heightOffset).animateTo(
-                    target,
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-                ) { state.heightOffset = value }
+                // Design themes on: the One-handed motion setting picks the snap (read here so a
+                // change in Appearance applies without recreating Home), and no motion snaps
+                // straight there. Off: the original spring, unchanged.
+                if (ShizukuSettings.isExperimentalDesignThemesEnabled()) {
+                    if (ShizukuSettings.scaledAnimationDuration(200) <= 0) {
+                        state.heightOffset = target
+                    } else {
+                        val s = DesignMotion.headerSnap(ShizukuSettings.getOneHandedDesignTheme())
+                        Animatable(state.heightOffset).animateTo(
+                            target,
+                            spring(dampingRatio = s.damping, stiffness = s.stiffness),
+                        ) { state.heightOffset = value }
+                    }
+                } else {
+                    Animatable(state.heightOffset).animateTo(
+                        target,
+                        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                    ) { state.heightOffset = value }
+                }
             }
         }
     }
