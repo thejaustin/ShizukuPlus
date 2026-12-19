@@ -178,6 +178,10 @@ public class ShizukuSettings {
         public static final String KEY_PLUGIN_INTRO_DISMISSED = "plugin_system_intro_dismissed";
         public static final String KEY_SHOW_PLUGINS_IN_SETTINGS = "show_plugins_in_settings";
         public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
+        // Starting Shizuku+: pinned method (auto/root/wadb/adb) and the Home start card options
+        public static final String KEY_PREFERRED_START_METHOD = "preferred_start_method";
+        public static final String KEY_SHOW_ALL_START_CARDS = "show_all_start_cards";
+        public static final String KEY_SHOW_UNAVAILABLE_START_METHODS = "show_unavailable_start_methods";
         // Recorded transport used for the most recent server start (root / wireless_adb / adb_tcp / adb_usb / device_owner)
         public static final String KEY_LAST_START_TRANSPORT = "last_start_transport";
         public static final String KEY_LAST_START_PORT = "last_start_port";
@@ -1107,6 +1111,31 @@ public class ShizukuSettings {
     public static void setShowPluginsHomeCard(boolean show) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, show).apply();
+    }
+
+    /** The pinned start method: "auto" (default), "root", "wadb" or "adb". */
+    @NonNull
+    public static String getPreferredStartMethod() {
+        SharedPreferences p = getPreferences();
+        String v = p != null ? p.getString(Keys.KEY_PREFERRED_START_METHOD, "auto") : null;
+        return v != null ? v : "auto";
+    }
+
+    public static void setPreferredStartMethod(@NonNull String method) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putString(Keys.KEY_PREFERRED_START_METHOD, method).apply();
+    }
+
+    /** Developer option: show the three separate start cards instead of the adaptive one. */
+    public static boolean isShowAllStartCards() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SHOW_ALL_START_CARDS, false);
+    }
+
+    /** Developer option: list start methods this device cannot use, greyed out, in the card menu. */
+    public static boolean isShowUnavailableStartMethods() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SHOW_UNAVAILABLE_START_METHODS, false);
     }
 
     @NonNull

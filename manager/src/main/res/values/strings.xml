@@ -2535,4 +2535,21 @@
     <string name="module_apk_scan_title">Virus scanning</string>
     <string name="module_apk_scan_summary">Check apps that ask for access with a local scan, VirusTotal or Pithus</string>
     <string name="module_apk_scan_category">Virus scanning</string>
+    <!-- Adaptive start card -->
+    <string name="home_start_title">Start Shizuku+</string>
+    <string name="home_start_summary">Recommended: %1$s.</string>
+    <string name="home_start_summary_none">No automatic way to start was found on this device. Start it from a computer.</string>
+    <string name="home_start_more_methods">Other ways to start</string>
+    <string name="home_start_using_computer">Using a computer?</string>
+    <string name="home_start_with">Start with %1$s</string>
+    <string name="home_restart_with">Restart with %1$s</string>
+    <string name="start_method_root">Root</string>
+    <string name="start_method_wadb">Wireless debugging</string>
+    <string name="start_method_adb">Computer (ADB)</string>
+    <string name="start_method_root_unavailable">Root not detected</string>
+    <string name="start_method_wadb_unavailable">Needs Android 11 or newer</string>
+    <string name="start_method_unavailable_format">%1$s (%2$s)</string>
+    <string name="start_method_try_anyway_title">%1$s may not work here</string>
+    <string name="start_method_try_anyway_message">%1$s. Try it anyway?</string>
+    <string name="start_method_try_anyway_button">Try anyway</string>
 </resources>
