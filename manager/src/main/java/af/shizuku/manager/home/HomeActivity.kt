@@ -395,14 +395,17 @@ open class HomeActivity :
                     },
                     onDoneClick = { HomeEditMode.exit() },
                     onRestoreHomeCards = {
-                        MaterialAlertDialogBuilder(this)
-                            .setTitle(R.string.home_restore_default_dialog_title)
-                            .setMessage(R.string.home_restore_default_dialog_message)
-                            .setPositiveButton(R.string.empty_state_action_restore_home_cards) { _, _ ->
-                                adapter.restoreAllCards()
-                                SnackbarHelper.show(this, findViewById(android.R.id.content), getString(R.string.home_restore_default_success))
-                            }.setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                        // No confirm dialog: restore now, and Undo brings the old layout back.
+                        val before = adapter.snapshotCards()
+                        adapter.restoreAllCards()
+                        SnackbarHelper.show(
+                            this,
+                            findViewById(android.R.id.content),
+                            getString(R.string.home_restore_default_success),
+                            duration = Snackbar.LENGTH_LONG,
+                            actionText = getString(R.string.home_card_moved_undo),
+                            action = { adapter.restoreCards(before) },
+                        )
                     },
                     recyclerViewProvider = { ctx, paddingValues ->
                         val density = ctx.resources.displayMetrics.density
@@ -641,6 +644,16 @@ open class HomeActivity :
             insets
         }
 
+        adapter.onCardVisibilityChanged = { hidden, undo ->
+            SnackbarHelper.show(
+                this,
+                findViewById(android.R.id.content) ?: window.decorView,
+                msg = getString(if (hidden) R.string.home_card_hidden else R.string.home_card_shown),
+                duration = Snackbar.LENGTH_LONG,
+                actionText = getString(R.string.home_card_moved_undo),
+                action = undo,
+            )
+        }
         // Brings back the hidden cards in their current order. Backup stays opt-in.
         adapter.onRestoreAllCards = {
             ShizukuSettings.setHiddenHomeCards(emptySet())

@@ -101,6 +101,12 @@ class HomeAdapter(
     /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
+    /**
+     * Run after a card was hidden or shown with its eye button, with a way to take it back. The
+     * activity turns it into an Undo snackbar.
+     */
+    var onCardVisibilityChanged: ((hidden: Boolean, undo: () -> Unit) -> Unit)? = null
+
     // HomeEditMode is a static object: the listener is removed in release(), or it keeps the
     // adapter (and through it the destroyed activity) alive.
     private val editModeListener: () -> Unit = { updateData() }
@@ -114,6 +120,13 @@ class HomeAdapter(
         setHasStableIds(true)
         HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
+            val before = snapshotCards()
+            val wasHidden =
+                when (cardId) {
+                    ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
+                    ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
+                    else -> cardId.toString() in ShizukuSettings.getHiddenHomeCards()
+                }
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
                 // it starts hidden by default without polluting the hidden set for all users.
@@ -130,7 +143,34 @@ class HomeAdapter(
                 ShizukuSettings.setHiddenHomeCards(hiddenSet)
             }
             updateData()
+            onCardVisibilityChanged?.invoke(!wasHidden) { restoreCards(before) }
         }
+    }
+
+    /** Everything "Restore to default" and the eye buttons can change, so either can be undone. */
+    class CardsSnapshot(
+        val order: List<Long>,
+        val hidden: Set<String>,
+        val backupVisible: Boolean,
+        val pluginsVisible: Boolean,
+    )
+
+    fun snapshotCards() =
+        CardsSnapshot(
+            order = cardOrder.toList(),
+            hidden = ShizukuSettings.getHiddenHomeCards().toSet(),
+            backupVisible = ShizukuSettings.isBackupCardVisible(),
+            pluginsVisible = ShizukuSettings.isShowPluginsHomeCard(),
+        )
+
+    fun restoreCards(snapshot: CardsSnapshot) {
+        ShizukuSettings.setHiddenHomeCards(snapshot.hidden)
+        ShizukuSettings.setBackupCardVisible(snapshot.backupVisible)
+        ShizukuSettings.setShowPluginsHomeCard(snapshot.pluginsVisible)
+        cardOrder.clear()
+        cardOrder.addAll(snapshot.order)
+        persistCardOrder()
+        updateData()
     }
 
     /**
