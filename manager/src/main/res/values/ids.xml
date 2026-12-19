@@ -22,4 +22,6 @@
     <item name="nav_doctor" type="id" />
     <item name="nav_terminal" type="id" />
     <item name="nav_plugins" type="id" />
+    <item name="floating_nav_pill" type="id" />
+    <item name="tag_nav_bounce" type="id" />
 </resources>

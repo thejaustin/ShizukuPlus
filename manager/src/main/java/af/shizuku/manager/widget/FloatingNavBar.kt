@@ -37,6 +37,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.doOnLayout
 import androidx.core.widget.NestedScrollView
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.fragment.app.FragmentActivity
@@ -196,6 +197,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     /** Which tab the user came from, so the new screen can slide the indicator to its own tab. */
     private const val EXTRA_FROM_ITEM = "floating_nav_from_item"
 
+    /** The tab this process showed last, so a warm switch (no intent extra) can still glide. */
+    private var lastSelected = 0
+
     private const val TAG = "FloatingNavBar"
     private const val MAX_WIDTH_DP = 440
     private const val SIDE_MARGIN_DP = 24
@@ -313,19 +317,30 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
         // Arriving from another tab (cold or warm switch): start on the previous tab and glide the
         // indicator across, so the bar reads as one persistent control across screens.
-        val from = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
+        // A warm switch delivers its intent to onNewIntent, so the extra can be missing: fall back
+        // to the tab this process showed last.
+        val extraFrom = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
         activity.intent?.removeExtra(EXTRA_FROM_ITEM)
+        val from = if (extraFrom != 0) extraFrom else lastSelected
+        lastSelected = selected
         // Setting selectedItemId on the tab that is already selected fires the reselect listener,
         // which pops Settings sub-pages to root; drop both listeners while selecting in code.
         nav.setOnItemSelectedListener(null)
         nav.setOnItemReselectedListener(null)
         if (from in order && from != selected) {
             nav.selectedItemId = from
+            nav.doOnLayout {
+                applyLabels(nav, from, false)
+                movePill(nav, from, false)
+                fitLabels(nav, order)
+            }
             nav.postDelayed({
                 if (activity.isFinishing || activity.isDestroyed) return@postDelayed
                 nav.setOnItemSelectedListener(null)
                 nav.setOnItemReselectedListener(null)
                 nav.selectedItemId = selected
+                applyLabels(nav, selected, true)
+                movePill(nav, selected, true)
                 animateTabSelection(nav, selected)
                 attachSelectListener(activity, nav, selected)
                 attachLongPressListeners(activity, nav)
@@ -334,6 +349,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             nav.selectedItemId = selected
             attachSelectListener(activity, nav, selected)
             attachLongPressListeners(activity, nav)
+            nav.doOnLayout {
+                applyLabels(nav, selected, false)
+                movePill(nav, selected, true)
+                fitLabels(nav, order)
+            }
         }
         updateBadges(activity, nav)
         restoreA11yFocus(nav)
@@ -456,6 +476,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 af.shizuku.manager.utils.HapticUtils
                     .segmentTick(nav)
                 animateTabSelection(nav, item.itemId)
+                applyLabels(nav, item.itemId, true)
+                movePill(nav, item.itemId, true)
                 navigate(activity, item.itemId, selected)
                 true
             } else {
@@ -470,14 +492,164 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         val itemView = nav.findViewById<View>(itemId) ?: return
         val iconView = itemView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: itemView
-        // Cancel any in-flight spring so rapid re-taps don't stack or jitter.
+        // Cancel any in-flight bounce or spring so rapid re-taps don't stack or jitter.
         iconView.cancelAllSprings()
-        // springTo follows the animation scale, so this is a no-op visually with animations off.
-        val attr = com.google.android.material.R.attr.motionSpringFastSpatial
-        iconView.springTo(SpringAnimation.SCALE_X, 1.12f, attr)
-        iconView.springTo(SpringAnimation.SCALE_Y, 1.12f, attr) {
-            iconView.springTo(SpringAnimation.SCALE_X, 1f, attr)
-            iconView.springTo(SpringAnimation.SCALE_Y, 1f, attr)
+        (iconView.getTag(R.id.tag_nav_bounce) as? android.animation.Animator)?.cancel()
+        iconView.scaleX = 1f
+        iconView.scaleY = 1f
+        if (ShizukuSettings.getAnimationDurationScale() <= 0f) return
+        // 1.0 -> 1.24 -> 0.88 -> 1.0 over 480 ms (30/30/40), the same bounce Obtainium+ uses.
+        val sx =
+            android.animation.PropertyValuesHolder.ofKeyframe(
+                View.SCALE_X,
+                android.animation.Keyframe.ofFloat(0f, 1f),
+                android.animation.Keyframe.ofFloat(0.3f, 1.24f),
+                android.animation.Keyframe.ofFloat(0.6f, 0.88f),
+                android.animation.Keyframe.ofFloat(1f, 1f),
+            )
+        val sy =
+            android.animation.PropertyValuesHolder.ofKeyframe(
+                View.SCALE_Y,
+                android.animation.Keyframe.ofFloat(0f, 1f),
+                android.animation.Keyframe.ofFloat(0.3f, 1.24f),
+                android.animation.Keyframe.ofFloat(0.6f, 0.88f),
+                android.animation.Keyframe.ofFloat(1f, 1f),
+            )
+        val bounce =
+            android.animation.ObjectAnimator.ofPropertyValuesHolder(iconView, sx, sy).apply {
+                duration = 480
+                interpolator = android.view.animation.PathInterpolator(0.42f, 0f, 0.58f, 1f)
+                addListener(
+                    object : android.animation.AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: android.animation.Animator) {
+                            iconView.scaleX = 1f
+                            iconView.scaleY = 1f
+                        }
+                    },
+                )
+            }
+        iconView.setTag(R.id.tag_nav_bounce, bounce)
+        bounce.start()
+    }
+
+    private fun pillOf(nav: View): NavPillView? = (nav.parent as? ViewGroup)?.findViewById(R.id.floating_nav_pill)
+
+    private fun setupPill(
+        nav: BottomNavigationView,
+        shape: com.google.android.material.shape.ShapeAppearanceModel,
+        enabled: Boolean,
+        color: Int,
+    ) {
+        val parent = nav.parent as? ViewGroup ?: return
+        val existing = pillOf(nav)
+        if (!enabled) {
+            existing?.let { parent.removeView(it) }
+            return
+        }
+        val pill =
+            existing
+                ?: NavPillView(nav.context).also {
+                    it.id = R.id.floating_nav_pill
+                    parent.addView(
+                        it,
+                        parent.indexOfChild(nav),
+                        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+                    )
+                }
+        pill.setStyle(color, shape)
+    }
+
+    /** Moves the stretchy pill under [itemId]'s icon area (the native indicator's bounds). */
+    private fun movePill(
+        nav: BottomNavigationView,
+        itemId: Int,
+        animate: Boolean,
+    ) {
+        val pill = pillOf(nav) ?: return
+        val item = nav.findViewById<View>(itemId) ?: return
+        val box = item.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: item
+        if (box.width == 0) return
+        val r = android.graphics.Rect(0, 0, box.width, box.height)
+        nav.offsetDescendantRectToMyCoords(box, r)
+        pill.moveTo(r.left.toFloat(), r.right.toFloat(), r.top.toFloat(), r.bottom.toFloat(), animate)
+    }
+
+    /** In "selected" label mode, fades the other tabs' labels out; the label row keeps its place. */
+    private fun applyLabels(
+        nav: BottomNavigationView,
+        selectedId: Int,
+        animate: Boolean,
+    ) {
+        val onlySelected = ShizukuSettings.getFloatingNavLabelMode() == "selected"
+        val fade = if (animate && ShizukuSettings.getAnimationDurationScale() > 0f) 160L else 0L
+        for (i in 0 until nav.menu.size()) {
+            val id = nav.menu.getItem(i).itemId
+            val item = nav.findViewById<View>(id) ?: continue
+            val target = if (!onlySelected || id == selectedId) 1f else 0f
+            for (labelId in intArrayOf(
+                com.google.android.material.R.id.navigation_bar_item_small_label_view,
+                com.google.android.material.R.id.navigation_bar_item_large_label_view,
+            )) {
+                val label = item.findViewById<View>(labelId) ?: continue
+                label.animate().cancel()
+                if (fade == 0L) {
+                    label.alpha = target
+                } else {
+                    label
+                        .animate()
+                        .alpha(target)
+                        .setDuration(fade)
+                        .start()
+                }
+            }
+        }
+    }
+
+    /**
+     * One single-line label size for every tab, shrunk (to 10sp at most) until the longest title
+     * fits its slot; below that the label ellipsizes. Keeps "Service Doctor" whole (#700).
+     */
+    private fun fitLabels(
+        nav: BottomNavigationView,
+        order: List<Int>,
+    ) {
+        if (ShizukuSettings.getFloatingNavLabelMode() == "unlabeled") return
+        val dm = nav.resources.displayMetrics
+        val base = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, dm)
+        val floor = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10f, dm)
+        val first = nav.findViewById<View>(order.firstOrNull() ?: return) ?: return
+        val slot = first.width - (2 * 4 * dm.density)
+        if (slot <= 0f) return
+        val labelIds =
+            intArrayOf(
+                com.google.android.material.R.id.navigation_bar_item_small_label_view,
+                com.google.android.material.R.id.navigation_bar_item_large_label_view,
+            )
+        val sample = first.findViewById<android.widget.TextView>(labelIds[1]) ?: return
+        val paint = android.text.TextPaint(sample.paint).apply { textSize = base }
+        var widest = 0f
+        for (i in 0 until nav.menu.size()) {
+            widest =
+                maxOf(
+                    widest,
+                    paint.measureText(
+                        nav.menu
+                            .getItem(i)
+                            .title
+                            ?.toString()
+                            .orEmpty(),
+                    ),
+                )
+        }
+        val size = NavIndicatorMath.fitTextSize(base, widest, slot, floor)
+        for (id in order) {
+            val item = nav.findViewById<View>(id) ?: continue
+            for (labelId in labelIds) {
+                (item.findViewById<View>(labelId) as? android.widget.TextView)?.apply {
+                    maxLines = 1
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+                }
+            }
         }
     }
 
@@ -896,6 +1068,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 when (labelMode) {
                     "labeled" -> com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
                     "unlabeled" -> com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_UNLABELED
+                    // "selected" is built from LABELED plus a fade, so the icon row and bar height never shift.
+                    "selected" -> com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
                     else -> com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_SELECTED
                 }
 
@@ -990,13 +1164,27 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 }
             nav.itemActiveIndicatorShapeAppearance = indicatorShape
 
+            // The stretchy pill replaces the native indicator, except in the wide flexible layout
+            // where the indicator wraps icon and label together.
+            val wideFlexible = flexible && (root.layoutParams?.width ?: 0) >= (600 * density).toInt()
+            setupPill(nav, indicatorShape, !wideFlexible, MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSecondaryContainer, Color.GRAY))
+            if (!flexible) {
+                // Same size and weight selected or not, so a label never changes width on selection.
+                nav.setItemTextAppearanceActive(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium)
+                nav.setItemTextAppearanceInactive(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium)
+            }
+
             // M3 navigation bar roles: secondaryContainer indicator, onSecondaryContainer active
             // icon, secondary active label, onSurfaceVariant inactive (was primary at 22-35% alpha).
             fun role(attr: Int) = MaterialColors.getColor(activity, attr, Color.GRAY)
             val inactive = role(com.google.android.material.R.attr.colorOnSurfaceVariant)
             val checked = intArrayOf(android.R.attr.state_checked)
             nav.itemActiveIndicatorColor =
-                ColorStateList.valueOf(role(com.google.android.material.R.attr.colorSecondaryContainer))
+                if (pillOf(nav) != null) {
+                    ColorStateList.valueOf(Color.TRANSPARENT)
+                } else {
+                    ColorStateList.valueOf(role(com.google.android.material.R.attr.colorSecondaryContainer))
+                }
             nav.itemIconTintList =
                 ColorStateList(
                     arrayOf(checked, intArrayOf()),
@@ -1369,31 +1557,32 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val order = currentOrder()
         val fromIndex = order.indexOf(fromItem).takeIf { it >= 0 } ?: 0
         val toIndex = order.indexOf(itemId).takeIf { it >= 0 } ?: 0
-        val forward = toIndex > fromIndex
+        val rtl = activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        // Screens further along the bar enter from the reading-order end (the left in right-to-left).
+        val forward = (toIndex > fromIndex) != rtl
         val enterAnim = if (forward) R.anim.floating_nav_enter_forward else R.anim.floating_nav_enter_back
         val exitAnim = if (forward) R.anim.floating_nav_exit_forward else R.anim.floating_nav_exit_back
-        val options =
-            ActivityOptions.makeCustomAnimation(
-                activity,
-                enterAnim,
-                exitAnim,
-            )
+        // Animations off: no window animation at all, the next tab simply appears.
+        val animated = ShizukuSettings.getAnimationDurationScale() > 0f
+        val options = if (animated) ActivityOptions.makeCustomAnimation(activity, enterAnim, exitAnim) else null
         if (itemId == R.id.nav_home) {
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         } else {
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         runCatching {
-            activity.startActivity(intent, options.toBundle())
+            if (options != null) activity.startActivity(intent, options.toBundle()) else activity.startActivity(intent)
         }.onFailure {
             Timber.tag(TAG).w(it, "Floating nav navigation failed")
             activity.startActivity(intent)
         }
+        val enter = if (animated) enterAnim else 0
+        val exit = if (animated) exitAnim else 0
         if (android.os.Build.VERSION.SDK_INT >= 34) {
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enterAnim, exitAnim)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enter, exit)
         } else {
             @Suppress("DEPRECATION")
-            activity.overridePendingTransition(enterAnim, exitAnim)
+            activity.overridePendingTransition(enter, exit)
         }
     }
 
