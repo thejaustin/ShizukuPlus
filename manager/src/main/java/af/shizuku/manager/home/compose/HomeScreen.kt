@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.recyclerview.widget.RecyclerView
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,11 +132,27 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
     // Snap fully open or fully closed when the user lifts their finger.
     val isScrollIdle = remember { mutableStateOf(true) }
+    // Design themes: the list the header sits over, and a flag that stops our own glue scrolling
+    // from being counted as the user's scroll.
+    val homeRv = remember { mutableStateOf<RecyclerView?>(null) }
+    val gluing = remember { booleanArrayOf(false) }
+    val designTitleNow by rememberUpdatedState(designTitle)
     LaunchedEffect(isScrollIdle.value) {
         if (isScrollIdle.value) {
             val state = scrollBehavior.state
             val fraction = state.collapsedFraction
-            if (fraction > 0.001f && fraction < 0.999f) {
+            val rv = homeRv.value
+            // Design themes: the list rests at its top, so its first item sits a full expanded
+            // header down. The header must be fully open then, or an empty gap shows under it.
+            val atTop = designTitle && rv != null && !rv.canScrollVertically(-1)
+            if (atTop && state.heightOffset != 0f) {
+                if (ShizukuSettings.scaledAnimationDuration(200) <= 0) {
+                    state.heightOffset = 0f
+                } else {
+                    val s = DesignMotion.headerSnap(ShizukuSettings.getOneHandedDesignTheme())
+                    snapHeader(state, 0f, rv, gluing, spring(dampingRatio = s.damping, stiffness = s.stiffness))
+                }
+            } else if (fraction > 0.001f && fraction < 0.999f) {
                 val target = if (fraction >= 0.5f) state.heightOffsetLimit else 0f
                 // Design themes on: the One-handed motion setting picks the snap (read here so a
                 // change in Appearance applies without recreating Home), and no motion snaps
@@ -145,10 +162,7 @@ fun HomeScreen(
                         state.heightOffset = target
                     } else {
                         val s = DesignMotion.headerSnap(ShizukuSettings.getOneHandedDesignTheme())
-                        Animatable(state.heightOffset).animateTo(
-                            target,
-                            spring(dampingRatio = s.damping, stiffness = s.stiffness),
-                        ) { state.heightOffset = value }
+                        snapHeader(state, target, if (designTitle) rv else null, gluing, spring(dampingRatio = s.damping, stiffness = s.stiffness))
                     }
                 } else {
                     Animatable(state.heightOffset).animateTo(
@@ -455,6 +469,7 @@ fun HomeScreen(
                 AndroidView(
                     factory = { context ->
                         recyclerViewProvider(context, adjustedPadding).also { rv ->
+                            homeRv.value = rv
                             (rv.parent as? android.view.ViewGroup)?.removeView(rv)
                             (rv.getTag(R.id.tag_home_scroll_listener) as? RecyclerView.OnScrollListener)?.let { oldListener ->
                                 rv.removeOnScrollListener(oldListener)
@@ -468,7 +483,12 @@ fun HomeScreen(
                                     ) {
                                         val state = scrollBehavior.state
                                         val limit = state.heightOffsetLimit
+                                        if (gluing[0]) return
                                         when {
+                                            // Design themes: the list is back at its top, so the
+                                            // header is fully open whatever else was counted.
+                                            designTitleNow && !recyclerView.canScrollVertically(-1) ->
+                                                state.heightOffset = 0f
                                             dy > 0 ->
                                                 state.heightOffset =
                                                     (state.heightOffset - dy).coerceAtLeast(limit)
@@ -555,6 +575,33 @@ fun AnimatedGradientBackground(
                 },
     ) {
         content()
+    }
+}
+
+/**
+ * Animates the header to [target]. With a [rv], the list is scrolled by the same distance so its
+ * content stays glued under the header instead of leaving a gap (Design themes only).
+ */
+private suspend fun snapHeader(
+    state: androidx.compose.material3.TopAppBarState,
+    target: Float,
+    rv: RecyclerView?,
+    gluing: BooleanArray,
+    spec: androidx.compose.animation.core.AnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 380f),
+) {
+    var last = state.heightOffset
+    Animatable(last).animateTo(target, spec) {
+        state.heightOffset = value
+        val d = value - last
+        last = value
+        if (rv != null && d != 0f) {
+            gluing[0] = true
+            try {
+                rv.scrollBy(0, (-d).roundToInt())
+            } finally {
+                gluing[0] = false
+            }
+        }
     }
 }
 
