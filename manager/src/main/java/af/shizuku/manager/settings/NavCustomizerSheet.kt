@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -58,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,7 +107,17 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 PreferenceComposeTheme {
-                    NavCustomizerContent()
+                    // BackHandler must register on the dialog's dispatcher: the default owner is
+                    // the activity, which never sees back while the sheet has focus, so back
+                    // closed the whole sheet instead of only cancelling the replace step.
+                    val owner = dialog as? androidx.activity.ComponentDialog
+                    if (owner != null) {
+                        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) {
+                            NavCustomizerContent()
+                        }
+                    } else {
+                        NavCustomizerContent()
+                    }
                 }
             }
         }

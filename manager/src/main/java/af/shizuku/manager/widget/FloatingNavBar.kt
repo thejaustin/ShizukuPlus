@@ -571,7 +571,13 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         if (box.width == 0) return
         val r = android.graphics.Rect(0, 0, box.width, box.height)
         nav.offsetDescendantRectToMyCoords(box, r)
-        pill.moveTo(r.left.toFloat(), r.right.toFloat(), r.top.toFloat(), r.bottom.toFloat(), animate)
+        // The icon container hugs the icon; the pill takes the bar's indicator size (what the
+        // native indicator drew), centred on the icon, and never narrower than the container.
+        val w = maxOf(nav.itemActiveIndicatorWidth, r.width()).toFloat()
+        val h = maxOf(nav.itemActiveIndicatorHeight, r.height()).toFloat()
+        val cx = r.exactCenterX()
+        val cy = r.exactCenterY()
+        pill.moveTo(cx - w / 2f, cx + w / 2f, cy - h / 2f, cy + h / 2f, animate)
     }
 
     /** In "selected" label mode, fades the other tabs' labels out; the label row keeps its place. */
