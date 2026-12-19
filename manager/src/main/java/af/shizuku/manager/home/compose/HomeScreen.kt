@@ -5,6 +5,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.utils.DesignMotion
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
+import af.shizuku.manager.utils.HeaderCollapse
 import af.shizuku.manager.widget.FloatingNavBar
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
@@ -30,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -40,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -101,6 +104,7 @@ fun HomeScreen(
             64.dp
         }
     val collapsedHeight = 64.dp
+    val designTitle = (isOneHanded || isOneUi) && ShizukuSettings.isExperimentalDesignThemesEnabled()
 
     val density = LocalDensity.current
     // Include status bar in the px values so the offset limit is calculated against the full
@@ -353,126 +357,55 @@ fun HomeScreen(
                         label = "titleEndPaddingStop",
                     )
                     val endPadding = lerp(start = 24.dp, stop = endPaddingStop, fraction = curvedFraction)
-                    val isBoldTypography = ShizukuSettings.isBoldTypographyEnabled()
-                    val titleFontSize =
-                        lerp(
-                            start = if (isOneUi) 36.sp else 32.sp,
-                            stop = 22.sp,
-                            fraction = curvedFraction,
-                        )
-                    val titleFontWeight =
-                        if (isOneUi) {
-                            if (curvedFraction > 0.65f) {
-                                if (isBoldTypography) FontWeight.ExtraBold else FontWeight.Bold
-                            } else {
-                                if (isBoldTypography) FontWeight.Black else FontWeight.ExtraBold
-                            }
-                        } else {
-                            if (curvedFraction > 0.65f) {
-                                if (isBoldTypography) FontWeight.Bold else FontWeight.SemiBold
-                            } else {
-                                if (isBoldTypography) FontWeight.ExtraBold else FontWeight.Medium
-                            }
-                        }
-                    val titleLetterSpacing =
-                        if (isOneUi) {
-                            lerp((-0.6).sp, (-0.2).sp, curvedFraction)
-                        } else {
-                            lerp((-0.2).sp, 0.sp, curvedFraction)
-                        }
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .padding(
-                                    start = startPadding,
-                                    end = endPadding,
-                                    top = lerp(start = if (isOneUi) 32.dp else 24.dp, stop = 0.dp, fraction = curvedFraction),
-                                ),
-                        contentAlignment = BiasAlignment(horizontalBias, 0f),
-                    ) {
-                        Column(
-                            horizontalAlignment = if (curvedFraction > 0.5f) Alignment.Start else Alignment.CenterHorizontally,
+                    // Design themes: One UI-style big title. The big title keeps its expanded layout and
+                    // only fades and drifts (graphicsLayer, no relayout); a separate small title fades
+                    // in at the end. Gate off keeps the morphing title below.
+                    if (designTitle) {
+                        val expandedPx = with(density) { expandedHeight.toPx() }
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .layout { measurable, c ->
+                                        val p = measurable.measure(Constraints.fixed(c.maxWidth, expandedPx.toInt()))
+                                        layout(c.maxWidth, c.maxHeight) { p.place(0, 0) }
+                                    }.graphicsLayer {
+                                        val state = scrollBehavior.state
+                                        alpha = HeaderCollapse.bigTitleAlpha(state.collapsedFraction)
+                                        translationY = HeaderCollapse.bigTitleTranslationY(state.heightOffset, !motionOn)
+                                    }.padding(
+                                        start = 24.dp,
+                                        end = 24.dp,
+                                        top = if (isOneUi) 32.dp else 24.dp,
+                                    ),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Crossfade(
-                                targetState = isEditMode,
-                                animationSpec = if (motionOn) motionScheme.defaultEffectsSpec() else snap(),
-                                label = "titleContent",
-                            ) { editMode ->
-                                if (editMode) {
-                                    Text(
-                                        text = stringResource(R.string.home_edit_mode_title),
-                                        style =
-                                            MaterialTheme.typography.headlineLarge.copy(
-                                                fontWeight = titleFontWeight,
-                                                fontSize = titleFontSize,
-                                                letterSpacing = titleLetterSpacing,
-                                            ),
-                                        textAlign = if (curvedFraction > 0.5f) TextAlign.Start else TextAlign.Center,
-                                        maxLines = if (curvedFraction > 0.65f) 1 else 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                } else if (isDropIn) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = if (curvedFraction > 0.5f) Arrangement.Start else Arrangement.Center,
-                                    ) {
-                                        Text(
-                                            text = if (appDisplayName != stringResource(R.string.app_name)) appDisplayName else stringResource(R.string.brand_shizuku_plus),
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            style =
-                                                MaterialTheme.typography.headlineLarge.copy(
-                                                    fontWeight = titleFontWeight,
-                                                    fontSize = titleFontSize,
-                                                    letterSpacing = titleLetterSpacing,
-                                                ),
-                                            textAlign = if (curvedFraction > 0.5f) TextAlign.Start else TextAlign.Center,
-                                            maxLines = if (curvedFraction > 0.65f) 1 else 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Spacer(modifier = Modifier.width(lerp(8.dp, 6.dp, curvedFraction)))
-                                        Surface(
-                                            shape = RoundedCornerShape(100),
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            tonalElevation = 1.dp,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.brand_drop_in),
-                                                style =
-                                                    MaterialTheme.typography.labelSmall.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        letterSpacing = 0.4.sp,
-                                                        fontSize = 11.sp,
-                                                    ),
-                                                modifier =
-                                                    Modifier.padding(
-                                                        horizontal = lerp(8.dp, 6.dp, curvedFraction),
-                                                        vertical = lerp(3.dp, 2.dp, curvedFraction),
-                                                    ),
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Text(
-                                        text = appDisplayName,
-                                        style =
-                                            MaterialTheme.typography.headlineLarge.copy(
-                                                fontWeight = titleFontWeight,
-                                                fontSize = titleFontSize,
-                                                letterSpacing = titleLetterSpacing,
-                                            ),
-                                        textAlign = if (curvedFraction > 0.5f) TextAlign.Start else TextAlign.Center,
-                                        maxLines = if (curvedFraction > 0.65f) 1 else 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            } // end Crossfade
-
-                            // No status subtitle here: the server status card directly below already says
-                            // whether Shizuku is running, so the header repeated it word for word.
+                            HomeHeaderTitle(0f, isOneUi, isEditMode, isDropIn, appDisplayName, motionOn)
+                        }
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(collapsedHeight)
+                                    .graphicsLayer { alpha = HeaderCollapse.smallTitleAlpha(scrollBehavior.state.collapsedFraction) }
+                                    .padding(start = 16.dp, end = endPaddingStop),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            HomeHeaderTitle(1f, isOneUi, isEditMode, isDropIn, appDisplayName, motionOn)
+                        }
+                    } else {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        start = startPadding,
+                                        end = endPadding,
+                                        top = lerp(start = if (isOneUi) 32.dp else 24.dp, stop = 0.dp, fraction = curvedFraction),
+                                    ),
+                            contentAlignment = BiasAlignment(horizontalBias, 0f),
+                        ) {
+                            HomeHeaderTitle(curvedFraction, isOneUi, isEditMode, isDropIn, appDisplayName, motionOn)
                         }
                     }
 
@@ -622,5 +555,132 @@ fun AnimatedGradientBackground(
                 },
     ) {
         content()
+    }
+}
+
+/**
+ * The home header's title (and Drop-in badge) at [frac] of the collapse: 0 is the big expanded
+ * title, 1 the small toolbar title. Shared by the morphing title and, with Design themes on, by the
+ * separate big and small titles.
+ */
+@Composable
+private fun HomeHeaderTitle(
+    frac: Float,
+    isOneUi: Boolean,
+    isEditMode: Boolean,
+    isDropIn: Boolean,
+    appDisplayName: String,
+    motionOn: Boolean,
+) {
+    val motionScheme = MaterialTheme.motionScheme
+    val isBoldTypography = ShizukuSettings.isBoldTypographyEnabled()
+    val titleFontSize =
+        lerp(
+            start = if (isOneUi) 36.sp else 32.sp,
+            stop = 22.sp,
+            fraction = frac,
+        )
+    val titleFontWeight =
+        if (isOneUi) {
+            if (frac > 0.65f) {
+                if (isBoldTypography) FontWeight.ExtraBold else FontWeight.Bold
+            } else {
+                if (isBoldTypography) FontWeight.Black else FontWeight.ExtraBold
+            }
+        } else {
+            if (frac > 0.65f) {
+                if (isBoldTypography) FontWeight.Bold else FontWeight.SemiBold
+            } else {
+                if (isBoldTypography) FontWeight.ExtraBold else FontWeight.Medium
+            }
+        }
+    val titleLetterSpacing =
+        if (isOneUi) {
+            lerp((-0.6).sp, (-0.2).sp, frac)
+        } else {
+            lerp((-0.2).sp, 0.sp, frac)
+        }
+
+    Column(
+        horizontalAlignment = if (frac > 0.5f) Alignment.Start else Alignment.CenterHorizontally,
+    ) {
+        Crossfade(
+            targetState = isEditMode,
+            animationSpec = if (motionOn) motionScheme.defaultEffectsSpec() else snap(),
+            label = "titleContent",
+        ) { editMode ->
+            if (editMode) {
+                Text(
+                    text = stringResource(R.string.home_edit_mode_title),
+                    style =
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = titleFontWeight,
+                            fontSize = titleFontSize,
+                            letterSpacing = titleLetterSpacing,
+                        ),
+                    textAlign = if (frac > 0.5f) TextAlign.Start else TextAlign.Center,
+                    maxLines = if (frac > 0.65f) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (isDropIn) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (frac > 0.5f) Arrangement.Start else Arrangement.Center,
+                ) {
+                    Text(
+                        text = if (appDisplayName != stringResource(R.string.app_name)) appDisplayName else stringResource(R.string.brand_shizuku_plus),
+                        modifier = Modifier.weight(1f, fill = false),
+                        style =
+                            MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = titleFontWeight,
+                                fontSize = titleFontSize,
+                                letterSpacing = titleLetterSpacing,
+                            ),
+                        textAlign = if (frac > 0.5f) TextAlign.Start else TextAlign.Center,
+                        maxLines = if (frac > 0.65f) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.width(lerp(8.dp, 6.dp, frac)))
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tonalElevation = 1.dp,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.brand_drop_in),
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.4.sp,
+                                    fontSize = 11.sp,
+                                ),
+                            modifier =
+                                Modifier.padding(
+                                    horizontal = lerp(8.dp, 6.dp, frac),
+                                    vertical = lerp(3.dp, 2.dp, frac),
+                                ),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = appDisplayName,
+                    style =
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = titleFontWeight,
+                            fontSize = titleFontSize,
+                            letterSpacing = titleLetterSpacing,
+                        ),
+                    textAlign = if (frac > 0.5f) TextAlign.Start else TextAlign.Center,
+                    maxLines = if (frac > 0.65f) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } // end Crossfade
+
+        // No status subtitle here: the server status card directly below already says
+        // whether Shizuku is running, so the header repeated it word for word.
     }
 }
