@@ -388,7 +388,11 @@ open class SettingsActivity :
                                     }
                                 }
                             }
-                        } else if (existing.view == null) {
+                        } else if (existing.view == null || existing.view?.parent == null) {
+                            // After recreate the FragmentManager restores the fragment before this
+                            // Compose-hosted container exists, so it builds the view with no parent:
+                            // view != null yet nothing is attached. Detach/attach rebuilds it into
+                            // the container (back stack and saved scroll state are untouched).
                             runCatching {
                                 supportFragmentManager
                                     .beginTransaction()
