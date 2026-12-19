@@ -1166,6 +1166,20 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         fun indexOfTab() = getActiveTabs().indexOfFirst { it.key == tab.key }
 
         fun step(left: Boolean): Int = if (left == (nav.layoutDirection != View.LAYOUT_DIRECTION_RTL)) -1 else 1
+        // The tab is announced and tapped as one node (its contentDescription is the title). The
+        // inner label TextViews would be a second node with the same text whose bounds can drift
+        // from the tab's own (a "Home" node reported at the bar centre, on top of the middle tab),
+        // so a text tap landed on the wrong tab. Hide them; the tab node carries the label.
+        nav.menu
+            .findItem(tab.id)
+            ?.title
+            ?.let { itemView.contentDescription = it }
+        for (labelId in intArrayOf(
+            com.google.android.material.R.id.navigation_bar_item_small_label_view,
+            com.google.android.material.R.id.navigation_bar_item_large_label_view,
+        )) {
+            itemView.findViewById<View>(labelId)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         ViewCompat.setAccessibilityDelegate(
             itemView,
             object : AccessibilityDelegateCompat() {
