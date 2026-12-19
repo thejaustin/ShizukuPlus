@@ -82,6 +82,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Navigation bar labels and tab switching** — Longer tab names such as Service Doctor now shrink slightly to fit instead of being cut off ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700)), and the label row no longer moves when you change tab. The highlight now stretches from one tab to the next as the screen slides across, the tapped icon bounces, and with animations off the next tab just appears.
 - **Fewer crashes on older phones** — on some Android 8.1 and 9 phones, Shizuku+ no longer crashes when an app starts its background service.
 - **Clearer compatibility helper install errors** — if the phone's installer rejects the helper with its own error code, or another Shizuku fork already uses its name, the message says so.
 - **Smoother wireless debugging pairing** — reading the pairing code from Settings no longer freezes Shizuku+ when the Settings app is slow to answer.
