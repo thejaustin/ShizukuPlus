@@ -671,7 +671,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         val navOn =
             af.shizuku.manager.widget.FloatingNavBar
                 .isEnabled()
-        for (key in listOf("floating_nav_style", "floating_nav_tabs", "floating_nav_label_mode", "floating_nav_autohide")) {
+        for (key in listOf("floating_nav_tabs", "floating_nav_autohide")) {
             findPreference<Preference>(key)?.setAvailable(navOn)
         }
         val swipeOn = ShizukuSettings.isSwipeGesturesEnabled()
