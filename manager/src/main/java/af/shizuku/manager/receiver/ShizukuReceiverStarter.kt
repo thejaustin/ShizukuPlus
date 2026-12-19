@@ -129,18 +129,26 @@ object ShizukuReceiverStarter {
                 }
             }
         } else {
+            // Nothing was recorded yet. Someone who set up wireless debugging gets that again;
+            // root is only the pick when there is no usable ADB path.
             val app = context.applicationContext
-            if (af.shizuku.manager.utils.EnvironmentUtils
+            val adbUsable =
+                ShizukuSettings.getTcpMode() ||
+                    af.shizuku.manager.utils.EnvironmentUtils
+                        .getAdbTcpPort() > 0 ||
+                    af.shizuku.manager.utils.SettingsHelper
+                        .hasWriteSecureSettings(context)
+            val adbSetUp = ShizukuSettings.getLastPort() > 0 || ShizukuSettings.getTcpMode()
+            val rooted =
+                af.shizuku.manager.utils.EnvironmentUtils
                     .isRooted()
-            ) {
+            if (adbSetUp && adbUsable) {
+                Timber.tag(AppConstants.TAG).i("Unknown launch mode, ADB was set up: starting over ADB")
+                AdbStartWorker.enqueue(context, explicit = forceStart)
+            } else if (rooted) {
                 Timber.tag(AppConstants.TAG).i("Unknown launch mode, falling back to Root start")
                 rootStarts.execute { rootStart(app, forceStart) }
-            } else if (ShizukuSettings.getTcpMode() ||
-                af.shizuku.manager.utils.EnvironmentUtils
-                    .getAdbTcpPort() > 0 ||
-                af.shizuku.manager.utils.SettingsHelper
-                    .hasWriteSecureSettings(context)
-            ) {
+            } else if (adbUsable) {
                 Timber.tag(AppConstants.TAG).i("Unknown launch mode, falling back to ADB start")
                 AdbStartWorker.enqueue(context, explicit = forceStart)
             } else {

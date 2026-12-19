@@ -466,7 +466,13 @@ open class HomeActivity :
 
                 adapter.updateData()
                 if (status.isRunning) {
-                    ShizukuSettings.setLastLaunchMode(if (status.uid == 0) ShizukuSettings.LaunchMethod.ROOT else ShizukuSettings.LaunchMethod.ADB)
+                    // Only fills in a launch mode nobody has recorded yet. An explicit start already
+                    // stored its own, and a server reached another way must not rewrite it.
+                    val stored = ShizukuSettings.getLastLaunchMode()
+                    val inferred =
+                        af.shizuku.manager.home.StartPlanner
+                            .modeAfterObserving(stored, running = true, uid = status.uid)
+                    if (inferred != stored) ShizukuSettings.setLastLaunchMode(inferred)
                 }
 
                 if (status.isRunning && previouslyRunning == false) {
