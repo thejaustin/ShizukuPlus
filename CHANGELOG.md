@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.
 - **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked.
 - **Per-app free-form and feature hints** — the app sheet in Apps can let one app be resized or opened in a free-form window, and shows which Plus features an app would benefit from, with a link to turn them on ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635)).
 - **Edit settings layout (experimental)** — Settings → Experimental → "Edit settings layout" adds an Edit layout item to the ⋮ menu in Settings. Long-press a row to drag it; tap it to rename it, pick another icon, or move it to another section or page (it shows there as a shortcut), or make your own section. Search finds rows by your names. Reset layout puts everything back.
