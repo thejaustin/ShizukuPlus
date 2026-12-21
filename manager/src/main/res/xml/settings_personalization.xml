@@ -220,6 +220,25 @@
             android:icon="@drawable/ic_animation_24"
             android:defaultValue="true" />
 
+        <!-- Shown instead of expressive_motion_scheme while Experimental > Design themes is on.
+             Unset, ShizukuSettings.getDesignTheme falls back to that switch. -->
+        <af.shizuku.manager.settings.ConnectedButtonGroupPreference
+            android:key="design_theme"
+            android:title="@string/settings_design_theme"
+            android:icon="@drawable/ic_animation_24"
+            android:defaultValue="expressive"
+            android:entries="@array/design_themes"
+            android:entryValues="@array/design_themes_value" />
+
+        <af.shizuku.manager.settings.ConnectedButtonGroupPreference
+            android:key="motion_feel"
+            android:title="@string/settings_motion_feel"
+            android:summary="@string/settings_motion_feel_summary"
+            android:icon="@drawable/ic_speed_24"
+            android:defaultValue="default"
+            android:entries="@array/motion_feels"
+            android:entryValues="@array/motion_feels_value" />
+
         <af.shizuku.manager.settings.MotionPreviewPreference
             android:key="motion_preview" />
 
@@ -287,6 +306,25 @@
             android:defaultValue="false"
             android:icon="@drawable/ic_smartphone_24"
             app:badgeType="experimental" />
+
+        <!-- Experimental > Design themes only. Big title area as a share of the screen height. -->
+        <af.shizuku.manager.settings.SliderPreference
+            android:key="one_handed_header_height"
+            android:title="@string/settings_one_handed_header_height"
+            android:defaultValue="36"
+            android:entries="@array/one_handed_header_heights"
+            android:entryValues="@array/one_handed_header_heights_value"
+            android:icon="@drawable/ic_fullscreen_24" />
+
+        <!-- Experimental > Design themes only. How the header snaps open or shut. -->
+        <rikka.preference.SimpleMenuPreference
+            android:key="one_handed_motion"
+            android:title="@string/settings_one_handed_motion"
+            android:icon="@drawable/ic_animation_24"
+            android:defaultValue="follow"
+            android:entries="@array/one_handed_motions"
+            android:entryValues="@array/one_handed_motions_value"
+            app:useSimpleSummaryProvider="true" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 

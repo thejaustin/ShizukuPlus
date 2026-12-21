@@ -18,10 +18,31 @@
     <string name="settings_animation_intensity">Animation intensity</string>
     <string name="settings_expressive_motion_scheme">Springy motion</string>
     <string name="settings_expressive_motion_scheme_summary">Bouncy Material 3 Expressive springs. Turn off for the calmer Standard motion. Animations above still decide whether anything moves</string>
-    <string name="settings_motion_preview_expressive">Expressive</string>
-    <string name="settings_motion_preview_standard">Standard</string>
+    <string name="settings_experimental_design_themes_title">Design themes</string>
+    <string name="settings_experimental_design_themes_summary">Choose how the app moves in Appearance: Standard, Expressive, Expressive Plus or One UI, plus a Feel and the one-handed header\'s height and motion</string>
+    <string name="settings_design_theme">Design theme</string>
+    <string name="design_theme_standard">Standard</string>
+    <string name="design_theme_expressive">Expressive</string>
+    <string name="design_theme_expressive_plus">Expressive+</string>
+    <string name="design_theme_oneui">One UI</string>
+    <string name="design_theme_standard_summary">Calm Material 3 motion with no bounce</string>
+    <string name="design_theme_expressive_summary">Google\'s Material 3 Expressive springs, as Android ships them</string>
+    <string name="design_theme_expressive_plus_summary">Expressive Plus: livelier, more fluid springs that still settle quickly</string>
+    <string name="design_theme_oneui_summary">Smooth, no-bounce timing that matches One UI</string>
+    <string name="settings_motion_feel">Feel</string>
+    <string name="settings_motion_feel_summary">Tunes the design theme: slower, quicker or with more bounce</string>
+    <string name="motion_feel_default">Default</string>
+    <string name="motion_feel_softer">Softer</string>
+    <string name="motion_feel_snappier">Snappier</string>
+    <string name="motion_feel_bouncy">Bouncy</string>
+    <string name="settings_one_handed_header_height">One-handed header height</string>
+    <string name="settings_one_handed_motion">One-handed header motion</string>
+    <string name="one_handed_motion_follow">Same as design theme</string>
     <string name="settings_wavy_progress">Wavy progress</string>
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
+    <string name="settings_preview_replay">Replay</string>
+    <string name="settings_motion_preview_title">Motion</string>
+    <string name="settings_motion_preview_with_feel">%1$s · %2$s</string>
     <string name="settings_motion_preview_still">Animations are off, so this stays still</string>
 
     <!-- UI Settings - Display -->

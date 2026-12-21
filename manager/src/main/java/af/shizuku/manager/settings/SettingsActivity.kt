@@ -252,6 +252,9 @@ open class SettingsActivity :
                 isExpressiveMotion =
                     af.shizuku.manager.ShizukuSettings
                         .isExpressiveMotionScheme(),
+                motionScheme =
+                    af.shizuku.manager.utils.DesignMotion
+                        .composeScheme(),
                 isBlackNightTheme =
                     af.shizuku.manager.app.ThemeHelper
                         .isBlackNightTheme(this),

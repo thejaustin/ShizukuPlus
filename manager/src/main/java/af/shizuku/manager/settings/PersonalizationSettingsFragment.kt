@@ -370,6 +370,29 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             applyTheme(requiresRecreate = false)
             true
         }
+        // Design theme and Feel (Experimental > Design themes): same live path as the switch above.
+        findPreference<ConnectedButtonGroupPreference>(ShizukuSettings.Keys.KEY_DESIGN_THEME)?.apply {
+            // Never picked yet: start from the old Expressive switch, which is what's in use.
+            val prefs = ShizukuSettings.getPreferences()
+            if (!prefs.contains(ShizukuSettings.Keys.KEY_DESIGN_THEME)) {
+                value =
+                    if (prefs.getBoolean(ShizukuSettings.Keys.KEY_EXPRESSIVE_MOTION_SCHEME, true)) {
+                        af.shizuku.manager.utils.DesignMotion.EXPRESSIVE
+                    } else {
+                        af.shizuku.manager.utils.DesignMotion.STANDARD
+                    }
+            }
+            syncDesignThemeSummary(this, value)
+            setOnPreferenceChangeListener { pref, newValue ->
+                syncDesignThemeSummary(pref, newValue as? String)
+                applyTheme(requiresRecreate = false)
+                true
+            }
+        }
+        findPreference<Preference>(ShizukuSettings.Keys.KEY_MOTION_FEEL)?.setOnPreferenceChangeListener { _, _ ->
+            applyTheme(requiresRecreate = false)
+            true
+        }
         syncIntensityAvailability()
 
         // Off / Theme / Status color stands in for the status card outline switch + its style.
@@ -664,7 +687,12 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
     /** Groups that only matter while their switch is on: hidden, not just greyed, to keep the page short. */
     private val groupVisibilityListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "floating_nav_enabled" || key == ShizukuSettings.Keys.KEY_SWIPE_GESTURES_ENABLED) syncGroupVisibility()
+            if (key == "floating_nav_enabled" ||
+                key == ShizukuSettings.Keys.KEY_SWIPE_GESTURES_ENABLED ||
+                key == ShizukuSettings.Keys.KEY_EXPERIMENTAL_DESIGN_THEMES
+            ) {
+                syncGroupVisibility()
+            }
         }
 
     private fun syncGroupVisibility() {
@@ -678,6 +706,32 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         for (key in listOf("swipe_preview", "swipe_right_row", "swipe_left_row")) {
             findPreference<Preference>(key)?.setAvailable(swipeOn)
         }
+        // Experimental > Design themes swaps the Expressive switch for the design theme rows.
+        val themesOn = ShizukuSettings.isExperimentalDesignThemesEnabled()
+        findPreference<Preference>(ShizukuSettings.Keys.KEY_EXPRESSIVE_MOTION_SCHEME)?.setAvailable(!themesOn)
+        for (key in listOf(
+            ShizukuSettings.Keys.KEY_DESIGN_THEME,
+            ShizukuSettings.Keys.KEY_MOTION_FEEL,
+            ShizukuSettings.Keys.KEY_ONE_HANDED_HEADER_HEIGHT,
+            ShizukuSettings.Keys.KEY_ONE_HANDED_MOTION,
+        )) {
+            findPreference<Preference>(key)?.setAvailable(themesOn)
+        }
+    }
+
+    private fun syncDesignThemeSummary(
+        pref: Preference,
+        theme: String?,
+    ) {
+        pref.summary =
+            getString(
+                when (theme) {
+                    af.shizuku.manager.utils.DesignMotion.STANDARD -> R.string.design_theme_standard_summary
+                    af.shizuku.manager.utils.DesignMotion.EXPRESSIVE_PLUS -> R.string.design_theme_expressive_plus_summary
+                    af.shizuku.manager.utils.DesignMotion.ONE_UI -> R.string.design_theme_oneui_summary
+                    else -> R.string.design_theme_expressive_summary
+                },
+            )
     }
 
     override fun onStart() {
