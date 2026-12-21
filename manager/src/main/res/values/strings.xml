@@ -40,6 +40,8 @@
     <string name="one_handed_motion_follow">Same as design theme</string>
     <string name="settings_wavy_progress">Wavy progress</string>
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
+    <string name="settings_preview_replay">Replay</string>
+    <string name="settings_motion_preview_title">Motion</string>
     <string name="settings_motion_preview_with_feel">%1$s · %2$s</string>
     <string name="settings_motion_preview_still">Animations are off, so this stays still</string>
 

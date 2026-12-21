@@ -6,20 +6,15 @@ import af.shizuku.manager.utils.DesignMotion
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,9 +32,8 @@ import androidx.preference.PreferenceViewHolder
 import kotlinx.coroutines.delay
 
 /**
- * Live preview for the motion settings: a dot slides back and forth on the same MotionScheme the
- * app would use (Expressive overshoots and settles, Standard glides), and snaps when animations
- * are off. Re-reads the settings as they change, so toggling shows the difference straight away.
+ * Side-by-side motion preview using actual Material switches under Standard and the selected
+ * MotionScheme. Replays when the choice changes or when the user taps Replay.
  */
 class MotionPreviewPreference
     @JvmOverloads
@@ -97,45 +90,66 @@ private fun MotionPreview(
     feel: String,
     motionOn: Boolean,
 ) {
-    var atEnd by remember { mutableStateOf(false) }
-    LaunchedEffect(motionOn) {
-        while (motionOn) {
-            delay(1400)
-            atEnd = !atEnd
-        }
-        atEnd = false
-    }
-    val scheme = remember(theme, feel) { DesignMotion.composeScheme(theme, feel) }
-    val fraction by animateFloatAsState(
-        targetValue = if (atEnd) 1f else 0f,
-        animationSpec = if (motionOn) scheme.defaultSpatialSpec() else snap(),
-        label = "motionPreview",
-    )
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Text(
-            text = if (motionOn) previewLabel(theme, feel) else stringResource(R.string.settings_motion_preview_still),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    .padding(top = 8.dp)
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    val selectedScheme = remember(theme, feel) { DesignMotion.composeScheme(theme, feel) }
+    SettingsPreviewFrame(
+        label =
+            if (motionOn) {
+                stringResource(R.string.settings_motion_preview_title)
+            } else {
+                stringResource(R.string.settings_motion_preview_still)
+            },
+        replayKey = "$theme:$feel:$motionOn",
+    ) { replay ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val dot = 32.dp
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = 4.dp + (maxWidth - dot - 8.dp) * fraction)
-                        .size(dot)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+            MotionPreviewSample(
+                label = stringResource(R.string.design_theme_standard),
+                scheme = DesignMotion.composeScheme(DesignMotion.STANDARD),
+                replay = replay,
+                motionOn = motionOn,
+                modifier = Modifier.weight(1f),
             )
+            MotionPreviewSample(
+                label = previewLabel(theme, feel),
+                scheme = selectedScheme,
+                replay = replay,
+                motionOn = motionOn,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MotionPreviewSample(
+    label: String,
+    scheme: MotionScheme,
+    replay: Int,
+    motionOn: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var checked by remember { mutableStateOf(false) }
+    LaunchedEffect(replay, motionOn) {
+        checked = false
+        if (motionOn) {
+            delay(80)
+            checked = true
+        }
+    }
+    Column(modifier = modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        MaterialTheme(motionScheme = scheme) {
+            Switch(checked = checked, onCheckedChange = { checked = it })
         }
     }
 }

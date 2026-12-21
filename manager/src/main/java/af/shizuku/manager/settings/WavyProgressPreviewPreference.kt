@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,14 +16,23 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import kotlinx.coroutines.delay
 
 /**
  * Live preview for the Wavy progress toggle: a linear bar and a spinner drawn flat or wavy as the
@@ -80,27 +90,69 @@ private fun WavyProgressPreview(
     wavy: Boolean,
     animated: Boolean,
 ) {
-    // Animations off or scale 0: draw the wave but keep it still.
-    val speed = if (animated) 10.dp else 0.dp
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (wavy) {
-            LinearWavyProgressIndicator(
-                progress = { 0.6f },
+    SettingsPreviewFrame(
+        label = stringResource(R.string.settings_wavy_progress),
+        replayKey = "$wavy:$animated",
+    ) { replay ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgressStyleSample(
+                label = stringResource(R.string.design_theme_standard),
+                isWavy = false,
+                selected = !wavy,
+                animated = animated,
+                replay = replay,
                 modifier = Modifier.weight(1f),
-                waveSpeed = speed,
             )
-            CircularWavyProgressIndicator(
-                progress = { 0.6f },
-                modifier = Modifier.size(40.dp),
-                waveSpeed = speed,
+            ProgressStyleSample(
+                label = stringResource(R.string.settings_wavy_progress),
+                isWavy = true,
+                selected = wavy,
+                animated = animated,
+                replay = replay,
+                modifier = Modifier.weight(1f),
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ProgressStyleSample(
+    label: String,
+    isWavy: Boolean,
+    selected: Boolean,
+    animated: Boolean,
+    replay: Int,
+    modifier: Modifier = Modifier,
+) {
+    var playing by remember { mutableStateOf(false) }
+    LaunchedEffect(replay, animated, isWavy) {
+        playing = animated && isWavy
+        if (playing) delay(900)
+        playing = false
+    }
+    val speed = if (playing) 10.dp else 0.dp
+    Column(
+        modifier = modifier.padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = label,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+        if (isWavy) {
+            LinearWavyProgressIndicator(progress = { 0.6f }, modifier = Modifier.fillMaxWidth(), waveSpeed = speed)
+            CircularWavyProgressIndicator(progress = { 0.6f }, modifier = Modifier.size(36.dp), waveSpeed = speed)
         } else {
-            LinearProgressIndicator(progress = { 0.6f }, modifier = Modifier.weight(1f))
-            CircularProgressIndicator(progress = { 0.6f }, modifier = Modifier.size(40.dp))
+            LinearProgressIndicator(progress = { 0.6f }, modifier = Modifier.fillMaxWidth())
+            CircularProgressIndicator(progress = { 0.6f }, modifier = Modifier.size(36.dp))
         }
     }
 }

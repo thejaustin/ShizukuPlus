@@ -140,12 +140,29 @@ fun HomeScreen(
     LaunchedEffect(isScrollIdle.value) {
         if (isScrollIdle.value) {
             val state = scrollBehavior.state
-            val fraction = state.collapsedFraction
             val rv = homeRv.value
             // Design themes: the list rests at its top, so its first item sits a full expanded
             // header down. The header must be fully open then, or an empty gap shows under it.
+            // Design themes: the header may never be more collapsed than the list allows. The
+            // list's first item sits a full expanded header down at scroll offset 0, so a list
+            // scrolled back to offset N needs the header open by at least N, or a gap shows.
+            if (designTitle && rv != null) {
+                val minOffset = maxOf(state.heightOffsetLimit, -rv.computeVerticalScrollOffset().toFloat())
+                if (state.heightOffset < minOffset) {
+                    hdrDbg("INVARIANT-OPEN to=$minOffset", state, rv)
+                    if (ShizukuSettings.scaledAnimationDuration(200) <= 0) {
+                        state.heightOffset = minOffset
+                    } else {
+                        val sp = DesignMotion.headerSnap(ShizukuSettings.getOneHandedDesignTheme())
+                        snapHeader(state, minOffset, null, gluing, spring(dampingRatio = sp.damping, stiffness = sp.stiffness))
+                    }
+                }
+            }
+            val fraction = state.collapsedFraction
             val atTop = designTitle && rv != null && !rv.canScrollVertically(-1)
+            hdrDbg("IDLE-EFFECT designTitle=$designTitle atTop=$atTop rvNull=${rv == null}", state, rv)
             if (atTop && state.heightOffset != 0f) {
+                hdrDbg("FORCE-OPEN(idle, at top)", state, rv)
                 if (ShizukuSettings.scaledAnimationDuration(200) <= 0) {
                     state.heightOffset = 0f
                 } else {
@@ -154,6 +171,7 @@ fun HomeScreen(
                 }
             } else if (fraction > 0.001f && fraction < 0.999f) {
                 val target = if (fraction >= 0.5f) state.heightOffsetLimit else 0f
+                hdrDbg("SNAP target=$target", state, rv)
                 // Design themes on: the One-handed motion setting picks the snap (read here so a
                 // change in Appearance applies without recreating Home), and no motion snaps
                 // straight there. Off: the original spring, unchanged.
@@ -452,6 +470,9 @@ fun HomeScreen(
         SideEffect {
             val t = innerPadding.calculateTopPadding()
             if (t > stableTop.value) stableTop.value = t
+            if (af.shizuku.manager.BuildConfig.DEBUG) {
+                android.util.Log.d("HdrDbg", "PADDING innerTop=$t stableTop=${stableTop.value} expandedHeight=$expandedHeight status=$statusBarPadding collapsed=$collapsedHeight limitPx=${scrollBehavior.state.heightOffsetLimit}")
+            }
         }
         val navClearance =
             if (ShizukuSettings.isFloatingNavBarEnabled()) {
@@ -483,10 +504,12 @@ fun HomeScreen(
                                     ) {
                                         val state = scrollBehavior.state
                                         val limit = state.heightOffsetLimit
+                                        hdrDbg("onScrolled dy=$dy glue=${gluing[0]}", state, recyclerView)
                                         if (gluing[0]) return
                                         when {
                                             // Design themes: the list is back at its top, so the
                                             // header is fully open whatever else was counted.
+                                            // (see the idle effect for the invariant)
                                             designTitleNow && !recyclerView.canScrollVertically(-1) ->
                                                 state.heightOffset = 0f
                                             dy > 0 ->
@@ -496,6 +519,10 @@ fun HomeScreen(
                                                 state.heightOffset =
                                                     (state.heightOffset - dy).coerceAtMost(0f)
                                         }
+                                        if (designTitleNow) {
+                                            val floor = maxOf(limit, -recyclerView.computeVerticalScrollOffset().toFloat())
+                                            if (state.heightOffset < floor) state.heightOffset = floor
+                                        }
                                         state.contentOffset -= dy
                                     }
 
@@ -504,6 +531,7 @@ fun HomeScreen(
                                         newState: Int,
                                     ) {
                                         isScrollIdle.value = (newState == RecyclerView.SCROLL_STATE_IDLE)
+                                        hdrDbg("scrollState=$newState", scrollBehavior.state, recyclerView)
                                     }
                                 }
                             rv.addOnScrollListener(newListener)
@@ -730,4 +758,27 @@ private fun HomeHeaderTitle(
         // No status subtitle here: the server status card directly below already says
         // whether Shizuku is running, so the header repeated it word for word.
     }
+}
+
+// TEMP DEBUG (not for commit)
+internal fun hdrDbg(
+    reason: String,
+    state: androidx.compose.material3.TopAppBarState,
+    rv: RecyclerView?,
+) {
+    if (!af.shizuku.manager.BuildConfig.DEBUG) return
+    val lm = rv?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+    val first = lm?.findFirstVisibleItemPosition()
+    val firstView = first?.let { lm.findViewByPosition(it) }
+    android.util.Log.d(
+        "HdrDbg",
+        "$reason offset=${state.heightOffset} limit=${state.heightOffsetLimit} frac=${state.collapsedFraction} " +
+            "firstIdx=$first firstTop=${firstView?.top} rvPadTop=${rv?.paddingTop} clip=${rv?.clipToPadding} " +
+            "scrollOffset=${rv?.computeVerticalScrollOffset()} canBack=${rv?.canScrollVertically(-1)} " +
+            "scrollState=${rv?.scrollState} rvTop=${rv?.top} items=${rv?.adapter?.itemCount} " +
+            "prefHeightRaw=${ShizukuSettings.getPreferences()?.getString("one_handed_header_height", null)} " +
+            "headerFraction=${ShizukuSettings.getOneHandedHeaderFraction()} motionRaw=${ShizukuSettings.getPreferences()?.getString("one_handed_motion", null)} " +
+            "ohTheme=${ShizukuSettings.getOneHandedDesignTheme()} gate=${ShizukuSettings.isExperimentalDesignThemesEnabled()} " +
+            "animScale=${ShizukuSettings.scaledAnimationDuration(200)}",
+    )
 }

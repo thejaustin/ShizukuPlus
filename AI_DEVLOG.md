@@ -2002,3 +2002,7 @@ coordinator_root fix (carried to Apr 23).
 - Unpushed. Push order when told: API fix/process-holder-leak → feat/sentry-plugin-system → feat/expressive-plus → wiki next-release.
 - One UI big-title behaviour for the one-handed header (Design themes gate on only): the big title keeps its expanded layout and fades out by 55% collapse while drifting up at 0.5x (graphicsLayer alpha/translationY, no relayout); a separate small toolbar title fades in over the last 25%. Animations off: no drift, just the crossfade. Gate off keeps the old morphing title (the title content moved into `HomeHeaderTitle`, same code). Fraction maths in `utils/HeaderCollapse.kt`, `HeaderCollapseTest` 5/5, DesignMotionTest 20/20, spotlessCheck passes. Values only, nothing copied from Samsung.
 - Untested on device: how it looks mid-drag, the snap-after-release overlap of the two titles, Drop-in badge on the small title, edit mode, big/small title end padding vs action icons. To see it: Settings > Experimental > Design themes on, then Appearance > one-handed header (or One UI home style), scroll Home slowly.
+
+## 2026-12-20 — replayable settings previews
+- Added a shared preview frame with replay on user tap or style change. Motion and Wavy Progress compare real Material components; Home's large-title fade remains in this branch.
+- `:manager:spotlessApply` and `:manager:compileShizukuplusDebugKotlin` passed. No device check yet.
