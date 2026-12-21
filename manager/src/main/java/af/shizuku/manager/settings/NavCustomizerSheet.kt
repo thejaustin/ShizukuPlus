@@ -15,19 +15,28 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,8 +57,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -68,14 +78,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
@@ -83,15 +103,21 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.zIndex
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * Bottom sheet allowing users to customize and reorder navigation bar destinations (2 to 5 items),
@@ -171,6 +197,14 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 NavChange.Preset -> context.getString(R.string.nav_edit_preset_applied)
                 NavChange.Reset -> context.getString(R.string.nav_edit_reset_done)
             }
+
+        // TalkBack: "<Tab>, position N of M" after a move.
+        fun announcePosition(key: String) {
+            val pos = state.keys.indexOf(key)
+            if (pos < 0) return
+            @Suppress("DEPRECATION")
+            view.announceForAccessibility(context.getString(R.string.nav_edit_moved_announce, nameOf(key), pos + 1, state.keys.size))
+        }
 
         fun apply(next: NavEditState) {
             val previous = state
@@ -357,6 +391,14 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
 
                     Spacer(Modifier.height(8.dp))
                     SheetSectionLabel(stringResource(R.string.nav_customizer_active_tabs, activeKeys.size))
+                    if (!replacing) {
+                        Text(
+                            text = stringResource(R.string.nav_customizer_reorder_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                    }
 
                     Column(
                         modifier =
@@ -366,44 +408,47 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                                 .animateContentSize(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        activeKeys.forEachIndexed { index, key ->
-                            val tab = FloatingNavBar.tabForKey(key) ?: return@forEachIndexed
+                        activeKeys.forEachIndexed { index, tabKey ->
+                            val tab = FloatingNavBar.tabForKey(tabKey) ?: return@forEachIndexed
                             val isCenter = activeKeys.size % 2 == 1 && index == activeKeys.size / 2
 
-                            ActiveTabItem(
-                                index = index,
-                                totalCount = activeKeys.size,
-                                isCenter = isCenter,
-                                tab = tab,
-                                canRemove = state.canRemove,
-                                canMoveUp = index > 0,
-                                canMoveDown = index < activeKeys.size - 1,
-                                onMoveUp = {
-                                    HapticUtils.segmentTick(view)
-                                    state = state.move(index, index - 1)
-                                    write()
-                                },
-                                onMoveDown = {
-                                    HapticUtils.segmentTick(view)
-                                    state = state.move(index, index + 1)
-                                    write()
-                                },
-                                // While dragging, rows swap locally; the bar is rebuilt once on release.
-                                onDragMoveUp = {
-                                    HapticUtils.segmentTick(view)
-                                    state = state.move(index, index - 1)
-                                },
-                                onDragMoveDown = {
-                                    HapticUtils.segmentTick(view)
-                                    state = state.move(index, index + 1)
-                                },
-                                onDragEnd = { write() },
-                                onRemove = {
-                                    HapticUtils.tap(view)
-                                    apply(state.remove(key))
-                                },
-                                onPick = if (replacing) ({ apply(state.replace(key)) }) else null,
-                            )
+                            // Keyed on the tab so a card keeps its drag and swipe state as it changes slot.
+                            androidx.compose.runtime.key(tabKey) {
+                                ActiveTabItem(
+                                    index = index,
+                                    totalCount = activeKeys.size,
+                                    isCenter = isCenter,
+                                    tab = tab,
+                                    canRemove = state.canRemove,
+                                    // Menu / TalkBack / keyboard moves write straight away.
+                                    onMoveTo = { to ->
+                                        val cur = state.keys.indexOf(tabKey)
+                                        if (cur >= 0 && to in state.keys.indices && to != cur) {
+                                            HapticUtils.segmentTick(view)
+                                            state = state.move(cur, to)
+                                            write()
+                                            announcePosition(tabKey)
+                                        }
+                                    },
+                                    // While dragging, cards swap locally; the bar is rebuilt once on release.
+                                    onDragMoveBy = { delta ->
+                                        val cur = state.keys.indexOf(tabKey)
+                                        if (cur >= 0) {
+                                            HapticUtils.segmentTick(view)
+                                            state = state.move(cur, cur + delta)
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        write()
+                                        announcePosition(tabKey)
+                                    },
+                                    onRemove = {
+                                        HapticUtils.tap(view)
+                                        apply(state.remove(tabKey))
+                                    },
+                                    onPick = if (replacing) ({ apply(state.replace(tabKey)) }) else null,
+                                )
+                            }
                         }
                     }
 
@@ -742,6 +787,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
         return angle
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     private fun ActiveTabItem(
         index: Int,
@@ -749,232 +795,421 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
         isCenter: Boolean,
         tab: FloatingNavBar.TabSpec,
         canRemove: Boolean,
-        canMoveUp: Boolean,
-        canMoveDown: Boolean,
-        onMoveUp: () -> Unit,
-        onMoveDown: () -> Unit,
-        onDragMoveUp: () -> Unit,
-        onDragMoveDown: () -> Unit,
+        onMoveTo: (Int) -> Unit,
+        onDragMoveBy: (Int) -> Unit,
         onDragEnd: () -> Unit,
         onRemove: () -> Unit,
         onPick: (() -> Unit)? = null,
     ) {
         val view = LocalView.current
-        var accumulatedDragY by remember { mutableFloatStateOf(0f) }
-        // The drag block is keyed on the tab, so it must read the live index and callbacks.
+        val density = LocalDensity.current
+        val scope = rememberCoroutineScope()
+        val motionOn = remember { ShizukuSettings.getAnimationDurationScale() > 0f }
+        val picking = onPick != null
+        val title = stringResource(tab.titleRes)
+
+        // The pointer blocks are keyed on the tab, so they must read the live values.
         val liveIndex by rememberUpdatedState(index)
         val liveTotal by rememberUpdatedState(totalCount)
-        val liveMoveUp by rememberUpdatedState(onDragMoveUp)
-        val liveMoveDown by rememberUpdatedState(onDragMoveDown)
+        val liveCanRemove by rememberUpdatedState(canRemove)
+        val liveMoveBy by rememberUpdatedState(onDragMoveBy)
         val liveEnd by rememberUpdatedState(onDragEnd)
+        val liveRemove by rememberUpdatedState(onRemove)
 
-        val rowModifier = Modifier.fillMaxWidth()
-        val rowShape = RoundedCornerShape(16.dp)
-        val rowBorder =
+        var dragging by remember { mutableStateOf(false) }
+        var dragY by remember { mutableFloatStateOf(0f) }
+        var swipeX by remember { mutableFloatStateOf(0f) }
+        var pastThreshold by remember { mutableStateOf(false) }
+        var cardWidth by remember { mutableFloatStateOf(0f) }
+        var slotPx by remember { mutableFloatStateOf(0f) }
+        var focused by remember { mutableStateOf(false) }
+        val gapPx = with(density) { 8.dp.toPx() }
+
+        // Other cards spring into their new slot; they start from the slot they just left.
+        val shownIndex by animateFloatAsState(
+            targetValue = index.toFloat(),
+            animationSpec = if (motionOn && !dragging) spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow) else snap(),
+            label = "navTabSlot",
+        )
+        // The lifted card: slightly bigger, raised, and rounder.
+        val lift by animateFloatAsState(
+            targetValue = if (dragging) 1f else 0f,
+            animationSpec = if (motionOn) spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium) else snap(),
+            label = "navTabLift",
+        )
+        val shape = RoundedCornerShape(lerp(16.dp, 28.dp, lift))
+
+        val moveUp = stringResource(R.string.nav_customizer_cd_move_up)
+        val moveDown = stringResource(R.string.nav_customizer_cd_move_down)
+        val moveStart = stringResource(R.string.nav_customizer_cd_move_start)
+        val moveEnd = stringResource(R.string.nav_customizer_cd_move_end)
+        val removeLabel = stringResource(R.string.nav_customizer_cd_remove)
+        val position =
+            if (isCenter) {
+                stringResource(R.string.nav_edit_position_center, index + 1, totalCount)
+            } else {
+                stringResource(R.string.nav_edit_position, index + 1, totalCount)
+            }
+        // Only the actions that make sense at this position. Everything works without dragging.
+        val a11yActions =
+            if (picking) {
+                emptyList()
+            } else {
+                buildList {
+                    if (index > 0) {
+                        add(
+                            CustomAccessibilityAction(moveUp) {
+                                onMoveTo(index - 1)
+                                true
+                            },
+                        )
+                    }
+                    if (index < totalCount - 1) {
+                        add(
+                            CustomAccessibilityAction(moveDown) {
+                                onMoveTo(index + 1)
+                                true
+                            },
+                        )
+                    }
+                    if (index > 1) {
+                        add(
+                            CustomAccessibilityAction(moveStart) {
+                                onMoveTo(0)
+                                true
+                            },
+                        )
+                    }
+                    if (index < totalCount - 2) {
+                        add(
+                            CustomAccessibilityAction(moveEnd) {
+                                onMoveTo(totalCount - 1)
+                                true
+                            },
+                        )
+                    }
+                    if (canRemove) {
+                        add(
+                            CustomAccessibilityAction(removeLabel) {
+                                onRemove()
+                                true
+                            },
+                        )
+                    }
+                }
+            }
+
+        val borderColor =
             when {
-                onPick != null -> androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
-                isCenter ->
-                    androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    )
+                picking -> MaterialTheme.colorScheme.tertiary
+                focused -> MaterialTheme.colorScheme.primary
+                isCenter -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 else -> null
             }
-        val rowColor = if (onPick != null) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainer
+        val border = borderColor?.let { androidx.compose.foundation.BorderStroke(if (picking || focused) 2.dp else 1.dp, it) }
+        val rowColor = if (picking) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainer
+
+        val dragModifier =
+            if (picking) {
+                Modifier
+            } else {
+                Modifier
+                    .pointerInput(tab.key) {
+                        var tracked = 0
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                tracked = liveIndex
+                                dragY = 0f
+                                dragging = true
+                                HapticUtils.dragStart(view)
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragY += amount.y
+                                val slot = slotPx
+                                if (slot > 0f) {
+                                    if (dragY > slot / 2f && tracked < liveTotal - 1) {
+                                        tracked++
+                                        dragY -= slot
+                                        liveMoveBy(1)
+                                    } else if (dragY < -slot / 2f && tracked > 0) {
+                                        tracked--
+                                        dragY += slot
+                                        liveMoveBy(-1)
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                dragging = false
+                                HapticUtils.gestureEnd(view)
+                                liveEnd()
+                                scope.launch {
+                                    if (motionOn) {
+                                        animate(dragY, 0f, animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium)) { v, _ -> dragY = v }
+                                    } else {
+                                        dragY = 0f
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                dragging = false
+                                liveEnd()
+                                dragY = 0f
+                            },
+                        )
+                    }.draggable(
+                        orientation = Orientation.Horizontal,
+                        enabled = !dragging,
+                        state =
+                            rememberDraggableState { delta ->
+                                if (liveCanRemove) {
+                                    swipeX += delta
+                                    val past = abs(swipeX) > cardWidth * SWIPE_FRACTION
+                                    if (past != pastThreshold) {
+                                        pastThreshold = past
+                                        if (past) HapticUtils.gestureThreshold(view) else HapticUtils.gestureThresholdRelease(view)
+                                    }
+                                } else {
+                                    // Cannot remove: the card only gives a little, then springs back.
+                                    swipeX = (swipeX + delta * 0.4f).coerceIn(-BLOCKED_SWIPE_DP * density.density, BLOCKED_SWIPE_DP * density.density)
+                                }
+                            },
+                        onDragStopped = { velocity ->
+                            pastThreshold = false
+                            val fling = abs(velocity) > 1800f && abs(swipeX) > cardWidth * 0.12f
+                            if (liveCanRemove && (abs(swipeX) > cardWidth * SWIPE_FRACTION || fling)) {
+                                val dir = if (swipeX != 0f) sign(swipeX) else sign(velocity)
+                                scope.launch {
+                                    if (motionOn) {
+                                        animate(swipeX, dir * cardWidth, animationSpec = tween(ShizukuSettings.scaledAnimationDuration(160L).toInt().coerceAtLeast(1))) { v, _ -> swipeX = v }
+                                    }
+                                    liveRemove()
+                                }
+                            } else {
+                                scope.launch {
+                                    if (motionOn) {
+                                        animate(swipeX, 0f, animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)) { v, _ -> swipeX = v }
+                                    } else {
+                                        swipeX = 0f
+                                    }
+                                }
+                            }
+                        },
+                    )
+            }
+
         val rowContent: @Composable () -> Unit = {
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Drag handle for smooth vertical drag-to-reorder
-                Box(
+                // Content region: one TalkBack/keyboard stop with the position and the actions.
+                Row(
                     modifier =
                         Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .pointerInput(tab.key) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        accumulatedDragY = 0f
-                                        HapticUtils.gestureStart(view)
-                                    },
-                                    onDragEnd = {
-                                        accumulatedDragY = 0f
-                                        HapticUtils.gestureEnd(view)
-                                        liveEnd()
-                                    },
-                                    onDragCancel = {
-                                        accumulatedDragY = 0f
-                                        liveEnd()
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        accumulatedDragY += dragAmount.y
-                                        val threshold = 38.dp.toPx()
-                                        if (accumulatedDragY > threshold && liveIndex < liveTotal - 1) {
-                                            liveMoveDown()
-                                            accumulatedDragY -= threshold
-                                        } else if (accumulatedDragY < -threshold && liveIndex > 0) {
-                                            liveMoveUp()
-                                            accumulatedDragY += threshold
-                                        }
-                                    },
-                                )
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {
+                                stateDescription = position
+                                customActions = a11yActions
+                            }.onFocusChanged { focused = it.isFocused }
+                            .focusable(!picking)
+                            .onPreviewKeyEvent { event ->
+                                if (picking || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when {
+                                    event.isAltPressed && event.key == Key.DirectionUp && index > 0 -> {
+                                        onMoveTo(index - 1)
+                                        true
+                                    }
+                                    event.isAltPressed && event.key == Key.DirectionDown && index < totalCount - 1 -> {
+                                        onMoveTo(index + 1)
+                                        true
+                                    }
+                                    (event.key == Key.Delete || event.key == Key.Backspace) && canRemove -> {
+                                        onRemove()
+                                        true
+                                    }
+                                    else -> false
+                                }
                             },
-                    contentAlignment = Alignment.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_drag_handle),
-                        contentDescription = stringResource(R.string.nav_customizer_cd_drag),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                // Index or Center badge
-                Box(
-                    modifier =
-                        Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isCenter) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                        .copy(alpha = 0.14f)
-                                        .compositeOver(MaterialTheme.colorScheme.surfaceContainer)
-                                },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = (index + 1).toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isCenter) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                // Tab Icon container
-                Box(
-                    modifier =
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(tab.iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                // Title & Description
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Slot number (the position is already in the state description).
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isCenter) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                            .copy(alpha = 0.14f)
+                                            .compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+                                    },
+                                ).clearAndSetSemantics { },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            text = stringResource(tab.titleRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isCenter) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (isCenter) {
-                            Spacer(Modifier.width(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.nav_customizer_center_badge),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    fontWeight = FontWeight.Bold,
-                                )
+                    }
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(tab.iconRes),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (isCenter) {
+                                Spacer(Modifier.width(6.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                    modifier = Modifier.clearAndSetSemantics { },
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.nav_customizer_center_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                         }
+                        Text(
+                            text = stringResource(tab.descRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(
-                        text = stringResource(tab.descRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
 
-                // Move Up
-                IconButton(
-                    onClick = onMoveUp,
-                    enabled = canMoveUp,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_outline_arrow_upward_24),
-                        contentDescription = stringResource(R.string.nav_customizer_cd_move_up),
-                        tint = if (canMoveUp) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                // Move Down
-                IconButton(
-                    onClick = onMoveDown,
-                    enabled = canMoveDown,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_outline_arrow_downward_24),
-                        contentDescription = stringResource(R.string.nav_customizer_cd_move_down),
-                        tint = if (canMoveDown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                // Remove Tab
-                IconButton(
+                // Remove: small tonal button with a 48dp touch target. Swiping the card does the same.
+                val minTabs = stringResource(R.string.nav_edit_min_tabs)
+                FilledTonalIconButton(
                     onClick = onRemove,
                     enabled = canRemove,
-                    modifier = Modifier.size(32.dp),
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .padding(6.dp)
+                            .semantics { if (!canRemove) stateDescription = minTabs },
+                    colors =
+                        IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close_24),
-                        contentDescription = stringResource(R.string.nav_customizer_cd_remove),
-                        tint = if (canRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.error.copy(alpha = 0.25f),
+                        contentDescription = stringResource(R.string.nav_edit_cd_remove_tab, title),
                         modifier = Modifier.size(18.dp),
                     )
                 }
             }
         }
 
-        if (onPick != null) {
-            Surface(
-                onClick = onPick,
-                modifier = rowModifier,
-                shape = rowShape,
-                color = rowColor,
-                border = rowBorder,
-                content = rowContent,
-            )
-        } else {
-            Surface(
-                modifier = rowModifier,
-                shape = rowShape,
-                color = rowColor,
-                border = rowBorder,
-                content = rowContent,
-            )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .zIndex(if (lift > 0.01f) 1f else 0f)
+                    .onSizeChanged {
+                        cardWidth = it.width.toFloat()
+                        slotPx = it.height + gapPx
+                    }.graphicsLayer {
+                        translationY = dragY + if (dragging) 0f else (shownIndex - index) * slotPx
+                        val s = 1f + 0.04f * lift
+                        scaleX = s
+                        scaleY = s
+                    },
+        ) {
+            // Revealed while swiping: a tonal error backdrop with a remove icon on the side being uncovered.
+            if (swipeX != 0f) {
+                val reveal = (abs(swipeX) / (cardWidth * SWIPE_FRACTION)).coerceIn(0f, 1f)
+                Box(
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = if (liveCanRemove) 0.35f + 0.65f * reveal else 0.15f))
+                            .clearAndSetSemantics { }
+                            .padding(horizontal = 20.dp),
+                    contentAlignment = if (swipeX > 0f) Alignment.CenterStart else Alignment.CenterEnd,
+                ) {
+                    if (liveCanRemove) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier =
+                                Modifier.size(24.dp).graphicsLayer {
+                                    alpha = reveal
+                                    scaleX = 0.7f + 0.3f * reveal
+                                    scaleY = 0.7f + 0.3f * reveal
+                                },
+                        )
+                    }
+                }
+            }
+            val cardModifier =
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        translationX = swipeX
+                        alpha = if (cardWidth > 0f) 1f - 0.5f * (abs(swipeX) / cardWidth).coerceIn(0f, 1f) else 1f
+                    }.then(dragModifier)
+            if (picking) {
+                Surface(
+                    onClick = onPick!!,
+                    modifier = cardModifier,
+                    shape = shape,
+                    color = rowColor,
+                    border = border,
+                    shadowElevation = 12.dp * lift,
+                    content = rowContent,
+                )
+            } else {
+                Surface(
+                    modifier = cardModifier,
+                    shape = shape,
+                    color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else rowColor,
+                    border = border,
+                    shadowElevation = 12.dp * lift,
+                    content = rowContent,
+                )
+            }
         }
     }
 
+    /** A lighter, tonal card for a tab that is off the bar. Tapping it adds it (or starts a replace). */
     @Composable
     private fun AvailableTabItem(
         tab: FloatingNavBar.TabSpec,
@@ -985,6 +1220,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
         onReplaceTarget: (String) -> Unit,
     ) {
         val context = LocalContext.current
+        val motionOn = remember { ShizukuSettings.getAnimationDurationScale() > 0f }
         // TalkBack: with a full bar, one "Replace <tab>" action per tab swaps in a single step.
         val a11yActions =
             if (barFull) {
@@ -1006,36 +1242,51 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 stringResource(R.string.nav_customizer_cd_add)
             }
 
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val pressScale by animateFloatAsState(
+            targetValue = if (pressed) 0.97f else 1f,
+            animationSpec = if (motionOn) spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium) else snap(),
+            label = "navAvailablePress",
+        )
+        val tonal =
+            MaterialTheme.colorScheme.secondaryContainer
+                .copy(alpha = 0.4f)
+                .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+
         Surface(
-            modifier = Modifier.fillMaxWidth().semantics { customActions = a11yActions },
-            shape = RoundedCornerShape(16.dp),
-            color = if (isPending) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = pressScale
+                        scaleY = pressScale
+                    }.semantics { customActions = a11yActions },
+            shape = RoundedCornerShape(28.dp),
+            color = if (isPending) MaterialTheme.colorScheme.tertiaryContainer else tonal,
             border = if (isPending) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary) else null,
         ) {
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .heightIn(min = 56.dp)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            onClickLabel = addDescription,
+                            role = Role.Button,
+                            onClick = onAdd,
+                        ).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Grey-backed icon: this tab is off the bar.
-                Box(
-                    modifier =
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(tab.iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(tab.iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1053,15 +1304,19 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Add, or (bar full) start a replace: either way one tap, never disabled.
-                IconButton(
-                    onClick = onAdd,
-                    modifier = Modifier.size(48.dp),
+                // The "+" (or swap, with a full bar) is part of the card; the whole card is the target.
+                Box(
+                    modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(if (barFull) R.drawable.ic_swap_horiz_24 else R.drawable.ic_add_24),
-                        contentDescription = addDescription,
-                        tint = MaterialTheme.colorScheme.primary,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -1071,6 +1326,8 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
 
     companion object {
         private const val TAG = "nav_customizer_sheet"
+        private const val SWIPE_FRACTION = 0.4f
+        private const val BLOCKED_SWIPE_DP = 24f
 
         fun show(fm: FragmentManager) {
             if (fm.isStateSaved || fm.findFragmentByTag(TAG) != null) return

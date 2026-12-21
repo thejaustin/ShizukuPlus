@@ -2007,3 +2007,7 @@ coordinator_root fix (carried to Apr 23).
 - Settings: Style/Tabs/Labels rows collapsed into one "Customize navigation bar" row (key floating_nav_tabs kept, so backup/search keep working); enable switch and autohide stay. Summary keeps "tabs, labels and bar style" for search.
 - Home: Restore default is immediate + Undo snackbar; hide/unhide card gets Undo (HomeAdapter snapshot/restore).
 - Not touched: FloatingNavBar.kt / page transitions (other agent). Popup "Customize" calls NavCustomizerSheet.show, same sheet. Compile + spotless + JVM tests only; untested on device. BackHandler inside the BottomSheetDialogFragment is the thing to check first.
+## 2026-12-20 — navbar editor follow-up
+- The editor now supports long-press reorder, swipe-to-remove, explicit move-to-start/end controls and accessible position announcements. The matching `NavEditState` tests cover moves, bounds, pending replacement, and undo.
+- `:manager:compileShizukuplusDebugKotlin` and `NavEditStateTest` passed (22 tests, zero failures/errors); `:manager:spotlessApply` completed. The same branch contains the full-height active-pill fix from `a9e2a26c` and the narrowest-slot label sizing follow-up.
+- VScreen remains unverified after the prior background-screen handoff moved the app onto the main display.

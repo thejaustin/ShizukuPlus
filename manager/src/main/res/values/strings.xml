@@ -2325,7 +2325,14 @@
     <string name="settings_keystore_fallback_in_development">In development: saves your choice, but nothing uses it yet. Planned: keep the ADB key in a software keystore when the hardware one fails</string>
     <string name="settings_offer_crash_report_title">Offer crash report after a crash</string>
     <string name="settings_offer_crash_report_summary">On builds without automatic crash reporting, ask on the next launch whether to send a report of the last crash</string>
-    <string name="nav_customizer_cd_drag">Drag to reorder</string>
+    <string name="nav_customizer_reorder_hint">Press and hold a tab, then drag to reorder. Swipe it sideways to remove.</string>
+    <string name="nav_customizer_cd_move_start">Move to start</string>
+    <string name="nav_customizer_cd_move_end">Move to end</string>
+    <string name="nav_edit_position">Position %1$d of %2$d</string>
+    <string name="nav_edit_position_center">Position %1$d of %2$d, center</string>
+    <string name="nav_edit_moved_announce">%1$s, position %2$d of %3$d</string>
+    <string name="nav_edit_min_tabs">The bar needs at least 2 tabs</string>
+    <string name="nav_edit_cd_remove_tab">Remove %1$s</string>
     <string name="nav_customizer_cd_move_up">Move up</string>
     <string name="nav_customizer_cd_move_down">Move down</string>
     <string name="nav_customizer_cd_remove">Remove tab</string>

@@ -159,4 +159,36 @@ class NavEditStateTest {
         assertEquals(NavEditState.MAX_UNDO, s.undoStack.size)
         assertTrue(s.canUndo)
     }
+
+    @Test
+    fun moveToStartAndEndReorders() {
+        val s = state("home", "apps", "hub", "settings")
+        assertEquals(listOf("hub", "home", "apps", "settings"), s.move(2, 0).keys)
+        assertEquals(listOf("home", "hub", "settings", "apps"), s.move(1, 3).keys)
+    }
+
+    @Test
+    fun moveOutOfRangeOrSameSlotIsIgnored() {
+        val s = state("home", "apps", "hub")
+        assertSame(s, s.move(1, 1))
+        assertSame(s, s.move(-1, 1))
+        assertSame(s, s.move(0, 3))
+    }
+
+    @Test
+    fun moveKeepsUndoHistoryAndPendingReplace() {
+        val full = state("home", "apps", "hub", "doctor", "settings").remove("hub").add("terminal").add("hub")
+        val pending = full.add("plugins")
+        val moved = pending.move(0, 2)
+        assertEquals(pending.undoStack, moved.undoStack)
+        assertEquals(pending.lastChange, moved.lastChange)
+        assertEquals("plugins", moved.pendingReplace)
+    }
+
+    @Test
+    fun undoAfterMoveOnlyRestoresTheTabsOfThatStep() {
+        val removed = state("home", "apps", "hub", "settings").remove("hub")
+        val moved = removed.move(0, 2)
+        assertEquals(listOf("home", "apps", "hub", "settings"), moved.undo().keys)
+    }
 }
