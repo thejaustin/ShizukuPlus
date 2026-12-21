@@ -2268,8 +2268,8 @@
     <string name="settings_adaptive_recommendations_summary">Show contextual setup and stability recommendations when relevant</string>
     <string name="settings_adb_loopback_probe_title">Automatic loopback port probing</string>
     <string name="settings_adb_loopback_probe_summary">Probe local loopback ports (5555, custom TCP, last port) before waiting for mDNS discovery</string>
-    <string name="settings_root_to_adb_fallback_title">Automatic Root-to-Wireless-ADB fallback</string>
-    <string name="settings_root_to_adb_fallback_summary">Fall back to Wireless ADB automatically if root startup fails on boot or from the Quick Settings tile</string>
+    <string name="settings_root_to_adb_fallback_title">Fallback if the preferred method fails</string>
+    <string name="settings_root_to_adb_fallback_summary">If a start by root fails, try wireless debugging once and say so in a notification. Off: only report the failure.</string>
     <string name="settings_show_app_descriptions">Show app descriptions</string>
     <string name="settings_show_app_descriptions_summary">Display curated capability descriptions under known apps in the Apps list</string>
     <string name="settings_app_details_mode_summary">Curated descriptions under known apps in the Apps list, optionally with hints about Plus features an app can use</string>
@@ -2552,4 +2552,21 @@
     <string name="start_method_try_anyway_title">%1$s may not work here</string>
     <string name="start_method_try_anyway_message">%1$s. Try it anyway?</string>
     <string name="start_method_try_anyway_button">Try anyway</string>
+    <string name="settings_show_all_start_cards_title">Show all start cards</string>
+    <string name="settings_show_all_start_cards_summary">Show separate Home cards for root, wireless debugging and computer instead of the one Start card.</string>
+    <string name="settings_show_unavailable_start_title">Show unavailable start methods</string>
+    <string name="settings_show_unavailable_start_summary">List start methods this device cannot use, greyed out with the reason, in the Start card menu. They still try after a confirmation.</string>
+    <string name="start_notice_unavailable_title">Shizuku+ was not started</string>
+    <string name="start_notice_unavailable_text">Your preferred way to start (%1$s) is not available right now, so nothing was started. Pick another in Settings, Behavior, Starting Shizuku+, or start it yourself.</string>
+    <string name="start_notice_computer_text">Your preferred way to start is a computer, which Shizuku+ cannot do by itself. Start it from your computer.</string>
+    <string name="start_notice_fallback_title">Trying another way to start</string>
+    <string name="start_notice_fallback_text">%1$s did not work, so Shizuku+ is trying %2$s once.</string>
+    <string name="settings_start_method_title">Preferred start method</string>
+    <string name="settings_start_method_summary_auto">Automatic, currently: %1$s</string>
+    <string name="settings_start_method_summary_auto_reason">Automatic, currently: %1$s (%2$s)</string>
+    <string name="settings_start_method_summary_auto_none">Automatic, currently: none available</string>
+    <string name="settings_start_method_summary_pinned">Always %1$s for auto-restart and boot</string>
+    <string name="settings_start_method_summary_pinned_unavailable">%1$s is not available now. You will get a notification instead of a different method.</string>
+    <string name="start_method_auto">Automatic</string>
+    <string name="start_method_root_unavailable_lower">root not detected</string>
 </resources>

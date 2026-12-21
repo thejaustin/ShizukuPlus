@@ -11,6 +11,8 @@ import af.shizuku.manager.adb.StartNotificationState
 import af.shizuku.manager.adb.StartNotificationState.AskAgain
 import af.shizuku.manager.adb.StartNotificationState.Display
 import af.shizuku.manager.adb.StartNotificationState.PendingReason
+import af.shizuku.manager.home.StartMethod
+import af.shizuku.manager.home.StartPlanner
 import af.shizuku.manager.starter.Starter
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
@@ -61,6 +63,7 @@ object ShizukuReceiverStarter {
     // A missing permission is a fact about the install, not about the start work NOTIFICATION_ID
     // is rendered from, so it has an id of its own that no render replaces or removes.
     private const val PERMISSION_NOTIFICATION_ID = 1452
+    private const val START_NOTICE_NOTIFICATION_ID = 1453
     private const val CHANNEL_ID = "AdbStartWorker"
 
     /** On the swipe of a "not answered" notice, which then stays dismissed. */
@@ -84,9 +87,14 @@ object ShizukuReceiverStarter {
             return
         }
 
+        // A pinned method (Settings > Starting Shizuku+) wins over the recorded mode; Automatic
+        // keeps using the recorded one.
+        val pinned = StartPlanner.preferenceOf(ShizukuSettings.getPreferredStartMethod())
+        val rootMode = if (pinned != null) pinned == StartMethod.ROOT else ShizukuSettings.getLastLaunchMode() == LaunchMethod.ROOT
+
         // A connection is already holding adbd's "Allow USB debugging?" dialog open; any new
         // connection would queue another dialog (and enqueue() would cancel the waiting worker).
-        if (ShizukuSettings.getLastLaunchMode() != LaunchMethod.ROOT && AdbAuthWait.isWaiting()) {
+        if (!rootMode && AdbAuthWait.isWaiting()) {
             Timber.tag(AppConstants.TAG).i("Start skipped: waiting for the adbd authorisation dialog to be answered")
             return
         }
@@ -96,13 +104,15 @@ object ShizukuReceiverStarter {
         // watchdog must not be able to raise a fresh dialog every 300 s. Explicit paths pass
         // forceStart or clear the marker first (boot, token-authenticated broadcast,
         // the notification's "Attempt now").
-        if (!forceStart && ShizukuSettings.getLastLaunchMode() != LaunchMethod.ROOT && AdbAuthWait.isUnanswered()) {
+        if (!forceStart && !rootMode && AdbAuthWait.isUnanswered()) {
             Timber.tag(AppConstants.TAG).i("Start skipped: adbd authorisation dialog went unanswered; waiting for an explicit start")
             refreshNotification(context)
             return
         }
 
-        if (ShizukuSettings.getLastLaunchMode() == LaunchMethod.ROOT) {
+        if (pinned != null) {
+            startPinned(context, pinned, forceStart)
+        } else if (ShizukuSettings.getLastLaunchMode() == LaunchMethod.ROOT) {
             // Off the caller's thread: Watchdog, the boot receiver and the automation receivers
             // call this on main, and building the root shell (an su prompt, a slow Magisk or
             // KernelSU) then ran the starter synchronously there. One thread also keeps two
@@ -155,6 +165,78 @@ object ShizukuReceiverStarter {
                 Timber.tag(AppConstants.TAG).w("Background start not supported")
             }
         }
+    }
+
+    /** Background availability of each method; Computer needs a person, so it is never in here. */
+    private fun backgroundMethods(context: Context): Set<StartMethod> {
+        val set = mutableSetOf<StartMethod>()
+        if (af.shizuku.manager.utils.EnvironmentUtils
+                .isRooted() ||
+            ShizukuSettings.getLastLaunchMode() == LaunchMethod.ROOT
+        ) {
+            set += StartMethod.ROOT
+        }
+        if (af.shizuku.manager.utils.SettingsHelper
+                .canToggleAdb(context) ||
+            ShizukuSettings.getTcpMode() ||
+            ShizukuSettings.isForceStartWadbEnabled() ||
+            ShizukuSettings.getLastPort() > 0 ||
+            af.shizuku.manager.utils.EnvironmentUtils
+                .getAdbTcpPort() > 0
+        ) {
+            set += StartMethod.WIRELESS_ADB
+        }
+        return set
+    }
+
+    /** Starts with the method the user pinned. An unavailable one is reported, never swapped for another. */
+    private fun startPinned(
+        context: Context,
+        pinned: StartMethod,
+        forceStart: Boolean,
+    ) {
+        val app = context.applicationContext
+        val plan = StartPlanner.plan(pinned, null, false, backgroundMethods(context))
+        when (plan.method) {
+            StartMethod.ROOT -> rootStarts.execute { rootStart(app, forceStart) }
+            StartMethod.WIRELESS_ADB -> AdbStartWorker.enqueue(context, explicit = forceStart)
+            else -> {
+                Timber.tag(AppConstants.TAG).w("Preferred start method %s is not available; not starting", pinned)
+                val name =
+                    af.shizuku.manager.home.StartAdaptiveViewHolder
+                        .nameOf(app, pinned)
+                showStartNotice(
+                    app,
+                    R.string.start_notice_unavailable_title,
+                    if (pinned == StartMethod.COMPUTER) {
+                        app.getString(R.string.start_notice_computer_text)
+                    } else {
+                        app.getString(R.string.start_notice_unavailable_text, name)
+                    },
+                )
+            }
+        }
+    }
+
+    private fun showStartNotice(
+        context: Context,
+        titleRes: Int,
+        text: String,
+    ) {
+        if (!ShizukuSettings.isNotificationSystemEnabled()) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        ensureChannel(context)
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification_icon)
+                .setContentTitle(context.getString(titleRes))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSilent(true)
+                .setAutoCancel(true)
+                .build()
+        nm.notify(START_NOTICE_NOTIFICATION_ID, notification)
     }
 
     /** Symmetric with [start]: stops a running service. Shared by the manual STOP broadcast
@@ -753,6 +835,11 @@ object ShizukuReceiverStarter {
                     "Connection: Root start failed; falling back to Wireless ADB",
                 )
             }
+            showStartNotice(
+                context.applicationContext,
+                R.string.start_notice_fallback_title,
+                context.getString(R.string.start_notice_fallback_text, context.getString(R.string.start_method_root), context.getString(R.string.start_method_wadb)),
+            )
             AdbStartWorker.enqueue(context, explicit = forceStart)
         }
     }

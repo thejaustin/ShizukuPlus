@@ -388,4 +388,16 @@
         <item>720</item>
         <item>never</item>
     </string-array>
+    <string-array name="start_method_entries">
+        <item>@string/start_method_auto</item>
+        <item>@string/start_method_root</item>
+        <item>@string/start_method_wadb</item>
+        <item>@string/start_method_adb</item>
+    </string-array>
+    <string-array name="start_method_values" translatable="false">
+        <item>auto</item>
+        <item>root</item>
+        <item>wadb</item>
+        <item>adb</item>
+    </string-array>
 </resources>
