@@ -571,7 +571,13 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         if (box.width == 0) return
         val r = android.graphics.Rect(0, 0, box.width, box.height)
         nav.offsetDescendantRectToMyCoords(box, r)
-        pill.moveTo(r.left.toFloat(), r.right.toFloat(), r.top.toFloat(), r.bottom.toFloat(), animate)
+        // The icon container hugs the icon; the pill takes the bar's indicator size (what the
+        // native indicator drew), centred on the icon, and never narrower than the container.
+        val w = maxOf(nav.itemActiveIndicatorWidth, r.width()).toFloat()
+        val h = maxOf(nav.itemActiveIndicatorHeight, r.height()).toFloat()
+        val cx = r.exactCenterX()
+        val cy = r.exactCenterY()
+        pill.moveTo(cx - w / 2f, cx + w / 2f, cy - h / 2f, cy + h / 2f, animate)
     }
 
     /** In "selected" label mode, fades the other tabs' labels out; the label row keeps its place. */
@@ -617,15 +623,25 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val dm = nav.resources.displayMetrics
         val base = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f, dm)
         val floor = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10f, dm)
-        val first = nav.findViewById<View>(order.firstOrNull() ?: return) ?: return
-        val slot = first.width - (2 * 4 * dm.density)
+        // Material gives the selected item more width than the unselected items. Size against
+        // the narrowest real slot, or a long title such as "Service Doctor" only fits while
+        // selected and gets ellipsized after switching to a narrower tab.
+        val narrowestSlot =
+            order
+                .mapNotNull { id -> nav.findViewById<View>(id)?.width?.takeIf { it > 0 } }
+                .minOrNull() ?: return
+        val slot = narrowestSlot - (2 * 4 * dm.density)
         if (slot <= 0f) return
         val labelIds =
             intArrayOf(
                 com.google.android.material.R.id.navigation_bar_item_small_label_view,
                 com.google.android.material.R.id.navigation_bar_item_large_label_view,
             )
-        val sample = first.findViewById<android.widget.TextView>(labelIds[1]) ?: return
+        val sample =
+            order
+                .asSequence()
+                .mapNotNull { id -> nav.findViewById<View>(id)?.findViewById<android.widget.TextView>(labelIds[1]) }
+                .firstOrNull() ?: return
         val paint = android.text.TextPaint(sample.paint).apply { textSize = base }
         var widest = 0f
         for (i in 0 until nav.menu.size()) {

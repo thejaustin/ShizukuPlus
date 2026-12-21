@@ -88,6 +88,16 @@ class NavPillView(
             }
     }
 
+    // Takes no space of its own: the bar's frame wraps its content and measures a MATCH_PARENT
+    // child with AT_MOST first, so the default measure (the whole window) stretched the bar to
+    // full height. The frame's second pass gives the real size EXACTLY.
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        setMeasuredDimension(resolveSize(0, widthMeasureSpec), resolveSize(0, heightMeasureSpec))
+    }
+
     override fun onDetachedFromWindow() {
         animator?.cancel()
         super.onDetachedFromWindow()
