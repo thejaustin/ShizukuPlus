@@ -12,6 +12,10 @@
     <string name="compat_hub_missing_title">需要相容中心</string>
     <string name="compat_hub_missing_desc">明確檢查原版 Shizuku 的第三方應用程式將無法偵測到 Shizuku+。請安裝輕量化的相容中心，以便應用程式能偵測到 Shizuku+。</string>
     <string name="compat_hub_install_btn">安裝相容中心</string>
+    <string name="companion_uninstall_confirm_title">立即解除安裝？</string>
+    <string name="companion_uninstall_confirm_message">這會立即移除 %1$s 及其所有應用程式資料，且無法復原。</string>
+    <string name="compat_hub_uninstall_btn">解除安裝相容中心</string>
+    <string name="compat_hub_uninstall_success">相容中心已成功解除安裝！</string>
     <string name="compat_hub_installing">正在安裝…</string>
     <string name="compat_hub_install_success">相容中心安裝成功！</string>
     <string name="compat_hub_install_fail">安裝失敗。請確保 Shizuku+ 或 Root 處於作用中狀態。</string>
@@ -21,4 +25,7 @@
     <string name="compat_hub_install_fail_storage">無法安裝：裝置可用儲存空間不足。</string>
     <string name="compat_hub_install_fail_abi">無法安裝：相容中心不支援此裝置的 CPU 架構。</string>
     <string name="compat_hub_install_fail_newprocess">您的裝置限制了 Shizuku 的處理程序產生 API。改為開啟系統安裝程式——出現提示時輕觸「安裝」。</string>
+    <string name="compat_hub_progress_preparing">正在準備相容中心……</string>
+    <string name="compat_hub_progress_uninstalling">正在解除安裝相容中心……</string>
+    <string name="compat_hub_progress_finishing">正在完成收尾……</string>
 </resources>

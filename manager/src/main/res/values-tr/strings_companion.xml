@@ -12,6 +12,10 @@
     <string name="compat_hub_missing_title">Compat Hub Gerekli</string>
     <string name="compat_hub_missing_desc">Açıkça orijinal Shizuku\'yu kontrol eden üçüncü taraf uygulamalar Shizuku+\'yı algılayamaz. Uygulamaların Shizuku+\'yı algılamasını sağlamak için hafif Compat Hub\'ı yükleyin.</string>
     <string name="compat_hub_install_btn">Compat Hub\'ı Yükle</string>
+    <string name="companion_uninstall_confirm_title">Şimdi kaldırılsın mı?</string>
+    <string name="companion_uninstall_confirm_message">Bu işlem %1$s uygulamasını ve tüm uygulama verilerini hemen kaldırır. Geri alınamaz.</string>
+    <string name="compat_hub_uninstall_btn">Hub\'ı Kaldır</string>
+    <string name="compat_hub_uninstall_success">Compat Hub başarıyla kaldırıldı!</string>
     <string name="compat_hub_installing">Yükleniyor…</string>
     <string name="compat_hub_install_success">Compat Hub başarıyla yüklendi!</string>
     <string name="compat_hub_install_fail">Yükleme başarısız oldu. Shizuku+ veya Root\'un etkin olduğundan emin olun.</string>
@@ -21,4 +25,7 @@
     <string name="compat_hub_install_fail_storage">Yüklenemiyor: cihazda yeterli boş depolama alanı yok.</string>
     <string name="compat_hub_install_fail_abi">Yüklenemiyor: Compat Hub bu cihazın CPU mimarisini desteklemiyor.</string>
     <string name="compat_hub_install_fail_newprocess">Cihazınız Shizuku\'nun işlem oluşturma API\'sini kısıtlıyor. Bunun yerine sistem yükleyicisi açılıyor — istendiğinde Yükle\'ye dokunun.</string>
+    <string name="compat_hub_progress_preparing">Compat Hub hazırlanıyor…</string>
+    <string name="compat_hub_progress_uninstalling">Compat Hub kaldırılıyor…</string>
+    <string name="compat_hub_progress_finishing">Tamamlanıyor…</string>
 </resources>
