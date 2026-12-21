@@ -44,10 +44,12 @@ class HomeAdapter(
         const val ID_PERMISSION_MANAGER = 13L
         const val ID_ALL_HIDDEN = 14L
         const val ID_PLUGINS = 15L
+        const val ID_START = StartCardMigration.ID_START
 
         private val DEFAULT_ORDER =
             listOf(
                 ID_TERMINAL,
+                ID_START,
                 ID_START_ROOT,
                 ID_START_WADB,
                 ID_START_ADB,
@@ -61,19 +63,15 @@ class HomeAdapter(
             )
     }
 
-    private val cardOrder: MutableList<Long> =
-        run {
-            val saved = ShizukuSettings.getCardOrder()
-            if (saved.isNullOrEmpty()) {
-                DEFAULT_ORDER.toMutableList()
-            } else {
-                val parsed = saved.split(",").mapNotNull { it.trim().toLongOrNull() }
-                val merged = parsed.toMutableList()
-                DEFAULT_ORDER.forEach { if (it !in merged) merged.add(it) }
-                merged
-            }
-        }
+    /** Saved orders from before the adaptive card gain it in place of the first old start card. */
+    private fun loadCardOrder(): MutableList<Long> {
+        val saved = ShizukuSettings.getCardOrder()?.split(",")?.mapNotNull { it.trim().toLongOrNull() }
+        return StartCardMigration.mergeOrder(saved, DEFAULT_ORDER).toMutableList()
+    }
 
+    private val cardOrder: MutableList<Long> = loadCardOrder()
+
+    private val startAdaptiveCreator = StartAdaptiveViewHolder.creator(scope, homeModel)
     private val startWadbCreator = StartWirelessAdbViewHolder.creator(scope, homeModel)
     private val companionCreator = ShizukuCompanionViewHolder.creator(scope, homeModel)
     private val startStockCreator = StartStockShizukuViewHolder.creator(scope)
@@ -125,7 +123,7 @@ class HomeAdapter(
                 when (cardId) {
                     ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
                     ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
-                    else -> cardId.toString() in ShizukuSettings.getHiddenHomeCards()
+                    else -> StartCardMigration.isHidden(cardId, ShizukuSettings.getHiddenHomeCards())
                 }
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
@@ -134,13 +132,7 @@ class HomeAdapter(
             } else if (cardId == ID_PLUGINS) {
                 ShizukuSettings.setShowPluginsHomeCard(!ShizukuSettings.isShowPluginsHomeCard())
             } else {
-                val hiddenSet = ShizukuSettings.getHiddenHomeCards().toMutableSet()
-                if (cardId.toString() in hiddenSet) {
-                    hiddenSet.remove(cardId.toString())
-                } else {
-                    hiddenSet.add(cardId.toString())
-                }
-                ShizukuSettings.setHiddenHomeCards(hiddenSet)
+                ShizukuSettings.setHiddenHomeCards(StartCardMigration.toggled(cardId, ShizukuSettings.getHiddenHomeCards()))
             }
             updateData()
             onCardVisibilityChanged?.invoke(!wasHidden) { restoreCards(before) }
@@ -325,11 +317,18 @@ class HomeAdapter(
 
         // Draggable cards
         val beforeDraggable = itemCount
+        val showAllStartCards = ShizukuSettings.isShowAllStartCards()
         cardOrder.forEach { id ->
-            val isHidden = id.toString() in hidden
+            val isHidden = StartCardMigration.isHidden(id, hidden)
             if (isHidden && !isEditMode) return@forEach
+            // One adaptive start card, or the three separate ones (developer option); never both.
+            if (!StartCardMigration.isRendered(id, showAllStartCards)) return@forEach
             when (id) {
                 ID_TERMINAL -> addItem(TerminalViewHolder.CREATOR, status, id)
+                ID_START ->
+                    if (isEditMode || isPrimaryUser) {
+                        addItem(startAdaptiveCreator, status, id)
+                    }
                 ID_START_ROOT ->
                     if (isEditMode || (isPrimaryUser && (EnvironmentUtils.isRooted() || ShizukuSettings.isSamsungSystemUidEscalationEnabled()))) {
                         addItem(StartRootViewHolder.CREATOR, rootRestart, id)
@@ -385,7 +384,7 @@ class HomeAdapter(
             when (id) {
                 ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
                 ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
-                else -> id.toString() in hidden
+                else -> StartCardMigration.isHidden(id, hidden)
             }
 
         val removeBtn = holder.itemView.findViewById<android.widget.ImageButton>(R.id.remove_btn)
@@ -394,7 +393,7 @@ class HomeAdapter(
                 when (id) {
                     ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
                     ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
-                    else -> id.toString() in hidden
+                    else -> StartCardMigration.isHidden(id, hidden)
                 }
             val iconRes = if (isHidden) R.drawable.ic_visibility_off_24 else R.drawable.ic_visibility_24
             removeBtn.setImageResource(iconRes)

@@ -8,6 +8,14 @@
         android:icon="@drawable/ic_power_settings_new_24"
         android:defaultValue="true">
 
+        <af.shizuku.manager.settings.ConnectedButtonGroupPreference
+            android:key="preferred_start_method"
+            android:title="@string/settings_start_method_title"
+            android:icon="@drawable/ic_server_start_24"
+            android:entries="@array/start_method_entries"
+            android:entryValues="@array/start_method_values"
+            android:defaultValue="auto" />
+
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="start_on_boot"
             android:title="@string/settings_start_on_boot"

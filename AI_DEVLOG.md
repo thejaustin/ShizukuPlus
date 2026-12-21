@@ -2011,3 +2011,13 @@ coordinator_root fix (carried to Apr 23).
 - The editor now supports long-press reorder, swipe-to-remove, explicit move-to-start/end controls and accessible position announcements. The matching `NavEditState` tests cover moves, bounds, pending replacement, and undo.
 - `:manager:compileShizukuplusDebugKotlin` and `NavEditStateTest` passed (22 tests, zero failures/errors); `:manager:spotlessApply` completed. The same branch contains the full-height active-pill fix from `a9e2a26c` and the narrowest-slot label sizing follow-up.
 - VScreen remains unverified after the prior background-screen handoff moved the app onto the main display.
+
+## 2026-12-20 — adaptive startup handoff
+- `feat/adaptive-start` contains the sticky launch-mode fix and the single adaptive Home start card (`b5890e43`, `05b76f66`), plus local settings/receiver changes for Automatic or pinned methods, fallback notice, and developer visibility controls.
+- Verification: `:manager:compileShizukuplusDebugKotlin` passed; `StartPlannerTest` reported 16 tests, zero failures/errors. A debug APK installed successfully. VScreen displayed the adaptive card, but its runtime reported that the app moved from the virtual screen to the phone's main display; stop further UI checks until this is safe to retry.
+- Rooted-server-as-shell-UID is not exposed; it needs reliable `su` UID switching and verification on Magisk and KernelSU. Prompt-memory unification and Home/nav duplicate-card suggestions (spec E/F) remain unimplemented and need a coordinated follow-up.
+
+## 2026-12-20 — floating navbar full-height regression
+- The adaptive-start branch lacked the `NavPillView.onMeasure` fix from integration commit `a9e2a26c`; because the pill is a `MATCH_PARENT` child of a wrap-content BlurView, its default measurement could stretch the whole bar to the available screen height. Forward-ported that measurement fix and the corresponding indicator sizing.
+- `FloatingNavBar.fitLabels` now measures against the narrowest actual tab slot so the long Service Doctor title is not sized only for the wider selected tab.
+- `:manager:compileShizukuplusDebugKotlin` passed with one worker. No APK install or device UI check yet.

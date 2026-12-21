@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Adaptive Shizuku+ startup** — Home recommends an available start method and keeps alternatives in one card. You can pin Root, Wireless debugging or Computer (ADB) under Settings → Behavior; Developer options can restore the separate cards or expose unavailable methods for troubleshooting.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.
 - **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked.
 - **Per-app free-form and feature hints** — the app sheet in Apps can let one app be resized or opened in a free-form window, and shows which Plus features an app would benefit from, with a link to turn them on ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635)).
@@ -83,6 +84,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Floating navigation bar no longer fills the screen** — the animated active pill no longer stretches its wrap-content container to full height. Long tab labels such as Service Doctor also fit against the narrowest tab slot.
 - **Navigation bar labels and tab switching** — Longer tab names such as Service Doctor now shrink slightly to fit instead of being cut off ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700)), and the label row no longer moves when you change tab. The highlight now stretches from one tab to the next as the screen slides across, the tapped icon bounces, and with animations off the next tab just appears.
 - **Fewer crashes on older phones** — on some Android 8.1 and 9 phones, Shizuku+ no longer crashes when an app starts its background service.
 - **Clearer compatibility helper install errors** — if the phone's installer rejects the helper with its own error code, or another Shizuku fork already uses its name, the message says so.

@@ -4,6 +4,8 @@ import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.ShizukuSettings.Keys.*
 import af.shizuku.manager.app.SnackbarHelper
+import af.shizuku.manager.home.StartMethod
+import af.shizuku.manager.home.StartPlanner
 import af.shizuku.manager.service.AdbProxyService
 import af.shizuku.manager.service.ShizukuLiveService
 import af.shizuku.manager.service.WatchdogService
@@ -63,6 +65,8 @@ class BehaviorSettingsFragment :
         // Wireless & ADB group (key kept from the old "ADB connection" category).
         networkCategory = requireNotNull(findPreference("category_adb_connection"))
         startupCategory = requireNotNull(findPreference("category_startup"))
+
+        setUpStartMethod()
 
         startOnBootPreference.apply {
             isChecked = ShizukuSettings.getStartOnBoot(context)
@@ -383,6 +387,9 @@ class BehaviorSettingsFragment :
 
     override fun onResume() {
         super.onResume()
+        findPreference<ConnectedButtonGroupPreference>(ShizukuSettings.Keys.KEY_PREFERRED_START_METHOD)?.let {
+            it.summary = startMethodSummary(it.value)
+        }
         refreshAssistantLevel()
         preferenceScreen.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         WatchdogService.addRunningListener(watchdogRunningListener)
@@ -422,6 +429,48 @@ class BehaviorSettingsFragment :
     private fun syncTrustedNetworksAvailability(firewallOn: Boolean) {
         findPreference<Preference>("automation_trusted_networks")
             ?.setAvailable(firewallOn || ShizukuSettings.getTrustedNetworks().isNotBlank())
+    }
+
+    /** The pinned start method. The summary follows the choice live, including why Automatic picks what it picks. */
+    private fun setUpStartMethod() {
+        val pref = findPreference<ConnectedButtonGroupPreference>(ShizukuSettings.Keys.KEY_PREFERRED_START_METHOD) ?: return
+        pref.value = ShizukuSettings.getPreferredStartMethod()
+        pref.summary = startMethodSummary(pref.value)
+        pref.setOnPreferenceChangeListener { _, newValue ->
+            val mode = newValue as String
+            ShizukuSettings.setPreferredStartMethod(mode)
+            pref.value = mode
+            pref.summary = startMethodSummary(mode)
+            false
+        }
+    }
+
+    private fun startMethodSummary(value: String?): String {
+        val context = requireContext()
+        val available =
+            af.shizuku.manager.home.StartAdaptiveViewHolder
+                .availableMethods()
+        val pinned = StartPlanner.preferenceOf(value)
+        val lastUsed = StartPlanner.lastUsedOf(ShizukuSettings.getLastLaunchMode())
+        val wadbSetUp = ShizukuSettings.getLastPort() > 0 || ShizukuSettings.getTcpMode()
+        val plan = StartPlanner.plan(pinned, lastUsed, wadbSetUp, available)
+
+        fun name(m: StartMethod) =
+            af.shizuku.manager.home.StartAdaptiveViewHolder
+                .nameOf(context, m)
+        return when {
+            pinned != null && plan.pinnedUnavailable ->
+                context.getString(R.string.settings_start_method_summary_pinned_unavailable, name(pinned))
+            pinned != null -> context.getString(R.string.settings_start_method_summary_pinned, name(pinned))
+            plan.method == null -> context.getString(R.string.settings_start_method_summary_auto_none)
+            plan.method != StartMethod.ROOT && StartMethod.ROOT !in available ->
+                context.getString(
+                    R.string.settings_start_method_summary_auto_reason,
+                    name(plan.method),
+                    context.getString(R.string.start_method_root_unavailable_lower),
+                )
+            else -> context.getString(R.string.settings_start_method_summary_auto, name(plan.method))
+        }
     }
 
     private fun syncWatchdogPreference() {

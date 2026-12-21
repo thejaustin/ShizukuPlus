@@ -357,6 +357,14 @@ class ViewModel(
                     }
                 }
                 Starter.waitForBinder({ log(it) })
+                // Remember how this start worked, once it has: a failed attempt must not change it.
+                if (root) {
+                    af.shizuku.manager.ShizukuSettings
+                        .setLastLaunchMode(af.shizuku.manager.ShizukuSettings.LaunchMethod.ROOT)
+                } else if (!isSystem) {
+                    af.shizuku.manager.ShizukuSettings
+                        .setLastLaunchMode(af.shizuku.manager.ShizukuSettings.LaunchMethod.ADB)
+                }
             }
         }
     }
