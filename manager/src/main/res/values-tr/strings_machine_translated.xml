@@ -850,7 +850,6 @@
     <string name="accessibility_sim_toggle_automation">Otomasyon kartı görünürlüğünü değiştir</string>
     <string name="accessibility_sim_toggle_activity_log">Etkinlik Günlüğü kartı görünürlüğünü değiştir</string>
     <string name="accessibility_sim_toggle_learn_more">Daha Fazla Bilgi kartı görünürlüğünü değiştir</string>
-    <string name="compat_hub_uninstall_btn">Merkezi Kaldır</string>
     <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="terminal_tutorial_run_command">sh /path/to/%1$s</string>
     <string name="terminal_tutorial_run_plus_command">sh /path/to/plus [command]</string>
@@ -1241,10 +1240,4 @@
     <string name="settings_about_category_app_info">Uygulama bilgisi</string>
     <string name="settings_about_category_project">Proje bilgisi</string>
     <string name="settings_check_for_update_title">Güncellemeleri denetle</string>
-    <string name="companion_uninstall_confirm_title">Şimdi kaldırılsın mı?</string>
-    <string name="companion_uninstall_confirm_message">Bu işlem %1$s uygulamasını ve tüm uygulama verilerini hemen kaldırır. Bu işlem geri alınamaz.</string>
-    <string name="compat_hub_uninstall_success">Compat Hub başarıyla kaldırıldı!</string>
-    <string name="compat_hub_progress_preparing">Compat Hub hazırlanıyor…</string>
-    <string name="compat_hub_progress_uninstalling">Compat Hub kaldırılıyor…</string>
-    <string name="compat_hub_progress_finishing">Tamamlanıyor…</string>
 </resources>

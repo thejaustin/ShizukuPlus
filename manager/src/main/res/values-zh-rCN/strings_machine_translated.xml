@@ -232,5 +232,4 @@
     <string name="compat_hub_uninstall_success">Compat Hub 卸载成功！</string>
     <string name="compat_hub_progress_preparing">正在准备 Compat Hub…</string>
     <string name="compat_hub_progress_uninstalling">正在卸载 Compat Hub…</string>
-    <string name="compat_hub_progress_finishing">正在收尾…</string>
 </resources>
