@@ -41,6 +41,7 @@ public class ShizukuSettings {
         public static final String KEY_LAST_PORT = "last_adb_port";
         public static final String KEY_TCP_AUTO_CLOSE_PORT = "tcp_auto_close_port";
         public static final String KEY_AUTO_DISABLE_USB_DEBUGGING = "auto_disable_usb_debugging";
+        public static final String KEY_AUTO_DISABLE_WIRELESS_DEBUGGING = "auto_disable_wireless_debugging";
         public static final String KEY_AUTO_ENABLE_USB_DEBUGGING = "auto_enable_usb_debugging";
         public static final String KEY_STOP_ON_WIRELESS_ADB_OFF = "stop_on_wireless_adb_off";
         public static final String KEY_LANGUAGE = "language";
@@ -572,8 +573,8 @@ public class ShizukuSettings {
      * clients look for), off for the Shizuku+ flavor. See docs/MT_COMPAT.md.
      */
     public static boolean isLegacyRishKeepaliveEnabled() {
-        return getPreferences().getBoolean(
-            Keys.KEY_LEGACY_RISH_KEEPALIVE, "dropin".equals(BuildConfig.FLAVOR));
+        // Seeded per flavor by DerivedDefaults; false only before that runs.
+        return getPreferences().getBoolean(Keys.KEY_LEGACY_RISH_KEEPALIVE, false);
     }
 
     public static void setLegacyRishKeepaliveEnabled(boolean enabled) {
@@ -581,20 +582,18 @@ public class ShizukuSettings {
     }
 
     /**
-     * Persists the per-flavor default once so the settings switch and
-     * {@link #isLegacyRishKeepaliveEnabled()} agree from the first start. Call once at app start.
+     * Writes the switches whose default depends on another setting or the flavor, so the settings
+     * screen and the getters agree. Call once at app start, before anything reads them.
      */
-    public static void decideLegacyRishKeepaliveDefaultIfNeeded(Context context) {
+    public static void seedDerivedDefaults() {
         try {
             SharedPreferences prefs = getPreferences();
-            if (prefs == null || prefs.contains(Keys.KEY_LEGACY_RISH_KEEPALIVE)) return;
-            prefs.edit()
-                .putBoolean(Keys.KEY_LEGACY_RISH_KEEPALIVE, "dropin".equals(BuildConfig.FLAVOR))
-                .apply();
+            if (prefs != null) af.shizuku.manager.settings.DerivedDefaults.seed(prefs);
         } catch (Exception e) {
-            Timber.w(e, "Legacy rish keep-alive default: could not decide");
+            Timber.w(e, "Derived setting defaults: could not seed");
         }
     }
+
     public static boolean isBoldTypographyEnabled() {
         return getPreferences().getBoolean(Keys.KEY_BOLD_TYPOGRAPHY, false);
     }
@@ -743,6 +742,15 @@ public class ShizukuSettings {
 
     public static boolean getAutoDisableUsbDebugging() {
         return getPreferences().getBoolean(Keys.KEY_AUTO_DISABLE_USB_DEBUGGING, false);
+    }
+
+    /**
+     * Whether Wireless debugging is switched off once an ADB start is confirmed running (#761).
+     * Separate from the USB toggle, which used to cover both; first value comes from that toggle
+     * through {@link af.shizuku.manager.settings.DerivedDefaults}.
+     */
+    public static boolean getAutoDisableWirelessDebugging() {
+        return getPreferences().getBoolean(Keys.KEY_AUTO_DISABLE_WIRELESS_DEBUGGING, false);
     }
 
     /**

@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,8 +89,6 @@ object AdbStarter {
             log?.invoke(context.getString(R.string.wadb_notification_awaiting_auth) + "\n")
             throw AdbAuthPendingException("another start is waiting for the adbd authorisation dialog to be answered")
         }
-
-        var stoodDown = false
 
         suspend fun AdbClient.runCommand(cmd: String) {
             command(cmd) { log?.invoke(String(it)) }
@@ -182,7 +181,6 @@ object AdbStarter {
                 }
             }
         } catch (e: Exception) {
-            if (e is AdbAuthPendingException) stoodDown = true
             Timber.tag(TAG).e(e, "startAdb failed on port %d: %s", port, e.message)
             if (e !is CancellationException) {
                 runCatching {
@@ -213,10 +211,30 @@ object AdbStarter {
             throw e
         } finally {
             AdbAuthWait.starts.end()
-            if (!stoodDown && ShizukuSettings.getAutoDisableUsbDebugging() && context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-                af.shizuku.manager.utils.SettingsHelper
-                    .putGlobalSafely(context, "adb_wifi_enabled", 0)
-            }
+        }
+        disableWirelessDebuggingIfConfirmed(context)
+    }
+
+    /**
+     * #761: switch Wireless debugging off only once the service is confirmed running. The started
+     * server no longer needs adbd, so it keeps running; a failed or pending start leaves the
+     * listener on so the user can retry. USB debugging and TCP mode are left alone.
+     */
+    private suspend fun disableWirelessDebuggingIfConfirmed(context: Context) {
+        if (!ShizukuSettings.getAutoDisableWirelessDebugging()) return
+        if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
+        if (ShizukuSettings.isOnDeviceAdbTcpEnabled()) return // TCP mode relies on adbd staying reachable
+        val running =
+            withTimeoutOrNull(20_000) {
+                while (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING) delay(250)
+                true
+            } ?: false
+        if (!running) {
+            Timber.tag(TAG).i("Not disabling Wireless debugging: service not confirmed running")
+        } else {
+            af.shizuku.manager.utils.SettingsHelper
+                .putGlobalSafely(context, "adb_wifi_enabled", 0)
+            Timber.tag(TAG).i("Wireless debugging disabled after confirmed start")
         }
     }
 

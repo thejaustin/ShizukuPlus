@@ -71,7 +71,7 @@ class AdbMdns(
             try {
                 nsdManager.stopServiceDiscovery(listener)
             } catch (e: IllegalArgumentException) {
-                Timber.tag(TAG).e(e, "listener not registered when stopping service discovery")
+                Timber.tag(TAG).w(e, "listener not registered when stopping service discovery")
             }
             registered = false
         }
