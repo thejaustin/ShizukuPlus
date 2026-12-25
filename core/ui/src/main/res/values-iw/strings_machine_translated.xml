@@ -6,7 +6,7 @@
   must live in only one file). Thank you! See TRANSLATING.md.
 -->
 <resources>
-    <string name="app_management_item_summary_shizuku_aware">תואמת Shizuku: תומכת ב-Shizuku באופן מובנה</string>
+    <string name="app_management_item_summary_shizuku_aware">תמיכה מובנית ב-Shizuku</string>
     <string name="su_bridge_device_identity_title">זהות המכשיר</string>
     <string name="starter_service_started">השירות הופעל.</string>
 </resources>

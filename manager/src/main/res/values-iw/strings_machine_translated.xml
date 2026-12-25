@@ -51,9 +51,9 @@
     <string name="home_edit_mode_banner">לחצו לחיצה ארוכה על כרטיסים וגררו אותם כדי להתאים את הפריסה של המסך הראשי</string>
     <string name="settings_icon_color_mode">צבעי סמלים בשני גוונים</string>
     <string name="settings_icon_color_mode_summary">אופן הצביעה של הרקע בסמלים בשני גוונים</string>
-    <string name="home_status_service_is_running">%1$s פועל</string>
-    <string name="home_status_service_not_running">%1$s לא פועל</string>
-    <string name="home_status_service_not_running_summary">%1$s כבוי</string>
+    <string name="home_status_service_is_running">‎%1$s‎ פועל</string>
+    <string name="home_status_service_not_running">⁨%1$s⁩ לא פועל</string>
+    <string name="home_status_service_not_running_summary">‎%1$s‎ כבוי</string>
     <string name="home_status_service_user_root">root</string>
     <string name="home_status_service_user_adb">adb</string>
     <string name="home_status_service_version">API של השירות: %2$s · %1$s</string>
@@ -130,7 +130,7 @@
     <string name="terminal_tutorial_export_summary">ייצאו את הקבצים (%1$s, %2$s, %3$s ו-%4$s) לתיקייה חדשה.</string>
     <string name="terminal_tutorial_copy_summary">הפעולה מעתיקה את הקבצים שיוצאו לאחסון הפרטי של אפליקציית הטרמינל. אפשר גם להוסיף כינויים (alias) ל-%1$s, ל-%2$s ול-%3$s בקובץ &lt;font face=\"monospace\"&gt;.bashrc&lt;/font&gt; או בקובץ &lt;font face=\"monospace\"&gt;.zshrc&lt;/font&gt;.</string>
     <string name="terminal_tutorial_run_command">sh /path/to/%1$s</string>
-    <string name="terminal_tutorial_run_plus_command">‎sh /path/to/plus [command]‎</string>
+    <string name="terminal_tutorial_run_plus_command">sh /path/to/plus [command]</string>
     <string name="adb_pairing_searching">מתבצע חיפוש של שירות ההתאמה…</string>
     <string name="adb_pairing_status_pairing">מתבצעת התאמה למכשיר…</string>
     <string name="adb_pairing_status_failed">ההתאמה נכשלה.</string>
@@ -150,7 +150,7 @@
     <string name="adb_pairing_status_searching_text">במסך \"ניפוי באגים אלחוטי\", פתחו את \"התאמת מכשיר באמצעות קוד התאמה\".</string>
     <string name="adb_pairing_status_found_text">הקלידו בהתראה של Shizuku את הקוד שמוצג בהגדרות.</string>
     <string name="adb_pairing_tutorial_autofill">מילוי הקוד עבורי</string>
-    <string name="adb_pairing_tutorial_autofill_ready">עכשיו פתחו את \"התאמת מכשיר באמצעות קוד התאמה\". הקוד ייקרא מהמסך ויוזן בשבילך.</string>
+    <string name="adb_pairing_tutorial_autofill_ready">עכשיו פתחו את \"התאמת מכשיר באמצעות קוד התאמה\". האפליקציה תקרא את הקוד מהמסך ותזין אותו אוטומטית.</string>
     <string name="adb_pairing_tutorial_content_notification_blocked">בתהליך ההתאמה צריך להשתמש בהתראה של Shizuku. אשרו ל-Shizuku להציג התראות.</string>
     <string name="adb_pairing_tutorial_content_miui">ב-MIUI ייתכן שצריך לשנות את סגנון ההתראות ל-\"Android\", דרך \"Notification\" - \"Notification shade\" בהגדרות המערכת.</string>
     <string name="adb_pairing_tutorial_content_miui_2">אחרת, ייתכן שלא תוכלו להזין את קוד ההתאמה מתוך ההתראה.</string>
@@ -189,7 +189,7 @@
     <string name="app_management_context_hide">הסתרה מהרשימה</string>
     <string name="app_management_no_launcher">לאפליקציה הזאת אין מסך שאפשר לפתוח</string>
     <string name="app_management_package_copied">שם החבילה הועתק</string>
-    <string name="app_management_log_permission_toggle">שינוי ההרשאה: %s</string>
+    <string name="app_management_log_permission_toggle">הרשאה: %s</string>
     <string name="app_management_hidden">האפליקציה הוסתרה</string>
     <string name="app_management_selected">נבחרו: %d</string>
     <string name="app_management_undo">ביטול הפעולה</string>
@@ -203,7 +203,7 @@
     <string name="app_management_filter_hidden">מוסתרות</string>
     <string name="app_management_action_sort">מיון</string>
     <string name="app_management_action_hidden_apps">אפליקציות מוסתרות</string>
-    <string name="app_management_sort_a_to_z">שם (א–ת)</string>
+    <string name="app_management_sort_a_to_z">לפי שם</string>
     <string name="app_management_sort_last_installed">הותקנו לאחרונה</string>
     <string name="app_management_sort_last_updated">עודכנו לאחרונה</string>
     <string name="app_management_sort_granted_first">מורשות תחילה</string>
@@ -372,7 +372,7 @@
     <string name="settings_high_contrast_summary">מסגרות חדות יותר לכרטיסים והפרדה ברורה יותר בין אזורי המסך</string>
     <string name="settings_high_contrast_summary_full">ניגודיות חזקה יותר לטקסט, ללחצנים, לכרטיסים ולמסגרות</string>
     <string name="settings_experimental_color_schemes_title">ערכות צבעים מלאות</string>
-    <string name="settings_experimental_color_schemes_summary">צבעי ההדגשה המותאמים אישית משפיעים על כל חלקי האפליקציה, ומצב ניגודיות גבוהה והגדרת הניגודיות של Android עוברים לערכות צבעים תואמות בניגודיות גבוהה</string>
+    <string name="settings_experimental_color_schemes_summary">צבע ההדגשה המותאם אישית חל בכל האפליקציה. מצב ניגודיות גבוהה והגדרת הניגודיות של Android מחילים ערכות צבעים תואמות בניגודיות גבוהה.</string>
     <string name="settings_experimental_category_color">מראה ותנועה</string>
     <string name="settings_experimental_screen_transitions_title">מעברי מסך של Material</string>
     <string name="settings_switch_match_icon_color_title">מתגים בצבע הסמל</string>
@@ -474,7 +474,7 @@
     <string name="settings_stop_on_wireless_adb_off_summary">כשמכבים את ניפוי הבאגים האלחוטי בזמן חיבור ל-Wi-Fi, ה-Watchdog וההתחברות האוטומטית מושהים במקום להפעיל אותו שוב.</string>
     <string name="settings_language">שפה</string>
     <string name="settings_translation">השתתפות בתרגום</string>
-    <string name="translation_coverage_line">אנושי %1$d%% · מכונה %2$d%%</string>
+    <string name="translation_coverage_line">תרגום אנושי %1$d%% · תרגום אוטומטי %2$d%%</string>
     <string name="settings_translation_summary_partial">%1$s: %2$d%% מהמחרוזות תורגמו בידי אדם ו-%3$d%% הן טיוטות מכונה. עזרו לנו להחליף את הטיוטות בתרגומים אמיתיים ב-Crowdin.</string>
     <string name="settings_translation_summary">עזרו לנו לתרגם את %s לשפה שלכם</string>
     <string name="settings_version">גרסה</string>
@@ -487,7 +487,7 @@
     <string name="settings_enable_activity_log">הפעלת יומן הפעילות</string>
     <string name="settings_enable_activity_log_summary">תיעוד של קריאות ואירועים ב-Shizuku API והצגתם במסך הראשי.</string>
     <string name="settings_show_activity_log_home">הצגת יומן הפעילות</string>
-    <string name="settings_activity_log_mode_summary">תיעוד של קריאות ואירועים ב-Shizuku API. באפשרות \"פועל + מסך ראשי\" האחרונים מוצגים גם בכרטיס במסך הראשי.</string>
+    <string name="settings_activity_log_mode_summary">מתעד קריאות ואירועים ב-API של Shizuku. האפשרות \"פועל + מסך ראשי\" מציגה גם את הפעילות האחרונה בכרטיס במסך הראשי.</string>
     <string name="settings_open_activity_log">פתיחת יומן הפעילות</string>
     <string name="activity_log_mode_off">כבוי</string>
     <string name="activity_log_mode_on">פועל</string>
@@ -548,7 +548,7 @@
     <string name="settings_continuity_bridge_title">גשר רציפות</string>
     <string name="settings_activity_manager_plus_title">שליטה בתהליכים</string>
     <string name="settings_task_manager_plus_title">משימות אחרונות</string>
-    <string name="settings_task_manager_plus_summary">מאפשר למסכי בית ולמסכי משימות אחרונות להציג, להציג מראש, לפתוח ולהסיר משימות אחרונות.</string>
+    <string name="settings_task_manager_plus_summary">מאפשר לאפליקציות של מסך הבית ולמסכי המשימות האחרונות להציג רשימת משימות, לראות תצוגה מקדימה שלהן, לפתוח אותן ולהסיר אותן.</string>
     <string name="settings_status_bar_governor_plus_title">שליטה בשורת המצב</string>
     <string name="settings_package_governor_plus_title">בקר חבילות</string>
     <string name="settings_avf_manager_title">מנהל מכונות וירטואליות</string>
@@ -559,7 +559,7 @@
     <string name="settings_dhizuku_suspended_packages">אפליקציות מושעות</string>
     <string name="settings_dhizuku_suspended_packages_summary">בחירת אפליקציות להקפאה ולחסימה מלאה של הפעלתן</string>
     <string name="settings_backup_settings">גיבוי ההגדרות</string>
-    <string name="settings_backup_settings_summary">ייצוא מאובטח של ההגדרות והשיפורים בהצפנה ביומטרית.</string>
+    <string name="settings_backup_settings_summary">ייצוא ההגדרות והשיפורים בגיבוי מוצפן שמוגן באימות ביומטרי.</string>
     <string name="settings_restore_settings">שחזור ההגדרות</string>
     <string name="settings_restore_settings_summary">שחזור ההגדרות מגיבוי מוצפן.</string>
     <string name="settings_ai_core_master">מתג ראשי ל-AI Core</string>
@@ -609,9 +609,9 @@
     <string name="help_ai_core_plus_title">על גשר ה-AI</string>
     <string name="help_ai_core_plus_detail">גשר ה-AI מעניק לעוזרי AI גישה בהרשאות מורחבות לתוכן המסך ולתזמון ה-NPU. הוא מאפשר תכונות כמו \"מקיפים ומחפשים\" או הבנה של מה שמוצג במסך עבור מודלי שפה מקומיים, באמצעות לכידת תמונה מהירה לפי חלון שעוקפת את ההגבלות הרגילות של Android על הקלטת מסך.</string>
     <string name="help_window_manager_plus_title">על כוונון החלונות</string>
-    <string name="help_window_manager_plus_detail">כוונון החלונות חושף אפשרויות מתקדמות של WindowManager, שמאפשרות להעביר כל אפליקציה לחלון חופשי, להציב אותה בסרגל בועות קבוע או להציג אותה כשכבה שתמיד נמצאת למעלה. זה כלי שימושי לריבוי משימות ולהתאמה אישית של חוויית שולחן העבודה ב-OneUI.</string>
+    <string name="help_window_manager_plus_detail">כוונון החלונות חושף אפשרויות מתקדמות של WindowManager, שמאפשרות להעביר כל אפליקציה לחלון חופשי, להציב אותה בסרגל בועות קבוע או להציג אותה כשכבה שתמיד נמצאת למעלה. זה כלי שימושי לריבוי משימות ולהתאמה אישית של חוויית שולחן העבודה ב-One UI.</string>
     <string name="help_overlay_manager_plus_title">על הגשר לעיצוב המערכת</string>
-    <string name="help_overlay_manager_plus_detail">הגשר הזה נותן גישה ל-OverlayManagerService (OMS) בלי root. הוא משתמש ב-OverlayManagerTransactions המודרני כדי לרשום שכבות-על מסוג Fabricated Overlays, וכך אפליקציות כמו Hex Installer יכולות לשנות צבעי מערכת, גופנים ומידות ב-OneUI 6/7/8 בלי root במכשיר.</string>
+    <string name="help_overlay_manager_plus_detail">הגשר נותן גישה ל-OverlayManagerService (OMS) בלי root. הוא רושם שכבות-על מסוג Fabricated Overlays באמצעות הממשק OverlayManagerTransactions, כדי שאפליקציות כמו Hex Installer יוכלו לשנות צבעי מערכת, גופנים ומידות ב-One UI 6/7/8 בלי root במכשיר.</string>
     <string name="help_network_governor_plus_title">על בקר הרשת וה-DNS</string>
     <string name="help_network_governor_plus_detail">בקר הרשת נותן גישה בהרשאות מורחבות ל-INetworkPolicyManager ולהגדרות ה-DNS הפרטי. הוא יכול לאכוף POLICY_REJECT_ALL על אפליקציות מסוימות, וכך לשמש חומת אש יציבה ברמת המערכת, שעובדת גם ב-Wi-Fi וב-5G בלי VPN פעיל.</string>
     <string name="help_task_manager_plus_title">על הגישה למשימות אחרונות</string>
@@ -693,7 +693,7 @@
     <string name="su_bridge_how_to_use">איך משתמשים:</string>
     <string name="su_bridge_step_1">1. ייצאו את קובצי Shizuku או התקינו את SU Bridge בתיקייה ‎/data/local/tmp מהמסך הראשי.</string>
     <string name="su_bridge_step_2">2. באפליקציות שתומכות בקובץ בינארי מותאם אישית (כמו AdAway ו-Solid Explorer), הזינו בהגדרה \"SU Path\" את הנתיב של הגשר.</string>
-    <string name="su_bridge_step_3">3. בטרמינלים (כמו Termux), הריצו \'export PATH=\"/data/local/tmp:$PATH\"‎\' כדי להשתמש ב-\'su\' מיד.</string>
+    <string name="su_bridge_step_3">3. בטרמינלים (כמו Termux), הריצו \'export PATH=\"/data/local/tmp:$PATH\"\' כדי להשתמש ב-\'su\' מיד.</string>
     <string name="su_bridge_step_4">4. באפליקציות בלי הגדרת SU מותאמת אישית, \"הגדרה אוטומטית\" יכולה להגדיר אפליקציות נתמכות כש-Shizuku פועל עם root. אפליקציות אחרות דורשות root אמיתי במערכת (‎/system/bin/su).</string>
     <string name="su_bridge_su_path_label">נתיב ה-su שיוצא</string>
     <string name="su_bridge_copy_path">העתקת הנתיב</string>
@@ -792,12 +792,12 @@
     <string name="doctor_tip_port_discovery">הזמן הקצוב לאיתור הפורט ברשת הזאת פג שוב ושוב. התיקון מפעיל את מצב TCP (פורט 5555), וכך אפשר להפעיל את Shizuku+‎ בלי לחפש את הפורט.</string>
     <string name="doctor_check_adb_key">מפתח ADB</string>
     <string name="doctor_status_adb_key_broken">לא ניתן לקרוא אותו ממאגר המפתחות</string>
-    <string name="doctor_status_adb_auth_unanswered">הבקשה \"לאפשר ניפוי באגים של USB?\" נשארת בלי מענה</string>
-    <string name="doctor_tip_adb_key">התיקון יוצר מפתח ADB חדש. אחר כך הקישו על \"הפעלה\" ואשרו פעם אחת את הבקשה \"לאפשר ניפוי באגים של USB?\".</string>
+    <string name="doctor_status_adb_auth_unanswered">הבקשה \"האם לאפשר ניפוי באגים ב-USB?\" נשארת ללא מענה</string>
+    <string name="doctor_tip_adb_key">התיקון יוצר מפתח ADB חדש. אחר כך הקישו על \"הפעלה\" ואשרו פעם אחת בחלון \"האם לאפשר ניפוי באגים ב-USB?\".</string>
     <string name="doctor_fix_choose_title">בחירת התיקונים</string>
-    <string name="doctor_fix_choose_message">הבחירה בתיקונים שלא סומנו נשמרת, וגם התיקון העצמי ברקע מדלג עליהם.</string>
+    <string name="doctor_fix_choose_message">תיקונים שביטלתם את הסימון שלהם יישארו לא מסומנים, והתיקון העצמי ברקע ידלג עליהם.</string>
     <string name="doctor_fix_choose_positive">תיקון הנבחרים</string>
-    <string name="doctor_status_optimized">באופטימיזציה (השירות עלול להיסגר)</string>
+    <string name="doctor_status_optimized">אופטימיזציה (השירות עלול להיסגר)</string>
     <string name="doctor_check_xiaomi_adb">USB Debugging (Security Settings) ב-Xiaomi/HyperOS</string>
     <string name="doctor_status_xiaomi_adb_unknown">הפעילו באפשרויות למפתחים</string>
     <string name="doctor_tip_xiaomi">Xiaomi/HyperOS: הפעילו את \"USB Debugging (Security Settings)\" באפשרויות למפתחים.</string>
@@ -813,7 +813,7 @@
     <string name="doctor_status_tcl_autostart_unknown">הוסיפו לרשימת ההיתרים של Auto-start</string>
     <string name="doctor_tip_tcl_background">TCL: ודאו ש-Shizuku+‎ נוסף בהגדרות לרשימות ההיתרים \"Auto-start\" ו-\"High background power consumption\".</string>
     <string name="doctor_tip_battery">השביתו את אופטימיזציית הסוללה עבור Shizuku+‎ כדי שהמערכת לא תסגור אותו ברקע.</string>
-    <string name="doctor_tip_background_restricted"><b>פעילות מוגבלת ברקע</b>: מערכת Android הגבילה את הפעילות של Shizuku+‎ ברקע. פתחו את פרטי האפליקציה ← סוללה, ובחרו באפשרות \"ללא הגבלה\" כדי שהשירות יחזור לפעול באופן אמין.</string>
+    <string name="doctor_tip_background_restricted"><b>פעילות מוגבלת ברקע</b>: מערכת Android הגבילה את הפעילות של Shizuku+‎ ברקע. פתחו את הגדרות הסוללה בפרטי האפליקציה ובחרו \"ללא הגבלות\" כדי שהשירות יוכל להמשיך לפעול ברקע.</string>
     <string name="doctor_tip_adb">ניפוי באגים אלחוטי חייב להיות פעיל כדי ש-Shizuku+‎ יופעל אחרי אתחול במצב ללא root.</string>
     <string name="doctor_check_local_network">גישה לרשת המקומית</string>
     <string name="doctor_tip_local_network"><b>גישה לרשת המקומית (%1$s)</b>: ב-Android 16/17 ההרשאה הזאת נדרשת כדי לאתר את שירות ניפוי הבאגים האלחוטי ולהתחבר אליו. בלעדיה ההפעלה של Shizuku+‎ במצב ADB נכשלת בלי שום הודעה. הקישו על \"תיקון\" כדי להעניק אותה.</string>
@@ -903,7 +903,7 @@
     <string name="stock_shizuku_restarting">מתבצעת הפעלה מחדש…</string>
     <string name="backup_plain_exported">גיבוי לא מוצפן יוצא. מכיוון שהוא לא מוצפן, מפתחות API, שמות של רשתות Wi-Fi מהימנות ורשימת האפליקציות המוסתרות לא נכללו בו. בכל זאת, שמרו את הקובץ במקום פרטי.</string>
     <string name="restore_summary_title">ההגדרות שוחזרו</string>
-    <string name="restore_summary_message">ההגדרות שלך שוחזרו. מטעמי אבטחה, גיבוי אף פעם לא מחזיר את הפריטים האלה:\n\n• האפליקציות שאישרתם. כל אפליקציה תבקש אישור שוב בפעם הראשונה שתצטרך את Shizuku+‎.\n• מפתח ה-ADB של Shizuku+‎. אשרו פעם אחת את הבקשה \"לאפשר ניפוי באגים של USB?\".\n• ההסכמה לדיווח על קריסות ולשירות הנגישות. תתבקשו לאשר שוב במכשיר הזה.\n• מפתחות API, שמות של רשתות Wi-Fi מהימנות ואפליקציות מוסתרות, אלא אם זה גיבוי מוצפן שנוצר בהגדרות.\n\nמתגים רגישים, כמו אפשרויות הגישה הלא מוגבלת למפתחים, נשארים כבויים עד שתבחרו להפעיל אותם.</string>
+    <string name="restore_summary_message">ההגדרות שוחזרו. מטעמי אבטחה, גיבוי אף פעם לא מחזיר את הפריטים האלה:\n\n• האפליקציות שאישרתם. כל אפליקציה תבקש אישור שוב בפעם הראשונה שתצטרך את Shizuku+‎.\n• מפתח ה-ADB של Shizuku+‎. אשרו פעם אחת בחלון \"האם לאפשר ניפוי באגים ב-USB?\".\n• ההסכמה לדיווח על קריסות ולשירות הנגישות. תתבקשו לאשר שוב במכשיר הזה.\n• מפתחות API, שמות של רשתות Wi-Fi מהימנות ואפליקציות מוסתרות, אלא אם זה גיבוי מוצפן שנוצר בהגדרות.\n\nמתגים רגישים, כמו אפשרויות הגישה הלא מוגבלת למפתחים, נשארים כבויים עד שתבחרו להפעיל אותם.</string>
     <string name="backup_exported_success">הגיבוי יוצא בהצלחה</string>
     <string name="backup_restored_success">הגיבוי שוחזר בהצלחה</string>
     <string name="backup_restored_restart_hint">ההגדרות שוחזרו. הפעילו מחדש כדי להחיל שינויים בערכת הנושא ובשפה.</string>
@@ -977,7 +977,7 @@
     <string name="wadb_error_title">שגיאה בהפעלה האוטומטית באתחול</string>
     <string name="wadb_error_cannot_connect">אין גישה לשירות ADB. בדקו שניפוי באגים אלחוטי מופעל</string>
     <string name="wadb_error_discovery_timeout">הזמן הקצוב לאיתור ADB פג. ודאו שיש חיבור Wi-Fi ונסו שוב</string>
-    <string name="wadb_error_ssl_mismatch">שגיאת SSL/TLS. בטלו את מפתחות ה-ADB באפשרויות למפתחים ובצעו התאמה מחדש</string>
+    <string name="wadb_error_ssl_mismatch">שגיאת SSL/TLS. בטלו את האישורים לניפוי באגים ב-USB באפשרויות למפתחים ובצעו התאמה מחדש</string>
     <string name="wadb_error_not_authorized">נדרש אישור לניפוי באגים אלחוטי</string>
     <string name="wadb_error_generic_short">חיבור ה-ADB נכשל</string>
     <string name="wadb_permission_error_notification_title">שגיאת הרשאה</string>
@@ -1035,13 +1035,13 @@
     <string name="dialog_requesting_legacy_button_open_shizuku">פתיחת Shizuku</string>
     <string name="wadb_notification_attempt_now">ניסיון עכשיו</string>
     <string name="wadb_notification_ask_again">הצגת הבקשה שוב</string>
-    <string name="wadb_notification_awaiting_auth">בהמתנה לאישור שלך לבקשה \"לאפשר ניפוי באגים של USB?\" בטלפון הזה</string>
+    <string name="wadb_notification_awaiting_auth">ממתינים שתאשרו בטלפון הזה את הבקשה \"האם לאפשר ניפוי באגים ב-USB?\"</string>
     <string name="wadb_notification_ask_again_from">אם דחיתם את הבקשה, \"הצגת הבקשה שוב\" תציג אותה פעם נוספת החל מהשעה %1$s</string>
     <string name="wadb_notification_ask_again_ready">אם דחיתם את הבקשה, הקישו על \"הצגת הבקשה שוב\" כדי להציג אותה פעם נוספת</string>
     <string name="wadb_notification_ask_again_used">זאת הבקשה האחרונה בהמתנה הזאת, שמסתיימת בשעה %1$s</string>
     <string name="wadb_notification_ask_again_used_untimed">זאת הבקשה האחרונה בהמתנה הזאת</string>
     <string name="wadb_notification_wait_ends">ההמתנה הזאת מסתיימת בשעה %1$s</string>
-    <string name="wadb_notification_auth_timed_out">הבקשה \"לאפשר ניפוי באגים של USB?\" לא אושרה בזמן. הקישו על \"ניסיון עכשיו\" כדי לנסות שוב</string>
+    <string name="wadb_notification_auth_timed_out">הבקשה \"האם לאפשר ניפוי באגים ב-USB?\" לא אושרה בזמן. הקישו על \"ניסיון עכשיו\" כדי לנסות שוב</string>
     <string name="settings_category_activity_log">יומן פעילות</string>
     <string name="settings_category_appearance">מראה</string>
     <string name="settings_main_category_personalization">התאמה אישית</string>
@@ -1240,12 +1240,12 @@
     <string name="settings_root_build_prop_redirect_summary">הפניה של שינויים במאפייני המערכת לקובץ חלופי שאפשר לכתוב אליו, בלי root</string>
     <string name="help_root_build_prop_title">על הפניית build.prop</string>
     <string name="help_root_build_prop_detail">המודול הזה יוצר אוטומטית עותק של build.prop המקורי בנתיב שאפשר לכתוב אליו, ומפנה אליו את כל פעולות הכתיבה. כך אפשר לשנות ערכי מערכת בבטחה ובלי root.</string>
-    <string name="settings_root_iptables_mocking">חיקוי הצלחה של חומת אש</string>
+    <string name="settings_root_iptables_mocking">הדמיית הצלחה של פקודות חומת האש</string>
     <string name="settings_root_iptables_mocking_summary">יירוט כללי iptables ודיווח מדומה על הצלחה כשההרשאות המקומיות של netfilter נכשלות</string>
     <string name="help_root_iptables_title">על חיקוי חומת האש</string>
     <string name="help_root_iptables_detail">מדווח כאילו פקודות iptables הצליחו כשהמגבלות של עבודה בלי root לא מאפשרות להגדיר כללים אמיתיים, וכך אפליקציות חומת אש ממשיכות לפעול.</string>
     <string name="settings_overlay_fs_proxy">הדמיית מערכת ב-OverlayFS</string>
-    <string name="settings_overlay_fs_proxy_summary">[למפתחים] טעינה חלקה של מערכות קבצים וירטואליות בשכבת-על, כדי לדמות תיקיית ‎/system שאפשר לכתוב אליה עבור אפליקציות root. אזהרה: ניסיוני מאוד.</string>
+    <string name="settings_overlay_fs_proxy_summary">[למפתחים] עיגון שכבות וירטואליות של מערכות קבצים כדי לדמות גישת קריאה וכתיבה לנתיב ‎/system עבור אפליקציות root. אזהרה: התכונה ניסיונית מאוד.</string>
     <string name="settings_root_kernel_ghosting">הדמיית מנהלי התקנים של הליבה</string>
     <string name="settings_root_kernel_ghosting_summary">[למפתחים] הדמיה שקטה של הצלחה בפקודות הליבה insmod/rmmod, בלי לטעון את מודולי הליבה.</string>
     <string name="settings_root_partition_ghosting">הדמיית צריבה של מחיצות</string>
@@ -1560,7 +1560,7 @@
     <string name="tile_action_restart">הפעלה מחדש של השירות</string>
     <string name="tile_action_open_app">פתיחת האפליקציה</string>
     <string name="tile_state_update_failed">עדכון המצב של Shizuku נכשל: %1$s</string>
-    <string name="tile_open_app_required">פתחו את Shizuku כדי להפעיל ניפוי באגים אלחוטי או לבצע התאמה</string>
+    <string name="tile_open_app_required">פתחו את Shizuku כדי להפעיל את השירות או לבצע התאמה לניפוי באגים אלחוטי</string>
     <string name="app_profiles_title">פרופילים של אפליקציות</string>
     <string name="app_profile_state_default">ברירת מחדל</string>
     <string name="app_profile_state_block">חסימה</string>
@@ -1595,7 +1595,7 @@
     <string name="backup_action_freeze">הקפאה</string>
     <string name="backup_action_unfreeze">ביטול הקפאה</string>
     <string name="backup_in_progress">מתבצע גיבוי…</string>
-    <string name="backup_app_complete">הגיבוי הושלם: %1$s ← %2$s</string>
+    <string name="backup_app_complete">הגיבוי של %1$s נשמר בנתיב %2$s</string>
     <string name="backup_freeze_success">האפליקציה הוקפאה</string>
     <string name="backup_unfreeze_success">הקפאת האפליקציה בוטלה</string>
     <string name="dialog_adb_pair_device">התאמת המכשיר הזה עכשיו</string>
@@ -1672,7 +1672,7 @@
     <string name="accessibility_sim_toggle_activity_log">הצגה או הסתרה של כרטיס יומן הפעילות</string>
     <string name="accessibility_sim_toggle_learn_more">הצגה או הסתרה של הכרטיס \"מידע נוסף\"</string>
     <string name="tcp_guard_title">ניפוי באגים ב-TCP פתוח ברשת לא מהימנה</string>
-    <string name="tcp_guard_text">פורט ה-TCP של ADB מאזין (פורט %1$d), ו%2$s. סגרו אותו אם אתם לא צריכים אותו עכשיו.</string>
+    <string name="tcp_guard_text">פורט TCP מספר %1$d של ADB מאזין. %2$s. סגרו את הפורט אם אינכם זקוקים לו עכשיו.</string>
     <string name="tcp_guard_reason_open">המכשיר מחובר לרשת Wi-Fi פתוחה</string>
     <string name="tcp_guard_reason_captive">המכשיר מחובר לרשת Wi-Fi ציבורית עם דף כניסה (captive portal)</string>
     <string name="tcp_guard_reason_untrusted">הרשת הזאת לא נמצאת ברשימת הרשתות המהימנות שלך</string>
@@ -1804,7 +1804,7 @@
     <string name="server_metrics_server_running">השרת של Shizuku+‎ פעיל</string>
     <string name="server_metrics_patch_label">תיקון v%d</string>
     <string name="settings_status_banner_title">מצב השירות</string>
-    <string name="settings_status_banner_running_title">%1$s פועל</string>
+    <string name="settings_status_banner_running_title">⁨%1$s⁩ פועל</string>
     <string name="settings_status_banner_root_hint">הופעל דרך root · הקישו להרצת אבחון השירות</string>
     <string name="settings_status_banner_adb_hint">הופעל דרך ADB · הקישו להרצת אבחון השירות</string>
     <string name="settings_status_banner_stopped_hint">הקישו כדי להפעיל אותו מהמסך הראשי</string>
@@ -1916,7 +1916,7 @@
     <string name="icon_style_twotone">דו-גוני</string>
     <string name="onboarding_amoled_desc">רקע שחור לגמרי בעיצוב הכהה</string>
     <string name="onboarding_amoled_title">שחור אמיתי (AMOLED+‎)</string>
-    <string name="onboarding_animations_desc">תנועה קפיצית וזורמת שמרגישים במגע</string>
+    <string name="onboarding_animations_desc">תנועה קפיצית, זורמת ותגובתית</string>
     <string name="onboarding_animations_title">אנימציות אקספרסיביות</string>
     <string name="onboarding_icon_style_title">סגנון הסמלים</string>
     <string name="onboarding_m3e_desc">התאימו את האפליקציה לטעמכם עם סגנונות סמלים, ניגודיות AMOLED+‎ ותנועה זורמת.</string>
@@ -2036,7 +2036,7 @@
     <string name="onboarding_v2_status_failed">לא הופעל</string>
     <string name="onboarding_v2_status_not_running">לא פועל</string>
     <string name="onboarding_v2_status_blocked">נדרש צעד מקדים</string>
-    <string name="onboarding_v2_setup_starting_title">מתבצעת הפעלה של %1$s…</string>
+    <string name="onboarding_v2_setup_starting_title">מתבצעת הפעלה של ‎%1$s‎…</string>
     <string name="onboarding_v2_setup_starting_desc">זה לוקח כמה שניות.</string>
     <string name="onboarding_v2_setup_failed_title">ההפעלה לא הצליחה</string>
     <string name="onboarding_v2_setup_failed_desc">נסו שוב, או פתחו את אבחון השירות כדי לראות מה השתבש.</string>
@@ -2053,12 +2053,12 @@
     <string name="onboarding_v2_setup_open_wifi">פתיחת הגדרות ה-Wi-Fi</string>
     <string name="onboarding_v2_setup_pair_title">התאמת הטלפון הזה</string>
     <string name="onboarding_v2_setup_pair_desc">צעד חד-פעמי. מערכת Android מציגה קוד התאמה ואתם מקלידים אותו כאן. אין צורך במחשב.</string>
-    <string name="onboarding_v2_setup_start_title">הפעלת %1$s</string>
+    <string name="onboarding_v2_setup_start_title">הפעלת ‎%1$s‎</string>
     <string name="onboarding_v2_setup_start_desc">הטלפון הזה כבר מותאם. כדי להפעיל, ניפוי הבאגים האלחוטי צריך להיות מופעל וה-Wi-Fi מחובר.</string>
     <string name="onboarding_v2_setup_pair_again">התאמה מחדש</string>
     <string name="onboarding_v2_preview_card_title">שירות</string>
     <string name="onboarding_v2_preview_card_status">נעצר</string>
-    <string name="onboarding_v2_preview_notification_header">%1$s · עכשיו</string>
+    <string name="onboarding_v2_preview_notification_header">‎%1$s‎ · עכשיו</string>
     <string name="onboarding_v2_preview_notification_title">השירות נעצר</string>
     <string name="onboarding_v2_preview_notification_text">הקישו על \"הפעלה\" כדי להפעיל אותו מחדש.</string>
     <string name="onboarding_v2_preview_a11y_off">תצוגה מקדימה: לא מוצג דבר נוסף. אזהרות אבטחה עדיין מופיעות.</string>
@@ -2082,7 +2082,7 @@
     <string name="pairing_v2_wd_off_text">הפעילו את \"ניפוי באגים אלחוטי\", ואז הקישו על \"התאמת מכשיר באמצעות קוד התאמה\".</string>
     <string name="pairing_v2_action_open_wd">פתיחת ניפוי באגים אלחוטי</string>
     <string name="pairing_v2_local_net_title">נדרשת גישה לרשת המקומית</string>
-    <string name="pairing_v2_local_net_text">בלעדיה, מערכת Android מסתירה את שירות ההתאמה מ-Shizuku+‎. היא משמשת רק כדי להגיע לניפוי הבאגים האלחוטי בטלפון הזה.</string>
+    <string name="pairing_v2_local_net_text">בלי ההרשאה הזאת, מערכת Android מסתירה את שירות ההתאמה מ-Shizuku+‎. האפליקציה משתמשת בהרשאה רק כדי להתחבר לשירות ניפוי הבאגים האלחוטי בטלפון הזה.</string>
     <string name="pairing_v2_action_allow">אישור</string>
     <string name="pairing_v2_action_app_info">פתיחת פרטי האפליקציה</string>
     <string name="pairing_v2_notif_blocked_title">התראות כבויות</string>
@@ -2097,7 +2097,7 @@
     <string name="pairing_v2_found_title">קוד ההתאמה מוכן</string>
     <string name="pairing_v2_found_text">הקלידו בהתראה של Shizuku+‎ את הקוד בן 6 הספרות שמופיע בהגדרות.</string>
     <string name="pairing_v2_found_text_legacy">הקישו על ההתראה של Shizuku+‎ והקלידו את הקוד בן 6 הספרות שמופיע בהגדרות.</string>
-    <string name="pairing_v2_action_use_dialog">אין תיבת תשובה? השתמשו בחלון</string>
+    <string name="pairing_v2_action_use_dialog">אין שדה תשובה? עברו להזנה בחלון</string>
     <string name="pairing_v2_pairing_title">מתבצעת התאמה</string>
     <string name="pairing_v2_pairing_text">הקוד נבדק מול מערכת Android. זה לוקח כמה שניות.</string>
     <string name="pairing_v2_wrong_code_title">הקוד לא תואם</string>
@@ -2119,7 +2119,7 @@
     <string name="pairing_v2_starting_title">ההתאמה הושלמה, Shizuku+‎ מופעל</string>
     <string name="pairing_v2_starting_text">המסך הזה ייסגר ברגע שהשירות יפעל.</string>
     <string name="pairing_v2_split_title">השתמשו במסך מפוצל</string>
-    <string name="pairing_v2_split_text">אפליקציית ההגדרות מבטלת את הקוד אם החלון שלה נעלם מהמסך. פתחו את Shizuku+‎ ואת ההגדרות זה לצד זה, פתחו את \"התאמת מכשיר באמצעות קוד התאמה\", ואז הקלידו כאן את הקוד.</string>
+    <string name="pairing_v2_split_text">אפליקציית ההגדרות מבטלת את הקוד כשהחלון שלה נעלם. פתחו את Shizuku+‎ ואת ההגדרות במסך מפוצל, פתחו את \"התאמת מכשיר באמצעות קוד התאמה\" והקלידו כאן את הקוד.</string>
     <string name="pairing_v2_ready_title">הזנת קוד ההתאמה</string>
     <string name="pairing_v2_ready_text">שירות ההתאמה נמצא בפורט %1$d. הקלידו את הקוד בן 6 הספרות שמופיע בהגדרות.</string>
     <string name="pairing_v2_success_starting">מתבצעת הפעלה של Shizuku+‎ עכשיו.</string>
@@ -2150,7 +2150,7 @@
     <string name="compat_hub_missing_desc">רוב האפליקציות בנויות עבור ה-API הרגיל של Shizuku ולא יזהו את Shizuku+‎ בלי גשר התאימות הקטן הזה. מתקינים אותו פעם אחת וכל האפליקציות התואמות עובדות אוטומטית.</string>
     <string name="compat_hub_install_btn">התקנת Compat Hub</string>
     <string name="companion_uninstall_confirm_title">להסיר עכשיו?</string>
-    <string name="companion_uninstall_confirm_message">הפעולה תסיר מיד את %1$s ואת כל נתוני האפליקציה שלה. אי אפשר לבטל זאת.</string>
+    <string name="companion_uninstall_confirm_message">הפעולה תסיר מיד את החבילה %1$s ותמחק את כל הנתונים שלה. אי אפשר לבטל זאת.</string>
     <string name="compat_hub_uninstall_btn">הסרת Compat Hub</string>
     <string name="compat_hub_uninstall_success">Compat Hub הוסר בהצלחה.</string>
     <string name="compat_hub_installing">מתבצעת התקנה…</string>
@@ -2168,7 +2168,7 @@
     <string name="settings_avf_manager_summary_v2">עדיין לא עובד: אי אפשר ליצור מכאן מכונות וירטואליות. המתג נשמר עבור אפליקציות שמחפשות אותו.</string>
     <string name="settings_continuity_bridge_summary_v2">עדיין לא עובד: העברת משימות בין מכשירים לא זמינה. המתג נשמר עבור אפליקציות שמחפשות אותו.</string>
     <string name="settings_npu_acceleration_summary_v2">עדיין לא עובד: משימות AI לא מועברות ל-NPU, והאפליקציות מקבלות על כך תשובה מתאימה.</string>
-    <string name="settings_overlay_fs_proxy_summary_v2">מציג לאפליקציות כאילו התיקייה ‎/system פתוחה לכתיבה, אבל בפועל דבר לא נטען מחדש. משפיע רק כש-SU Bridge מופעל. מוצג כאן כי ההגדרה מופעלת או כי אפשרויות למפתחים פתוחות.</string>
+    <string name="settings_overlay_fs_proxy_summary_v2">האפליקציות מקבלות תשובה שאפשר לכתוב לנתיב ‎/system, אבל בפועל מערכת הקבצים אינה מעוגנת מחדש. ההגדרה משפיעה רק כש-SU Bridge מופעל, ומוצגת כשהיא פעילה או כשאפשרויות למפתחים פתוחות.</string>
     <string name="settings_root_kernel_ghosting_summary_v2">מדווח לאפליקציות שמודול ליבה נטען, גם כשדבר לא נטען בפועל. משפיע רק כש-SU Bridge מופעל.</string>
     <string name="settings_root_partition_ghosting_summary_v2">מדווח לאפליקציות צריבה וגיבוי שהכתיבה למחיצה הצליחה, גם כשדבר לא נכתב בפועל. משפיע רק כש-SU Bridge מופעל.</string>
     <string name="settings_root_power_ghosting_summary_v2">בולע בקשות להפעלה מחדש ולהפעלה מחדש רכה מאפליקציות: מדווח להן שהפעולה הצליחה, ודבר לא מופעל מחדש. משפיע רק כש-SU Bridge מופעל.</string>
@@ -2191,10 +2191,10 @@
     <string name="about_support_link_title">לאן מגיעה התמיכה</string>
     <string name="about_support_summary_v2">חינמי ובקוד פתוח. אם זה חסך לכם כאב ראש, אפשר להזמין את המפתח לקפה.</string>
     <plurals name="home_app_management_authorized_apps_count">
-        <item quantity="one">אושרה אפליקציה אחת</item>
-        <item quantity="two">אושרו %d אפליקציות</item>
-        <item quantity="many">אושרו %d אפליקציות</item>
-        <item quantity="other">אושרו %d אפליקציות</item>
+        <item quantity="one">אפליקציה מורשית אחת</item>
+        <item quantity="two">אפליקציות מורשות: %d</item>
+        <item quantity="many">אפליקציות מורשות: %d</item>
+        <item quantity="other">אפליקציות מורשות: %d</item>
     </plurals>
     <plurals name="app_management_bulk_allowed">
         <item quantity="one">אושרה אפליקציה אחת</item>
@@ -2203,10 +2203,10 @@
         <item quantity="other">אושרו %d אפליקציות</item>
     </plurals>
     <plurals name="app_management_bulk_denied">
-        <item quantity="one">נדחתה אפליקציה אחת</item>
-        <item quantity="two">נדחו %d אפליקציות</item>
-        <item quantity="many">נדחו %d אפליקציות</item>
-        <item quantity="other">נדחו %d אפליקציות</item>
+        <item quantity="one">ההרשאה של אפליקציה אחת בוטלה</item>
+        <item quantity="two">בוטלו הרשאות ל-%d אפליקציות</item>
+        <item quantity="many">בוטלו הרשאות ל-%d אפליקציות</item>
+        <item quantity="other">בוטלו הרשאות ל-%d אפליקציות</item>
     </plurals>
     <plurals name="settings_update_app_database_updated">
         <item quantity="one">פרטי האפליקציות עודכנו (אפליקציה אחת)</item>
