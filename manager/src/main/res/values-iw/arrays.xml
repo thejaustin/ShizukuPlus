@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MACHINE-ASSISTED TRANSLATIONS (Hebrew) - NEEDS NATIVE REVIEW.
+  Drafted with AI assistance to translate label arrays from values/arrays.xml.
+  Native speakers: review and adjust wording directly in this file. See TRANSLATING.md.
+-->
+<resources>
+    <string-array name="spoof_targets">
+        <item>זיהוי אוטומטי (ברירת המחדל של המערכת)</item>
+        <item>Pixel 10 Pro XL</item>
+        <item>Pixel 9 Pro XL</item>
+        <item>Pixel 8 Pro</item>
+        <item>Galaxy S25 Ultra</item>
+        <item>Galaxy S24 Ultra</item>
+        <item>Galaxy S23 Ultra</item>
+        <item>Galaxy S22 Ultra</item>
+        <item>OnePlus 13</item>
+        <item>OnePlus 12</item>
+        <item>Nothing Phone (3)</item>
+        <item>Nothing Phone (2)</item>
+        <item>Xiaomi 15 Pro</item>
+        <item>Xiaomi 14 Ultra</item>
+        <item>Oppo Find X8 Ultra</item>
+        <item>TCL 50 Pro</item>
+    </string-array>
+    <string-array name="corner_rounding_entries">
+        <item>@string/corner_style_sharp</item>
+        <item>קומפקטי — 8dp</item>
+        <item>עדין — 14dp</item>
+        <item>רך — 20dp</item>
+        <item>מתון — 24dp</item>
+        <item>רגיל — 28dp</item>
+        <item>מודגש — 32dp (ברירת המחדל)</item>
+        <item>גדול — 36dp</item>
+        <item>מורחב — 40dp</item>
+        <item>מרבי — 44dp</item>
+        <item>אולטרה / קפסולה — 52dp</item>
+        <item>ברירת המחדל של המערכת</item>
+    </string-array>
+    <string-array name="custom_accents">
+        <item>כחול רגיל (ברירת המחדל)</item>
+        <item>סגול חצות</item>
+        <item>ירוק יער</item>
+        <item>ורד ארגמן</item>
+        <item>אוקיינוס עמוק</item>
+        <item>שקיעת ענבר</item>
+        <item>עלה ורד</item>
+        <item>אפור חצות</item>
+        <item>ציאן ניאון</item>
+        <item>ניאון Synthwave</item>
+    </string-array>
+    <string-array name="floating_nav_label_modes">
+        <item>רק הנבחרת</item>
+        <item>תמיד</item>
+        <item>סמלים בלבד</item>
+    </string-array>
+    <string-array name="app_icon_alias_entries">
+        <item>Shizuku+‎ (ברירת המחדל)</item>
+        <item>Shizuku (קלאסי)</item>
+        <item>שירות מערכת (הסוואה)</item>
+        <item>כלים (הסוואה)</item>
+        <item>קבצים (הסוואה)</item>
+        <item>פתקים (הסוואה)</item>
+    </string-array>
+</resources>
