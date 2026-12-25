@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MACHINE-ASSISTED TRANSLATIONS (Hebrew) - NEEDS NATIVE REVIEW.
+  Drafted with AI assistance to fill missing strings. If you are a native speaker, please review
+  and correct these, then move each corrected string into strings.xml (delete it here: a key
+  must live in only one file). Thank you! See TRANSLATING.md.
+-->
+<resources>
+    <string name="app_management_item_summary_shizuku_aware">תמיכה מובנית ב-Shizuku</string>
+    <string name="su_bridge_device_identity_title">זהות המכשיר</string>
+    <string name="starter_service_started">השירות הופעל.</string>
+</resources>
