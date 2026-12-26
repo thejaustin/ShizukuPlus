@@ -157,6 +157,8 @@ class AdbDialogFragment : DialogFragment() {
                     val activePort = AdbPortProber.findActiveLoopbackPort(context)
                     if (activePort in 1..65535) {
                         withContext(Dispatchers.Main) {
+                            // The probe can finish while the dialog is being removed (SHIZUKUPLUS-EP).
+                            if (!isAdded) return@withContext
                             binding.probeStatusText.text = getString(R.string.dialog_adb_loopback_found, activePort)
                             startAndDismiss(activePort)
                         }

@@ -42,6 +42,11 @@ object ShizukuStateMachine {
             Timber.tag("ShizukuStateMachine").e(e, "State listener failed on %s", s)
         }
 
+    /** When a drop was last observed, so the next RUNNING can report how long the gap was. Before init, like [delivery]. */
+    private val lastDropAtMs =
+        java.util.concurrent.atomic
+            .AtomicLong(0L)
+
     private val startingTimestamp =
         java.util.concurrent.atomic
             .AtomicLong(0L)
@@ -453,11 +458,6 @@ object ShizukuStateMachine {
             }
         }
     }
-
-    /** When a drop was last observed, so the next RUNNING can report how long the gap was. */
-    private val lastDropAtMs =
-        java.util.concurrent.atomic
-            .AtomicLong(0L)
 
     /**
      * Records connection-level transitions in the activity log (kept longer than ordinary entries):
