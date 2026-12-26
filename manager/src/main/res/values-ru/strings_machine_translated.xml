@@ -1244,4 +1244,24 @@
     <string name="compat_hub_progress_uninstalling">Удаление Compat Hub…</string>
     <string name="compat_hub_progress_finishing">Завершение…</string>
     <string name="home_adb_description_active"><![CDATA[Shizuku+ активен через ADB с компьютера. После перезагрузки устройства выполните команду снова, чтобы переподключиться. Пожалуйста, <b><a href=\"%1$s\">прочтите справку</a></b>.]]></string>
+    <string name="companion_conflict_title">Обнаружен оригинальный Shizuku</string>
+    <string name="companion_action_disable">Отключить оригинал</string>
+    <string name="companion_action_uninstall">Удалить оригинал</string>
+    <string name="companion_disable_success">Оригинальный Shizuku успешно отключен.</string>
+    <string name="companion_disable_failure">Не удалось отключить оригинальный Shizuku. Убедитесь, что Shizuku+ запущен, или воспользуйтесь ADB вручную.</string>
+    <string name="companion_action_disabling">Отключение…</string>
+    <string name="compat_hub_installed_title">Compat Hub установлен</string>
+    <string name="compat_hub_installed_desc">Сторонние приложения (например, SwiftBackup) теперь будут без проблем обнаруживать Shizuku+.</string>
+    <string name="compat_hub_missing_title">Требуется Compat Hub</string>
+    <string name="compat_hub_missing_desc">Сторонние приложения, явно проверяющие наличие оригинального Shizuku, не смогут обнаружить Shizuku+. Установите компактный модуль Compat Hub, чтобы приложения могли распознавать Shizuku+.</string>
+    <string name="compat_hub_install_btn">Установить Compat Hub</string>
+    <string name="compat_hub_installing">Установка…</string>
+    <string name="compat_hub_install_success">Compat Hub успешно установлен!</string>
+    <string name="compat_hub_install_fail">Не удалось установить. Убедитесь, что служба Shizuku+ или Root активны.</string>
+    <string name="compat_hub_install_fail_detail">Ошибка установки: %1$s</string>
+    <string name="compat_hub_install_fail_restricted">Не удалось установить: заблокировано ограничением устройства (например, Samsung Auto Blocker). Отключите функцию Auto Blocker в Настройки → Безопасность → Auto Blocker и повторите попытку.</string>
+    <string name="compat_hub_install_signature_conflict">Не удалось установить: другое приложение (например, оригинальный Shizuku) уже установлено как moe.shizuku.privileged.api с несовместимой цифровой подписью. Сначала удалите его.</string>
+    <string name="compat_hub_install_fail_storage">Не удалось установить: недостаточно свободного места в памяти устройства.</string>
+    <string name="compat_hub_install_fail_abi">Не удалось установить: Compat Hub не поддерживает архитектуру процессора этого устройства.</string>
+    <string name="compat_hub_install_fail_newprocess">Ваше устройство ограничивает доступ к API создания процессов Shizuku. Открывается системный установщик — нажмите «Установить» при появлении запроса.</string>
 </resources>

@@ -1308,4 +1308,24 @@
     <string name="trusted_networks_saved_label">Enregistré sur cet appareil</string>
     <string name="trusted_networks_not_saved">Non enregistré sur cet appareil</string>
     <string name="trusted_networks_needs_service">Démarrez Shizuku+ pour afficher les réseaux enregistrés sur cet appareil.</string>
+    <string name="companion_conflict_title">Shizuku d\'origine détecté</string>
+    <string name="companion_action_disable">Désactiver l\'original</string>
+    <string name="companion_action_uninstall">Désinstaller l\'original</string>
+    <string name="companion_disable_success">Shizuku d\'origine a été désactivé avec succès.</string>
+    <string name="companion_disable_failure">Échec de la désactivation de Shizuku d\'origine. Assurez-vous que Shizuku+ fonctionne ou utilisez ADB manuellement.</string>
+    <string name="companion_action_disabling">Désactivation…</string>
+    <string name="compat_hub_installed_title">Compat Hub installé</string>
+    <string name="compat_hub_installed_desc">Les applications tierces (comme SwiftBackup) détecteront désormais Shizuku+ de manière transparente.</string>
+    <string name="compat_hub_missing_title">Compat Hub requis</string>
+    <string name="compat_hub_missing_desc">Les applications tierces qui vérifient explicitement la présence de Shizuku d\'origine ne détecteront pas Shizuku+. Installez le composant léger Compat Hub pour permettre aux applications de détecter Shizuku+.</string>
+    <string name="compat_hub_install_btn">Installer Compat Hub</string>
+    <string name="compat_hub_installing">Installation…</string>
+    <string name="compat_hub_install_success">Compat Hub a été installé avec succès !</string>
+    <string name="compat_hub_install_fail">Échec de l\'installation. Assurez-vous que Shizuku+ ou le Root est actif.</string>
+    <string name="compat_hub_install_fail_detail">Échec de l\'installation : %1$s</string>
+    <string name="compat_hub_install_fail_restricted">Impossible d\'installer : bloqué par une restriction de l\'appareil (ex. : Bloqueur automatique de Samsung). Désactivez le Bloqueur automatique dans Paramètres → Sécurité → Bloqueur automatique et réessayez.</string>
+    <string name="compat_hub_install_signature_conflict">Impossible d\'installer : une autre application (ex. : Shizuku d\'origine) est déjà installée sous moe.shizuku.privileged.api avec une signature incompatible. Désinstallez-la d\'abord.</string>
+    <string name="compat_hub_install_fail_storage">Impossible d\'installer : espace de stockage insuffisant sur l\'appareil.</string>
+    <string name="compat_hub_install_fail_abi">Impossible d\'installer : Compat Hub ne prend pas en charge l\'architecture processeur de cet appareil.</string>
+    <string name="compat_hub_install_fail_newprocess">Votre appareil restreint l\'API de génération de processus de Shizuku. Ouverture du programme d\'installation du système — appuyez sur Installer lorsque vous y êtes invité.</string>
 </resources>

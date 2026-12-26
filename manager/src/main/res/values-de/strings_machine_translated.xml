@@ -1428,4 +1428,24 @@
     <string name="settings_verify_virustotal_key_row">VirusTotal-API-Schlüssel</string>
     <string name="settings_watchdog_auto_restart">Automatisch neu starten</string>
     <string name="settings_watchdog_auto_restart_summary">Wenn deaktiviert, zeigt der Wachhund nur die Statusbenachrichtigung an und informiert Sie, wenn Shizuku+ stoppt</string>
+    <string name="companion_conflict_title">Original-Shizuku erkannt</string>
+    <string name="companion_action_disable">Original deaktivieren</string>
+    <string name="companion_action_uninstall">Original deinstallieren</string>
+    <string name="companion_disable_success">Das originale Shizuku wurde erfolgreich deaktiviert.</string>
+    <string name="companion_disable_failure">Originales Shizuku konnte nicht deaktiviert werden. Stellen Sie sicher, dass Shizuku+ läuft, oder verwenden Sie ADB manuell.</string>
+    <string name="companion_action_disabling">Wird deaktiviert…</string>
+    <string name="compat_hub_installed_title">Compat Hub installiert</string>
+    <string name="compat_hub_installed_desc">Drittanbieter-Apps (wie SwiftBackup) erkennen Shizuku+ nun nahtlos.</string>
+    <string name="compat_hub_missing_title">Compat Hub erforderlich</string>
+    <string name="compat_hub_missing_desc">Drittanbieter-Apps, die explizit nach dem originalen Shizuku suchen, können Shizuku+ nicht erkennen. Installieren Sie den kompakten Compat Hub, damit Apps Shizuku+ erkennen können.</string>
+    <string name="compat_hub_install_btn">Compat Hub installieren</string>
+    <string name="compat_hub_installing">Wird installiert…</string>
+    <string name="compat_hub_install_success">Compat Hub wurde erfolgreich installiert!</string>
+    <string name="compat_hub_install_fail">Installation fehlgeschlagen. Stellen Sie sicher, dass Shizuku+ oder Root aktiv ist.</string>
+    <string name="compat_hub_install_fail_detail">Installation fehlgeschlagen: %1$s</string>
+    <string name="compat_hub_install_fail_restricted">Kann nicht installiert werden: Durch eine Geräteeinschränkung blockiert (z. B. Samsung Auto Blocker). Deaktivieren Sie die automatische Sperre unter Einstellungen → Sicherheit → Auto Blocker und versuchen Sie es erneut.</string>
+    <string name="compat_hub_install_signature_conflict">Kann nicht installiert werden: Eine andere App (z. B. das originale Shizuku) ist bereits als moe.shizuku.privileged.api mit einer inkompatiblen Signatur installiert. Bitte deinstallieren Sie diese zuerst.</string>
+    <string name="compat_hub_install_fail_storage">Kann nicht installiert werden: Nicht genügend freier Speicherplatz auf dem Gerät vorhanden.</string>
+    <string name="compat_hub_install_fail_abi">Kann nicht installiert werden: Compat Hub unterstützt die CPU-Architektur dieses Geräts nicht.</string>
+    <string name="compat_hub_install_fail_newprocess">Ihr Gerät schränkt die Prozessstart-API von Shizuku ein. Der System-Installer wird stattdessen geöffnet — tippen Sie bei Aufforderung auf Installieren.</string>
 </resources>

@@ -1024,15 +1024,9 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="home_backup_title">Backup de aplicativos</string>
     <string name="home_backup_summary">Faça backup e restaure dados de apps sem root</string>
     <string name="home_backup_summary_with_dir">Salva em %1$s</string>
-    <string name="backup_action_backup">Fazer backup</string>
-    <string name="backup_action_restore">Restaurar</string>
     <string name="backup_restore_complete">Dados externos de %1$s restaurados</string>
     <string name="backup_action_freeze">Congelar</string>
-    <string name="backup_action_unfreeze">Descongelar</string>
     <string name="backup_in_progress">Backup em andamento…</string>
-    <string name="backup_app_complete">Backup de %1$s → %2$s concluído</string>
-    <string name="backup_freeze_success">Aplicativo congelado</string>
-    <string name="backup_unfreeze_success">Aplicativo descongelado</string>
     <string name="dialog_adb_pair_device">Emparelhar este dispositivo agora</string>
     <string name="dialog_adb_autopair_enabled">✓ Emparelhamento automático ativo — o emparelhamento será confirmado automaticamente</string>
     <!-- Mode-contextual settings (#433) -->
@@ -1049,14 +1043,6 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="settings_package_identity_current">Pacote atual: %1$s</string>
     <string name="settings_package_identity_roadmap">Renomeação em tempo de execução completa requer uma build personalizada — veja o issue #469</string>
     <!-- Device Control card &amp; screen -->
-    <string name="home_device_control_title">Controle do dispositivo</string>
-    <string name="home_device_control_summary">Conectividade, tela, áudio e energia</string>
-    <string name="device_control_section_connectivity">Conectividade</string>
-    <string name="device_control_airplane_mode">Modo avião</string>
-    <string name="device_control_wifi">Wi-Fi</string>
-    <string name="device_control_bluetooth">Bluetooth</string>
-    <string name="device_control_mobile_data">Dados móveis</string>
-    <string name="device_control_nfc">NFC</string>
     <string name="device_control_private_dns">DNS privado</string>
     <string name="device_control_dns_off">Desativado</string>
     <string name="device_control_dns_auto">Automático</string>
@@ -1064,36 +1050,17 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="device_control_dns_hostname_label">Servidor DNS</string>
     <string name="device_control_dns_apply">Aplicar</string>
     <string name="device_control_section_display">Tela</string>
-    <string name="device_control_auto_brightness">Brilho automático</string>
-    <string name="device_control_brightness">Brilho: %1$d</string>
-    <string name="device_control_auto_rotate">Rotação automática</string>
-    <string name="device_control_screen_timeout">Tempo limite da tela</string>
     <string name="device_control_section_audio">Áudio</string>
-    <string name="device_control_volume_media">Volume de mídia: %1$d</string>
-    <string name="device_control_volume_ring">Volume de toque: %1$d</string>
-    <string name="device_control_volume_alarm">Volume do alarme: %1$d</string>
     <string name="device_control_section_system">Aparência do sistema</string>
     <string name="device_control_animations">Animações do sistema</string>
     <string name="device_control_font_scale">Escala de fonte: %1$s×</string>
     <string name="device_control_section_power">Energia</string>
-    <string name="device_control_reboot">Reiniciar</string>
-    <string name="device_control_reboot_title">Reiniciar dispositivo</string>
-    <string name="device_control_reboot_confirm">Tem certeza de que deseja reiniciar o dispositivo?</string>
-    <string name="device_control_shutdown">Desligar</string>
-    <string name="device_control_shutdown_title">Desligar dispositivo</string>
-    <string name="device_control_shutdown_confirm">Tem certeza de que deseja desligar o dispositivo?</string>
     <string name="nav_back">Voltar</string>
     <!-- Stealth Mode -->
-    <string name="help_stealth_mode_title">Modo stealth</string>
     <!-- Per-section corner style options (shared by home card and settings card shape prefs) -->
     <string name="corner_style_sharp">Pontudo / Plano</string>
     <!-- Feature Hub experimental category label -->
     <!-- Permission Manager card &amp; screen -->
-    <string name="home_permission_manager_title">Gerenciador de permissões</string>
-    <string name="home_permission_manager_summary">Conceda permissões no nível do shell a qualquer app sem root</string>
-    <string name="permission_manager_search_hint">Pesquisar apps…</string>
-    <string name="permission_manager_no_apps">Nenhum app encontrado</string>
-    <string name="permission_manager_no_permissions">Nenhuma permissão de tempo de execução ou privilegiada declarada</string>
     <string name="permission_manager_section_privileged">Permissões privilegiadas (concedidas pelo shell)</string>
     <string name="permission_manager_section_runtime">Permissões de tempo de execução</string>
     <string name="permission_manager_privileged_note">Essas permissões são normalmente restritas a apps do sistema ou root, mas podem ser concedidas pelo processo shell ADB. Útil para apps de backup (Neo Backup, Swift Backup) que precisam de acesso DUMP, READ_LOGS ou similar.</string>

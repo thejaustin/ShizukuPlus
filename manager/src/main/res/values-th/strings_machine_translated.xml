@@ -1244,4 +1244,24 @@
     <string name="compat_hub_progress_preparing">กำลังเตรียมฮับความเข้ากันได้…</string>
     <string name="compat_hub_progress_uninstalling">กำลังถอนการติดตั้งฮับความเข้ากันได้…</string>
     <string name="compat_hub_progress_finishing">กำลังดำเนินการให้เสร็จสิ้น…</string>
+    <string name="companion_conflict_title">ตรวจพบ Shizuku ดั้งเดิม</string>
+    <string name="companion_action_disable">ปิดใช้งานเวอร์ชันดั้งเดิม</string>
+    <string name="companion_action_uninstall">ถอนการติดตั้งเวอร์ชันดั้งเดิม</string>
+    <string name="companion_disable_success">ปิดใช้งาน Shizuku ดั้งเดิมสำเร็จแล้ว</string>
+    <string name="companion_disable_failure">ไม่สามารถปิดใช้งาน Shizuku ดั้งเดิมได้ ตรวจสอบว่า Shizuku+ กำลังทำงานอยู่หรือใช้ ADB ด้วยตนเอง</string>
+    <string name="companion_action_disabling">กำลังปิดใช้งาน…</string>
+    <string name="compat_hub_installed_title">ติดตั้ง Compat Hub แล้ว</string>
+    <string name="compat_hub_installed_desc">แอปของบุคคลที่สาม (เช่น SwiftBackup) จะตรวจพบ Shizuku+ ได้อย่างราบรื่นแล้วในขณะนี้</string>
+    <string name="compat_hub_missing_title">จำเป็นต้องมี Compat Hub</string>
+    <string name="compat_hub_missing_desc">แอปบุคคลที่สามที่ตรวจสอบหา Shizuku ดั้งเดิมโดยเฉพาะจะไม่พบ Shizuku+ โปรดติดตั้ง Compat Hub ขนาดเล็กเพื่อให้แอปตรวจพบ Shizuku+ ได้</string>
+    <string name="compat_hub_install_btn">ติดตั้ง Compat Hub</string>
+    <string name="compat_hub_installing">กำลังติดตั้ง…</string>
+    <string name="compat_hub_install_success">ติดตั้ง Compat Hub สำเร็จแล้ว!</string>
+    <string name="compat_hub_install_fail">การติดตั้งล้มเหลว โปรดตรวจสอบว่า Shizuku+ หรือ Root เปิดใช้งานอยู่</string>
+    <string name="compat_hub_install_fail_detail">การติดตั้งล้มเหลว: %1$s</string>
+    <string name="compat_hub_install_fail_restricted">ไม่สามารถติดตั้งได้: ถูกบล็อกโดยข้อจำกัดของอุปกรณ์ (เช่น Samsung Auto Blocker) ให้ปิดใช้งาน Auto Blocker ใน การตั้งค่า → ความปลอดภัย → ตัวบล็อกอัตโนมัติ แล้วลองอีกครั้ง</string>
+    <string name="compat_hub_install_signature_conflict">ไม่สามารถติดตั้งได้: มีแอปอื่น (เช่น Shizuku ดั้งเดิม) ติดตั้งในชื่อ moe.shizuku.privileged.api ไว้อยู่แล้วด้วยลายเซ็นที่ไม่เข้ากัน โปรดถอนการติดตั้งก่อน</string>
+    <string name="compat_hub_install_fail_storage">ไม่สามารถติดตั้งได้: พื้นที่จัดเก็บข้อมูลในอุปกรณ์ไม่เพียงพอ</string>
+    <string name="compat_hub_install_fail_abi">ไม่สามารถติดตั้งได้: Compat Hub ไม่รองรับสถาปัตยกรรม CPU ของอุปกรณ์นี้</string>
+    <string name="compat_hub_install_fail_newprocess">อุปกรณ์ของคุณจำกัด API การสร้างกระบวนการของ Shizuku ระบบจะเปิดโปรแกรมติดตั้งของระบบแทน — แตะติดตั้งเมื่อได้รับแจ้ง</string>
 </resources>
