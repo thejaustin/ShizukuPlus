@@ -499,6 +499,36 @@
                 android:value="af.shizuku.manager.service.TileOptionsActivity" />
         </service>
 
+        <!-- Dhizuku user services: one process per running service, see DhizukuUserServiceHost. -->
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot0"
+            android:exported="false"
+            android:process=":dhizuku_user0" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot1"
+            android:exported="false"
+            android:process=":dhizuku_user1" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot2"
+            android:exported="false"
+            android:process=":dhizuku_user2" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot3"
+            android:exported="false"
+            android:process=":dhizuku_user3" />
+
+        <service
+            android:name=".dhizuku.DhizukuCodeKeepAlive"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs while an app the user allowed is executing code through this app's device owner (Dhizuku) service." />
+        </service>
+
         <service
             android:name=".service.AdbProxyService"
             android:exported="false" />

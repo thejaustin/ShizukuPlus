@@ -1,5 +1,7 @@
 package af.shizuku.manager
 
+import af.shizuku.manager.dhizuku.DhizukuCodeRules
+import af.shizuku.manager.dhizuku.DhizukuCodeSessions
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -10,6 +12,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.ServiceManager
 import com.rosan.dhizuku.IDhizuku
+import com.rosan.dhizuku.aidl.IDhizukuUserServiceConnection
 
 class DhizukuProvider : ContentProvider() {
     private inner class DhizukuV1Binder : IDhizuku.Stub() {
@@ -101,6 +104,93 @@ class DhizukuProvider : ContentProvider() {
                 }
             }
             return false
+        }
+
+        private fun handleCodeCall(
+            method: Int,
+            data: android.os.Parcel,
+            reply: android.os.Parcel?,
+        ) {
+            if (!isCallerAuthorized()) throw SecurityException("Not authorized for Dhizuku")
+            val ctx = checkNotNull(context)
+            val uid = Binder.getCallingUid()
+            val pid = Binder.getCallingPid()
+            val callerPackages = ctx.packageManager.getPackagesForUid(uid)
+
+            // Unbinding stays possible without this: an app that lost the right only cleans up.
+            fun requireCodeAccess() {
+                val pkg = callerPackages?.firstOrNull().orEmpty()
+                if (uid != android.os.Process.myUid() &&
+                    !af.shizuku.manager.authorization.DhizukuGrants
+                        .canRunCode(pkg, uid)
+                ) {
+                    throw SecurityException(
+                        "Shizuku+ does not let $pkg run code. The user can allow it in Shizuku+: " +
+                            ctx.getString(R.string.settings_dhizuku_code_apps),
+                    )
+                }
+            }
+
+            fun readComponent(): android.content.ComponentName {
+                val bundle = if (data.readInt() != 0) Bundle.CREATOR.createFromParcel(data) else null
+                bundle?.classLoader = android.content.ComponentName::class.java.classLoader
+
+                @Suppress("DEPRECATION")
+                val component =
+                    requireNotNull(bundle?.getParcelable<android.content.ComponentName>("component")) {
+                        "No user service component"
+                    }
+                if (!DhizukuCodeRules.isOwnPackage(component.packageName, callerPackages)) {
+                    throw SecurityException("${component.packageName} does not belong to uid $uid")
+                }
+                return component
+            }
+
+            fun readConnection() = IDhizukuUserServiceConnection.Stub.asInterface(requireNotNull(data.readStrongBinder()))
+
+            val identity = Binder.clearCallingIdentity()
+            try {
+                when (method) {
+                    11 -> {
+                        requireCodeAccess()
+                        val command = data.createStringArray()
+                        val environment = data.createStringArray()
+                        val directory = data.readString()
+                        DhizukuCodeRules.commandError(command)?.let { throw IllegalArgumentException(it) }
+                        val process =
+                            DhizukuCodeSessions.startProcess(
+                                ctx,
+                                uid,
+                                clientBinders[uid to pid],
+                                command!!.requireNoNulls(),
+                                DhizukuCodeRules.parseEnvironment(environment),
+                                directory,
+                            )
+                        reply?.writeNoException()
+                        reply?.writeStrongBinder(process.asBinder())
+                    }
+
+                    12 -> {
+                        requireCodeAccess()
+                        val connection = readConnection()
+                        DhizukuCodeSessions.bind(ctx, uid, pid, readComponent(), connection)
+                        reply?.writeNoException()
+                    }
+
+                    13 -> {
+                        DhizukuCodeSessions.unbind(uid, pid, readComponent())
+                        reply?.writeNoException()
+                    }
+
+                    14 -> {
+                        val connection = readConnection()
+                        DhizukuCodeSessions.unbind(uid, readComponent(), connection)
+                        reply?.writeNoException()
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity)
+            }
         }
 
         override fun onTransact(
@@ -219,6 +309,42 @@ class DhizukuProvider : ContentProvider() {
                 }
             }
 
+            // remoteProcess (11), bindUserService (12), unbindUserService (13) and
+            // unbindUserServiceByConnection (14).
+            if (code >= FIRST_CALL_TRANSACTION + 11 && code <= FIRST_CALL_TRANSACTION + 14) {
+                if (!enforceAnyInterface(data, "com.rosan.dhizuku.aidl.IDhizuku")) return false
+                try {
+                    handleCodeCall(code - FIRST_CALL_TRANSACTION, data, reply)
+                } catch (e: Exception) {
+                    timber.log.Timber.w(e, "Dhizuku call %d failed", code - FIRST_CALL_TRANSACTION)
+                    // Only these survive a parcel; anything else would reach the client as nothing.
+                    reply?.setDataPosition(0)
+                    reply?.writeException(
+                        when (e) {
+                            is SecurityException, is IllegalArgumentException, is IllegalStateException,
+                            is UnsupportedOperationException,
+                            -> e
+                            else -> IllegalStateException(e.toString())
+                        },
+                    )
+                }
+                return true
+            }
+
+            // Lock task listeners (17, 18), bug reports and security logs (19-26) need a newer
+            // server than the version reported above. Say so instead of sending an empty reply.
+            if (code >= FIRST_CALL_TRANSACTION + 17 && code <= FIRST_CALL_TRANSACTION + 26) {
+                if (!enforceAnyInterface(data, "com.rosan.dhizuku.aidl.IDhizuku")) return false
+                reply?.writeException(
+                    if (isCallerAuthorized()) {
+                        UnsupportedOperationException("Shizuku+ does not support this Dhizuku call")
+                    } else {
+                        SecurityException("Not authorized for Dhizuku")
+                    },
+                )
+                return true
+            }
+
             // getDelegatedScopes (15) / setDelegatedScopes (16) from the v2 IDhizuku AIDL. Amarok
             // calls both right after it gets permission (#670). Like Dhizuku's own server, the
             // calls run as us (the device owner); unlike it, a client may only touch its own
@@ -335,6 +461,7 @@ class DhizukuProvider : ContentProvider() {
     private fun rememberClient(extras: Bundle?) {
         val uid = Binder.getCallingUid()
         if (uid == android.os.Process.myUid()) return
+        rememberClientBinder(uid, Binder.getCallingPid(), extras)
         val pm = context?.packageManager ?: return
         val isCompatAddOn =
             pm.getPackagesForUid(uid)?.contains(COMPAT_PACKAGE) == true &&
@@ -352,7 +479,24 @@ class DhizukuProvider : ContentProvider() {
         connectedUids.add(uid)
     }
 
+    // Dhizuku-API sends a binder of its own with the call; its death ends that process's
+    // remote processes. Not known for clients coming through the add-on.
+    private fun rememberClientBinder(
+        uid: Int,
+        pid: Int,
+        extras: Bundle?,
+    ) {
+        val client = runCatching { extras?.getBinder("client") }.getOrNull() ?: return
+        val key = uid to pid
+        runCatching {
+            client.linkToDeath({ clientBinders.remove(key, client) }, 0)
+            clientBinders[key] = client
+        }
+    }
+
     companion object {
+        private val clientBinders = java.util.concurrent.ConcurrentHashMap<Pair<Int, Int>, IBinder>()
+
         private const val COMPAT_PACKAGE = "af.shizuku.plus.dhizuku"
 
         // Interface descriptors of the Shizuku+ server and its sub-binders (server, remote

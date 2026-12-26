@@ -1750,6 +1750,12 @@
     <string name="settings_dhizuku_limited_mode_summary">When Secure Folder or another profile blocks Device Owner, offer Profile Owner instead. No silent installs. Untested next to Secure Folder on some Samsung versions</string>
     <string name="dhizuku_status_active">Device Owner: Active</string>
     <string name="dhizuku_status_active_limited">Profile Owner: Active (limited mode)</string>
+    <string name="settings_dhizuku_code_apps">Apps that may run code</string>
+    <string name="settings_dhizuku_code_apps_summary">Some Dhizuku apps run their own code inside Shizuku+. Off for every app until you choose it.</string>
+    <string name="dhizuku_code_warning_title">Give full control of Shizuku+?</string>
+    <string name="dhizuku_code_warning">The chosen apps can run their own code as Shizuku+. That is much more than Device Owner: they can read Shizuku+\'s data, including its ADB key, and use its shell or root service without asking. Only choose apps you trust completely.\n\nRemoving an app here stops its code, but cannot undo what it already did.</string>
+    <string name="dhizuku_code_channel">Dhizuku apps running code</string>
+    <string name="dhizuku_code_notification">A Dhizuku app is running code through Shizuku+</string>
     <string name="settings_dhizuku_allowed_apps">Apps allowed to use Dhizuku</string>
     <string name="settings_dhizuku_allowed_apps_none">No apps yet. Apps ask the first time they connect</string>
     <string name="settings_dhizuku_allowed_apps_save">Save</string>

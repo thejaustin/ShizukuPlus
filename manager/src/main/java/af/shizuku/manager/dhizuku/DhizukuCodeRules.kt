@@ -1,0 +1,30 @@
+package af.shizuku.manager.dhizuku
+
+/** Argument checks for the Dhizuku calls that run code; kept free of Android types for tests. */
+object DhizukuCodeRules {
+    /** A user service is loaded only from a package of the uid asking for it. */
+    fun isOwnPackage(
+        packageName: String?,
+        callerPackages: Array<out String>?,
+    ): Boolean = !packageName.isNullOrEmpty() && callerPackages != null && packageName in callerPackages
+
+    /** Null when [cmd] can be run, else why not. */
+    fun commandError(cmd: Array<out String?>?): String? =
+        when {
+            cmd == null || cmd.isEmpty() -> "cmd is empty"
+            cmd.any { it == null || '\u0000' in it } -> "cmd holds a null or NUL argument"
+            cmd[0].isNullOrEmpty() -> "cmd has no program"
+            else -> null
+        }
+
+    /** "KEY=value" entries as Dhizuku reads them: cut at the first NUL, no "=" means ignored. */
+    fun parseEnvironment(env: Array<out String?>?): Map<String, String> {
+        val result = LinkedHashMap<String, String>()
+        env?.forEach { raw ->
+            val entry = raw?.substringBefore('\u0000') ?: return@forEach
+            val sign = entry.indexOf('=')
+            if (sign > 0) result[entry.substring(0, sign)] = entry.substring(sign + 1)
+        }
+        return result
+    }
+}
