@@ -132,8 +132,9 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_WRTE -> {
-                    val localId = msg.arg0
-                    val remoteId = msg.arg1
+                    // The sender's id comes first: arg0 is the client's, arg1 is ours.
+                    val localId = msg.arg1
+                    val remoteId = msg.arg0
                     val writeData = msg.data
                     val process = activeProcesses[localId]
                     if (process != null && writeData != null) {
@@ -146,7 +147,7 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_CLSE -> {
-                    val localId = msg.arg0
+                    val localId = msg.arg1
                     stdinDecoders.remove(localId)
                     val process = activeProcesses.remove(localId)
                     process?.destroy()
