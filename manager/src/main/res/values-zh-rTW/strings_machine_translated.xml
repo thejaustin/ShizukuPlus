@@ -336,12 +336,6 @@
     <string name="shortcut_open_terminal">開啟終端機</string>
     <string name="home_service_doctor_title">服務診斷</string>
     <string name="home_service_doctor_summary">啟動 Shizuku+ 時遇到問題？點按以執行診斷檢查。</string>
-    <string name="doctor_check_battery">電池最佳化</string>
-    <string name="doctor_check_adb">無線偵錯</string>
-    <string name="doctor_check_root">Root 存取</string>
-    <string name="doctor_check_secure_settings">安全設定</string>
-    <string name="doctor_check_server">Shizuku+ 伺服器</string>
-    <string name="doctor_check_background">背景限制</string>
     <string name="doctor_status_ok">正常</string>
     <string name="doctor_status_running">執行中</string>
     <string name="doctor_status_stopped">已停止</string>
@@ -1149,7 +1143,6 @@
     <string name="diagnostics_warning_device_hardening_disabled">裝置防護已停用。點選即可防止 Shizuku+ 在背景遭處理程序終止。</string>
     <string name="diagnostics_warning_tcp_mode_disabled">TCP 模式 (連接埠 5555) 已停用。點選即可在沒有 Wi-Fi 的情況下立即重新連線無線 ADB。</string>
     <string name="dialog_adb_invalid_code">配對碼必須為 6 位數字。</string>
-    <string name="dialog_adb_pairing_accessibility_permission">在 Android 13 以上版本中，基於安全考量，側載應用程式的受限設定預設為鎖定，因此無法啟用配對無障礙服務。\n\n若要在裝置上輕鬆允許：\n1. 點選下方的「開啟應用程式資訊設定」\n2. 點選右上角的 ⋮ (三點) 選單\n3. 點選「允許受限設定」，並確認您的生物辨識或 PIN\n4. 返回此處並點選「繼續」\n\n或者，您也可以執行以下 ADB 指令：\n\n%2$s</string>
     <string name="doctor_action_auto_fix_all">智慧型自動修復</string>
     <string name="doctor_action_auto_fix_all_running">正在自動修復…</string>
     <string name="doctor_adaptive_self_heal_desc">自動在背景執行健康檢查，並修復服務中斷或權限問題</string>
@@ -1208,7 +1201,6 @@
     <string name="nav_customizer_active_tabs">使用中的分頁 (%1$d/5)</string>
     <string name="nav_customizer_available_tabs">可用分頁</string>
     <string name="nav_customizer_cd_add">新增分頁</string>
-    <string name="nav_customizer_cd_drag">拖曳以重新排序</string>
     <string name="nav_customizer_cd_move_down">下移</string>
     <string name="nav_customizer_cd_move_up">上移</string>
     <string name="nav_customizer_cd_remove">移除分頁</string>
@@ -1479,10 +1471,6 @@
     <string name="settings_expressive_controls_preview_summary">來自 Material 3 Expressive 的波浪進度條、會變形的載入指示器、分離按鈕、多選按鈕群組，以及較短的彈性導覽列。重新開啟畫面即可查看變化</string>
     <string name="settings_expressive_controls_preview_title">表現力控制項預覽</string>
     <string name="settings_expressive_dialogs">表現力對話框</string>
-    <string name="settings_expressive_dialogs_preview">預覽對話框</string>
-    <string name="settings_expressive_dialogs_preview_message">這是依你目前設定顯示的警示對話框樣貌。</string>
-    <string name="settings_expressive_dialogs_preview_summary">以目前樣式開啟範例對話框</string>
-    <string name="settings_expressive_dialogs_preview_title">範例對話框</string>
     <string name="settings_expressive_dialogs_summary">對話框採用 Material 3 Expressive 的版面與按鈕。關閉後則使用傳統的 Material 3 對話框。</string>
     <string name="settings_expressive_motion_scheme">彈性動態效果</string>
     <string name="settings_expressive_motion_scheme_summary">Material 3 Expressive 的彈跳彈性動畫。關閉後則使用較平穩的「標準」動態效果。上方的動畫設定仍決定是否會有動態效果</string>
@@ -1520,8 +1508,6 @@
     <string name="settings_lp_freeze_app">凍結／解除凍結</string>
     <string name="settings_lp_select_multiple">多重選取</string>
     <string name="settings_main_nav_advanced_diagnostics_summary">Plus API、診斷 &amp; 備份</string>
-    <string name="settings_motion_preview_expressive">表現力</string>
-    <string name="settings_motion_preview_standard">標準</string>
     <string name="settings_motion_preview_still">動畫已關閉，因此畫面保持不動</string>
     <string name="settings_notification_system_summary">允許 Shizuku+ 發送狀態、診斷與當機復原通知</string>
     <string name="settings_notification_system_title">通知系統</string>

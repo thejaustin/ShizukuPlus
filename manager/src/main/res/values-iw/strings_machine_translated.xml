@@ -21,8 +21,6 @@
     <string name="settings_animation_intensity">עוצמת האנימציה</string>
     <string name="settings_expressive_motion_scheme">תנועה קפיצית</string>
     <string name="settings_expressive_motion_scheme_summary">קפיציות בסגנון Material 3 Expressive. השבתה מחזירה לתנועה הרגילה והרגועה יותר. ההגדרה \"אנימציות אקספרסיביות\" שלמעלה עדיין קובעת אם משהו זז בכלל</string>
-    <string name="settings_motion_preview_expressive">אקספרסיבית</string>
-    <string name="settings_motion_preview_standard">רגילה</string>
     <string name="settings_wavy_progress">פס התקדמות גלי</string>
     <string name="settings_wavy_progress_summary">פסי התקדמות וסמני טעינה מוצגים כגל בסגנון Material 3 Expressive במקום כקו ישר. כדי לראות את השינוי, פתחו מחדש את המסכים</string>
     <string name="settings_motion_preview_still">האנימציות כבויות, ולכן שום דבר לא זז כאן</string>
@@ -30,10 +28,6 @@
     <string name="settings_blur_ui">אפקט של זכוכית חלבית</string>
     <string name="settings_expressive_dialogs">תיבות דו-שיח אקספרסיביות</string>
     <string name="settings_expressive_dialogs_summary">פריסה ולחצנים של Material 3 Expressive בתיבות דו-שיח. השבתה מחזירה לתיבות הדו-שיח הקלאסיות של Material 3.</string>
-    <string name="settings_expressive_dialogs_preview">תצוגה מקדימה של תיבת דו-שיח</string>
-    <string name="settings_expressive_dialogs_preview_summary">פתיחת תיבת דו-שיח לדוגמה בסגנון הנוכחי</string>
-    <string name="settings_expressive_dialogs_preview_title">תיבת דו-שיח לדוגמה</string>
-    <string name="settings_expressive_dialogs_preview_message">כך נראות תיבות הדו-שיח בהגדרות הנוכחיות.</string>
     <string name="settings_oneui_theme">סגנון One UI</string>
     <string name="settings_oneui_theme_summary">כותרות גדולות, פינות מעוגלות יותר וגופן עבה יותר, כמו במכשירי Samsung. הצבעים נשארים כפי שהוגדרו למעלה.</string>
     <string name="settings_one_handed_mode">מצב שימוש ביד אחת</string>
@@ -96,7 +90,6 @@
     <string name="dialog_usb_debugging_not_enabled">ניפוי באגים ב-USB לא מופעל.\nהפעילו אותו במסך \"אפשרויות למפתחים\".</string>
     <string name="dialog_adb_pairing_message">כדי להתחיל בהתאמה, בצעו את השלבים האלה:\n- פתחו את \"אפשרויות למפתחים\"\n- הפעילו את \"ניפוי באגים ב-USB\" ואת \"ניפוי באגים אלחוטי\"\n- הקישו על השם \"ניפוי באגים אלחוטי\" (לא על המתג)\n- הקישו על \"התאמת מכשיר באמצעות קוד התאמה\"\n- הזינו את קוד ההתאמה בהתראה</string>
     <string name="wss_permission_manual_command">‏Shizuku+‎ לא הצליח להעניק לעצמו את ההרשאה WRITE_SECURE_SETTINGS. הריצו פעם אחת את פקודת ה-ADB הזאת ממחשב:\n\n%1$s</string>
-    <string name="dialog_adb_pairing_accessibility_permission">ב-Android 13 ואילך, הגדרות מוגבלות נעולות מטעמי אבטחה באפליקציות שלא הותקנו מחנות אפליקציות. לכן אי אפשר להפעיל את שירות הנגישות להתאמה.\n\nכדי לאפשר אותו במכשיר:\n1. הקישו למטה על \"פתיחת פרטי האפליקציה\"\n2. הקישו על תפריט שלוש הנקודות (⋮) בפינה העליונה של המסך\n3. הקישו על \"הרשאה להגדרות מוגבלות\" ואשרו באימות ביומטרי או בקוד האימות\n4. חזרו לכאן והקישו על \"המשך\"\n\nלחלופין, אפשר להריץ את פקודת ה-ADB הזאת:\n\n%2$s</string>
     <string name="snackbar_samsung_auto_blocker">התכונה Auto Blocker של Samsung עלולה לחסום את ADB ב-One UI 7/8. בדקו את הגדרות האבטחה.</string>
     <string name="snackbar_action_check">בדיקה</string>
     <string name="doctor_check_accessibility">שירות הנגישות להתאמת ADB</string>
@@ -752,13 +745,9 @@
     <string name="crash_detected_dialog_ignore">התעלמות</string>
     <string name="shortcut_open_terminal">פתיחת הטרמינל</string>
     <string name="bug_report_dialog_before_reporting">קודם כול, בצעו את הפעולות הבאות:</string>
-    <string name="bug_report_dialog_update">ודאו שמותקנת אצלכם ^1.</string>
     <string name="bug_report_dialog_link_update">הגרסה האחרונה</string>
-    <string name="bug_report_dialog_wiki">קראו את ^1 ובצעו את כל השלבים הרלוונטיים לפתרון הבעיה.</string>
     <string name="bug_report_dialog_link_wiki">הוויקי</string>
-    <string name="bug_report_dialog_issues">חפשו בין ^1 כדי לבדוק אם כבר דיווחו על הבאג.</string>
     <string name="bug_report_dialog_link_issues">הדיווחים הקיימים</string>
-    <string name="bug_report_dialog_method">אם יש לכם חשבון, פתחו דיווח (issue) ב-^1.</string>
     <string name="bug_report_dialog_method_2">אחרת, אפשר לשלוח אימייל.</string>
     <string name="bug_report_dialog_button_email">אימייל</string>
     <string name="home_service_doctor_title">אבחון השירות</string>
@@ -775,12 +764,6 @@
     <string name="doctor_summary_healthy_subtitle">כל בדיקות האבחון עברו בהצלחה. סביבת השירות במצב מיטבי.</string>
     <string name="doctor_summary_issues_title">בעיות שזוהו: %1$d</string>
     <string name="doctor_summary_issues_subtitle">עיינו בתיקונים המומלצים שלמטה כדי שהשירות יחזור לפעול באופן אמין.</string>
-    <string name="doctor_check_battery">אופטימיזציית הסוללה</string>
-    <string name="doctor_check_adb">ניפוי באגים אלחוטי</string>
-    <string name="doctor_check_root">גישת root</string>
-    <string name="doctor_check_secure_settings">הגדרות מאובטחות (Secure Settings)</string>
-    <string name="doctor_check_server">השרת של Shizuku+‎</string>
-    <string name="doctor_check_background">מגבלות ברקע</string>
     <string name="doctor_status_ok">תקין</string>
     <string name="doctor_status_running">פועל</string>
     <string name="doctor_status_stopped">נעצר</string>
@@ -1950,7 +1933,6 @@
     <string name="settings_keystore_fallback_in_development">בפיתוח: הבחירה נשמרת, אבל עדיין אין לה השפעה. מתוכנן: שמירת מפתח ה-ADB במאגר מפתחות בתוכנה כשמאגר המפתחות בחומרה נכשל</string>
     <string name="settings_offer_crash_report_title">הצעה לשלוח דוח אחרי קריסה</string>
     <string name="settings_offer_crash_report_summary">בגרסאות בלי דיווח אוטומטי על קריסות, בהפעלה הבאה תוצג שאלה אם לשלוח דוח על הקריסה האחרונה</string>
-    <string name="nav_customizer_cd_drag">גררו כדי לשנות את הסדר</string>
     <string name="nav_customizer_cd_move_up">העברה למעלה</string>
     <string name="nav_customizer_cd_move_down">העברה למטה</string>
     <string name="nav_customizer_cd_remove">הסרת הכרטיסייה</string>

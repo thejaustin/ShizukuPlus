@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_support_title">支持开发</string>
+    <string name="about_support_summary">免费开源。如果它帮你省去了麻烦，不妨请我喝杯咖啡，用于设备测试和深夜构建。</string>
+    <string name="about_support_url">https://buymeacoffee.com/thejaustin</string>
+    <string name="about_support_url_sponsors">https://github.com/sponsors/thejaustin</string>
+    <string name="about_support_link_title">支持用在何处</string>
+    <string name="about_support_summary_v2">免费开源。如果它帮你省去了麻烦，不妨请我喝杯咖啡。</string>
+    <string name="about_support_pill_sponsors">赞助</string>
+    <string name="about_support_pill_coffee">咖啡</string>
+</resources>

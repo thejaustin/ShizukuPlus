@@ -650,4 +650,5 @@
     <!-- Misc -->
     <string name="settings_help">帮助</string>
     <string name="settings_diagnostics_category">诊断</string>
+    <string name="settings_shadow_binder_hidden_packages_summary">以逗号分隔的包名列表，用于对其他应用隐藏这些包。如果你同时安装了原版 Shizuku 和 Shizuku+，请把两者的包名（moe.shizuku.privileged.api, af.shizuku.manager）都加上，以免冲突。</string>
 </resources>
