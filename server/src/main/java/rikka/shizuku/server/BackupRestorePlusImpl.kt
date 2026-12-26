@@ -19,6 +19,7 @@ import rikka.shizuku.server.util.ShellExecutor
 import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.io.InputStream
+import java.nio.channels.Channels
 
 /** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSupplier) : IBackupRestorePlus.Stub() {
@@ -367,7 +368,6 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     ): Boolean {
         if (sessionId < 0 || apkData == null) return false
         val name = if (splitName.isNullOrBlank()) "base.apk" else splitName
-        var staged: File? = null
         return try {
             ParcelFileDescriptor.AutoCloseInputStream(apkData).use { src ->
                 // pm needs the size up front to read stdin; a pipe has none, so stage it first.
@@ -375,17 +375,14 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                 if (size > 0) {
                     pipeIntoSession(sessionId, name, size, src)
                 } else {
-                    val file = File.createTempFile("splus-apk-", ".apk", VettedArchive.STAGING_DIR)
-                    staged = file
-                    file.outputStream().use { src.copyTo(it) }
-                    file.inputStream().use { pipeIntoSession(sessionId, name, file.length(), it) }
+                    VettedArchive.stageUnlinked(src).use { apk ->
+                        pipeIntoSession(sessionId, name, apk.size(), Channels.newInputStream(apk))
+                    }
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "writeApkToSession failed for session $sessionId", e)
             false
-        } finally {
-            staged?.delete()
         }
     }
 
