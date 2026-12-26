@@ -2037,3 +2037,29 @@ coordinator_root fix (carried to Apr 23).
 ## 2026-12-20 — replayable settings previews
 - Added a shared preview frame with replay on user tap or style change. Motion and Wavy Progress compare real Material components; Home's large-title fade remains in this branch.
 - `:manager:spotlessApply` and `:manager:compileShizukuplusDebugKotlin` passed. No device check yet.
+## 2026-12-23 — prerelease cut, multi-agent handoff, stable decisions
+- **Prerelease branch** `fix/prerelease-2026-12-23`, PR #770.
+  - Cherry-picks from `fix/sentry-2026-12-15`:
+    - #761 wireless auto-disable
+    - DerivedDefaults switch values
+    - Sentry noise and process-holder leak
+    - One UI 9 type
+    - Preview row removal
+  - Icon-family commits left out: #762 gates them behind Experimental (79e6f3e3).
+  - api pinned to 153d27a, ShizukuPlus-API PR #26.
+- **Local, unpushed:**
+  - `feat/prompt-memory` a11cf063: Grok's dismissed-prompts work.
+  - `fix/start-card-pairing` c3da73df: Start card stacked buttons, Pair-first, `adb_paired` flag.
+  - `fix/stale-instance-lock` 7107ad85: clixad. Not device-tested.
+- **User decisions:**
+  - `adb_allowed_connection_time=0` becomes an opt-in setting. It ships with the card/lock batch after a device test.
+  - Stable focus: #688 warning, stale server #729 plus the lock fix, blank settings after recreate, release notes plus the privacy page.
+  - Audit parked branches, then the user picks for each.
+  - New direction: shareable Personalization profiles/themes (style, nav layout, colour, Home cards, default toggles, plugins), possibly as a plugin. Scope not yet settled.
+- **Where we left off:** wait for #770 CI, then the user merges. Next: parked-branch audit, then the stable items above.
+
+## 2026-12-26 — #770 unblocked, #777, resource overlays
+- **#770** failed CI on the guard's settings-string check, which only read `manager/` (the strings are in `core/ui`). Fixed the check (d4c505d4). `AdbStarter.kt` import order would have failed spotless next (02eff99c).
+- **#777** (`fix/install-current-user` 633bea41): installs name the user; the server ignores settings pushed by a manager copy in another user. The server needs the manager in user 0 to start, so a profile-only setup can't exist. Not device-tested: this phone has no clone profile.
+- **Resource overlays** (`feat/resource-overlays`, api branch of the same name on 153d27a): replaces the broken `injectResourceOverlay` with the rules Hexodus proved. Unit tests pass and the reflected signatures match this phone's Android 17 framework. Not run against a real overlay service: needs a root-started server. An uninstalled app's overlays are not cleaned up yet.
+- Next: push and merge #770, then device-test the start card, stale lock and overlay branches together. Contributor PRs #774, #775 and #776 are waiting for CI approval and review.
