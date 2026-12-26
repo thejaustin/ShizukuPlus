@@ -168,8 +168,6 @@
     <string name="settings_use_system_color">Sử dụng màu chủ đề hệ thống</string>
     <string name="settings_watchdog">Chó canh gác</string>
     <string name="settings_watchdog_summary">Tự động khởi động lại Shizuku nếu nó bị sập</string>
-    <string name="settings_tcp_mode_summary">"Cho phép Shizuku khởi động lại mà không cần Wi-Fi.
-        (Shizuku phải khởi động lại một lần kể từ khi khởi động lại)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Cổng TCP sẽ bị đóng ngay lập tức. Bạn cần
         kết nối Wi-Fi để bật lại chế độ TCP. Tiếp tục chứ?"</string>
     <string name="settings_tcp_mode_closing_port">Đóng cổng TCP...</string>

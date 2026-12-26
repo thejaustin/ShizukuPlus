@@ -169,8 +169,6 @@
     <string name="settings_watchdog">دیده‌بان</string>
     <string name="settings_watchdog_summary">در صورت خرابی، شیزوکو را به طور خودکار مجدداً راه
         اندازی کنید</string>
-    <string name="settings_tcp_mode_summary">"به Shizuku اجازه می‌دهد بدون Wi-Fi دوباره راه‌اندازی
-        شود. (Shizuku باید یک بار از زمان راه‌اندازی مجدد شروع شده باشد)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"پورت TCP فوراً بسته خواهد شد. برای فعال کردن
         مجدد حالت TCP به وای‌فای نیاز خواهید داشت. ادامه می‌دهید؟"</string>
     <string name="settings_tcp_mode_closing_port">بستن پورت TCP...</string>

@@ -11,4 +11,9 @@
     <string name="settings_show_unavailable_title">显示不可用的设置</string>
     <string name="server_uptime_format_days">%1$d 天 %2$02d:%3$02d:%4$02d</string>
     <string name="server_uptime_format_short">%1$02d:%2$02d:%3$02d</string>
+    <string name="aicore_plus_description">Shizuku+ AICore+ 功能需要此权限。允许你授权的应用读取屏幕内容、截屏，以及模拟触摸和文本输入，用于 AI 驱动的自动化。只有在\"个人数据 &amp; 设备控制\"开启时，应用才能执行这些操作。</string>
+    <string name="settings_device_hardening_summary">以下选项的总开关。关闭后，以下选项会全部关闭</string>
+    <string name="settings_tcp_mode_summary">保持一个 ADB 端口开放，使 Shizuku+ 无需 Wi-Fi 即可重启（开机后需先启动过一次）。同一网络中的其他设备可以访问该端口，但仍需要你的授权。</string>
+    <string name="settings_storage_proxy_summary">为备份和清理类应用提供快速文件访问。访问其他应用的私有数据需要开启开发者选项\"不受限制的应用数据访问\"。</string>
+    <string name="help_storage_proxy_detail">存储桥接让已授权的应用快速访问共享存储，并以只读方式访问已安装的 APK（/data/app/）。除非你在开发者选项中开启\"不受限制的应用数据访问\"，其他应用的私有数据（/data/data/、Android/data 和 Android/obb）会保持锁定。Neo Backup 和 SD Maid 需要开启它才能处理应用数据。</string>
 </resources>

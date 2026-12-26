@@ -11,7 +11,6 @@
     <string name="server_memory_usage">استخدام ذاكرة الخادم</string>
     <string name="server_memory_uncapped">بلا حد</string>
     <string name="server_clients_connected">%1$d تطبيقات متصلة</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">أشكال الأيقونات التعبيرية</string>
     <string name="settings_expressive_shapes_summary">استخدام أشكال غير متماثلة على هيئة ورقة وقطرة للأيقونات</string>
     <string name="settings_expressive_animations">حركات مرنة</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">اسحب لليمين لإجراء سريع</string>
     <string name="swipe_hint_left">اسحب لليسار لإجراء سريع</string>
     <string name="settings_device_hardening">تقوية الجهاز والإبقاء على التشغيل</string>
-    <string name="settings_device_hardening_summary">استثناء Shizuku وعملاء الطرفية من Doze، ومنح WRITE_SECURE_SETTINGS تلقائيًا، ومزامنة ملفات البدء التنفيذية</string>
     <string name="doctor_check_device_hardening">تقوية الجهاز واستثناء Doze</string>
     <string name="device_hardening_applied">تم تطبيق تقوية الجهاز وتحسينات Doze</string>
     <string name="snackbar_tcp_port_randomized">تم تعيين منفذ TCP عشوائيًا إلى %1$d</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">%d إصدارات جديدة</string>
     <string name="changelog_summary_up_to_date">أنت على أحدث إصدار</string>
     <string name="aicore_plus_label">جسر أتمتة AICore+</string>
-    <string name="aicore_plus_description">مطلوب لميزات AICore+ في Shizuku+. يوفر تفريغ تسلسل الواجهة المميز ومحاكاة الإدخال الفعلي للأتمتة المدفوعة بالذكاء الاصطناعي. لا يراقب كلمات المرور أو البيانات الشخصية.</string>
     <string name="action_clear_all">مسح الكل</string>
     <string name="action_continue">متابعة</string>
     <string name="action_open_github">GitHub</string>

@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Server-Speichernutzung</string>
     <string name="server_memory_uncapped">Unbegrenzt</string>
     <string name="server_clients_connected">%1$d Anwendungen verbunden</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Ausdrucksstarke Containerformen</string>
     <string name="settings_expressive_shapes_summary">Asymmetrische Blatt- und Tropfenformen für Symbole verwenden</string>
     <string name="settings_expressive_animations">Ausdrucksstarke Animationen</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Nach rechts wischen für Schnellaktion</string>
     <string name="swipe_hint_left">Nach links wischen für Schnellaktion</string>
     <string name="settings_device_hardening">Geräteabsicherung &amp; Keepalive</string>
-    <string name="settings_device_hardening_summary">Shizuku und Terminal-Clients vom Doze-Modus ausnehmen, WRITE_SECURE_SETTINGS automatisch erteilen, Starter-Binärdateien synchronisieren und bei aktivem Watchdog Hintergrund- und Akkubeschränkungen für diese App aufheben</string>
     <string name="doctor_check_device_hardening">Geräteabsicherung &amp; Doze-Ausnahme</string>
     <string name="device_hardening_applied">Geräteabsicherung &amp; Doze-Optimierungen angewendet</string>
     <string name="snackbar_tcp_port_randomized">TCP-Port zufällig auf %1$d gesetzt</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">%d neue Versionen</string>
     <string name="changelog_summary_up_to_date">Du bist auf dem neuesten Stand</string>
     <string name="aicore_plus_label">AICore+-Automatisierungs-Bridge</string>
-    <string name="aicore_plus_description">Erforderlich für die AICore+-Funktionen von Shizuku+. Bietet privilegiertes Auslesen der UI-Hierarchie und Simulation physischer Eingaben für KI-gesteuerte Automatisierung. Beobachtet keine Passwörter oder persönlichen Daten.</string>
     <string name="action_clear_all">Alle löschen</string>
     <string name="action_continue">Weiter</string>
     <string name="action_open_github">GitHub</string>

@@ -11,7 +11,6 @@
     <string name="server_memory_usage">サーバーのメモリ使用量</string>
     <string name="server_memory_uncapped">無制限</string>
     <string name="server_clients_connected">%1$d 個のアプリが接続中</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">エクスプレッシブなコンテナ形状</string>
     <string name="settings_expressive_shapes_summary">アイコンに非対称のリーフ型やしずく型を使用します</string>
     <string name="settings_expressive_animations">エクスプレッシブ アニメーション</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">右にスワイプでクイックアクション</string>
     <string name="swipe_hint_left">左にスワイプでクイックアクション</string>
     <string name="settings_device_hardening">デバイス強化とキープアライブ</string>
-    <string name="settings_device_hardening_summary">ShizukuとターミナルクライアントをDozeの対象から除外し、WRITE_SECURE_SETTINGSを自動付与、スターターバイナリを同期します。また、ウォッチドッグ有効時はこのアプリのバックグラウンドおよびバッテリー制限を解除します</string>
     <string name="doctor_check_device_hardening">デバイス強化とDoze除外</string>
     <string name="device_hardening_applied">デバイス強化とDoze最適化を適用しました</string>
     <string name="snackbar_tcp_port_randomized">TCPポートを %1$d にランダム化しました</string>
@@ -632,7 +630,6 @@
     <string name="changelog_summary_new_releases">新しいリリースが %d 件あります</string>
     <string name="changelog_summary_up_to_date">最新の状態です</string>
     <string name="aicore_plus_label">AICore+ オートメーションブリッジ</string>
-    <string name="aicore_plus_description">Shizuku+ のAICore+ 機能に必要です。AI駆動の自動化のために、特権によるUI階層のダンプと物理入力のシミュレーションを提供します。パスワードや個人データは監視しません。</string>
     <string name="action_clear_all">すべて消去</string>
     <string name="action_continue">続ける</string>
     <string name="action_open_github">GitHub</string>

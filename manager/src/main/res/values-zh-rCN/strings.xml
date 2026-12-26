@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">无上限</string>
     <string name="server_clients_connected">已连接 %1$d 个应用</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">表现力图标形状</string>
     <string name="settings_expressive_shapes_summary">为图标使用不对称的叶片与水滴形状</string>
@@ -309,10 +308,8 @@
     <string name="settings_watchdog_summary">在崩溃或意外停止后自动重启 Shizuku+。当底层网络断开时（例如使用 RNDIS/USB ADB 时拔出 USB 数据线）无法重新连接。</string>
     <string name="settings_watchdog_not_running">已开启，当前未运行</string>
     <string name="settings_device_hardening">设备加固与保活</string>
-    <string name="settings_device_hardening_summary">让 Shizuku 与终端客户端不受 Doze 影响，自动授予 WRITE_SECURE_SETTINGS，并同步启动器二进制文件</string>
     <string name="doctor_check_device_hardening">设备加固与 Doze 豁免</string>
     <string name="device_hardening_applied">已应用设备加固与 Doze 优化</string>
-    <string name="settings_tcp_mode_summary">"\"允许 Shizuku+ 在没有 Wi-Fi 的情况下重启。（Shizuku+ 必须在重启后启动过一次）\""</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP 端口将立即关闭。您需要连接 Wi-Fi 才能重新启用 TCP 模式。是否继续？"</string>
     <string name="settings_tcp_mode_closing_port">正在关闭 TCP 端口...</string>
     <string name="settings_restart_dialog_title">需要重启</string>
@@ -943,7 +940,6 @@
     <string name="changelog_summary_new_releases">%d 个新版本</string>
     <string name="changelog_summary_up_to_date">已是最新</string>
     <string name="aicore_plus_label">AICore+ 自动化桥接</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ 功能所需。为 AI 驱动的自动化提供特权 UI 层级转储与物理输入模拟能力，不会读取密码或个人数据。</string>
     <!-- Common action labels -->
     <string name="action_clear_all">全部清除</string>
     <string name="action_continue">继续</string>
@@ -1451,10 +1447,8 @@
     <string name="dhizuku_request_message">该应用通过 Dhizuku 发起请求。它将能够更改设备策略，例如隐藏应用或屏蔽设置，同时也会获得普通的 Shizuku+ 访问权限，与批准 Shizuku 请求相同。之后你可以随时在应用列表中撤销这两项权限。</string>
     <string name="dhizuku_request_allow">允许</string>
     <string name="dhizuku_request_deny">拒绝</string>
-    <string name="settings_storage_proxy_summary">直接访问 /data/data/ 等受限路径。Neo Backup 与 SD Maid 用它管理应用数据。</string>
     <string name="settings_task_manager_plus_title">最近任务</string>
     <string name="settings_task_manager_plus_summary">允许启动器和最近任务界面列出、预览、打开和移除最近任务。</string>
-    <string name="help_storage_proxy_detail">存储桥接为 /data/data/（应用数据）和 /data/app/（APK 文件）等受限文件系统路径提供经过身份验证的高速访问。这让 Neo Backup 等备份工具无需完整 root 权限即可工作，同时通过 Shizuku 的权限模型保障安全。</string>
     <string name="help_task_manager_plus_title">关于最近任务访问权限</string>
     <string name="help_task_manager_plus_detail">最近任务访问权限允许你授权的应用显示带缩略图的最近应用、把某个应用切换到前台，或将其滑动清除。它只读取系统最近任务界面已经显示的内容，绝不涉及账户或个人资料。</string>
     <string name="settings_adb_auth_timeout">ADB 授权时限</string>

@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">Необмежено</string>
     <string name="server_clients_connected">Підключено %1$d додатків</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Виразні форми іконок</string>
     <string name="settings_expressive_shapes_summary">Використовувати асиметричні форми листка та краплі для іконок</string>
@@ -282,7 +281,6 @@
     <string name="settings_watchdog">Сторожовий пес (Watchdog)</string>
     <string name="settings_watchdog_summary">Автоматично перезапускати Shizuku після збою або непередбаченої зупинки. Не може перепідключитися при відключенні базової мережі (наприклад, кабель USB від\'єднано під час використання RNDIS/USB ADB).</string>
     <string name="settings_device_hardening">Захист пристрою та підтримка активності</string>
-    <string name="settings_device_hardening_summary">Звільнити Shizuku та термінал-клієнти від Doze, автоматично надавати WRITE_SECURE_SETTINGS та синхронізувати бінарні файли стартера</string>
     <string name="doctor_check_device_hardening">Захист пристрою та звільнення від Doze</string>
     <string name="device_hardening_applied">Захист пристрою та оптимізації Doze застосовано</string>
     <string name="settings_tcp_mode_summary">"Дозволяє Shizuku перезапускатися без Wi-Fi. (Shizuku має бути успішно запущено хоча б раз після перезавантаження)"</string>
@@ -845,7 +843,6 @@
     <string name="changelog_all_new_updates">Усі нові оновлення (%d)</string>
     <string name="changelog_tag_new">Нове</string>
     <string name="aicore_plus_label">Міст автоматизації AICore+</string>
-    <string name="aicore_plus_description">Необхідно для функцій Shizuku+ AICore+. Надає привілейоване дампування ієрархії інтерфейсу та симуляцію фізичного вводу для автоматизації на базі ШІ. Не переглядає паролі чи особисті дані.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">Очистити все</string>
     <string name="action_continue">Продовжити</string>

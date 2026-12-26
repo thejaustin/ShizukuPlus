@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Uso de memoria del servidor</string>
     <string name="server_memory_uncapped">Sin límite</string>
     <string name="server_clients_connected">%1$d aplicaciones conectadas</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Formas de icono expresivas</string>
     <string name="settings_expressive_shapes_summary">Usa formas asimétricas de hoja y gota para los iconos</string>
     <string name="settings_expressive_animations">Animaciones elásticas</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Desliza a la derecha para una acción rápida</string>
     <string name="swipe_hint_left">Desliza a la izquierda para una acción rápida</string>
     <string name="settings_device_hardening">Refuerzo del dispositivo y mantenimiento activo</string>
-    <string name="settings_device_hardening_summary">Excluye a Shizuku y a los clientes de terminal de Doze, concede automáticamente WRITE_SECURE_SETTINGS y sincroniza los binarios de inicio</string>
     <string name="doctor_check_device_hardening">Refuerzo del dispositivo y exclusión de Doze</string>
     <string name="device_hardening_applied">Refuerzo del dispositivo y optimizaciones de Doze aplicados</string>
     <string name="snackbar_tcp_port_randomized">Puerto TCP aleatorizado a %1$d</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">%d versiones nuevas</string>
     <string name="changelog_summary_up_to_date">Estás al día</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Necesario para las funciones AICore+ de Shizuku+. Proporciona volcado privilegiado de la jerarquía de la interfaz y simulación de entrada física para automatización impulsada por IA. No observa contraseñas ni datos personales.</string>
     <string name="action_clear_all">Borrar todo</string>
     <string name="action_continue">Continuar</string>
     <string name="action_open_github">GitHub</string>

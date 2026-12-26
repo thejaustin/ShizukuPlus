@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">بغیر حد کے</string>
     <string name="server_clients_connected">%1$d ایپلیکیشنز منسلک ہیں</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">ایکسپریسیو آئیکن کی شکلیں</string>
     <string name="settings_expressive_shapes_summary">آئیکنز کے لیے غیر متناسب پتے اور قطروں جیسی شکلیں استعمال کریں</string>
@@ -686,7 +685,6 @@
     <string name="changelog_view_on_github">GitHub پر دیکھیں</string>
     <string name="changelog_fallback_message">اس update کے release notes لوڈ نہیں ہو سکے (ممکن ہے آپ offline ہوں)۔ کیا تبدیل ہوا دیکھنے کے لیے \"View on GitHub\" پر ٹیپ کریں۔</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ فیچرز کے لیے ضروری ہے۔ AI-driven automation کے لیے privileged UI hierarchy dumping اور physical input simulation فراہم کرتا ہے۔ Passwords یا ذاتی data کو observe نہیں کرتا۔</string>
     <!-- Common action labels -->
     <string name="action_clear_all">سب صاف کریں</string>
     <string name="action_continue">جاری رکھیں</string>

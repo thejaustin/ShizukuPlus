@@ -176,8 +176,6 @@
     <string name="settings_use_system_color">Палитра цветов из системы</string>
     <string name="settings_watchdog">Сторожевой пес</string>
     <string name="settings_watchdog_summary">Автоматически перезапускать Shizuku в случае сбоя</string>
-    <string name="settings_tcp_mode_summary">"Позволяет Shizuku перезапуститься без Wi-Fi. (Shizuku
-        должен был запуститься один раз после перезагрузки)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP-порт будет немедленно закрыт. Для
         повторного включения TCP-режима потребуется Wi-Fi. Продолжить?"</string>
     <string name="settings_tcp_mode_closing_port">Закрытие TCP-порта...</string>

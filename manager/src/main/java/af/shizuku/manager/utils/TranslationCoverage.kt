@@ -9,7 +9,7 @@ object TranslationCoverage {
         mapOf(
             "af" to intArrayOf(6, 0),
             "ar" to intArrayOf(7, 57),
-            "az" to intArrayOf(68, 0),
+            "az" to intArrayOf(67, 0),
             "be-BY" to intArrayOf(0, 0),
             "bg-BG" to intArrayOf(0, 0),
             "bn-BD" to intArrayOf(0, 0),

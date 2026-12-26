@@ -142,7 +142,6 @@
     <string name="swipe_hint_right">Hızlı eylem için sağa kaydırın</string>
     <string name="swipe_hint_left">Hızlı eylem için sola kaydırın</string>
     <string name="settings_device_hardening">Cihaz Sağlamlaştırma &amp; Canlı Tutma</string>
-    <string name="settings_device_hardening_summary">Shizuku ve terminal istemcilerini Doze\'dan muaf tut, WRITE_SECURE_SETTINGS iznini otomatik ver ve başlatıcı ikili dosyalarını eşitle</string>
     <string name="doctor_check_device_hardening">Cihaz Sağlamlaştırma &amp; Doze Muafiyeti</string>
     <string name="device_hardening_applied">Cihaz sağlamlaştırma &amp; Doze optimizasyonları uygulandı</string>
     <string name="snackbar_tcp_port_randomized">TCP bağlantı noktası %1$d olarak rastgele belirlendi</string>
@@ -630,7 +629,6 @@
     <string name="changelog_summary_new_releases">%d yeni sürüm</string>
     <string name="changelog_summary_up_to_date">Güncelsiniz</string>
     <string name="aicore_plus_label">AICore+ Otomasyon Köprüsü</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ özellikleri için gereklidir. Yapay zekâ destekli otomasyon için ayrıcalıklı arayüz hiyerarşisi dökümü ve fiziksel girdi simülasyonu sağlar. Parolaları veya kişisel verileri izlemez.</string>
     <string name="action_clear_all">Tümünü Temizle</string>
     <string name="action_continue">Devam</string>
     <string name="action_open_github">GitHub</string>
@@ -851,7 +849,6 @@
     <string name="accessibility_sim_toggle_activity_log">Etkinlik Günlüğü kartı görünürlüğünü değiştir</string>
     <string name="accessibility_sim_toggle_learn_more">Daha Fazla Bilgi kartı görünürlüğünü değiştir</string>
     <string name="compat_hub_uninstall_btn">Merkezi Kaldır</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="terminal_tutorial_run_command">sh /path/to/%1$s</string>
     <string name="terminal_tutorial_run_plus_command">sh /path/to/plus [command]</string>
     <string name="icon_style_filled">Dolu</string>

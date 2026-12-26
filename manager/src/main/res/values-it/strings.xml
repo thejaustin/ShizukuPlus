@@ -174,8 +174,6 @@
     <string name="settings_use_system_color">Usa il colore del tema di sistema</string>
     <string name="settings_watchdog">Cane da guardia</string>
     <string name="settings_watchdog_summary">Riavvia automaticamente Shizuku se si blocca</string>
-    <string name="settings_tcp_mode_summary">"Permette a Shizuku di riavviarsi senza Wi-Fi. (Shizuku
-        deve essere stato avviato una volta dopo il riavvio)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"La porta TCP verrà chiusa immediatamente.
         Sarà necessario il Wi-Fi per riattivare la modalità TCP. Continuare?"</string>
     <string name="settings_tcp_mode_closing_port">Chiusura della porta TCP...</string>

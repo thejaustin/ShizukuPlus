@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Использование памяти сервером</string>
     <string name="server_memory_uncapped">Без ограничений</string>
     <string name="server_clients_connected">Подключено приложений: %1$d</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Выразительные формы значков</string>
     <string name="settings_expressive_shapes_summary">Использовать асимметричные формы листа и капли для значков</string>
     <string name="settings_expressive_animations">Упругие анимации</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Свайп вправо — быстрое действие</string>
     <string name="swipe_hint_left">Свайп влево — быстрое действие</string>
     <string name="settings_device_hardening">Защита устройства &amp; поддержка работы</string>
-    <string name="settings_device_hardening_summary">Исключить Shizuku и терминальные клиенты из Doze, автоматически выдавать WRITE_SECURE_SETTINGS и синхронизировать стартовые файлы</string>
     <string name="doctor_check_device_hardening">Защита устройства &amp; исключение из Doze</string>
     <string name="device_hardening_applied">Защита устройства &amp; оптимизации Doze применены</string>
     <string name="snackbar_tcp_port_randomized">TCP-порт изменён на %1$d</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">Новых выпусков: %d</string>
     <string name="changelog_summary_up_to_date">У вас последняя версия</string>
     <string name="aicore_plus_label">Мост автоматизации AICore+</string>
-    <string name="aicore_plus_description">Необходим для функций AICore+ в Shizuku+. Обеспечивает привилегированный дамп иерархии интерфейса и имитацию физического ввода для автоматизации на основе ИИ. Не отслеживает пароли и личные данные.</string>
     <string name="action_clear_all">Очистить всё</string>
     <string name="action_continue">Продолжить</string>
     <string name="action_open_github">GitHub</string>

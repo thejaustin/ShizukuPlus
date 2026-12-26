@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">제한 없음</string>
     <string name="server_clients_connected">연결된 앱 %1$d개</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">익스프레시브 아이콘 모양</string>
     <string name="settings_expressive_shapes_summary">아이콘에 비대칭의 나뭇잎과 물방울 모양을 사용합니다</string>
@@ -289,11 +288,8 @@
     <string name="settings_watchdog">지키는 개</string>
     <string name="settings_watchdog_summary">충돌이나 예기치 않은 중지 후 Shizuku+를 자동으로 다시 시작합니다. 기본 네트워크가 끊어지면(RNDIS/USB ADB 사용 중 USB 케이블 분리 등) 다시 연결할 수 없습니다.</string>
     <string name="settings_device_hardening">기기 강화 및 연결 유지</string>
-    <string name="settings_device_hardening_summary">Shizuku와 터미널 클라이언트를 Doze에서 제외하고, WRITE_SECURE_SETTINGS를 자동으로 부여하며, 스타터 바이너리를 동기화합니다</string>
     <string name="doctor_check_device_hardening">기기 강화 및 Doze 제외</string>
     <string name="device_hardening_applied">기기 강화 및 Doze 최적화가 적용되었습니다</string>
-    <string name="settings_tcp_mode_summary">"Shizuku가 Wi-Fi 없이 재시작할 수 있도록 합니다. (Shizuku는 재부팅 후 한 번
-        시작되어야 합니다.)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP 포트가 즉시 닫힙니다. TCP 모드를 다시 켜려면 Wi-Fi에 연결해야
         합니다. 계속하시겠습니까?"</string>
     <string name="settings_tcp_mode_closing_port">TCP 포트를 닫는 중...</string>
@@ -858,7 +854,6 @@
     <string name="changelog_all_new_updates">모든 새 업데이트 (%d)</string>
     <string name="changelog_tag_new">새로운</string>
     <string name="aicore_plus_label">AICore+ 자동화 브리지</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ 기능에 필요합니다. AI 기반 자동화를 위한 권한 있는 UI 계층 덤프와 실제 입력 시뮬레이션을 제공합니다. 비밀번호나 개인 데이터를 관찰하지 않습니다.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">모두 지우기</string>
     <string name="action_continue">계속</string>

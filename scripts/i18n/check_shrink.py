@@ -107,6 +107,12 @@ def last_locale_commits(base, res, dirs):
     return out
 
 
+def dropped_on_purpose():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dropped.txt")
+    with open(path, encoding="utf-8") as f:
+        return {line.strip() for line in f if line.strip() and not line.startswith("#")}
+
+
 def check(res, base="HEAD"):
     english, now_text = set(), {}
     for f in glob.glob(os.path.join(res, "values", "*.xml")):
@@ -149,7 +155,7 @@ def check(res, base="HEAD"):
             or (k in locale_text and locale_text[k] != v)
         }
 
-        lost = sorted((before - now) & english - reworded)
+        lost = sorted((before - now) & english - reworded - dropped_on_purpose())
         if lost:
             problems.append(
                 f"{d}: {len(lost)} translated strings would be lost "

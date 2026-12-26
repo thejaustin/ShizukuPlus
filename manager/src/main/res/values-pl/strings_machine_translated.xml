@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Użycie pamięci przez serwer</string>
     <string name="server_memory_uncapped">Bez limitu</string>
     <string name="server_clients_connected">Połączone aplikacje: %1$d</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Wyraziste kształty ikon</string>
     <string name="settings_expressive_shapes_summary">Używaj asymetrycznych kształtów liścia i kropli dla ikon</string>
     <string name="settings_expressive_animations">Elastyczne animacje</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Przesuń w prawo, aby wykonać szybką akcję</string>
     <string name="swipe_hint_left">Przesuń w lewo, aby wykonać szybką akcję</string>
     <string name="settings_device_hardening">Utwardzanie urządzenia i utrzymywanie działania</string>
-    <string name="settings_device_hardening_summary">Wyłącz Shizuku i klientów terminala z oszczędzania Doze, automatycznie przyznawaj WRITE_SECURE_SETTINGS i synchronizuj pliki binarne startera</string>
     <string name="doctor_check_device_hardening">Utwardzanie urządzenia i wyłączenie z Doze</string>
     <string name="device_hardening_applied">Zastosowano utwardzanie urządzenia i optymalizacje Doze</string>
     <string name="snackbar_tcp_port_randomized">Wylosowano port TCP: %1$d</string>
@@ -864,7 +862,6 @@
     <string name="changelog_summary_new_releases">Nowe wydania: %d</string>
     <string name="changelog_summary_up_to_date">Aplikacja jest aktualna</string>
     <string name="aicore_plus_label">Mostek automatyzacji AICore+</string>
-    <string name="aicore_plus_description">Wymagany do funkcji AICore+ w Shizuku+. Zapewnia uprzywilejowany zrzut hierarchii interfejsu i symulację fizycznego wprowadzania danych na potrzeby automatyzacji sterowanej przez AI. Nie monitoruje haseł ani danych osobowych.</string>
     <string name="action_clear_all">Wyczyść wszystko</string>
     <string name="action_continue">Kontynuuj</string>
     <string name="action_open_github">GitHub</string>

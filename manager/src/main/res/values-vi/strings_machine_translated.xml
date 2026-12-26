@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Bộ nhớ máy chủ đang dùng</string>
     <string name="server_memory_uncapped">Không giới hạn</string>
     <string name="server_clients_connected">%1$d ứng dụng đã kết nối</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Hình dạng biểu tượng biểu cảm</string>
     <string name="settings_expressive_shapes_summary">Dùng hình chiếc lá và giọt nước bất đối xứng cho biểu tượng</string>
     <string name="settings_expressive_animations">Hoạt ảnh đàn hồi</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Vuốt phải để thao tác nhanh</string>
     <string name="swipe_hint_left">Vuốt trái để thao tác nhanh</string>
     <string name="settings_device_hardening">Củng cố thiết bị &amp; Duy trì hoạt động</string>
-    <string name="settings_device_hardening_summary">Miễn trừ Shizuku và các ứng dụng terminal khỏi Doze, tự động cấp WRITE_SECURE_SETTINGS và đồng bộ tệp nhị phân khởi động</string>
     <string name="doctor_check_device_hardening">Củng cố thiết bị &amp; Miễn trừ Doze</string>
     <string name="device_hardening_applied">Đã áp dụng củng cố thiết bị &amp; tối ưu hóa Doze</string>
     <string name="snackbar_tcp_port_randomized">Cổng TCP đã được đặt ngẫu nhiên thành %1$d</string>
@@ -864,7 +862,6 @@
     <string name="changelog_summary_new_releases">%d bản phát hành mới</string>
     <string name="changelog_summary_up_to_date">Bạn đang dùng bản mới nhất</string>
     <string name="aicore_plus_label">Cầu nối tự động hóa AICore+</string>
-    <string name="aicore_plus_description">Bắt buộc đối với các tính năng AICore+ của Shizuku+. Cung cấp khả năng kết xuất cấu trúc UI đặc quyền và mô phỏng thao tác nhập thực tế cho tính năng tự động hóa do AI điều khiển. Không theo dõi mật khẩu hoặc dữ liệu cá nhân.</string>
     <string name="action_clear_all">Xóa tất cả</string>
     <string name="action_continue">Tiếp tục</string>
     <string name="action_open_github">GitHub</string>

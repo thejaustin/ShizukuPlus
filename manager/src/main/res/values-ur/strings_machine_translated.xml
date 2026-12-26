@@ -29,7 +29,6 @@
     <string name="doctor_tip_oneui8_max_restrictions">One UI 8+: Auto Blocker میں \'Maximum Restrictions\' ADB کو بند کر دیتا ہے۔ Shizuku استعمال کرنے کے لیے اسے بند کریں۔</string>
     <string name="doctor_tip_su_bridge_a16">Android 16+ ADB شیل سے /data/local/tmp میں لکھنے پر پابندی لگاتا ہے۔ Root Compat Hub کھولیں اور \"Export\" پر ٹیپ کر کے ایسا SU برج پاتھ سیٹ کریں جو آپ کے آلے پر کام کرے۔</string>
     <string name="settings_device_hardening">ڈیوائس ہارڈننگ اور کیپ الائیو</string>
-    <string name="settings_device_hardening_summary">Shizuku اور ٹرمنل کلائنٹس کو Doze سے مستثنیٰ کریں، WRITE_SECURE_SETTINGS خودکار طور پر دیں، اور اسٹارٹر بائنریز سنک کریں</string>
     <string name="doctor_check_device_hardening">ڈیوائس ہارڈننگ اور Doze استثنا</string>
     <string name="device_hardening_applied">ڈیوائس ہارڈننگ اور Doze اصلاحات لاگو کر دی گئیں</string>
     <string name="snackbar_tcp_port_randomized">TCP پورٹ بے ترتیب کر کے %1$d کر دی گئی</string>

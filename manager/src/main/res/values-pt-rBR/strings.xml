@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">Sem limite</string>
     <string name="server_clients_connected">%1$d aplicativos conectados</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Formas de Ícone Expressivas</string>
     <string name="settings_expressive_shapes_summary">Usar formas assimétricas de folha e gota para os ícones</string>
@@ -273,10 +272,8 @@
     <string name="settings_watchdog">Watchdog</string>
     <string name="settings_watchdog_summary">Reiniciar automaticamente o Shizuku se ele travar</string>
     <string name="settings_device_hardening">Proteção do dispositivo e keep-alive</string>
-    <string name="settings_device_hardening_summary">Isentar o Shizuku e clientes de terminal do Doze, conceder automaticamente WRITE_SECURE_SETTINGS e sincronizar binários inicializadores</string>
     <string name="doctor_check_device_hardening">Proteção do dispositivo e isenção do Doze</string>
     <string name="device_hardening_applied">Proteção do dispositivo e otimizações do Doze aplicadas</string>
-    <string name="settings_tcp_mode_summary">"Permite que o Shizuku reinicie sem Wi-Fi. (O Shizuku deve ter sido iniciado pelo menos uma vez desde a reinicialização)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"A porta TCP será fechada imediatamente. Você precisará de Wi-Fi para ativar o modo TCP novamente. Continuar?"</string>
     <string name="settings_tcp_mode_closing_port">Fechando porta TCP...</string>
     <string name="settings_restart_dialog_title">Reinicialização Necessária</string>
@@ -841,7 +838,6 @@ Impressão digital da chave RSA:
     <string name="changelog_all_new_updates">Todas as novidades (%d)</string>
     <string name="changelog_tag_new">Novo</string>
     <string name="aicore_plus_label">Ponte de Automação AICore+</string>
-    <string name="aicore_plus_description">Necessário para os recursos AICore+ do Shizuku+. Fornece despejo privilegiado de hierarquia de UI e simulação de entrada física para automação orientada por IA. Não observa senhas ou dados pessoais.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">Limpar Tudo</string>
     <string name="action_continue">Continuar</string>

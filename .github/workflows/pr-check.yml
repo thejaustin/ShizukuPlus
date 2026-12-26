@@ -51,6 +51,11 @@ jobs:
           python3 scripts/i18n/check_arrays.py
           python3 scripts/i18n/check_shrink.py --base origin/${{ github.base_ref }}
 
+      # Informational: translations of texts whose English has changed since.
+      - name: List outdated translations
+        continue-on-error: true
+        run: python3 scripts/i18n/outdated.py --base origin/${{ github.base_ref }} >> "$GITHUB_STEP_SUMMARY"
+
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:

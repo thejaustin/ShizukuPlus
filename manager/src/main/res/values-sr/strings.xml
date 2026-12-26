@@ -172,8 +172,6 @@
     <string name="settings_use_system_color">Користи боју системске теме</string>
     <string name="settings_watchdog">Чувар</string>
     <string name="settings_watchdog_summary">Аутоматски поново покрените Шизуку ако се сруши</string>
-    <string name="settings_tcp_mode_summary">"Омогућава Шизукуу да се поново покрене без Wi-Fi-ја.
-        (Шизуку се морао једном покренути од поновног покретања)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP порт ће бити одмах затворен. Биће вам
         потребан Wi-Fi да бисте поново укључили TCP режим. Желите ли да наставите?"</string>
     <string name="settings_tcp_mode_closing_port">Затварање TCP порта...</string>

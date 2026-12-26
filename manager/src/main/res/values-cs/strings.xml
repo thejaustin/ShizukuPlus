@@ -128,7 +128,6 @@
     <string name="settings_use_system_color">Použít systémovou barvu motivu</string>
     <string name="settings_watchdog">Hlídací pes</string>
     <string name="settings_watchdog_summary">Automaticky restartovat Shizuku v případě pádu</string>
-    <string name="settings_tcp_mode_summary">"Umožňuje Shizuku restartovat bez Wi-Fi. (Shizuku musela od restartu začít jednou)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Port TCP bude okamžitě uzavřen. Pro opětovné zapnutí režimu TCP budete potřebovat Wi-Fi. Pokračovat?"</string>
     <string name="settings_tcp_mode_closing_port">Zavírání TCP portu...</string>
     <string name="settings_restart_dialog_title">Vyžadován restart</string>

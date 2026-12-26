@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Geheugengebruik van server</string>
     <string name="server_memory_uncapped">Onbeperkt</string>
     <string name="server_clients_connected">%1$d apps verbonden</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Expressieve pictogramvormen</string>
     <string name="settings_expressive_shapes_summary">Gebruik asymmetrische blad- en druppelvormen voor pictogrammen</string>
     <string name="settings_expressive_animations">Elastische animaties</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Veeg naar rechts voor een snelle actie</string>
     <string name="swipe_hint_left">Veeg naar links voor een snelle actie</string>
     <string name="settings_device_hardening">Apparaatversterking &amp; Keepalive</string>
-    <string name="settings_device_hardening_summary">Sluit Shizuku en terminalclients uit van Doze, verleen WRITE_SECURE_SETTINGS automatisch en synchroniseer starter-binaries</string>
     <string name="doctor_check_device_hardening">Apparaatversterking &amp; Doze-uitzondering</string>
     <string name="device_hardening_applied">Apparaatversterking &amp; Doze-optimalisaties toegepast</string>
     <string name="snackbar_tcp_port_randomized">TCP-poort willekeurig ingesteld op %1$d</string>
@@ -864,7 +862,6 @@
     <string name="changelog_summary_new_releases">%d nieuwe releases</string>
     <string name="changelog_summary_up_to_date">Je bent helemaal up-to-date</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Vereist voor Shizuku+ AICore+-functies. Biedt bevoorrechte UI-hiërarchiedumps en fysieke invoersimulatie voor AI-gestuurde automatisering. Observeert geen wachtwoorden of persoonlijke gegevens.</string>
     <string name="action_clear_all">Alles wissen</string>
     <string name="action_continue">Doorgaan</string>
     <string name="action_open_github">GitHub</string>

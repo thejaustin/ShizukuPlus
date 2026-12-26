@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Memoria usata dal server</string>
     <string name="server_memory_uncapped">Senza limite</string>
     <string name="server_clients_connected">%1$d applicazioni connesse</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Forme icone espressive</string>
     <string name="settings_expressive_shapes_summary">Usa forme asimmetriche a foglia e a goccia per le icone</string>
     <string name="settings_expressive_animations">Animazioni elastiche</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Scorri a destra per l\'azione rapida</string>
     <string name="swipe_hint_left">Scorri a sinistra per l\'azione rapida</string>
     <string name="settings_device_hardening">Protezione dispositivo e keepalive</string>
-    <string name="settings_device_hardening_summary">Esclude Shizuku e i client terminale da Doze, concede automaticamente WRITE_SECURE_SETTINGS e sincronizza i binari di avvio</string>
     <string name="doctor_check_device_hardening">Protezione dispositivo ed esclusione da Doze</string>
     <string name="device_hardening_applied">Protezione dispositivo e ottimizzazioni Doze applicate</string>
     <string name="snackbar_tcp_port_randomized">Porta TCP impostata su %1$d</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">%d nuove versioni</string>
     <string name="changelog_summary_up_to_date">Sei aggiornato</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Necessario per le funzioni AICore+ di Shizuku+. Fornisce il dump privilegiato della gerarchia dell\'interfaccia e la simulazione dell\'input fisico per l\'automazione guidata dall\'IA. Non osserva password né dati personali.</string>
     <string name="action_clear_all">Cancella tutto</string>
     <string name="action_continue">Continua</string>
     <string name="action_open_github">GitHub</string>

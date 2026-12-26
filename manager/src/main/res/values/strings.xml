@@ -9,7 +9,7 @@
     <string name="server_clients_connected">%1$d applications connected</string>
 
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://crowdin.com/project/ShizukuPlus</string>
+    <string name="translation_url" translatable="false">https://crowdin.com/project/ShizukuPlus</string>
 
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Expressive container shapes</string>

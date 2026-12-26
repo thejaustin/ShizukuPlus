@@ -11,7 +11,6 @@
     <string name="server_memory_usage">Penggunaan Memori Server</string>
     <string name="server_memory_uncapped">Tanpa batas</string>
     <string name="server_clients_connected">%1$d aplikasi terhubung</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">Bentuk Ikon Ekspresif</string>
     <string name="settings_expressive_shapes_summary">Gunakan bentuk daun dan tetesan asimetris untuk ikon</string>
     <string name="settings_expressive_animations">Animasi Elastis</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">Geser ke kanan untuk aksi cepat</string>
     <string name="swipe_hint_left">Geser ke kiri untuk aksi cepat</string>
     <string name="settings_device_hardening">Penguatan Perangkat &amp; Keepalive</string>
-    <string name="settings_device_hardening_summary">Kecualikan Shizuku dan klien terminal dari Doze, beri otomatis WRITE_SECURE_SETTINGS, dan sinkronkan biner starter</string>
     <string name="doctor_check_device_hardening">Penguatan Perangkat &amp; Pengecualian Doze</string>
     <string name="device_hardening_applied">Penguatan perangkat &amp; optimasi Doze diterapkan</string>
     <string name="snackbar_tcp_port_randomized">Port TCP diacak menjadi %1$d</string>
@@ -633,7 +631,6 @@
     <string name="changelog_summary_new_releases">%d rilis baru</string>
     <string name="changelog_summary_up_to_date">Anda sudah menggunakan versi terbaru</string>
     <string name="aicore_plus_label">Jembatan Otomatisasi AICore+</string>
-    <string name="aicore_plus_description">Diperlukan untuk fitur AICore+ Shizuku+. Menyediakan dump hierarki UI istimewa dan simulasi input fisik untuk otomatisasi berbasis AI. Tidak memantau kata sandi atau data pribadi.</string>
     <string name="action_clear_all">Hapus Semua</string>
     <string name="action_continue">Lanjutkan</string>
     <string name="action_open_github">GitHub</string>

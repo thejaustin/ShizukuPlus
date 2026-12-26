@@ -11,7 +11,6 @@
     <string name="server_memory_usage">צריכת הזיכרון של השרת</string>
     <string name="server_memory_uncapped">ללא הגבלה</string>
     <string name="server_clients_connected">אפליקציות מחוברות: %1$d</string>
-    <string name="translation_url">https://crowdin.com/project/ShizukuPlus</string>
     <string name="settings_expressive_shapes">צורות רקע אקספרסיביות לסמלים</string>
     <string name="settings_expressive_shapes_summary">הסמלים מוצגים בתוך צורות א-סימטריות של עלה ושל טיפה</string>
     <string name="settings_expressive_animations">אנימציות אקספרסיביות</string>
@@ -445,7 +444,6 @@
     <string name="settings_watchdog_auto_restart_summary">כשההגדרה כבויה, ה-Watchdog רק מציג את התראת המצב ומודיע כש-Shizuku+‎ נעצר</string>
     <string name="settings_watchdog_not_running">מופעל, אבל לא פועל כרגע</string>
     <string name="settings_device_hardening">הקשחת המכשיר ושמירה על פעילות</string>
-    <string name="settings_device_hardening_summary">החרגת Shizuku ואפליקציות הטרמינל ממצב Doze, מתן אוטומטי של WRITE_SECURE_SETTINGS, סנכרון של קובצי ההפעלה, וכשה-Watchdog מופעל, גם הסרת מגבלות הרקע והסוללה של האפליקציה הזאת</string>
     <string name="doctor_check_device_hardening">הקשחת המכשיר והחרגה ממצב Doze</string>
     <string name="device_hardening_applied">הקשחת המכשיר והתאמות Doze הוחלו</string>
     <string name="settings_tcp_mode_summary">משאיר פורט ADB פתוח כדי שאפשר יהיה להפעיל מחדש את Shizuku+‎ בלי Wi-Fi (אחרי שהופעל פעם אחת מאז האתחול). מכשירים אחרים באותה רשת יכולים להגיע לפורט, אבל הם עדיין צריכים את האישור שלך.</string>
@@ -1367,7 +1365,6 @@
     <string name="changelog_expand_all">הרחבת הכול</string>
     <string name="changelog_collapse_all">כיווץ הכול</string>
     <string name="aicore_plus_label">גשר האוטומציה של AICore+‎</string>
-    <string name="aicore_plus_description">נדרש לתכונות AICore+‎ של Shizuku+‎. מאפשר לקרוא בהרשאות מורחבות את היררכיית הממשק ולדמות קלט פיזי, לאוטומציה מבוססת AI. לא עוקב אחרי סיסמאות או מידע אישי.</string>
     <string name="action_clear_all">ניקוי הכול</string>
     <string name="action_continue">המשך</string>
     <string name="action_open_github">GitHub</string>
@@ -2266,4 +2263,6 @@
     <string name="doctor_check_secure_settings">הגדרות מאובטחות (Secure Settings)</string>
     <string name="doctor_check_server">השרת של Shizuku+‎</string>
     <string name="doctor_check_background">מגבלות ברקע</string>
+    <string name="aicore_plus_description">נדרש עבור תכונות AICore+ של Shizuku+. מאפשר לאפליקציות שאישרת לקרוא את תוכן המסך, לצלם את המסך ולדמות מגע והקלדת טקסט לצורך אוטומציה מבוססת AI. האפליקציות יכולות לעשות זאת רק כאשר \"מידע אישי ושליטה במכשיר\" מופעל.</string>
+    <string name="settings_device_hardening_summary">מתג ראשי לאפשרויות שלמטה. כיבויו מכבה את כולן</string>
 </resources>

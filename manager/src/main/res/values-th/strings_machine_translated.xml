@@ -11,7 +11,6 @@
     <string name="server_memory_usage">การใช้หน่วยความจำของเซิร์ฟเวอร์</string>
     <string name="server_memory_uncapped">ไม่จำกัด</string>
     <string name="server_clients_connected">เชื่อมต่อแอป %1$d แอป</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <string name="settings_expressive_shapes">รูปทรงไอคอนแบบ Expressive</string>
     <string name="settings_expressive_shapes_summary">ใช้รูปทรงใบไม้และหยดน้ำแบบไม่สมมาตรสำหรับไอคอน</string>
     <string name="settings_expressive_animations">แอนิเมชันแบบยืดหยุ่น</string>
@@ -145,7 +144,6 @@
     <string name="swipe_hint_right">ปัดไปทางขวาเพื่อดำเนินการด่วน</string>
     <string name="swipe_hint_left">ปัดไปทางซ้ายเพื่อดำเนินการด่วน</string>
     <string name="settings_device_hardening">การเสริมความแข็งแกร่งอุปกรณ์และ Keepalive</string>
-    <string name="settings_device_hardening_summary">ยกเว้น Shizuku และไคลเอนต์เทอร์มินัลจาก Doze ให้สิทธิ์ WRITE_SECURE_SETTINGS อัตโนมัติ และซิงค์ไบนารีตัวเริ่มต้น</string>
     <string name="doctor_check_device_hardening">การเสริมความแข็งแกร่งอุปกรณ์และการยกเว้น Doze</string>
     <string name="device_hardening_applied">ใช้การเสริมความแข็งแกร่งอุปกรณ์และการปรับแต่ง Doze แล้ว</string>
     <string name="snackbar_tcp_port_randomized">สุ่มพอร์ต TCP เป็น %1$d แล้ว</string>
@@ -864,7 +862,6 @@
     <string name="changelog_summary_new_releases">%d รุ่นใหม่</string>
     <string name="changelog_summary_up_to_date">คุณเป็นเวอร์ชันล่าสุดแล้ว</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">จำเป็นสำหรับคุณสมบัติ Shizuku+ AICore+ ให้บริการการดัมป์ลำดับชั้น UI พร้อมสิทธิ์พิเศษและการจำลองการป้อนข้อมูลทางกายภาพสำหรับระบบอัตโนมัติที่ขับเคลื่อนด้วย AI ไม่มีการตรวจสอบรหัสผ่านหรือข้อมูลส่วนบุคคล</string>
     <string name="action_clear_all">ล้างทั้งหมด</string>
     <string name="action_continue">ดำเนินการต่อ</string>
     <string name="action_open_github">GitHub</string>

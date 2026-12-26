@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">Məhdudiyyətsiz</string>
     <string name="server_clients_connected">%1$d tətbiq qoşuldu</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Ekspressiv İkon Formaları</string>
     <string name="settings_expressive_shapes_summary">İkonlar üçün asimmetrik yarpaq və damcı formalarından istifadə edin</string>
@@ -429,7 +428,6 @@
     <string name="settings_watchdog_auto_restart_summary">Söndürüldükdə, Gözətçi yalnız status bildirişini göstərir və Shizuku+ dayandıqda sizə xəbər verir</string>
     <string name="settings_watchdog_not_running">Aktivdir, hazırda işləmir</string>
     <string name="settings_device_hardening">Cihazın Təhlükəsizləşdirilməsi və Canlı Saxlanılması</string>
-    <string name="settings_device_hardening_summary">Shizuku və terminal klientlərini Doze rejimindən istisna edin, WRITE_SECURE_SETTINGS hüququnu avtomatik verin, başladıcı binar fayllarını sinxronlaşdırın və Gözətçi aktiv olarkən bu tətbiqdəki arxa fon və batareya məhdudiyyətlərini qaldırın</string>
     <string name="doctor_check_device_hardening">Cihazın Təhlükəsizləşdirilməsi və Doze İstisnası</string>
     <string name="device_hardening_applied">Cihaz təhlükəsizliyi və Doze optimizasiyaları tətbiq edildi</string>
     <string name="settings_tcp_mode_summary">"Shizuku+-ın Wi-Fi olmadan yenidən başlamasına icazə verir. (Shizuku+ yenidən başladıqdan sonra ən azı bir dəfə işə düşmüş olmalıdır)"</string>
@@ -1253,7 +1251,6 @@
         <item quantity="other">%d dəyişiklik</item>
     </plurals>
     <string name="aicore_plus_label">AICore+ Avtomatlaşdırma Körpüsü</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ xüsusiyyətləri üçün tələb olunur. Süni intellekt tərəfindən idarə olunan avtomatlaşdırma üçün imtiyazlı UI hiyerarxiyası daxil edilməsini və fiziki giriş simulyasiyasını təmin edir. Parolları və ya şəxsi məlumatları izləmir.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">Hamısını Təmizlə</string>
     <string name="action_continue">Davam et</string>
