@@ -928,6 +928,7 @@ public class ShizukuSettings {
      * belong to this switch. Absent reads as on, the earlier default.
      */
     public static boolean getStartOnBoot(Context context) {
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return false;
         SharedPreferences prefs = getPreferences();
         return prefs == null || prefs.getBoolean(Keys.KEY_START_ON_BOOT, true);
     }
@@ -978,7 +979,7 @@ public class ShizukuSettings {
      * settings_behavior.xml has no android:defaultValue and is not persistent, so it agrees.
      */
     public static boolean getWatchdog() {
-        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
+        return !af.shizuku.manager.utils.ProfileCopies.isThisACopy() && getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
     }
 
     /** {@link Keys#KEY_WATCHDOG_DEFAULT}: a new install; the Watchdog turns on with its first server. */
@@ -2151,6 +2152,7 @@ public class ShizukuSettings {
      *  AutomationService (and its notification/polling) should run at all. Mirrors the same
      *  check as hasAnyAutomationRulesConfigured() to cover all three automation types. */
     public static boolean isAnyAutomationConfigured() {
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return false;
         if (!getTrustedNetworksSet().isEmpty() || !getAutoHidePackagesSet().isEmpty()) return true;
         SharedPreferences p = getPreferences();
         if (p == null) return false;
@@ -2458,6 +2460,8 @@ public class ShizukuSettings {
     }
 
     private static void syncAllPlusFeaturesNow() {
+        // The server ignores a copy's settings; don't send them.
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return;
         if (!rikka.shizuku.Shizuku.pingBinder()) return;
         {
             try {

@@ -126,14 +126,14 @@ class SilentInstallGrantTest {
     @Test
     fun `PackageGovernor installApk does not grant every permission`() {
         assertTrue(PackageGovernorPlusImpl { true }.installApk("/storage/emulated/0/Download/app.apk"))
-        assertEquals(listOf("pm install /storage/emulated/0/Download/app.apk"), commands)
+        assertEquals(listOf("pm install --user 0 /storage/emulated/0/Download/app.apk"), commands)
         assertEquals(emptyList(), grants)
     }
 
     @Test
     fun `BackupRestore createInstallSession does not grant every permission`() {
         assertEquals(7, BackupRestorePlusImpl { true }.createInstallSession(PKG))
-        assertEquals(listOf("pm install-create"), commands)
+        assertEquals(listOf("pm install-create --user 0"), commands)
         assertEquals(emptyList(), grants)
     }
 

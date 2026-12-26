@@ -318,7 +318,8 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun createInstallSession(packageName: String?): Int {
         // No -g: it granted the restored app every runtime permission it requests. A backup tool
         // puts back the saved set with getPermissionState() / restorePermissions().
-        val output = ShellExecutor.exec("pm", "install-create")
+        // --user: without it pm installs for every user and profile.
+        val output = ShellExecutor.exec("pm", "install-create", "--user", callingUserId().toString())
         val match = Regex("\\[(\\d+)]").find(output)
         return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
     }

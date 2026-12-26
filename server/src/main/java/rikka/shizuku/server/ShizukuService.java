@@ -1819,9 +1819,30 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
+    /**
+     * The manager pushes all of its settings each time it gets the binder, and every user's copy
+     * gets it. A copy in a clone or work profile has its own preferences, so its push replaced what
+     * the user had set, per-app scopes and the firewall included (#777). The server only starts when
+     * the manager is installed in user 0, so that copy is the one that counts.
+     *
+     * With a headless system user nobody uses user 0's copy, so every copy still counts there.
+     */
+    private boolean isSettingsPushFromOtherUser(int callingUid) {
+        int userId = UserHandleCompat.getUserId(callingUid);
+        if (userId == 0 || "true".equals(android.os.SystemProperties.get("ro.fw.mu.headless_system_user"))) return false;
+        if (ignoredSettingsUsers.add(userId)) {
+            LOGGER.w("Ignoring settings from the manager in user %d: user 0's copy decides", userId);
+        }
+        return true;
+    }
+
+    /** Users already logged by isSettingsPushFromOtherUser: one sync is about 60 calls. */
+    private static final java.util.Set<Integer> ignoredSettingsUsers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Override
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
         if ("binder_firewall_persistent".equals(key)) {
             binderFirewallPersistentManaged = true;
@@ -1847,6 +1868,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous;
         if (SHELL_ACCESS_SETTINGS.contains(key)) {
@@ -3148,12 +3170,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             targetManagerPkg = MANAGER_APPLICATION_ID;
             pi = Android17Compat.getPackageInfo(targetManagerPkg, 0, userId);
         }
-        UserInfo userInfo = UserManagerApis.getUserInfo(userId);
-        boolean isWorkProfileUser = BuildUtils.INSTANCE.getAtLeast30() ?
-                "android.os.usertype.profile.MANAGED".equals(userInfo.userType) :
-                (userInfo.flags & UserInfo.FLAG_MANAGED_PROFILE) != 0;
-        if (pi == null && !isWorkProfileUser) {
-            LOGGER.w("Manager not found in non work profile user %d. Revoke permission", userId);
+        // Any profile, not just a work one: apps in a clone profile or Secure Folder were refused
+        // without a prompt unless the manager had a copy there (#777).
+        boolean isProfile = ProfileUsers.isProfile(UserManagerApis.getUserInfo(userId));
+        if (pi == null && !isProfile) {
+            LOGGER.w("Manager not found in separate user %d. Revoke permission", userId);
             clientRecord.dispatchRequestPermissionResult(requestCode, false);
             return;
         }
@@ -3168,7 +3189,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (ai != null) {
             intent.putExtra("applicationInfo", ai);
         }
-        ActivityManagerApis.startActivityNoThrow(intent, null, isWorkProfileUser ? 0 : userId);
+        ActivityManagerApis.startActivityNoThrow(intent, null, isProfile ? 0 : userId);
     }
 
     @Override

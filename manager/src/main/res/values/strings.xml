@@ -2597,4 +2597,15 @@
     <string name="settings_start_method_summary_pinned_unavailable">%1$s is not available now. You will get a notification instead of a different method.</string>
     <string name="start_method_auto">Automatic</string>
     <string name="start_method_root_unavailable_lower">root not detected</string>
+    <!-- A second copy of the app in a work, clone or Secure Folder profile -->
+    <string name="profile_copy_title">This is an extra copy</string>
+    <string name="profile_copy_summary">Shizuku+ in your main profile runs the service for every profile and decides its settings. Apps here can use it without this copy, so you can remove it.</string>
+    <string name="profile_copy_setting_locked">Set in Shizuku+ in your main profile</string>
+    <string name="profile_copy_remove">Remove</string>
+    <string name="profile_copies_found_title">Extra copies in other profiles</string>
+    <string name="profile_copies_found_tip"><b>Extra copies</b>: Shizuku+ is also installed in %1$s. Apps in those profiles work without it.</string>
+    <string name="profile_copies_remove_title">Remove extra copies?</string>
+    <string name="profile_copies_remove_message">Shizuku+ will be removed from %1$s. The app in this profile, its settings and the access you gave to apps stay as they are.</string>
+    <string name="profile_copies_removed">Extra copies removed</string>
+    <string name="profile_copies_remove_failed">Some copies could not be removed. You can uninstall them from the other profile.</string>
 </resources>
