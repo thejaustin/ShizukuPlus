@@ -1,10 +1,14 @@
 package rikka.shizuku.server
 
 import af.shizuku.common.compat.Android17Compat
+import android.os.Bundle
+import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
@@ -32,7 +36,7 @@ class ApiPermissionRouteTest {
 
     @Test
     fun `PackageGovernorPlus refuses to grant or revoke the API permission`() {
-        val impl = PackageGovernorPlusImpl { true }
+        val impl = PackageGovernorPlusImpl({ true }) { mockk() }
         for (p in apiPermissions) {
             assertFalse(impl.grantPermission("com.other.app", p))
             assertFalse(impl.revokePermission("com.other.app", p))
@@ -50,5 +54,17 @@ class ApiPermissionRouteTest {
         }
         verify(exactly = 0) { Android17Compat.grantRuntimePermission(any(), any(), any()) }
         verify(exactly = 0) { Android17Compat.revokeRuntimePermission(any(), any(), any()) }
+    }
+
+    @Test
+    fun `restorePermissions skips the API permission`() {
+        val entries = apiPermissions.map { name ->
+            mockk<Bundle> {
+                every { getString("name") } returns name
+                every { getBoolean("granted", false) } returns true
+            }
+        }
+        assertEquals(0, BackupRestorePlusImpl { true }.restorePermissions("com.other.app", entries))
+        verify(exactly = 0) { Android17Compat.grantRuntimePermission(any(), any(), any()) }
     }
 }

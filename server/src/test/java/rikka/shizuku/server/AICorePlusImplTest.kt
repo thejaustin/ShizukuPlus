@@ -63,7 +63,7 @@ class AICorePlusImplTest {
     @Test
     fun `simulateText passes untrusted text as one argv entry, never through sh`() {
         val text = "a; rm -rf / #"
-        val proc = mockk<Process>(relaxed = true)
+        val proc = FakeProcess()
         every { runtimeMock.exec(arrayOf("input", "text", text)) } returns proc
 
         assertTrue(impl().simulateText(text))

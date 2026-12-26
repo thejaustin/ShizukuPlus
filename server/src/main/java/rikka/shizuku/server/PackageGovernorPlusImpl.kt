@@ -15,7 +15,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
-class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IPackageGovernorPlus.Stub() {
+class PackageGovernorPlusImpl(
+    private val allowed: java.util.function.BooleanSupplier,
+    private val leases: () -> SuspensionLeases,
+) : IPackageGovernorPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
         rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "PackageGovernorPlus")
@@ -47,7 +50,7 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
             true
         } catch (e: Exception) {
             Log.w(TAG, "grantPermission IPC failed for $packageName/$permission, falling back", e)
-            ShellExecutor.execBool("pm", "grant", "--user", "0", packageName, permission)
+            ShellExecutor.execBool("pm", "grant", "--user", callingUserId().toString(), packageName, permission)
         }
     }
 
@@ -60,7 +63,7 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
             true
         } catch (e: Exception) {
             Log.w(TAG, "revokePermission IPC failed for $packageName/$permission, falling back", e)
-            ShellExecutor.execBool("pm", "revoke", "--user", "0", packageName, permission)
+            ShellExecutor.execBool("pm", "revoke", "--user", callingUserId().toString(), packageName, permission)
         }
     }
 
@@ -103,6 +106,10 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
         // Primary: IPackageManager.deletePackageAsUser — shell UID has DELETE_PACKAGES
         try {
             val pm = packageManagerService() ?: error("no package service")
+            // As "pm uninstall --user" does: without DELETE_SYSTEM_APP (4) a system app's updates
+            // are rolled back for every user instead of the app being removed for this one.
+            val info = Android17Compat.getApplicationInfo(packageName, 0L, userId) ?: error("not installed")
+            val deleteFlags = if (info.flags and ApplicationInfo.FLAG_SYSTEM != 0) 4 else 0
             val latch = CountDownLatch(1)
             var deleteResult = -1
             // Parcel.writeStrongBinder() requires a real android.os.Binder — a Proxy implementing
@@ -124,13 +131,15 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
                     }
                 }
             }
+            val wrapped = asAidlInterface("android.content.pm.IPackageDeleteObserver", observer)
             val invoked = pm.javaClass.methods
                 .filter { it.name == "deletePackageAsUser" }
                 .any { m ->
                     runCatching {
                         when (m.parameterTypes.size) {
-                            4 -> m.invoke(pm, packageName, observer, userId, 0)
-                            5 -> m.invoke(pm, packageName, null, observer, userId, 0)
+                            4 -> m.invoke(pm, packageName, wrapped, userId, deleteFlags)
+                            // versionCode -1: PackageManager.VERSION_CODE_HIGHEST
+                            5 -> m.invoke(pm, packageName, -1, wrapped, userId, deleteFlags)
                             else -> return@any false
                         }
                         true
@@ -143,7 +152,7 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "uninstallForUser IPC failed for $packageName, falling back", e)
         }
-        return ShellExecutor.execBool("pm", "uninstall", "--user", "0", packageName)
+        return ShellExecutor.execBool("pm", "uninstall", "--user", callingUserId().toString(), packageName)
     }
 
     override fun restoreSystemApp(packageName: String?): Boolean {
@@ -159,6 +168,8 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
                         2 -> m.invoke(pm, packageName, userId) as? Int
                         3 -> m.invoke(pm, packageName, userId, 0) as? Int
                         4 -> m.invoke(pm, packageName, userId, 0, 1) as? Int
+                        // API 29+: flags INSTALL_ALL_WHITELIST_RESTRICTED_PERMISSIONS, as pm does
+                        5 -> m.invoke(pm, packageName, userId, 0x00400000, 0, null) as? Int
                         else -> null
                     }
                 }.getOrNull()
@@ -167,60 +178,43 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "restoreSystemApp IPC failed for $packageName, falling back", e)
         }
-        return ShellExecutor.execBool("pm", "install-existing", "--user", "0", packageName)
+        return ShellExecutor.execBool("pm", "install-existing", "--user", callingUserId().toString(), packageName)
     }
 
     override fun suspendApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         val userId = callingUserId()
         if (BootCriticalPackages.refuse(TAG, "suspendApp", packageName, userId)) return false
-        // Primary: IPackageManager.setPackagesSuspendedAsUser — shell UID has MANAGE_USERS
-        try {
-            val pm = packageManagerService() ?: error("no package service")
-            val pkgArray = arrayOf(packageName)
-            val method = pm.javaClass.methods.firstOrNull { it.name == "setPackagesSuspendedAsUser" }
-            if (method != null) {
-                val result = method.invoke(pm, *buildSuspendArgs(method, pkgArray, true, userId))
-                // returns String[] of packages that failed — empty means all succeeded
-                val failed = result as? Array<*>
-                if (failed != null && failed.isEmpty()) return true
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "suspendApp IPC failed for $packageName, falling back", e)
-        }
-        return ShellExecutor.execBool("pm", "suspend", "--user", "0", packageName)
+        if (!PackageSuspender.set(packageName, userId, true)) return false
+        // Suspended for good now, so a lease running out must not undo it.
+        leases().forget(packageName, userId)
+        return true
     }
 
     override fun unsuspendApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         val userId = callingUserId()
-        // Primary: IPackageManager.setPackagesSuspendedAsUser
-        try {
-            val pm = packageManagerService() ?: error("no package service")
-            val pkgArray = arrayOf(packageName)
-            val method = pm.javaClass.methods.firstOrNull { it.name == "setPackagesSuspendedAsUser" }
-            if (method != null) {
-                val result = method.invoke(pm, *buildSuspendArgs(method, pkgArray, false, userId))
-                val failed = result as? Array<*>
-                if (failed != null && failed.isEmpty()) return true
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "unsuspendApp IPC failed for $packageName, falling back", e)
-        }
-        return ShellExecutor.execBool("pm", "unsuspend", "--user", "0", packageName)
+        if (!PackageSuspender.set(packageName, userId, false)) return false
+        leases().forget(packageName, userId)
+        return true
     }
 
-    // Build args for setPackagesSuspendedAsUser — signature changed across API levels.
-    // API 24-27: (String[], boolean, int)
-    // API 28-29: (String[], boolean, PersistableBundle, PersistableBundle, String, int)
-    // API 30+:   (String[], boolean, PersistableBundle, PersistableBundle, SuspendDialogInfo, String, int)
-    private fun buildSuspendArgs(method: java.lang.reflect.Method, pkgs: Array<String>, suspend: Boolean, userId: Int): Array<Any?> {
-        return when (method.parameterTypes.size) {
-            3 -> arrayOf(pkgs, suspend, userId)
-            6 -> arrayOf(pkgs, suspend, null, null, "com.android.shell", userId)
-            7 -> arrayOf(pkgs, suspend, null, null, null, "com.android.shell", userId)
-            else -> arrayOf(pkgs, suspend, userId)
-        }
+    override fun suspendAppWithLease(packageName: String?, maxDurationMs: Long, clearOnBoot: Boolean): Boolean {
+        if (packageName.isNullOrBlank() || !InputValidationUtils.isValidPackageName(packageName)) return false
+        val uid = Binder.getCallingUid()
+        if (BootCriticalPackages.refuse(TAG, "suspendAppWithLease", packageName, callingUserId())) return false
+        return leases().take(uid, packageName, maxDurationMs, clearOnBoot)
+    }
+
+    override fun unsuspendAllByCaller(): Int = leases().releaseAll(Binder.getCallingUid())
+
+    override fun getSuspendedAppsByCaller(): List<String> = leases().heldBy(Binder.getCallingUid())
+
+    override fun setAppEnabled(packageName: String?, enabled: Boolean): Boolean {
+        if (packageName.isNullOrBlank() || !InputValidationUtils.isValidPackageName(packageName)) return false
+        val userId = callingUserId()
+        if (!enabled && BootCriticalPackages.refuse(TAG, "setAppEnabled", packageName, userId)) return false
+        return ShellExecutor.execBool("pm", if (enabled) "enable" else "disable-user", "--user", userId.toString(), packageName)
     }
 
     override fun isAppSuspended(packageName: String?): Boolean {

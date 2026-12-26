@@ -42,9 +42,42 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             Log.w(TAG, "packageManagerService unavailable", e)
             null
         }
+
+        /**
+         * Code, data and cache bytes of [packageName] from `dumpsys diskstats`, which prints
+         * parallel JSON arrays rather than a line per package.
+         */
+        internal fun parseDiskStats(dump: String, packageName: String): LongArray? {
+            fun array(label: String): List<String>? =
+                dump.lineSequence().firstOrNull { it.startsWith("$label: [") }
+                    ?.substringAfter('[')?.substringBeforeLast(']')
+                    ?.split(',')?.map { it.trim().trim('"') }
+            val index = array("Package Names")?.indexOf(packageName) ?: return null
+            if (index < 0) return null
+            val sizes = listOf("App Sizes", "App Data Sizes", "Cache Sizes")
+                .map { array(it)?.getOrNull(index)?.toLongOrNull() ?: -1L }
+            return sizes.toLongArray()
+        }
     }
 
     private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
+
+    @Suppress("DEPRECATION")
+    private fun versionCodeOf(info: android.content.pm.PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+
+    /**
+     * The caller's shared storage, or null when this process can't reach it: falling back to
+     * /sdcard would read or overwrite the owner's files for a work profile or second user.
+     */
+    private fun sharedStorageRoot(): String? {
+        val userId = callingUserId()
+        if (userId == 0) return "/sdcard"
+        return "/storage/emulated/$userId".takeIf { File(it, "Android").canRead() }
+    }
+
+    private fun appExternalDir(kind: String, packageName: String?): File? =
+        sharedStorageRoot()?.let { File("$it/Android/$kind/$packageName") }?.takeIf { it.exists() }
 
     // Reads and discards a stream on a daemon thread, so a chatty child process can't
     // fill its stderr/stdout pipe buffer and deadlock the copy we actually care about.
@@ -97,7 +130,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                         Bundle().apply {
                             putString("packageName", pi.packageName)
                             putString("versionName", pi.versionName ?: "")
-                            putLong("versionCode", pi.longVersionCode)
+                            putLong("versionCode", versionCodeOf(pi))
                             putString("sourceDir", ai?.sourceDir)
                             putString("dataDir", ai?.dataDir)
                             putInt("uid", ai?.uid ?: -1)
@@ -187,14 +220,12 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun getAppDataSize(packageName: String?): Bundle {
         val b = Bundle()
         if (packageName.isNullOrBlank()) return b
-        val dump = ShellExecutor.exec("dumpsys", "diskstats")
-        val line = dump.lines().find { it.contains("Package: $packageName ") } ?: return b
-        fun extractBytes(label: String): Long {
-            return Regex("$label: (\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: -1L
-        }
-        b.putLong("codeBytes", extractBytes("Code"))
-        b.putLong("dataBytes", extractBytes("Data"))
-        b.putLong("cacheBytes", extractBytes("Cache"))
+        // diskstats only measures the owner's apps.
+        if (callingUserId() != 0) return b
+        val sizes = parseDiskStats(ShellExecutor.exec("dumpsys", "diskstats"), packageName) ?: return b
+        b.putLong("codeBytes", sizes[0])
+        b.putLong("dataBytes", sizes[1])
+        b.putLong("cacheBytes", sizes[2])
         return b
     }
 
@@ -202,19 +233,24 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun forceStop(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        // Primary: ActivityManagerApis.forceStopPackageNoThrow — works at shell UID
+        // Primary: ActivityManagerApis.forceStopPackage — works at shell UID
+        val userId = callingUserId()
         return try {
-            ActivityManagerApis.forceStopPackageNoThrow(packageName, callingUserId())
+            ActivityManagerApis.forceStopPackage(packageName, userId)
             true
         } catch (e: Exception) {
             Log.w(TAG, "forceStop IPC failed for $packageName, falling back", e)
-            ShellExecutor.execCode("am", "force-stop", packageName) == 0
+            InputValidationUtils.isValidPackageName(packageName) &&
+                ShellExecutor.execCode("am", "force-stop", "--user", userId.toString(), packageName) == 0
         }
     }
 
     override fun clearAppData(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         val userId = callingUserId()
+        // Wiping a boot-critical package (settings/provider/setup) can leave the device unable to boot
+        if (BootCriticalPackages.refuse(TAG, "clearAppData", packageName, userId)) return false
+        if (!InputValidationUtils.isValidPackageName(packageName)) return false
         // Primary: IPackageManager.clearApplicationUserData with blocking observer
         try {
             val pm = packageManagerService() ?: error("no package service")
@@ -239,16 +275,14 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                     }
                 }
             }
-            val method = pm.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
-                ?: error("clearApplicationUserData not found")
-            method.invoke(pm, packageName, observer, userId)
-            // Only trust the IPC path if the observer actually reported success in time;
-            // otherwise fall through to the `pm clear` fallback rather than lying.
-            if (latch.await(30, java.util.concurrent.TimeUnit.SECONDS) && succeeded.get()) return true
+            invokeClearUserData(pm, packageName, observer, userId)
+            // The wipe is under way: after a timeout, running a second one would not help.
+            return latch.await(30, java.util.concurrent.TimeUnit.SECONDS) && succeeded.get()
         } catch (e: Exception) {
             Log.w(TAG, "clearAppData IPC failed for $packageName, falling back", e)
         }
-        return ShellExecutor.execCode("pm", "clear", packageName) == 0
+        // --user: without it pm clears the owner's copy.
+        return ShellExecutor.execCode("pm", "clear", "--user", userId.toString(), packageName) == 0
     }
 
     // ── ADB Backup / Restore ──────────────────────────────────────────────────
@@ -300,17 +334,19 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun backupExternalData(packageName: String?): ParcelFileDescriptor? {
         if (!InputValidationUtils.isValidPackageName(packageName)) return null
-        val dir = listOf(
-            "/sdcard/Android/data/$packageName",
-            "/storage/emulated/0/Android/data/$packageName"
-        ).firstOrNull { File(it).exists() } ?: return null
-        return pipe("tar", "-czf", "-", "-C", dir, ".")
+        val dir = appExternalDir("data", packageName) ?: return null
+        return pipe("tar", "-czf", "-", "-C", dir.path, ".")
     }
 
     override fun restoreExternalData(packageName: String?, tarStream: ParcelFileDescriptor?): Boolean {
         if (!InputValidationUtils.isValidPackageName(packageName) || tarStream == null) return false
         // Staged and checked before anything is extracted: see VettedArchive.
-        return VettedArchive.extract(tarStream, "/sdcard/Android/data/$packageName", null, TAG)
+        val root = sharedStorageRoot()
+        if (root == null) {
+            runCatching { tarStream.close() }
+            return false
+        }
+        return VettedArchive.extract(tarStream, "$root/Android/data/$packageName", null, TAG)
     }
 
     // ── Streaming APK Install ─────────────────────────────────────────────────
@@ -331,19 +367,39 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     ): Boolean {
         if (sessionId < 0 || apkData == null) return false
         val name = if (splitName.isNullOrBlank()) "base.apk" else splitName
+        var staged: File? = null
         return try {
-            val proc = ProcessBuilder("pm", "install-write", sessionId.toString(), name, "-").start()
-            Thread {
-                try {
-                    ParcelFileDescriptor.AutoCloseInputStream(apkData).use { src ->
-                        proc.outputStream.use { dst -> src.copyTo(dst) }
-                    }
-                } catch (_: Exception) {
-                    proc.outputStream.runCatching { close() }
+            ParcelFileDescriptor.AutoCloseInputStream(apkData).use { src ->
+                // pm needs the size up front to read stdin; a pipe has none, so stage it first.
+                val size = apkData.statSize
+                if (size > 0) {
+                    pipeIntoSession(sessionId, name, size, src)
+                } else {
+                    val file = File.createTempFile("splus-apk-", ".apk", VettedArchive.STAGING_DIR)
+                    staged = file
+                    file.outputStream().use { src.copyTo(it) }
+                    file.inputStream().use { pipeIntoSession(sessionId, name, file.length(), it) }
                 }
-            }.also { it.isDaemon = true }.start()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "writeApkToSession failed for session $sessionId", e)
+            false
+        } finally {
+            staged?.delete()
+        }
+    }
+
+    private fun pipeIntoSession(sessionId: Int, name: String, size: Long, source: InputStream): Boolean {
+        val devNull = ProcessBuilder.Redirect.to(File("/dev/null"))
+        val proc = ProcessBuilder("pm", "install-write", "-S", size.toString(), sessionId.toString(), name, "-")
+            .redirectOutput(devNull).redirectError(devNull).start()
+        return try {
+            // pm giving up early breaks the pipe; its exit code says so.
+            runCatching { proc.outputStream.use { source.copyTo(it) } }
             proc.waitFor() == 0
-        } catch (_: Exception) { false }
+        } finally {
+            proc.destroy()
+        }
     }
 
     override fun commitInstallSession(sessionId: Int): Boolean {
@@ -409,12 +465,14 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         for (perm in permissions) {
             val name = perm.getString("name") ?: continue
             if (!perm.getBoolean("granted", false)) continue
+            // Only the manager's consent flow grants Shizuku access itself.
+            if (ServerConstants.isApiPermission(name)) continue
             // Primary: Android17Compat.grantRuntimePermission — handles Android 17 deviceId
             try {
                 Android17Compat.grantRuntimePermission(packageName, name, userId)
                 count++
             } catch (_: Exception) {
-                if (ShellExecutor.execCode("pm", "grant", packageName, name) == 0) count++
+                if (ShellExecutor.execCode("pm", "grant", "--user", userId.toString(), packageName, name) == 0) count++
             }
         }
         return count
@@ -429,7 +487,17 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun requestBmgrBackup(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        return ShellExecutor.execCode("bmgr", "backup", packageName) == 0
+        // A name such as --all would widen what backupnow runs.
+        if (!InputValidationUtils.isValidPackageName(packageName)) return false
+        val userId = callingUserId()
+        // bmgr takes --user from Android 10; before that only the owner can be named.
+        if (userId != 0 && Build.VERSION.SDK_INT < 29) return false
+        val args = mutableListOf("bmgr")
+        if (userId != 0) args += listOf("--user", userId.toString())
+        // "bmgr backup" only marks data as changed; backupnow runs it and reports the result.
+        args += listOf("backupnow", packageName)
+        return ShellExecutor.execLong(10 * 60_000L, *args.toTypedArray()).lineSequence()
+            .any { it.trim() == "Package $packageName with result: Success" }
     }
 
     override fun listBmgrBackupSets(): List<Bundle> {
@@ -458,11 +526,17 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             "global", "secure", "system" -> namespace.lowercase()
             else -> return b
         }
-        for (line in ShellExecutor.exec("settings", "list", ns).lines()) {
+        for (line in ShellExecutor.exec(*settingsCommand(ns, "list", ns)).lines()) {
             val eq = line.indexOf('=')
             if (eq > 0) b.putString(line.substring(0, eq).trim(), line.substring(eq + 1))
         }
         return b
+    }
+
+    // Global settings are device-wide; secure and system ones belong to a user.
+    private fun settingsCommand(namespace: String, vararg args: String): Array<String> {
+        val user = if (namespace == "global") emptyList() else listOf("--user", callingUserId().toString())
+        return (listOf("settings") + user + args).toTypedArray()
     }
 
     override fun restoreSettings(namespace: String?, settings: Bundle?): Int {
@@ -486,7 +560,11 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                 for (key in settings.keySet()) {
                     val value = settings.getString(key) ?: continue
                     try {
-                        val extras = android.os.Bundle().apply { putString("value", value) }
+                        val extras = android.os.Bundle().apply {
+                            putString("value", value)
+                            // Without it the provider writes to the server's own user.
+                            putInt("_user", userId)
+                        }
                         IContentProviderUtils.callCompat(provider, null, "settings", "PUT_$ns", key, extras)
                         count++
                     } catch (_: Exception) {}
@@ -499,7 +577,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         // Fallback: settings put exec
         for (key in settings.keySet()) {
             val value = settings.getString(key) ?: continue
-            if (ShellExecutor.execCode("settings", "put", ns, key, value) == 0) count++
+            if (ShellExecutor.execCode(*settingsCommand(ns, "put", ns, key, value)) == 0) count++
         }
         return count
     }
@@ -508,16 +586,18 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun backupObbData(packageName: String?): ParcelFileDescriptor? {
         if (!InputValidationUtils.isValidPackageName(packageName)) return null
-        val dir = listOf(
-            "/sdcard/Android/obb/$packageName",
-            "/storage/emulated/0/Android/obb/$packageName"
-        ).firstOrNull { File(it).exists() } ?: return null
-        return pipe("tar", "-czf", "-", "-C", dir, ".")
+        val dir = appExternalDir("obb", packageName) ?: return null
+        return pipe("tar", "-czf", "-", "-C", dir.path, ".")
     }
 
     override fun restoreObbData(packageName: String?, tarStream: ParcelFileDescriptor?): Boolean {
         if (!InputValidationUtils.isValidPackageName(packageName) || tarStream == null) return false
-        return VettedArchive.extract(tarStream, "/sdcard/Android/obb/$packageName", null, TAG)
+        val root = sharedStorageRoot()
+        if (root == null) {
+            runCatching { tarStream.close() }
+            return false
+        }
+        return VettedArchive.extract(tarStream, "$root/Android/obb/$packageName", null, TAG)
     }
 
     // ── Detailed Package Metadata ─────────────────────────────────────────────
@@ -541,7 +621,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                 }
                 pi?.let { p ->
                     b.putString("versionName", p.versionName)
-                    b.putLong("versionCode", p.longVersionCode)
+                    b.putLong("versionCode", versionCodeOf(p))
                     b.putString("firstInstallTime", p.firstInstallTime.toString())
                     b.putString("lastUpdateTime", p.lastUpdateTime.toString())
                     b.putInt("targetSdk", p.applicationInfo?.targetSdkVersion ?: -1)
@@ -622,17 +702,20 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun freezeApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        if (BootCriticalPackages.refuse(TAG, "freezeApp", packageName, 0)) return false
+        val userId = callingUserId()
+        if (BootCriticalPackages.refuse(TAG, "freezeApp", packageName, userId)) return false
         // COMPONENT_ENABLED_STATE_DISABLED_USER = 3
         if (setApplicationEnabledSetting(packageName, 3)) return true
-        return ShellExecutor.execCode("pm", "disable-user", "--user", "0", packageName) == 0
+        return InputValidationUtils.isValidPackageName(packageName) &&
+            ShellExecutor.execCode("pm", "disable-user", "--user", userId.toString(), packageName) == 0
     }
 
     override fun unfreezeApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         // COMPONENT_ENABLED_STATE_DEFAULT = 0
         if (setApplicationEnabledSetting(packageName, 0)) return true
-        return ShellExecutor.execCode("pm", "enable", "--user", "0", packageName) == 0
+        return InputValidationUtils.isValidPackageName(packageName) &&
+            ShellExecutor.execCode("pm", "enable", "--user", callingUserId().toString(), packageName) == 0
     }
 
     override fun isAppFrozen(packageName: String?): Boolean {
@@ -679,30 +762,56 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                     put("type", type)
                     put("read", read)
                 }
-                val inserted = runCatching {
-                    val insertMethods = provider.javaClass.methods.filter { it.name == "insert" }
-                    insertMethods.any { m ->
-                        runCatching {
-                            when (m.parameterTypes.size) {
-                                4 -> m.invoke(provider, "com.android.shell", null, smsUri, cv) != null
-                                3 -> m.invoke(provider, "com.android.shell", smsUri, cv) != null
-                                else -> false
-                            }
-                        }.getOrDefault(false)
-                    }
-                }.getOrDefault(false)
-                if (inserted) { count++; continue }
+                val inserted = insertViaProvider(provider, smsUri, cv)
+                if (inserted != null) {
+                    // A refused write (the shell's WRITE_SMS app op is "ignore" by default) still
+                    // returns a URI, with row id 0.
+                    if (inserted.lastPathSegment != "0") count++
+                    continue
+                }
             }
-            // Fallback: content insert exec
-            val result = ShellExecutor.execCode(
-                "content", "insert", "--uri", "content://sms",
+            // Fallback: content insert exec. It prints nothing either way, so count the rows.
+            val before = countSmsRows(userId, date, type)
+            ShellExecutor.execCode(
+                "content", "insert", "--uri", "content://sms", "--user", userId.toString(),
                 "--bind", "address:s:$address", "--bind", "body:s:$body",
                 "--bind", "date:l:$date", "--bind", "type:i:$type", "--bind", "read:i:$read"
             )
-            if (result == 0) count++
+            if (countSmsRows(userId, date, type) > before) count++
         }
         return count
     }
+
+    /** The URI the provider answered with, or null when no insert overload could be called. */
+    private fun insertViaProvider(
+        provider: Any,
+        uri: android.net.Uri,
+        values: android.content.ContentValues,
+    ): android.net.Uri? = runCatching {
+        provider.javaClass.methods.filter { it.name == "insert" }.firstNotNullOfOrNull { m ->
+            runCatching {
+                val types = m.parameterTypes
+                when {
+                    types.size == 4 && types[0] == String::class.java ->
+                        m.invoke(provider, "com.android.shell", null, uri, values)
+                    types.size == 4 && Build.VERSION.SDK_INT >= 31 -> m.invoke(
+                        provider,
+                        android.content.AttributionSource.Builder(android.system.Os.getuid())
+                            .setPackageName("com.android.shell").build(),
+                        uri, values, null
+                    )
+                    types.size == 3 -> m.invoke(provider, "com.android.shell", uri, values)
+                    else -> null
+                } as? android.net.Uri
+            }.getOrNull()
+        }
+    }.getOrNull()
+
+    private fun countSmsRows(userId: Int, date: Long, type: Int): Int =
+        ShellExecutor.exec(
+            "content", "query", "--uri", "content://sms", "--user", userId.toString(),
+            "--projection", "_id", "--where", "date=$date AND type=$type"
+        ).lineSequence().count { it.startsWith("Row:") }
 
     // ── Permission Management ─────────────────────────────────────────────────
 
@@ -715,7 +824,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             true
         } catch (e: Exception) {
             Log.w(TAG, "revokeRuntimePermission IPC failed for $packageName/$permission, falling back", e)
-            ShellExecutor.execCode("pm", "revoke", packageName, permission) == 0
+            ShellExecutor.execCode("pm", "revoke", "--user", callingUserId().toString(), packageName, permission) == 0
         }
     }
 
@@ -728,7 +837,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             true
         } catch (e: Exception) {
             Log.w(TAG, "grantRuntimePermission IPC failed for $packageName/$permission, falling back", e)
-            ShellExecutor.execCode("pm", "grant", packageName, permission) == 0
+            ShellExecutor.execCode("pm", "grant", "--user", callingUserId().toString(), packageName, permission) == 0
         }
     }
 }

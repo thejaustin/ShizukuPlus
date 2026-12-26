@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import rikka.shizuku.server.util.PermissionSnapshot
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -49,10 +48,7 @@ class SilentInstallGrantTest {
             val args = firstArg<Array<String>>()
             events += args.joinToString(" ")
             val out = if ("install-create" in args) "Success: created install session [7]\n" else "Success\n"
-            mockk<Process>(relaxed = true).also { p ->
-                every { p.inputStream } returns ByteArrayInputStream(out.toByteArray())
-                every { p.waitFor() } returns 0
-            }
+            FakeProcess(output = out)
         }
         mockkStatic(Runtime::class)
         every { Runtime.getRuntime() } returns runtime
@@ -125,7 +121,7 @@ class SilentInstallGrantTest {
 
     @Test
     fun `PackageGovernor installApk does not grant every permission`() {
-        assertTrue(PackageGovernorPlusImpl { true }.installApk("/storage/emulated/0/Download/app.apk"))
+        assertTrue(PackageGovernorPlusImpl({ true }) { mockk() }.installApk("/storage/emulated/0/Download/app.apk"))
         assertEquals(listOf("pm install --user 0 /storage/emulated/0/Download/app.apk"), commands)
         assertEquals(emptyList(), grants)
     }
@@ -190,7 +186,7 @@ class SilentInstallGrantTest {
         val runtime = Runtime.getRuntime()
         every { runtime.exec(match<Array<String>> { "install-commit" in it }) } answers {
             events += firstArg<Array<String>>().joinToString(" ")
-            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns 1 }
+            FakeProcess(1)
         }
         val patcher = ApkPatcherImpl({ true }, { true })
         sessionsOf(patcher)[PKG] = listOf("/nonexistent/${PKG}_orig_base.apk")
@@ -224,7 +220,7 @@ class SilentInstallGrantTest {
         every { runtime.exec(match<Array<String>> { "install-commit" in it }) } answers {
             events += firstArg<Array<String>>().joinToString(" ")
             val code = if (failCommit) 1 else 0
-            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns code }
+            FakeProcess(code)
         }
         val first = ApkPatcherImpl({ true }, { true }, tempDir)
         sessionsOf(first)[PKG] = listOf(origApk.absolutePath)
@@ -300,12 +296,12 @@ class SilentInstallGrantTest {
         every { runtime.exec(match<Array<String>> { it.size >= 2 && it[0] == "pm" && it[1] == "grant" }) } answers {
             events += firstArg<Array<String>>().joinToString(" ")
             val code = if (failCameraGrant) 1 else 0
-            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns code }
+            FakeProcess(code)
         }
         every { runtime.exec(match<Array<String>> { "install-commit" in it }) } answers {
             events += firstArg<Array<String>>().joinToString(" ")
             installed = true
-            mockk<Process>(relaxed = true).also { p -> every { p.waitFor() } returns 0 }
+            FakeProcess(0)
         }
         every { Android17Compat.getPackageInfo(PKG, any(), any()) } answers {
             PackageInfo().apply {

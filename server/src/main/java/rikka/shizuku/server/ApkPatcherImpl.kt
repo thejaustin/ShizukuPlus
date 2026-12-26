@@ -200,49 +200,6 @@ class ApkPatcherImpl private constructor(
     // Primary path for uninstalling during APK patching without wiping app data.
     private fun uninstallKeepData(packageName: String, userId: Int): Boolean {
         if (BootCriticalPackages.refuse(TAG, "uninstallKeepData", packageName, userId)) return false
-        try {
-            val pm = packageManagerService() ?: error("no package service")
-            val latch = CountDownLatch(1)
-            var result = -1
-            // Parcel.writeStrongBinder() requires a real android.os.Binder — Proxy.newProxyInstance
-            // implementing IBinder can't be marshaled cross-process and causes the call to throw.
-            // IPackageDeleteObserver: packageDeleted(String packageName, int returnCode) at FIRST_CALL_TRANSACTION.
-            val observer = object : android.os.Binder() {
-                init { attachInterface(null, "android.content.pm.IPackageDeleteObserver") }
-                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                    return when (code) {
-                        IBinder.FIRST_CALL_TRANSACTION -> {
-                            data.enforceInterface("android.content.pm.IPackageDeleteObserver")
-                            data.readString() // packageName (unused)
-                            result = data.readInt()
-                            latch.countDown()
-                            reply?.writeNoException()
-                            true
-                        }
-                        else -> super.onTransact(code, data, reply, flags)
-                    }
-                }
-            }
-            val invoked = pm.javaClass.methods
-                .filter { it.name == "deletePackageAsUser" }
-                .any { m ->
-                    runCatching {
-                        val DELETE_KEEP_DATA = 1
-                        when (m.parameterTypes.size) {
-                            4 -> m.invoke(pm, packageName, observer, userId, DELETE_KEEP_DATA)
-                            5 -> m.invoke(pm, packageName, null, observer, userId, DELETE_KEEP_DATA)
-                            else -> return@any false
-                        }
-                        true
-                    }.getOrDefault(false)
-                }
-            if (invoked) {
-                latch.await(30, TimeUnit.SECONDS)
-                return result == 1 // DELETE_SUCCEEDED
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "uninstallKeepData IPC failed for $packageName, falling back to exec", e)
-        }
         return ShellExecutor.execCode("pm", "uninstall", "--user", userId.toString(), "-k", packageName) == 0
     }
 

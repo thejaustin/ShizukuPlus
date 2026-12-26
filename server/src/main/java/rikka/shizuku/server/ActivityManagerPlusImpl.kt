@@ -13,6 +13,25 @@ import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.ShellExecutor
 
+/**
+ * [binder] as the AIDL interface [descriptor]. Reflective calls check parameter types, so a bare
+ * Binder passed as an observer is rejected before it reaches system_server.
+ */
+internal fun asAidlInterface(descriptor: String, binder: IBinder): Any =
+    Class.forName("$descriptor\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)!!
+
+/** IPackageManager.clearApplicationUserData; some Android 17 builds added a trailing keep-state flag. */
+internal fun invokeClearUserData(packageManager: Any, packageName: String, observer: IBinder, userId: Int) {
+    val method = packageManager.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
+        ?: error("clearApplicationUserData not found")
+    val wrapped = asAidlInterface("android.content.pm.IPackageDataObserver", observer)
+    if (method.parameterCount == 4) {
+        method.invoke(packageManager, packageName, wrapped, userId, false)
+    } else {
+        method.invoke(packageManager, packageName, wrapped, userId)
+    }
+}
+
 /** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IActivityManagerPlus.Stub() {
 
@@ -60,7 +79,8 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     override fun deepForceStop(packageName: String?): Boolean {
         if (packageName == null) return false
         return try {
-            ActivityManagerApis.forceStopPackageNoThrow(packageName, callingUserId())
+            // Not the NoThrow form, which reported success whatever happened.
+            ActivityManagerApis.forceStopPackage(packageName, callingUserId())
             true
         } catch (e: Exception) {
             Log.w(TAG, "deepForceStop failed for $packageName", e)
@@ -195,6 +215,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
             )
             if (provider != null) {
                 val extras = Bundle().apply { putString("value", limit.toString()) }
+                extras.putInt("_user", userId)
                 IContentProviderUtils.callCompat(provider, null, "settings", "PUT_global", "max_phantom_processes", extras)
             }
         } catch (_: Exception) {}
@@ -226,7 +247,10 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         return ShellExecutor.exec("ps", "-A", "-o", "NAME,RSS,PID").lines()
     }
 
-    private fun createPackageDataObserver(latch: java.util.concurrent.CountDownLatch): IBinder {
+    private fun createPackageDataObserver(
+        latch: java.util.concurrent.CountDownLatch,
+        succeeded: java.util.concurrent.atomic.AtomicBoolean,
+    ): IBinder {
         // Parcel.writeStrongBinder() requires a real android.os.Binder subclass — a
         // Proxy.newProxyInstance implementing IBinder cannot be marshaled cross-process and
         // causes the pm IPC call to throw, silently always falling through to the exec fallback.
@@ -237,6 +261,8 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
                 return when (code) {
                     IBinder.FIRST_CALL_TRANSACTION -> { // onRemoveCompleted(String packageName, boolean succeeded)
                         data.enforceInterface("android.content.pm.IPackageDataObserver")
+                        data.readString() // packageName (unused)
+                        succeeded.set(data.readInt() != 0)
                         latch.countDown()
                         reply?.writeNoException()
                         true
@@ -250,27 +276,30 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     override fun clearAppCache(packageName: String?): Boolean {
         if (packageName == null) return false
         val userId = callingUserId()
-        // Primary: IPackageManager.deleteApplicationCacheFilesAsUser with a blocking observer
+        // Primary: IPackageManager.deleteApplicationCacheFilesAsUser with a blocking observer.
+        // Without INTERNAL_DELETE_CACHE_FILES (the shell has none) the system ignores the call, so
+        // this only succeeds on a root server.
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = java.util.concurrent.CountDownLatch(1)
-            val observer = createPackageDataObserver(latch)
+            val succeeded = java.util.concurrent.atomic.AtomicBoolean(false)
+            val observer = asAidlInterface(
+                "android.content.pm.IPackageDataObserver",
+                createPackageDataObserver(latch, succeeded)
+            )
+            // Only the AsUser form: the other one clears the server's own user.
             val method = pm.javaClass.methods.firstOrNull { it.name == "deleteApplicationCacheFilesAsUser" }
-                ?: pm.javaClass.methods.firstOrNull { it.name == "deleteApplicationCacheFiles" }
-                ?: error("deleteApplicationCacheFiles[AsUser] not found")
-            if (method.parameterCount == 3) {
-                method.invoke(pm, packageName, observer, userId)
-            } else {
-                method.invoke(pm, packageName, observer)
-            }
-            latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
-            return true
+                ?: error("deleteApplicationCacheFilesAsUser not found")
+            method.invoke(pm, packageName, userId, observer)
+            // No shell fallback after a timeout: "pm clear --cache-only" waits on the same observer.
+            return latch.await(5, java.util.concurrent.TimeUnit.SECONDS) && succeeded.get()
         } catch (e: Exception) {
             Log.w(TAG, "clearAppCache IPC failed for $packageName, falling back to exec", e)
         }
-        // Fallback: pm clear-cache (Android 13+) — targets the specific package
+        // Fallback: pm clear --cache-only (Android 14+). Older pm has no such option.
+        if (android.os.Build.VERSION.SDK_INT < 34) return false
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        return ShellExecutor.execBool("pm", "clear-cache", "--user", callingUserId().toString(), packageName)
+        return ShellExecutor.execBool("pm", "clear", "--user", userId.toString(), "--cache-only", packageName)
     }
 
     override fun clearAppData(packageName: String?): Boolean {
@@ -283,12 +312,10 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = java.util.concurrent.CountDownLatch(1)
-            val observer = createPackageDataObserver(latch)
-            val method = pm.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
-                ?: error("clearApplicationUserData not found")
-            method.invoke(pm, packageName, observer, userId)
-            // false when the wipe did not finish in time, rather than reporting success
-            return latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            val succeeded = java.util.concurrent.atomic.AtomicBoolean(false)
+            invokeClearUserData(pm, packageName, createPackageDataObserver(latch, succeeded), userId)
+            // false when the wipe did not finish in time or failed, rather than reporting success
+            return latch.await(30, java.util.concurrent.TimeUnit.SECONDS) && succeeded.get()
         } catch (e: Exception) {
             Log.w(TAG, "clearAppData IPC failed for $packageName, falling back to exec", e)
         }

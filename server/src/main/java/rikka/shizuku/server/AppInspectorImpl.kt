@@ -27,6 +27,7 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
 
     companion object {
         private const val TAG = "AppInspector"
+        private const val LOGCAT_TIMESTAMP_LENGTH = 18 // "MM-DD HH:MM:SS.mmm"
 
         private fun activityManagerService(): Any? = try {
             val binder = ServiceManager.getService("activity") ?: return null
@@ -68,7 +69,25 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
         // On Android ≤ 11, shell uid can call it without BACKUP permission because it was
         // designed for ADB (which already holds elevated trust). Android 12+ tightened this.
         // Output is a raw ADB backup stream: "ANDROID BACKUP" header + gzip-compressed tar.
+        // As the contract says: from Android 12 the stream would come back without the app's data.
+        if (android.os.Build.VERSION.SDK_INT >= 31) return null
         return pipeProcess("bu", "backup", "-noapk", packageName)
+    }
+
+    // android.os.RemoteCallback is hidden from the SDK.
+    private fun remoteCallback(done: java.util.concurrent.CountDownLatch): Any {
+        val listenerClass = Class.forName("android.os.RemoteCallback\$OnResultListener")
+        val listener = java.lang.reflect.Proxy.newProxyInstance(
+            listenerClass.classLoader, arrayOf(listenerClass)
+        ) { proxy, method, args ->
+            when (method.name) {
+                "onResult" -> { done.countDown(); null }
+                "equals" -> proxy === args?.get(0)
+                "hashCode" -> System.identityHashCode(proxy)
+                else -> "RemoteCallbackListener"
+            }
+        }
+        return Class.forName("android.os.RemoteCallback").getConstructor(listenerClass).newInstance(listener)
     }
 
     override fun dumpHeap(pid: Int, destPath: String?): Boolean {
@@ -86,19 +105,26 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
                 ParcelFileDescriptor.MODE_TRUNCATE
             )
             pfd.use {
+                // The dump is written asynchronously; the callback says when the file is complete.
+                val done = java.util.concurrent.CountDownLatch(1)
+                val callback = remoteCallback(done)
                 val invoked = am.javaClass.methods.filter { it.name == "dumpHeap" }.any { m ->
                     runCatching {
                         // Param-count dispatch across API 26-35 variants:
                         // (String, int, boolean, String, PFD, RemoteCallback) — API 26-28
                         // (String, int, boolean, boolean, boolean, String, PFD, RemoteCallback) — API 29+
+                        // (..., boolean, String dumpBitmaps, String path, PFD, RemoteCallback) — newest
                         when (m.parameterTypes.size) {
-                            6 -> { m.invoke(am, pid.toString(), -1, true, destPath, pfd, null); true }
-                            8 -> { m.invoke(am, pid.toString(), -1, true, false, false, destPath, pfd, null); true }
+                            6 -> { m.invoke(am, pid.toString(), -1, true, destPath, pfd, callback); true }
+                            8 -> { m.invoke(am, pid.toString(), -1, true, false, false, destPath, pfd, callback); true }
+                            9 -> { m.invoke(am, pid.toString(), -1, true, false, false, null, destPath, pfd, callback); true }
                             else -> false
                         }
                     }.getOrDefault(false)
                 }
-                if (invoked) return destFile.exists() && destFile.length() > 0
+                if (invoked) {
+                    return done.await(60, java.util.concurrent.TimeUnit.SECONDS) && destFile.length() > 0
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "dumpHeap IPC failed for pid=$pid, falling back to exec", e)
@@ -129,9 +155,12 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
                         .takeLast(lines)
                         .joinToString("\n")
                 } else {
-                    val pidArgs = pids.flatMap { listOf("--pid=$it") }
-                    val cmd = (listOf("logcat", "-d", "-t", lines.toString()) + pidArgs).toTypedArray()
-                    ShellExecutor.exec(*cmd)
+                    // logcat takes one --pid per run: read each, then merge on the timestamp.
+                    pids.flatMap { ShellExecutor.exec("logcat", "-d", "-t", lines.toString(), "--pid=$it").lines() }
+                        .filter { it.isNotEmpty() && !it.startsWith("-----") }
+                        .sortedBy { it.take(LOGCAT_TIMESTAMP_LENGTH) }
+                        .takeLast(lines)
+                        .joinToString("\n")
                 }
             }
         } catch (_: Exception) { "" }
@@ -198,7 +227,7 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
 
     override fun callContentProvider(uri: String?, method: String?, arg: String?): Bundle {
         val result = Bundle()
-        if (uri.isNullOrBlank() || !uri.startsWith("content://")) return result
+        if (uri == null || !ProviderUri.staysInUser(uri)) return result
         // Primary: direct IContentProvider.call() via Binder — no exec needed
         if (!method.isNullOrBlank()) {
             try {
@@ -216,7 +245,8 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
             }
         }
         // Fallback: content call exec
-        val cmd = mutableListOf("content", "call", "--uri", uri)
+        // --user: without it "content" talks to the owner's providers.
+        val cmd = mutableListOf("content", "call", "--uri", uri, "--user", callingUserId().toString())
         if (!method.isNullOrBlank()) { cmd += listOf("--method", method) }
         if (!arg.isNullOrBlank()) { cmd += listOf("--arg", arg) }
         val output = ShellExecutor.exec(*cmd.toTypedArray())
@@ -232,8 +262,8 @@ class AppInspectorImpl(private val allowed: java.util.function.BooleanSupplier) 
     }
 
     override fun queryContentProvider(uri: String?, projection: String?): List<Bundle> {
-        if (uri.isNullOrBlank() || !uri.startsWith("content://")) return emptyList()
-        val cmd = mutableListOf("content", "query", "--uri", uri)
+        if (uri == null || !ProviderUri.staysInUser(uri)) return emptyList()
+        val cmd = mutableListOf("content", "query", "--uri", uri, "--user", callingUserId().toString())
         if (!projection.isNullOrBlank()) { cmd += listOf("--projection", projection) }
         val output = ShellExecutor.exec(*cmd.toTypedArray())
         // Each row: "Row: N col1=val1, col2=val2, ..."

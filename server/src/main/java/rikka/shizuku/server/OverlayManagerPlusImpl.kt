@@ -11,6 +11,7 @@ import rikka.shizuku.server.overlay.OverlayEntry
 import rikka.shizuku.server.overlay.ResourceOverlayEngine
 import rikka.shizuku.server.overlay.SystemOverlayBackend
 import rikka.shizuku.server.util.OsUtils
+import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.ShellExecutor
 
 /**
@@ -45,6 +46,7 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
     companion object {
         private const val TAG = "OverlayManagerPlus"
         private const val OVERLAY_SERVICE = "overlay"
+        private val RESOURCE_NAME = Regex("[A-Za-z0-9_.]+:[a-z]+/[A-Za-z0-9_.]+")
 
         /** True on Samsung devices running One UI 7+ (Android 15 / API 35+). */
         private fun isSamsungOneUI7Plus(): Boolean =
@@ -137,9 +139,8 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
                 val method = service.javaClass.getMethod(
                     "setEnabled", String::class.java, Boolean::class.java, Int::class.java
                 )
-                method.invoke(service, packageName, enabled, userId)
-                Log.i(TAG, "setOverlayEnabled: setEnabled() reflection succeeded")
-                succeeded = true
+                // False is a refusal, not an exception.
+                succeeded = method.invoke(service, packageName, enabled, userId) != false
             } catch (e: Exception) {
                 Log.w(TAG, "setOverlayEnabled: setEnabled() reflection failed — ${e.message}")
             }
@@ -206,7 +207,10 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
         // On Samsung One UI 7+, bypass the mandatory theme setup wizard by writing
         // current_sec_active_themepackage right after a successful enable. Use the caller's
         // package name when available (Hex Installer), falling back to the overlay package.
-        if (succeeded && enabled && isSamsungOneUI7Plus()) {
+        // Only when no theme is recorded: this used to replace the user's real theme entry.
+        if (succeeded && enabled && isSamsungOneUI7Plus() &&
+            ShellExecutor.exec("settings", "get", "system", "current_sec_active_themepackage").let { it.isEmpty() || it == "null" }
+        ) {
             val callerPkg = getPackageNameForUid(callingUid) ?: packageName
             Log.d(TAG, "setOverlayEnabled: auto-setting active theme package → $callerPkg")
             setActiveThemePackage(callerPkg)
@@ -237,9 +241,7 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
                     null
                 }
                 if (method != null) {
-                    method.invoke(service, packageName, userId)
-                    Log.i(TAG, "setHighestPriority: reflection succeeded")
-                    return true
+                    if (method.invoke(service, packageName, userId) != false) return true
                 }
             }
         } catch (e: Exception) {
@@ -247,7 +249,7 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
         }
 
         // --- Fallback path: cmd overlay ---
-        val ok = runOverlayCmd("set-priority", packageName, "highest")
+        val ok = runOverlayCmd("set-priority", "--user", userId.toString(), packageName, "highest")
         if (ok) Log.i(TAG, "setHighestPriority: cmd overlay fallback succeeded")
         else Log.e(TAG, "setHighestPriority: both reflection and cmd overlay failed for $packageName")
         return ok
@@ -478,9 +480,8 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
     override fun prepareShadowMount(callingPackage: String?, partition: String?): Boolean {
         if (callingPackage == null || partition == null) return false
         Log.i(TAG, "Ghost Bridge: Preparing shadow mount for partition=$partition requested by $callingPackage")
-        // Mock success for Ghost Bridge emulation.
-        // Actual overlay logic requires root/Magisk to mount OverlayFS.
-        return true
+        // Mounting an OverlayFS needs root and isn't built; saying otherwise misled callers.
+        return false
     }
 
     // -------------------------------------------------------------------------
@@ -508,5 +509,12 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
             Log.e(TAG, "setActiveThemePackage: failed for ${packageName ?: "(cleared)"}")
         }
         return ok
+    }
+
+    override fun lookupResource(packageName: String?, resourceName: String?): String? {
+        if (packageName == null || !InputValidationUtils.isValidPackageName(packageName)) return null
+        if (resourceName == null || !RESOURCE_NAME.matches(resourceName)) return null
+        val userId = UserHandleCompat.getUserId(Binder.getCallingUid()).toString()
+        return ShellExecutor.exec("cmd", "overlay", "lookup", "--user", userId, packageName, resourceName).ifEmpty { null }
     }
 }

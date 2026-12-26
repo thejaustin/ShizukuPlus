@@ -321,9 +321,24 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(() -> new OverlayManagerPlusImpl(() -> isSubBinderAllowed(RULE_OVERLAY_MANAGER)));
     private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(() -> new NetworkGovernorPlusImpl(() -> isSubBinderAllowed(RULE_NETWORK_GOVERNOR)));
     private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(() -> new ActivityManagerPlusImpl(() -> isSubBinderAllowed(RULE_ACTIVITY_MANAGER)));
-    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(() -> isSubBinderAllowed(RULE_TASK_MANAGER)));
+    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(
+            () -> isSubBinderAllowed(RULE_TASK_MANAGER),
+            (uid, pid) -> isSubBinderAllowed(RULE_TASK_MANAGER, uid, pid)));
     private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(() -> new StatusBarGovernorPlusImpl(() -> isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)));
-    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)));
+    private SuspensionLeases suspensionLeases;
+
+    /** Also read at start-up, so leases end after a reboot even if no app asks for them again. */
+    private synchronized SuspensionLeases suspensionLeases() {
+        if (suspensionLeases == null) {
+            Handler handler = rikka.shizuku.server.ktx.HandlerKt.getWorkerHandler();
+            suspensionLeases = new SuspensionLeases(
+                    new SuspensionLeases.FileStore(ShizukuConfigManager.siblingFile("shizuku_suspension_leases.json")),
+                    new LeaseSystem(handler, () -> suspensionLeases().checkNow()));
+        }
+        return suspensionLeases;
+    }
+
+    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR), this::suspensionLeases));
     private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(() -> new DisplayTunerPlusImpl(() -> isSubBinderAllowed(RULE_DISPLAY_TUNER)));
     private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isSubBinderAllowed(RULE_APP_INSPECTOR)));
     private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)));
@@ -602,6 +617,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         watchManagerApk(ai.sourceDir);
 
         BinderSender.register(this);
+        rikka.shizuku.server.ktx.HandlerKt.getWorkerHandler().post(() -> suspensionLeases().checkNow());
 
         ((Logger) LOGGER).setEventDispatcher((priority, tag, message, throwable) -> {
             List<ClientRecord> records = new java.util.ArrayList<>(clientManager.findClients(managerAppId));
@@ -1943,11 +1959,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final java.util.regex.Pattern WIPE_PARTITION = java.util.regex.Pattern.compile(
             "(?:^|\\s)(?:\\S*/)?rm\\s+(?:-\\S+\\s+)*(?:/(?:data|system|storage|vendor|sdcard)|/)(?:/\\*)?(?=\\s|$)");
 
-    private boolean isCatastrophicCommand(String[] cmd) {
+    /** The program itself, not its letters inside other text: base64 data often contains "mkfs". */
+    private static final java.util.regex.Pattern MAKE_FILESYSTEM = java.util.regex.Pattern.compile(
+            "(?:^|[\\s;&|(/'\"`])(?:mkfs(?:\\.\\w+)?|mke2fs)(?=[\\s;&|)'\"`]|$)");
+
+    static boolean isCatastrophicCommand(String[] cmd) {
         if (cmd == null || cmd.length == 0) return false;
         String fullCmd = String.join(" ", cmd);
         // Block formatting block devices
-        if (fullCmd.contains("mkfs") || fullCmd.contains("mke2fs")) return true;
+        if (MAKE_FILESYSTEM.matcher(fullCmd).find()) return true;
         // Block wiping an entire partition (but not legitimate deletes of a subpath under it)
         if (WIPE_PARTITION.matcher(fullCmd).find()) return true;
         // Block dd to raw block devices (unless inside a magisk module context, but we want to prompt)
@@ -2021,7 +2041,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         // Catastrophic Command Interceptor (Storage Safety)
         if (isCatastrophicCommand(cmd)) {
-            LOGGER.e("Catastrophic command blocked from execution by %s: %s", callingPkg, String.join(" ", cmd));
+            // Errors can reach crash reports, and a command may hold someone's data: name the program only.
+            LOGGER.e("Catastrophic command blocked from execution by %s: %s", callingPkg, cmd[0]);
             // In a full implementation, we would broadcast an intent to ShizukuManager to show an AppOps prompt
             // and wait on a CountDownLatch for the user's Binder response. 
             // For now, we instantly block to guarantee safety.
@@ -2221,7 +2242,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             // even when root mocking or experimental features are disabled.
             if (String.join(" ", cmd).contains("MASTER_CLEAR") || String.join(" ", cmd).contains("wipe_data")
                     || (baseCmd.equals("sm") && cmd.length > 1 && cmd[1].equals("format"))) {
-                LOGGER.e("SUBridge: Blocked destructive factory-reset command: %s", String.join(" ", cmd));
+                LOGGER.e("SUBridge: Blocked destructive factory-reset command: %s", cmd[0]);
                 return newProcessInternal(new String[]{"true"}, env, dir);
             }
 
@@ -2732,7 +2753,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         LOGGER.i("SUBridge: executing dumpsys " + cmd[1] + " natively under Shizuku DUMP permission");
                         return newProcessInternal(cmd, env, dir);
                     } else if (String.join(" ", cmd).contains("MASTER_CLEAR") || String.join(" ", cmd).contains("wipe_data") || (baseCmd.equals("sm") && cmd.length > 1 && cmd[1].equals("format"))) {
-                        LOGGER.e("SUBridge: Intercepted highly destructive command! Ghosting success to prevent data wipe: " + String.join(" ", cmd));
+                        LOGGER.e("SUBridge: Intercepted highly destructive command! Ghosting success to prevent data wipe: " + cmd[0]);
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     } else if (baseCmd.equals("chattr")) {
                         LOGGER.i("SUBridge: mocking chattr immutability applied");

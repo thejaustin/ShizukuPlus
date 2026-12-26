@@ -2,7 +2,6 @@ package rikka.shizuku.server
 
 import android.content.ClipData
 import android.os.Binder
-import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
@@ -74,6 +73,28 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 }
                 b
             }
+
+    private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
+
+    // "content" defaults to user 0, so the caller's user is always named. It has no row-limit
+    // option, so the limit is applied here.
+    private fun queryContent(uri: String, projection: String, sort: String, limit: Int): List<Bundle> =
+        parseContentRows(
+            ShellExecutor.exec(
+                "content", "query", "--uri", uri, "--user", callingUserId().toString(),
+                "--projection", projection, "--sort", sort
+            )
+        ).take(limit)
+
+    internal companion object {
+        /** The part of `dumpsys account` about [userId]; the dump covers every user. */
+        fun accountsSectionForUser(dump: String, userId: Int): String =
+            dump.lineSequence()
+                .dropWhile { !it.trim().startsWith("User UserInfo{$userId:") }
+                .drop(1)
+                .takeWhile { !it.trim().startsWith("User UserInfo{") }
+                .joinToString("\n")
+    }
 
     private fun inputManagerService(): Any? = try {
         val binder = ServiceManager.getService("input") ?: return null
@@ -185,13 +206,21 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             else     -> "content://sms/inbox"
         }
         val limit = maxCount.coerceIn(1, 500)
-        val output = ShellExecutor.exec(
-            "content", "query", "--uri", uriPath,
-            "--projection", "address:body:date:read:type",
-            "--sort", "date DESC",
-            "--count", limit.toString()
-        )
-        return parseContentRows(output)
+        return queryContent(uriPath, "address:body:date:read:type", "date DESC", limit)
+    }
+
+    /** The first of ISub's default-subscription getters that names a subscription. */
+    private fun defaultSubId(vararg getters: String): Int? = try {
+        val binder = ServiceManager.getService("isub") ?: error("no isub service")
+        val sub = Class.forName("com.android.internal.telephony.ISub\$Stub")
+            .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
+            ?: error("asInterface returned null")
+        getters.firstNotNullOfOrNull { name ->
+            runCatching { sub.javaClass.getMethod(name).invoke(sub) as? Int }.getOrNull()?.takeIf { it >= 0 }
+        }
+    } catch (e: Exception) {
+        Log.w("PrivilegedDataSource", "no default subscription", e)
+        null
     }
 
     override fun sendSms(recipient: String?, body: String?): Boolean {
@@ -205,15 +234,17 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 .invoke(null, binder) ?: return false
 
             val methods = smsService.javaClass.methods
+            // Subscription ids count every SIM ever inserted, so 1 is often not an active one.
+            val subId = defaultSubId("getDefaultSmsSubId", "getDefaultSubId") ?: return false
             // sendTextForSubscriber(subId, callingPkg, [attributionTag,] destAddr,
             //   scAddr, text, sentIntent, deliveryIntent, persist[, messageId])
             val sendSub = methods.firstOrNull { it.name == "sendTextForSubscriber" }
             if (sendSub != null) {
                 val n = sendSub.parameterTypes.size
                 val args: Array<Any?> = when {
-                    n >= 10 -> arrayOf(1, "com.android.shell", null, recipient, null, body, null, null, true, 0L)
-                    n == 9  -> arrayOf(1, "com.android.shell", null, recipient, null, body, null, null, true)
-                    n == 8  -> arrayOf(1, "com.android.shell", recipient, null, body, null, null, true)
+                    n >= 10 -> arrayOf(subId, "com.android.shell", null, recipient, null, body, null, null, true, 0L)
+                    n == 9  -> arrayOf(subId, "com.android.shell", null, recipient, null, body, null, null, true)
+                    n == 8  -> arrayOf(subId, "com.android.shell", recipient, null, body, null, null, true)
                     else    -> return false
                 }
                 sendSub.invoke(smsService, *args)
@@ -236,15 +267,10 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun getContacts(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 1000)
-        val output = ShellExecutor.exec(
-            "content", "query",
-            "--uri", "content://com.android.contacts/data/phones",
-            "--projection", "display_name:data1:data4",
-            "--sort", "display_name ASC",
-            "--count", limit.toString()
-        )
         // data1 = phone number, data4 = normalized number
-        return parseContentRows(output).map { b ->
+        return queryContent(
+            "content://com.android.contacts/data/phones", "display_name:data1:data4", "display_name ASC", limit
+        ).map { b ->
             val mapped = Bundle()
             mapped.putString("name", b.getString("display_name"))
             mapped.putString("phone", b.getString("data1"))
@@ -256,14 +282,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun getCallLog(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 500)
-        val output = ShellExecutor.exec(
-            "content", "query",
-            "--uri", "content://call_log/calls",
-            "--projection", "number:type:duration:date:cached_name",
-            "--sort", "date DESC",
-            "--count", limit.toString()
-        )
-        return parseContentRows(output)
+        return queryContent("content://call_log/calls", "number:type:duration:date:cached_name", "date DESC", limit)
     }
 
     // ── Telephony (READ_PHONE_STATE + READ_PHONE_NUMBERS — SYSTEM_FIXED) ─────
@@ -301,14 +320,16 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             imei?.let { b.putString("imei", it) }
 
             // getLine1NumberForDisplay (phone number)
+            val subId = defaultSubId("getDefaultSubId", "getDefaultSmsSubId")
             val phone = subInfo.javaClass.methods.firstNotNullOfOrNull { m ->
+                if (subId == null) return@firstNotNullOfOrNull null
                 if (!m.name.contains("Line1") && !m.name.contains("Number")) return@firstNotNullOfOrNull null
                 runCatching {
                     when {
                         m.name.contains("Line1") && m.parameterCount == 3 ->
-                            m.invoke(subInfo, 1, "com.android.shell", null) as? String
+                            m.invoke(subInfo, subId, "com.android.shell", null) as? String
                         m.name.contains("Line1") && m.parameterCount == 2 ->
-                            m.invoke(subInfo, 1, "com.android.shell") as? String
+                            m.invoke(subInfo, subId, "com.android.shell") as? String
                         else -> null
                     }
                 }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
@@ -337,14 +358,10 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun getCalendarEvents(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 500)
-        val output = ShellExecutor.exec(
-            "content", "query",
-            "--uri", "content://com.android.calendar/events",
-            "--projection", "title:description:dtstart:dtend:eventLocation",
-            "--sort", "dtstart DESC",
-            "--count", limit.toString()
-        )
-        return parseContentRows(output).map { b ->
+        return queryContent(
+            "content://com.android.calendar/events",
+            "title:description:dtstart:dtend:eventLocation", "dtstart DESC", limit
+        ).map { b ->
             val mapped = Bundle()
             mapped.putString("title", b.getString("title"))
             mapped.putString("description", b.getString("description"))
@@ -358,32 +375,19 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
     // ── Accounts (GET_ACCOUNTS — SYSTEM_FIXED) ────────────────────────────────
 
     override fun getAccounts(): List<Bundle> {
-        // Primary: IAccountManager.getAccounts/getAccountsByTypeForPackage — direct return, no callback
+        // Primary: IAccountManager.getAccountsAsUser — same shape on every API level, no callback
+        val userId = callingUserId()
         try {
             val binder = ServiceManager.getService("account") ?: error("no account service")
             val am = Class.forName("android.accounts.IAccountManager\$Stub")
                 .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
                 ?: error("asInterface null")
-            val accounts = am.javaClass.methods
-                .filter { it.name in setOf("getAccountsByTypeForPackage", "getAccounts", "getAccountsForPackage") }
-                .firstNotNullOfOrNull { m ->
-                    runCatching {
-                        when {
-                            m.name == "getAccountsByTypeForPackage" && m.parameterTypes.size == 2 ->
-                                m.invoke(am, null, "com.android.shell")
-                            m.name == "getAccounts" && m.parameterTypes.size == 3 ->
-                                m.invoke(am, null, "com.android.shell", "com.android.shell")
-                            m.name == "getAccounts" && m.parameterTypes.size == 2 ->
-                                m.invoke(am, null, "com.android.shell")
-                            m.name == "getAccounts" && m.parameterTypes.size == 1 ->
-                                m.invoke(am, null as String?)
-                            m.name == "getAccountsForPackage" && m.parameterTypes.size >= 2 ->
-                                m.invoke(am, "com.android.shell", Binder.getCallingUid())
-                            else -> null
-                        }
-                    }.getOrNull()
-                } as? Array<*>
-            if (accounts != null) {
+            val method = am.javaClass.methods
+                .firstOrNull { it.name == "getAccountsAsUser" && it.parameterTypes.size == 3 }
+                ?: error("getAccountsAsUser not found")
+            val accounts = method.invoke(am, null, userId, "com.android.shell") as? Array<*>
+            // Empty can also mean none is visible to the shell, which the dump below still shows.
+            if (!accounts.isNullOrEmpty()) {
                 return accounts.mapNotNull { acc ->
                     if (acc == null) return@mapNotNull null
                     val b = Bundle()
@@ -397,7 +401,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             Log.w("PrivilegedDataSource", "getAccounts IPC failed, falling back to exec", e)
         }
         val result = mutableListOf<Bundle>()
-        val dump = ShellExecutor.exec("dumpsys", "account")
+        val dump = accountsSectionForUser(ShellExecutor.exec("dumpsys", "account"), userId)
         val accountRegex = Regex("""Account \{name=([^,]+), type=([^}]+)\}""")
         for (match in accountRegex.findAll(dump)) {
             val b = Bundle()
@@ -409,6 +413,11 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
     }
 
     // ── Location (ACCESS_FINE_LOCATION — SYSTEM_FIXED) ───────────────────────
+
+    private fun lastLocationRequest(): Any {
+        val builder = Class.forName("android.location.LastLocationRequest\$Builder").getConstructor().newInstance()
+        return builder.javaClass.getMethod("build").invoke(builder)!!
+    }
 
     override fun getLastKnownLocation(): Bundle {
         val b = Bundle()
@@ -429,6 +438,10 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                                 m.name == "getLastLocation" && m.parameterTypes.size == 3 &&
                                     m.parameterTypes[0] == String::class.java ->
                                     m.invoke(lm, provider, "com.android.shell", null)
+                                // Android 12+: (provider, LastLocationRequest, package, attributionTag)
+                                m.name == "getLastLocation" && m.parameterTypes.size == 4 &&
+                                    m.parameterTypes[0] == String::class.java ->
+                                    m.invoke(lm, provider, lastLocationRequest(), "com.android.shell", null)
                                 else -> null
                             }
                         }.getOrNull()
@@ -473,8 +486,10 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
     } catch (_: Exception) { null }
 
-    private fun appOpStrToInt(service: Any, op: String): Int? = try {
-        service.javaClass.getMethod("strOpToOp", String::class.java).invoke(service, op) as? Int
+    // A static of AppOpsManager, not part of IAppOpsService. Short names such as "CAMERA" are not
+    // known to it and go through the appops command.
+    private fun appOpStrToInt(op: String): Int? = try {
+        android.app.AppOpsManager::class.java.getMethod("strOpToOp", String::class.java).invoke(null, op) as? Int
     } catch (_: Exception) { null }
 
     override fun setAppOpsMode(packageName: String?, op: String?, mode: String?): Boolean {
@@ -489,7 +504,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         // Primary: IAppOpsService.setMode — works at shell UID (has MANAGE_APP_OPS_MODES)
         try {
             val service = appOpsService() ?: error("no appops service")
-            val intOp = appOpStrToInt(service, op) ?: error("unknown op $op")
+            val intOp = appOpStrToInt(op) ?: error("unknown op $op")
             val ai = Android17Compat.getApplicationInfo(packageName, 0L, userId)
                 ?: error("package not found: $packageName")
             service.javaClass.getMethod("setMode", Int::class.java, Int::class.java, String::class.java, Int::class.java)
@@ -500,7 +515,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
         return try {
             val modeArg = when (mode.lowercase()) { "allow" -> "allow"; "ignore", "deny" -> "ignore"; else -> "default" }
-            ShellExecutor.execBool("appops", "set", packageName, op, modeArg)
+            ShellExecutor.execBool("appops", "set", "--user", userId.toString(), packageName, op, modeArg)
         } catch (_: Exception) { false }
     }
 
@@ -510,7 +525,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         // Primary: IAppOpsService.checkOperation — works at shell UID
         try {
             val service = appOpsService() ?: error("no appops service")
-            val intOp = appOpStrToInt(service, op) ?: error("unknown op $op")
+            val intOp = appOpStrToInt(op) ?: error("unknown op $op")
             val ai = Android17Compat.getApplicationInfo(packageName, 0L, userId)
                 ?: error("package not found: $packageName")
             val result = service.javaClass.methods.filter { it.name == "checkOperation" }.firstNotNullOfOrNull { m ->
@@ -532,7 +547,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         } catch (e: Exception) {
             Log.w("PrivilegedDataSource", "getAppOpsMode IPC failed for $packageName/$op, falling back", e)
         }
-        val output = ShellExecutor.exec("appops", "get", packageName, op)
+        val output = ShellExecutor.exec("appops", "get", "--user", userId.toString(), packageName, op)
         val raw = output.substringAfterLast(":").trim().lowercase()
         return when {
             raw.contains("allow")   -> "allow"
@@ -621,6 +636,8 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 .firstNotNullOfOrNull { m ->
                     runCatching {
                         when (m.parameterTypes.size) {
+                            // Android 14+ adds a deviceId; 0 is the device itself.
+                            4 -> m.invoke(cb, "com.android.shell", null, userId, 0)
                             3 -> m.invoke(cb, "com.android.shell", null, userId)
                             2 -> m.invoke(cb, "com.android.shell", userId)
                             else -> null
@@ -633,9 +650,10 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 ?: return ""
             return item.javaClass.getMethod("getText").invoke(item)?.toString() ?: ""
         } catch (e: Exception) {
-            Log.w("PrivilegedDataSource", "getClipboard IPC failed, falling back to exec", e)
+            Log.w("PrivilegedDataSource", "getClipboard IPC failed", e)
         }
-        return ShellExecutor.exec("cmd", "clipboard", "get-text")
+        // No "cmd clipboard" fallback: the service has no shell commands.
+        return ""
     }
 
     override fun setClipboard(text: String): Boolean {
@@ -649,12 +667,14 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 ?: error("asInterface null")
             val clip = ClipData.newPlainText("shizukuplus", text)
             // setPrimaryClip signature varies by Android version:
-            //   API < 32: setPrimaryClip(ClipData, String callingPackage, int userId)
-            //   API 32+ : setPrimaryClip(ClipData, String callingPackage, String attributionTag, int userId)
+            //   API < 33: (ClipData, String callingPackage, int userId)
+            //   API 33:   (ClipData, String callingPackage, String attributionTag, int userId)
+            //   API 34+:  (ClipData, String callingPackage, String attributionTag, int userId, int deviceId)
             val methods = cb.javaClass.methods.filter { it.name == "setPrimaryClip" }
             for (m in methods.sortedByDescending { it.parameterTypes.size }) {
                 try {
                     when (m.parameterTypes.size) {
+                        5 -> m.invoke(cb, clip, "com.android.shell", null, userId, 0)
                         4 -> m.invoke(cb, clip, "com.android.shell", null, userId)
                         3 -> m.invoke(cb, clip, "com.android.shell", userId)
                         else -> continue
@@ -663,12 +683,9 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 } catch (_: Exception) {}
             }
         } catch (e: Exception) {
-            Log.w("PrivilegedDataSource", "setClipboard IPC failed, trying cmd fallback", e)
+            Log.w("PrivilegedDataSource", "setClipboard IPC failed", e)
         }
-        // Fallback: cmd clipboard set-text (Android 13+, API 33)
-        if (Build.VERSION.SDK_INT >= 33) {
-            return ShellExecutor.execBool("cmd", "clipboard", "set-text", text)
-        }
+        // "cmd clipboard set-text" exits 0 without doing anything, so there is no fallback.
         return false
     }
 

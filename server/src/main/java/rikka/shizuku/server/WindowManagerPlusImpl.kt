@@ -2,6 +2,7 @@ package rikka.shizuku.server
 
 import android.graphics.Rect
 import android.os.Binder
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.ServiceManager
@@ -49,7 +50,8 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
             val provider = ActivityManagerApis.getContentProviderExternal(
                 "settings", userId, null, "com.android.shell"
             ) ?: return false
-            val extras = Bundle().apply { putString("value", value) }
+            // Without _user the provider goes by the server, which is always the main user.
+            val extras = Bundle().apply { putString("value", value); putInt("_user", userId) }
             IContentProviderUtils.callCompat(
                 provider, null, "settings", "PUT_$namespace", key, extras
             )
@@ -144,13 +146,14 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
             if (activityTaskManager != null) {
                 // Try to use resizeTask or setTaskBounds
                 try {
+                    // The third argument is a resize mode, RESIZE_MODE_USER | RESIZE_MODE_FORCED.
                     val resizeTaskMethod = activityTaskManager.javaClass.getMethod(
                         "resizeTask",
                         Int::class.java,
                         Rect::class.java,
-                        Boolean::class.java
+                        Int::class.java
                     )
-                    resizeTaskMethod.invoke(activityTaskManager, taskId, region, true)
+                    resizeTaskMethod.invoke(activityTaskManager, taskId, region, 3)
                     Log.d(TAG, "Successfully pinned task $taskId to region")
                     return
                 } catch (e: NoSuchMethodException) {
@@ -171,11 +174,7 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
                 }
             }
 
-            // Fallback: Use am command
-            if (region != null) {
-                ShellExecutor.execBool("am", "task", "lock", taskId.toString())
-                Log.d(TAG, "Locked task $taskId using am command")
-            }
+            Log.w(TAG, "This Android has no way to resize task $taskId")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to pin task $taskId to region", e)
         }
@@ -342,11 +341,28 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
         putSetting("global", "policy_control", value)
     }
 
+    // What min/peak were before the first enable, to put back; they apply outside DeX too.
+    private var ratesBeforeDex: Map<String, String>? = null
+
+    @Synchronized
     override fun setDexHighRefreshRate(enabled: Boolean) {
-        // Samsung DeX often locks to 60 Hz; bypass SemRefreshRateManager via settings ContentProvider
-        val rate = if (enabled) "120.0" else "60.0"
-        putSetting("system", "min_refresh_rate", rate)
-        putSetting("system", "peak_refresh_rate", rate)
+        val keys = listOf("min_refresh_rate", "peak_refresh_rate")
+        if (enabled) {
+            if (ratesBeforeDex == null) {
+                ratesBeforeDex = keys.associateWith { ShellExecutor.exec("settings", "get", "system", it) }
+            }
+            // Never lower a faster panel's peak.
+            val peak = ratesBeforeDex?.get("peak_refresh_rate")?.toFloatOrNull() ?: 0f
+            putSetting("system", "min_refresh_rate", "120.0")
+            if (peak < 120f) putSetting("system", "peak_refresh_rate", "120.0")
+        } else {
+            for (key in keys) {
+                val before = ratesBeforeDex?.get(key)?.takeIf { it.toFloatOrNull() != null }
+                // Unset is Android's own default; 60 would cap the phone's screen as well.
+                if (before != null) putSetting("system", key, before) else ShellExecutor.execBool("settings", "delete", "system", key)
+            }
+            ratesBeforeDex = null
+        }
         putSetting("global", "dex_force_high_refresh_rate", if (enabled) "1" else "0")
     }
 
@@ -360,20 +376,7 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
         val bundle = Bundle()
         val windowList = ArrayList<Bundle>()
         
-        try {
-            val windowManager = getWindowManager()
-            if (windowManager != null) {
-                // In a real implementation, we would iterate through WindowStates.
-                // For now, we use a placeholder that returns the active window info.
-                val activeWindow = Bundle()
-                activeWindow.putString("title", "Active Window")
-                activeWindow.putInt("layer", 1)
-                windowList.add(activeWindow)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to get visible windows", e)
-        }
-        
+        // Android gives shell no list of windows; this used to answer with a made-up one.
         bundle.putParcelableArrayList("windows", windowList)
         return bundle
     }
@@ -451,6 +454,30 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.d(TAG, "Failed to get app token for task $taskId", e)
             null
+        }
+    }
+
+    override fun isFeatureSupported(feature: String?): Boolean = feature in supportedFeatures
+
+    override fun getSupportedFeatures(): List<String> = features
+
+    private val features: List<String> by lazy {
+        val atm = getActivityTaskManager()?.javaClass?.methods.orEmpty()
+        val wm = getWindowManager()?.javaClass?.methods.orEmpty()
+
+        fun Array<out java.lang.reflect.Method>.has(vararg names: String) = any { it.name in names }
+        buildList {
+            if (Build.VERSION.SDK_INT >= 31 || atm.has("setForceResizable")) add("force_resizable")
+            if (atm.any { m -> m.name == "resizeTask" && m.parameterTypes.size == 3 && m.parameterTypes[2] == Int::class.java } ||
+                atm.has("setTaskBounds")
+            ) {
+                add("pin_to_region")
+            }
+            if (atm.has("setTaskAsBubble") || wm.has("setTaskBubble")) add("bubble")
+            if (atm.has("setAlwaysOnTop") || wm.has("setAlwaysOnTop")) add("always_on_top")
+            // Android 12 stopped reading policy_control.
+            if (Build.VERSION.SDK_INT < 31) add("immersive_mode")
+            if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) add("dex_high_refresh_rate")
         }
     }
 }
