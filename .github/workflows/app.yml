@@ -950,3 +950,40 @@ jobs:
           [ "$IS_PRERELEASE" = "true" ] && PRERELEASE_ARGS=(--prerelease)
 
           gh release create "$TAG_NAME" "${ASSETS[@]}" --title "$VERSION" --notes-file release_notes.md "${PRERELEASE_ARGS[@]}"
+
+  # After the release, so a slow or failing scan never holds one back.
+  virustotal:
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Download Version File
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: version-file
+
+      - name: Scan the published files
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          [ -n "$VIRUSTOTAL_API_KEY" ] || { echo "No VirusTotal key; skipping."; exit 0; }
+          TAG=$(cat version.txt)
+          mkdir apks && gh release download "$TAG" --dir apks --pattern '*.apk' --pattern '*.spp'
+          bash scripts/ci/virustotal.sh apks/* > scan.md
+          cat scan.md >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" --json body -q .body > body.md
+          { cat body.md; printf '\n\n<details>\n<summary>VirusTotal scan</summary>\n\n'; cat scan.md; printf '\n</details>\n'; } > new.md
+          # GitHub refuses notes over 125,000 characters.
+          if [ "$(wc -c < new.md)" -lt 124000 ]; then gh release edit "$TAG" --notes-file new.md; fi
