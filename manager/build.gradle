@@ -72,7 +72,7 @@ android {
             minifyEnabled = true
             shrinkResources = true
             vcsInfo.include = false
-            proguardFiles = ["proguard-rules.pro"]
+            proguardFiles = ["proguard-rules.pro", "proguard-plugin-host.pro"]
         }
     }
     externalNativeBuild {

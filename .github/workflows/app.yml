@@ -394,6 +394,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/sign" && "$RUNNER_TEMP/sign/bin/pip" install -q cryptography
           SPP=$(find plugin-sentry/build/outputs/plugin -name shizuku-sentry.spp | head -1)
           [ -n "$SPP" ] || { echo "::error::The plugin bundle was not built"; exit 1; }
+          # Shrinking the app must not have removed or renamed anything the add-on uses.
+          for APK in $(find manager/build/outputs/apk -path '*release*' -name '*.apk'); do
+            echo "$APK"; python3 -I scripts/ci/plugin_links.py check "$SPP" "$APK"
+          done
           mkdir -p dist/plugin && cp "$SPP" dist/plugin/shizuku-sentry.spp
           CODE=$(git rev-list --count HEAD)
           jq -n --arg v "$VERSION" --argjson code "$CODE" \
