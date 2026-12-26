@@ -124,7 +124,12 @@ class SuspensionLeasesTest {
         leases.take(APP, "game", 10_000, false)
         system.refuse = true
         assertEquals(0, leases.releaseAll(APP))
+        // Not every second: another app may hold it for hours.
+        assertEquals(SuspensionLeases.MAX_CHECK_MS, system.delay)
         system.refuse = false
+        leases.checkNow()
+        assertTrue(system.isSuspended("game", 0))
+        system.time += SuspensionLeases.RETRY_MS
         leases.checkNow()
         assertFalse(system.isSuspended("game", 0))
     }

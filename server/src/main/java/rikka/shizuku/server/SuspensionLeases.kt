@@ -62,6 +62,9 @@ class SuspensionLeases(
 
     private var leases = store.load()
 
+    /** Apps that could not be resumed, and when to try again. */
+    private val retryAt = mutableMapOf<Pair<String, Int>, Long>()
+
     @Synchronized
     fun take(
         uid: Int,
@@ -117,11 +120,17 @@ class SuspensionLeases(
     fun checkNow() {
         val now = system.now()
         val boot = system.bootId()
+        retryAt.keys.retainAll { key -> leases.any { key == it.packageName to it.userId } }
+        // A clock set back must not stretch the wait.
+        retryAt.values.removeAll { now >= it || it > now + RETRY_MS }
         release {
-            now >= it.expiresAt ||
-                (it.expiresAt != Long.MAX_VALUE && now < it.takenAt - CLOCK_SLACK_MS) ||
-                (it.bootId != null && it.bootId != boot) ||
-                !system.uidExists(it.uid)
+            (it.packageName to it.userId) !in retryAt &&
+                (
+                    now >= it.expiresAt ||
+                        (it.expiresAt != Long.MAX_VALUE && now < it.takenAt - CLOCK_SLACK_MS) ||
+                        (it.bootId != null && it.bootId != boot) ||
+                        !system.uidExists(it.uid)
+                )
         }
         scheduleNext()
     }
@@ -136,8 +145,8 @@ class SuspensionLeases(
             when {
                 staying.any { it.packageName == pkg && it.userId == userId } -> {}
                 system.setSuspended(pkg, userId, false) -> restored++
-                // Kept, so the next check tries again.
-                system.isInstalled(pkg, userId) -> failed += group.map { it.copy(expiresAt = 0) }
+                // Kept to try again later: another app (Digital Wellbeing, an admin) may still hold it.
+                system.isInstalled(pkg, userId) -> failed += group.map { it.copy(expiresAt = 0) }.also { retryAt[key] = system.now() + RETRY_MS }
             }
         }
         update(staying + failed)
@@ -145,7 +154,7 @@ class SuspensionLeases(
     }
 
     private fun scheduleNext() {
-        val next = leases.minOfOrNull { it.expiresAt } ?: return
+        val next = leases.minOfOrNull { maxOf(it.expiresAt, retryAt[it.packageName to it.userId] ?: 0) } ?: return
         system.schedule((next - system.now()).coerceIn(MIN_CHECK_MS, MAX_CHECK_MS))
     }
 
@@ -186,6 +195,7 @@ class SuspensionLeases(
     companion object {
         private const val TAG = "SuspensionLeases"
         private const val PER_USER_RANGE = 100000
+        internal const val RETRY_MS = 15 * 60 * 1000L
         private const val CLOCK_SLACK_MS = 60 * 60 * 1000L
 
         const val MAX_DURATION_MS = 30L * 24 * 60 * 60 * 1000
