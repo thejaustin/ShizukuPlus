@@ -42,6 +42,14 @@
             android:icon="@drawable/ic_admin_panel_settings_24"
             android:visible="false" />
 
+        <!-- Which of those may also run their own code, which gives them all of Shizuku+. -->
+        <Preference
+            android:key="dhizuku_code_apps"
+            android:title="@string/settings_dhizuku_code_apps"
+            android:summary="@string/settings_dhizuku_code_apps_summary"
+            android:icon="@drawable/ic_admin_panel_settings_24"
+            android:visible="false" />
+
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="dhizuku_limited_mode"
             android:title="@string/settings_dhizuku_limited_mode_title"
