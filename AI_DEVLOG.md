@@ -1986,3 +1986,9 @@ coordinator_root fix (carried to Apr 23).
   - Audit parked branches, then the user picks for each.
   - New direction: shareable Personalization profiles/themes (style, nav layout, colour, Home cards, default toggles, plugins), possibly as a plugin. Scope not yet settled.
 - **Where we left off:** wait for #770 CI, then the user merges. Next: parked-branch audit, then the stable items above.
+
+## 2026-12-26 — #770 unblocked, #777, resource overlays
+- **#770** failed CI on the guard's settings-string check, which only read `manager/` (the strings are in `core/ui`). Fixed the check (d4c505d4). `AdbStarter.kt` import order would have failed spotless next (02eff99c).
+- **#777** (`fix/install-current-user` 633bea41): installs name the user; the server ignores settings pushed by a manager copy in another user. The server needs the manager in user 0 to start, so a profile-only setup can't exist. Not device-tested: this phone has no clone profile.
+- **Resource overlays** (`feat/resource-overlays`, api branch of the same name on 153d27a): replaces the broken `injectResourceOverlay` with the rules Hexodus proved. Unit tests pass and the reflected signatures match this phone's Android 17 framework. Not run against a real overlay service: needs a root-started server. An uninstalled app's overlays are not cleaned up yet.
+- Next: push and merge #770, then device-test the start card, stale lock and overlay branches together. Contributor PRs #774, #775 and #776 are waiting for CI approval and review.
