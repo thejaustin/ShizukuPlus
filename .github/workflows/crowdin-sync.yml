@@ -94,7 +94,7 @@ jobs:
             Includes every translation Crowdin holds for the strings in the app, approved or not
             (Crowdin's export isn't limited to approved work, so repo translations seeded earlier
             stay in). Machine drafts that a translation now covers are dropped in a follow-up
-            commit. Check that lint-and-build is green and skim the diff before merging.
+            commit. Check that all PR checks are green and skim the diff before merging.
           pull_request_labels: 'type: enhancement'
           localization_branch_name: crowdin-translations
           crowdin_branch_name: master
