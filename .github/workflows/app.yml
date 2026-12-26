@@ -297,6 +297,7 @@ jobs:
           SIGN_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           SIGN_KEY_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.KEYSTORE_ALIAS_PASSWORD }}
+          PLUGIN_PUBLIC_KEY: ${{ vars.PLUGIN_PUBLIC_KEY }}
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           [ -n "$SENTRY_DSN" ] && echo "SENTRY_DSN=${SENTRY_DSN}" >> gradle.properties || true
@@ -329,6 +330,10 @@ jobs:
             echo "filePath=${RENAMED}" >> $GITHUB_OUTPUT
           else
             CMD="./gradlew :manager:assembleShizukuplusRelease :manager:assembleDropinRelease :dhizuku-compat:assembleRelease :plugin-sentry:packageSentryPlugin $ARGS"
+            # Every release offers the plugin built with it, so prereleases have one too and app and
+            # plugin always fit together.
+            export ORG_GRADLE_PROJECT_PLUGIN_PUBLIC_KEY="$PLUGIN_PUBLIC_KEY"
+            export ORG_GRADLE_PROJECT_PLUGIN_REPO_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/plugins.json"
             eval $CMD --stacktrace --info -x :manager:lint
 
             # Verify zero Sentry tracker classes remain in the base release APKs
@@ -398,11 +403,51 @@ jobs:
             echo "dropinPath=${DROPIN_RENAMED}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Upload Sentry Debug Symbols
+      - name: Sign the crash reporting plugin
+        if: ${{ env.IS_DEBUG == 'false' }}
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+          PLUGIN_PUBLIC_KEY: ${{ vars.PLUGIN_PUBLIC_KEY }}
+          VERSION: ${{ steps.buildWithGradle.outputs.versionName }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sign" && "$RUNNER_TEMP/sign/bin/pip" install -q cryptography
+          SPP=$(find plugin-sentry/build/outputs/plugin -name shizuku-sentry.spp | head -1)
+          [ -n "$SPP" ] || { echo "::error::The plugin bundle was not built"; exit 1; }
+          mkdir -p dist/plugin && cp "$SPP" dist/plugin/shizuku-sentry.spp
+          CODE=$(git rev-list --count HEAD)
+          jq -n --arg v "$VERSION" --argjson code "$CODE" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/shizuku-sentry.spp" \
+            '{id: "af.shizuku.plugin.sentry", name: "Sentry Crash Reporting",
+              summary: "Sends crash reports to the developer when you allow it",
+              version: $v, versionCode: $code, minAppVersionCode: $code, runtime: "dex", trustTier: "official",
+              artifactUrl: $url, permissions: ["network", "device_info"], entryClass: ""}' > "$RUNNER_TEMP/entry.json"
+          PY="$RUNNER_TEMP/sign/bin/python tools/plugin-sign/sign_plugin.py"
+          $PY sign --artifact dist/plugin/shizuku-sentry.spp --manifest-entry "$RUNNER_TEMP/entry.json" --write
+          # Fails here, not on people's phones, when the two halves of the key don't belong together.
+          $PY verify --pubkey "$PLUGIN_PUBLIC_KEY" --artifact dist/plugin/shizuku-sentry.spp --manifest-entry "$RUNNER_TEMP/entry.json"
+          jq '{plugins: [.]}' "$RUNNER_TEMP/entry.json" > dist/plugin/plugins.json
+
+      - name: Upload Plugin Artifact
+        if: ${{ env.IS_DEBUG == 'false' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sentry-plugin
+          path: dist/plugin
+
+      # The app carries no Sentry build plugin any more, so the R8 mappings go up by hand, under the
+      # id each app was built with (MAPPING_UUID).
+      - name: Upload crash mappings to Sentry
         if: ${{ env.SENTRY_AUTH_TOKEN != '' && env.IS_DEBUG == 'false' }}
         continue-on-error: true
+        env:
+          SENTRY_ORG: af-developments
+          SENTRY_PROJECT: shizukuplus
         run: |
-          ./gradlew :manager:uploadSentryProguardMappingsShizukuplusRelease :manager:uploadSentryNativeSymbolsForShizukuplusRelease
+          for FLAVOR in shizukuplus dropin; do
+            CONFIG=$(find manager/build/generated -path "*${FLAVOR}*elease*" -name BuildConfig.java | head -1)
+            ID=$(sed -nE 's/.*MAPPING_UUID = "([^"]+)".*/\1/p' "$CONFIG")
+            npx --yes @sentry/cli@4.9.0 upload-proguard --require-one --uuid "$ID" "manager/build/outputs/mapping/${FLAVOR}Release/mapping.txt"
+          done
 
       # Tells Sentry which commits are in this build, so a commit message saying
       # "Fixes SHIZUKUPLUS-XX" resolves that issue once the build ships, and issues show the
@@ -641,6 +686,12 @@ jobs:
         with:
           name: shizuku-dhizuku-compat.apk
           path: files/dhizuku-compat
+
+      - name: Download Plugin Artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sentry-plugin
+          path: files/plugin
 
       - name: Generate Release Notes
         id: release_notes
@@ -885,6 +936,9 @@ jobs:
           # never match it.
           DHIZUKU_COMPAT_APK=$(find files/dhizuku-compat -name "*.apk" -type f 2>/dev/null | head -1)
           [ -n "$DHIZUKU_COMPAT_APK" ] && attach "$DHIZUKU_COMPAT_APK" "Shizuku+-Dhizuku-Compat-${VERSION}"
+
+          # The app looks for exactly these two names in its own release.
+          ASSETS+=(files/plugin/shizuku-sentry.spp files/plugin/plugins.json)
 
           # When promoting from prerelease to stable (IS_PRERELEASE=false via workflow_dispatch
           # without the prerelease flag), delete the existing prerelease first. The push to master

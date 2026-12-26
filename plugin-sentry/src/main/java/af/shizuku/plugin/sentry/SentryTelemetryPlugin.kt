@@ -89,13 +89,15 @@ class SentryTelemetryPlugin : TelemetryPlugin {
                 options.anrTimeoutIntervalMillis = 10_000L
                 options.isEnableAutoSessionTracking = config.enableSessionTracking
                 options.sessionTrackingIntervalMillis = 30_000L
-                options.isEnableNdk = config.enableNdkCrashes
+                // The bundle holds no native library, so there is nothing to catch native crashes with.
+                options.isEnableNdk = false
                 options.isSendDefaultPii = false
 
                 // Release & environment metadata
                 options.release = config.release
                 options.environment = config.environment
                 options.dist = config.dist
+                config.mappingUuid.takeIf { it.isNotEmpty() }?.let { options.proguardUuid = it }
 
                 options.setBeforeBreadcrumb { breadcrumb, _ ->
                     if (!config.enableBreadcrumbs) return@setBeforeBreadcrumb null

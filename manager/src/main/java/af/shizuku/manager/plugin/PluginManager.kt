@@ -45,6 +45,9 @@ object PluginManager {
     private const val KEY_CUSTOM_REPOS = "custom_repo_urls"
     private const val KEY_LAST_LOAD_ERROR = "last_load_error_"
 
+    /** Raise to the current version code when telemetry-api changes in a way older plugins can't follow. */
+    private const val OLDEST_USABLE_SENTRY_PLUGIN = 0
+
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val MAX_PLUGIN_BYTES = 25L * 1024L * 1024L // 25 MB safety cap
@@ -59,6 +62,9 @@ object PluginManager {
             val cause: Throwable? = null,
         ) : InstallResult()
     }
+
+    /** False in builds without a signing key (local and debug ones), where no plugin can be installed. */
+    fun canInstallPlugins(): Boolean = BuildConfig.PLUGIN_PUBLIC_KEY.isNotBlank()
 
     fun pluginsRootDir(context: Context): File =
         File(context.applicationContext.filesDir, "plugins").apply { mkdirs() }
@@ -253,16 +259,20 @@ object PluginManager {
                 }
 
                 val targetDir = File(pluginsRootDir(context), sanitizeId(descriptor.id)).apply { mkdirs() }
-                // Clean old versions for this plugin
-                targetDir.listFiles()?.forEach { old ->
+                val finalFile = File(targetDir, "${descriptor.versionCode}.$ext")
+                // Copy beside the old file first: a full disk must not cost a working plugin.
+                val incoming = File(targetDir, "incoming.tmp")
+                try {
+                    tempFile.copyTo(incoming, overwrite = true)
+                    finalFile.setWritable(true)
+                    if (!incoming.renameTo(finalFile)) throw java.io.IOException("Couldn't store the plugin")
+                } finally {
+                    incoming.delete()
+                    tempFile.delete()
+                }
+                targetDir.listFiles()?.filter { it != finalFile }?.forEach { old ->
                     old.setWritable(true)
                     old.delete()
-                }
-
-                val finalFile = File(targetDir, "${descriptor.versionCode}.$ext")
-                if (!tempFile.renameTo(finalFile)) {
-                    tempFile.copyTo(finalFile, overwrite = true)
-                    tempFile.delete()
                 }
 
                 // CRITICAL for Android 14+ DCL: lock permissions read-only before any classloader touches it
@@ -358,6 +368,12 @@ object PluginManager {
             return false
         }
 
+        if (record.minAppVersionCode > BuildConfig.VERSION_CODE || record.versionCode < OLDEST_USABLE_SENTRY_PLUGIN) {
+            prefs(ctx).edit().putString(KEY_LAST_LOAD_ERROR + PLUGIN_ID_SENTRY, "Made for another version of Shizuku+; please reinstall").apply()
+            Telemetry.detach()
+            return false
+        }
+
         val sppFile = File(record.filePath)
         val pinnedEntry = PINNED_ENTRY_CLASSES[PLUGIN_ID_SENTRY]!!
         // Re-verify on every load: stored SHA-256 against the file, then the signature over the
@@ -442,9 +458,9 @@ object PluginManager {
             enableBreadcrumbs = ShizukuSettings.isSentryBreadcrumbsEnabled(),
             enableUserInteractionBreadcrumbs = ShizukuSettings.isSentryBreadcrumbsEnabled(),
             enableAnrDetection = ShizukuSettings.isSentryAnrEnabled(),
-            enableNdkCrashes = ShizukuSettings.isSentryNdkEnabled(),
             includeDeviceDiagnosticTags = ShizukuSettings.isSentryDeviceTagsEnabled(),
             wifiOnlyUploads = ShizukuSettings.isSentryWifiOnlyEnabled(),
+            mappingUuid = BuildConfig.MAPPING_UUID,
         )
 
     private fun buildHostCallbacks(context: Context): TelemetryHostCallbacks =

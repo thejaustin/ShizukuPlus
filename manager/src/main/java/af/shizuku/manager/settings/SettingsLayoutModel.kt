@@ -49,6 +49,9 @@ object SettingsPages {
             "developer" to "af.shizuku.manager.settings.DeveloperOptionsFragment",
             "experimental" to "af.shizuku.manager.settings.ExperimentalSettingsFragment",
             "modules" to "af.shizuku.manager.settings.ModulesSettingsFragment",
+            "module_ai_core" to "af.shizuku.manager.settings.AiCoreModuleFragment",
+            "module_apk_scan" to "af.shizuku.manager.settings.ApkScanModuleFragment",
+            "module_dhizuku" to "af.shizuku.manager.settings.DhizukuModuleFragment",
             "root" to "af.shizuku.manager.settings.RootIntegrationSettingsFragment",
             "about" to "af.shizuku.manager.settings.AboutSettingsFragment",
         )

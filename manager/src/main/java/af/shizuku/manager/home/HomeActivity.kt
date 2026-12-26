@@ -1181,9 +1181,39 @@ open class HomeActivity :
         }
     }
 
+    /** Once, for people who agreed to reports while the reporter was still part of the app. */
+    private fun tellCrashReportingMoved() {
+        com.google.android.material.dialog
+            .MaterialAlertDialogBuilder(this)
+            .setIcon(R.drawable.ic_bug_report_24)
+            .setTitle(R.string.crash_reporting_moved_title)
+            .setMessage(R.string.crash_reporting_moved_message)
+            .setNegativeButton(R.string.crash_reporting_moved_off) { _, _ ->
+                ShizukuSettings.setCrashReportingEnabled(false)
+            }.setPositiveButton(R.string.crash_reporting_moved_install) { _, _ ->
+                af.shizuku.manager.settings.SettingsActivity
+                    .openSentryPlugin(this)
+            }.setOnDismissListener { ShizukuSettings.setCrashReportingMovedTold() }
+            .show()
+    }
+
     // Crash reporting is now an optional downloadable plugin chosen in onboarding or Modules & Plugins.
     private fun maybeAskCrashReporting(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) return
+        // Nothing could be installed after a yes.
+        if (!af.shizuku.manager.plugin.PluginManager
+                .canInstallPlugins()
+        ) {
+            return
+        }
+        if (ShizukuSettings.isCrashReportingEnabled() &&
+            !ShizukuSettings.isCrashReportingMovedTold() &&
+            !af.shizuku.manager.plugin.PluginManager
+                .isSentryPluginInstalled(this)
+        ) {
+            tellCrashReportingMoved()
+            return
+        }
         if (ShizukuSettings.isCrashReportingAsked() || !ShizukuSettings.isOnboardingSeen()) return
         com.google.android.material.dialog
             .MaterialAlertDialogBuilder(this)
@@ -1194,6 +1224,7 @@ open class HomeActivity :
                 ShizukuSettings.setCrashReportingEnabled(false)
             }.setPositiveButton(R.string.crash_reporting_prompt_yes) { _, _ ->
                 ShizukuSettings.setCrashReportingEnabled(true)
+                ShizukuSettings.setCrashReportingMovedTold()
                 af.shizuku.manager.settings.SettingsActivity
                     .openSentryPlugin(this)
             }.setCancelable(false)
@@ -1462,7 +1493,8 @@ open class HomeActivity :
                         Timber.w(e, "Failed to fetch releases for in-app changelog")
                         emptyList()
                     }
-                if (!isFinishing && !isDestroyed) {
+                // The download can end after the app was left; a dialog can't be shown then (SHIZUKUPLUS-EF).
+                if (!isFinishing && !isDestroyed && !supportFragmentManager.isStateSaved) {
                     ChangelogDialogFragment
                         .newInstance(releases, updateInfo.versionName)
                         .show(supportFragmentManager, ChangelogDialogFragment.TAG)

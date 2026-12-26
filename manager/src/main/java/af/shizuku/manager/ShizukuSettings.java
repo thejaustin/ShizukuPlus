@@ -169,7 +169,6 @@ public class ShizukuSettings {
         public static final String KEY_SENTRY_SESSION_TRACKING_ENABLED = "sentry_session_tracking_enabled";
         public static final String KEY_SENTRY_BREADCRUMBS_ENABLED = "sentry_breadcrumbs_enabled";
         public static final String KEY_SENTRY_ANR_ENABLED = "sentry_anr_enabled";
-        public static final String KEY_SENTRY_NDK_ENABLED = "sentry_ndk_enabled";
         public static final String KEY_SENTRY_DEVICE_TAGS_ENABLED = "sentry_device_tags_enabled";
         public static final String KEY_SENTRY_WIFI_ONLY_ENABLED = "sentry_wifi_only_enabled";
         public static final String KEY_SENTRY_CUSTOM_DSN = "sentry_custom_dsn";
@@ -244,6 +243,7 @@ public class ShizukuSettings {
         public static final String KEY_LP_FREEFORM_RESIZE = "lp_freeform_resize";
         public static final String KEY_CRASH_REPORTING = "crash_reporting_enabled";
         public static final String KEY_CRASH_REPORTING_ASKED = "crash_reporting_asked";
+        public static final String KEY_CRASH_REPORTING_MOVED_TOLD = "crash_reporting_moved_told";
         public static final String KEY_EXPERIMENTAL_APP_IDENTITY = "experimental_app_identity";
         /** Experimental: generated accent schemes + Medium/High contrast schemes (off = released accents). */
         public static final String KEY_EXPERIMENTAL_COLOR_SCHEMES = "experimental_color_schemes";
@@ -1037,6 +1037,16 @@ public class ShizukuSettings {
         return p == null || p.getBoolean(Keys.KEY_CRASH_REPORTING_ASKED, false);
     }
 
+    public static boolean isCrashReportingMovedTold() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_CRASH_REPORTING_MOVED_TOLD, false);
+    }
+
+    public static void setCrashReportingMovedTold() {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_CRASH_REPORTING_MOVED_TOLD, true).apply();
+    }
+
     public static void setCrashReportingEnabled(boolean enabled) {
         SharedPreferences p = getPreferences();
         if (p != null) {
@@ -1086,16 +1096,6 @@ public class ShizukuSettings {
     public static void setSentryAnrEnabled(boolean enabled) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_ANR_ENABLED, enabled).apply();
-    }
-
-    public static boolean isSentryNdkEnabled() {
-        SharedPreferences p = getPreferences();
-        return p != null && p.getBoolean(Keys.KEY_SENTRY_NDK_ENABLED, false);
-    }
-
-    public static void setSentryNdkEnabled(boolean enabled) {
-        SharedPreferences p = getPreferences();
-        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_NDK_ENABLED, enabled).apply();
     }
 
     public static boolean isSentryDeviceTagsEnabled() {
@@ -2468,7 +2468,6 @@ public class ShizukuSettings {
                 android.os.IBinder binder = (android.os.IBinder) rikka.shizuku.Shizuku.getBinder();
                 if (binder == null) return;
                 moe.shizuku.server.IShizukuService service = moe.shizuku.server.IShizukuService.Stub.asInterface(binder);
-                service.updatePlusFeatureEnabled("custom_api", isCustomApiEnabled());
                 service.updatePlusFeatureEnabled("shell_interceptor", isShellInterceptorEnabled());
                 service.updatePlusFeatureEnabled("avf_manager", isAvfManagerEnabled());
                 service.updatePlusFeatureEnabled("storage_proxy", isStorageProxyEnabled());
@@ -2525,7 +2524,6 @@ public class ShizukuSettings {
                     } catch (Throwable ignored) {
                     }
                 }
-                service.updatePlusFeatureEnabled("samsung_system_uid_escalation", isSamsungSystemUidEscalationEnabled());
                 service.updatePlusFeatureEnabled("software_keystore_fallback", isSoftwareKeystoreFallbackEnabled());
                 service.updatePlusFeatureEnabled("overlay_fs_proxy", isOverlayFsProxyEnabled());
                 service.updatePlusFeatureEnabled("root_kernel_ghosting", isRootKernelGhostingEnabled());

@@ -20,9 +20,10 @@ data class TelemetryConfig(
     val enableBreadcrumbs: Boolean = true,
     val enableUserInteractionBreadcrumbs: Boolean = true,
     val enableAnrDetection: Boolean = true,
-    val enableNdkCrashes: Boolean = false,
     val includeDeviceDiagnosticTags: Boolean = true,
     val wifiOnlyUploads: Boolean = false,
+    /** Id of the uploaded R8 mapping that makes this build's stack traces readable. */
+    val mappingUuid: String = "",
 )
 
 enum class TelemetryLevel {

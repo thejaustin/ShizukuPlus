@@ -12,6 +12,12 @@ plugins {
     id "com.diffplug.spotless"
 }
 
+// Names the R8 mapping of one app and version. CI uploads the mapping under this id and the crash
+// reporting plugin sends it, so reports from a minified build can be read.
+def mappingUuid = { String appId ->
+    "\"${UUID.nameUUIDFromBytes("${appId}:${rootProject.ext.versionName}".getBytes("UTF-8"))}\""
+}
+
 android {
     namespace = "af.shizuku.manager"
     defaultConfig {
@@ -47,11 +53,13 @@ android {
         shizukuplus {
             dimension = "distribution"
             applicationId = "af.shizuku.plus.api"
+            buildConfigField "String", "MAPPING_UUID", mappingUuid("af.shizuku.plus.api")
             resValue "string", "app_name", "Shizuku+"
         }
         dropin {
             dimension = "distribution"
             applicationId = "moe.shizuku.privileged.api"
+            buildConfigField "String", "MAPPING_UUID", mappingUuid("moe.shizuku.privileged.api")
             resValue "string", "app_name", "Shizuku"
         }
     }

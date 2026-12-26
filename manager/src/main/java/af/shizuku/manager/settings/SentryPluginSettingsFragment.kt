@@ -216,14 +216,6 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
             onSave = ShizukuSettings::setSentryAnrEnabled,
         )
         addToggle(
-            key = ShizukuSettings.Keys.KEY_SENTRY_NDK_ENABLED,
-            titleRes = R.string.sentry_plugin_ndk_title,
-            summaryRes = R.string.sentry_plugin_ndk_summary,
-            iconRes = R.drawable.ic_code_24,
-            checked = ShizukuSettings.isSentryNdkEnabled(),
-            onSave = ShizukuSettings::setSentryNdkEnabled,
-        )
-        addToggle(
             key = ShizukuSettings.Keys.KEY_SENTRY_DEVICE_TAGS_ENABLED,
             titleRes = R.string.sentry_plugin_device_tags_title,
             summaryRes = R.string.sentry_plugin_device_tags_summary,
