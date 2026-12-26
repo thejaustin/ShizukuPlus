@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Turn off Wireless debugging on its own** — Behavior → Wireless & ADB has a separate "Auto-disable Wireless debugging" switch, apart from USB debugging. It only turns Wireless debugging off once Shizuku+ is running, never while pairing or after a failed start, so you can still retry. Until you change it, it follows the USB switch, so existing setups keep working the same way ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761)). <!--app: **Separate Wireless debugging switch** — Choose on its own whether Wireless debugging turns off after Shizuku+ starts. -->
 - **Per-app free-form and feature hints** — the app sheet in Apps can let one app be resized or opened in a free-form window, and shows which Plus features an app would benefit from, with a link to turn them on ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635)).
 - **Edit settings layout (experimental)** — Settings → Experimental → "Edit settings layout" adds an Edit layout item to the ⋮ menu in Settings. Long-press a row to drag it; tap it to rename it, pick another icon, or move it to another section or page (it shows there as a shortcut), or make your own section. Search finds rows by your names. Reset layout puts everything back.
 - **Hide individual settings rows (experimental)** — When editing the settings layout, tapping a row now lets you hide it ("Hide setting") and restore hidden rows later.
@@ -80,6 +81,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Settings switches show the real value** — Some switches whose default comes from another setting showed off while they were on; they now match what the app uses. Dhizuku's screenshot and USB switches show the device's actual policy.
+- **Fewer slowdowns and clearer install errors** — The service no longer slowly runs out of memory from processes it started, scanning for the pairing notification no longer freezes the app on busy screens, and a failed Compat Hub install names the app it conflicts with.
 - **Respect your USB and wireless debugging switches** — Behavior settings now include **Turn on USB debugging to start** (on by default; turn off on Android 11+ to go straight to wireless debugging) and **Pause restart when wireless debugging turns off** (on by default; switching wireless debugging off on Wi-Fi pauses Watchdog and auto-reconnect instead of turning it back on). Restoring TCP mode also no longer restarts adbd while debugging is off.
 - **AI Core+ screen dumps for big pages** — `plus aicore dump` now includes each control's screen position, app, and whether it is editable or visible, so a tool can tap what it reads. Very large pages, like long browser tabs, come through whole instead of failing, and text with quotes or `&` no longer breaks the output ([#759](https://github.com/thejaustin/ShizukuPlus/pull/759), thanks @annadostoevskaya).
 - **Updates and uninstalls are noticed every time** — If Android hadn't finished moving the app when Shizuku+ looked after an update, it could stop watching, so a later update or uninstall went unnoticed until the next restart. It now tries again until the app is in place.
@@ -151,6 +154,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
+- **One UI 9 look** — The One UI style matches One UI 9's text sizes, weights and corner rounding.
+- **Simpler Personalization page** — The Preview dialog row is gone; the dialog style switch already shows its effect.
 - **Palette styles and onboarding colour choice** — Settings → Personalization adds a **Palette style** picker (11 styles including Shizuku, Tonal spot, Vibrant and Expressive; tiles preview primary, secondary and tertiary swatches, with Shizuku as the default for new installs), and first-run setup lets you pick Shizuku colours or Phone colours.
 - **Fluid card moves by default** — Home cards now use Fluid motion when you move them, and icon containers use the Spin morph. Both are marked "(Default)". The card style is in Experimental features; the icon morph has moved to Developer options → Motion styles. <!--app: **Smoother card moves** — Moving Home cards now uses Fluid motion by default. -->
 - **Titles only card style** — An experimental card style that shrinks every Home card to its icon and title while you arrange them, so cards are short and easy to move past each other. Pick it in Experimental features → Card moving style.

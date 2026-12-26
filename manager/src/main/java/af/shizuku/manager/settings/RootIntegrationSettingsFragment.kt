@@ -122,6 +122,22 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
+        // The stored switch value only mirrors the device policy, which can change without us
+        // (restore, another admin, device owner removed); show the live state instead.
+        context?.let { ctx ->
+            runCatching {
+                val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                val admin = ComponentName(ctx, af.shizuku.manager.admin.DhizukuAdminReceiver::class.java)
+                findPreference<TwoStatePreference>("dhizuku_disable_screencap")?.isChecked =
+                    dpm.getScreenCaptureDisabled(admin)
+            }
+            runCatching {
+                val um = ctx.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+                findPreference<TwoStatePreference>("dhizuku_disallow_usb")?.isChecked =
+                    um.hasUserRestriction(android.os.UserManager.DISALLOW_USB_FILE_TRANSFER)
+            }
+        }
+
         findPreference<TwoStatePreference>("dhizuku_disable_screencap")?.setOnPreferenceChangeListener { _, newValue ->
             val enabled = newValue as? Boolean ?: false
             val ctx = context ?: return@setOnPreferenceChangeListener false

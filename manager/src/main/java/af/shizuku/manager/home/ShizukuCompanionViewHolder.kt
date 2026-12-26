@@ -319,6 +319,13 @@ class ShizukuCompanionViewHolder(
                                     "INSTALL_FAILED_POLICY_ERROR",
                                     "INSTALL_FAILED_INSUFFICIENT_STORAGE",
                                     "INSTALL_FAILED_NO_MATCHING_ABIS",
+                                    // Another app already holds the package or its permissions:
+                                    // a differently signed or newer build, or a fork that declares
+                                    // the same permission group (SHIZUKUPLUS-9N, -126 from xeonleon.xhizuku).
+                                    "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+                                    "INSTALL_FAILED_VERSION_DOWNGRADE",
+                                    "INSTALL_FAILED_DUPLICATE_PERMISSION",
+                                    "redeclare permission",
                                 ).any { installOutput.contains(it) }
                         if (expected) {
                             Timber.tag("ShizukuCompanion").w("compat hub install failed: %s", installOutput.take(1000))
@@ -352,6 +359,17 @@ class ShizukuCompanionViewHolder(
                                 Toast.makeText(v.context, R.string.compat_hub_install_fail_storage, Toast.LENGTH_SHORT).show()
                             installOutput.contains("INSTALL_FAILED_NO_MATCHING_ABIS") ->
                                 Toast.makeText(v.context, R.string.compat_hub_install_fail_abi, Toast.LENGTH_SHORT).show()
+                            installOutput.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE") ->
+                                Toast.makeText(v.context, R.string.compat_hub_install_signature_conflict, Toast.LENGTH_LONG).show()
+                            installOutput.contains("INSTALL_FAILED_VERSION_DOWNGRADE") ->
+                                Toast.makeText(v.context, R.string.compat_hub_install_fail_downgrade, Toast.LENGTH_LONG).show()
+                            installOutput.contains("INSTALL_FAILED_DUPLICATE_PERMISSION") ||
+                                installOutput.contains("redeclare permission") -> {
+                                val owner =
+                                    Regex("already owned by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
+                                        ?: v.context.getString(R.string.compat_hub_install_fail_permission_owner_unknown)
+                                Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_permission_conflict, owner), Toast.LENGTH_LONG).show()
+                            }
                             installOutput.contains("INSTALL_FAILED_USER_RESTRICTED") ||
                                 installOutput.contains("INSTALL_FAILED_VERIFICATION_FAILURE") ||
                                 installOutput.contains("INSTALL_FAILED_BLOCKED") ||
