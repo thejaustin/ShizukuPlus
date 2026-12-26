@@ -166,10 +166,12 @@ fun ServerMetricsScreen(
             delay(2000)
         }
     }
-    LaunchedEffect(uptimeBaseMs) {
+    val uptimeDaysFormat = stringResource(R.string.server_uptime_format_days)
+    val uptimeShortFormat = stringResource(R.string.server_uptime_format_short)
+    LaunchedEffect(uptimeBaseMs, uptimeDaysFormat, uptimeShortFormat) {
         while (uptimeBaseMs >= 0) {
             val ms = uptimeBaseMs + (android.os.SystemClock.elapsedRealtime() - uptimeSampledAt)
-            uptimeText = formatUptime(ms)
+            uptimeText = formatUptime(ms, uptimeDaysFormat, uptimeShortFormat)
             delay(1000)
         }
     }
@@ -1568,16 +1570,20 @@ private fun collectServerSample(fetchStaticInfo: Boolean): ServerSample {
     return ServerSample(true, uid, patch, se, runCatching { ai?.serverStats }.getOrNull())
 }
 
-private fun formatUptime(ms: Long): String {
+private fun formatUptime(
+    ms: Long,
+    daysFormat: String,
+    shortFormat: String,
+): String {
     val totalSeconds = (ms / 1000).coerceAtLeast(0)
     val days = totalSeconds / 86_400
     val hours = (totalSeconds / 3_600) % 24
     val minutes = (totalSeconds / 60) % 60
     val seconds = totalSeconds % 60
     return if (days > 0) {
-        String.format(java.util.Locale.getDefault(), "%dd %02d:%02d:%02d", days, hours, minutes, seconds)
+        String.format(java.util.Locale.getDefault(), daysFormat, days, hours, minutes, seconds)
     } else {
-        String.format(java.util.Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
+        String.format(java.util.Locale.getDefault(), shortFormat, hours, minutes, seconds)
     }
 }
 

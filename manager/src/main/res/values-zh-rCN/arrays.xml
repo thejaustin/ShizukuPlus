@@ -58,6 +58,16 @@
     </string-array>
 
 
+    <!-- Tiles show the text before " (" only, so the Chinese name must come first. -->
+    <string-array name="app_icon_alias_entries">
+        <item>默认 (Shizuku+)</item>
+        <item>经典 (Shizuku)</item>
+        <item>系统服务 (System Service)</item>
+        <item>工具 (Tools)</item>
+        <item>文件 (Files)</item>
+        <item>笔记 (Notes)</item>
+    </string-array>
+
     <string-array name="custom_accents">
         <item>标准蓝（默认）</item>
         <item>午夜紫</item>
