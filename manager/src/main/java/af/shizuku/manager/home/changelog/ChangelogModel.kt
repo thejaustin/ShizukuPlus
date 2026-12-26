@@ -10,6 +10,7 @@ enum class ChangeKind(
     @DrawableRes val icon: Int,
 ) {
     FEATURE(R.string.changelog_kind_features, R.drawable.ic_bolt_24),
+    SECURITY(R.string.changelog_kind_security, R.drawable.ic_shield_24),
     FIX(R.string.changelog_kind_fixes, R.drawable.ic_autorenew),
     UI(R.string.changelog_kind_ui, R.drawable.ic_palette_24),
     DOCS(R.string.changelog_kind_docs, R.drawable.ic_article_24),

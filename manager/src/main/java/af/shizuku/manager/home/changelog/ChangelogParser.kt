@@ -49,12 +49,14 @@ object ChangelogParser {
 
         val unwrapped =
             effectiveBody
-                .replace(Regex("""<details>\s*<summary>(.*?)</summary>""", RegexOption.IGNORE_CASE), "\n\n#### $1\n\n")
+                .replace(Regex("""<details>\s*<summary>(.*?)</summary>""", RegexOption.IGNORE_CASE), "\n\n### $1\n\n")
                 .replace(Regex("""</details>""", RegexOption.IGNORE_CASE), "")
 
         val cleaned = unwrapped.substringBefore("## 📦 Recent Releases").lines()
         val classified = mutableListOf<Pair<ChangeKind, String>>()
         var title = ""
+        // "#### Server" under "### Bug Fixes" is still a list of fixes.
+        var parentKind: ChangeKind? = null
         var items = mutableListOf<String>()
         var pending: StringBuilder? = null
 
@@ -69,7 +71,7 @@ object ChangelogParser {
 
         fun flushSection() {
             flushPending()
-            val headingKind = kindOfHeading(title)
+            val headingKind = parentKind ?: kindOfHeading(title)
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
                     // Filter out README and bot housekeeping from user-facing changes.
@@ -84,6 +86,12 @@ object ChangelogParser {
             val h = HEADING.matchEntire(line)
             if (h != null) {
                 flushSection()
+                parentKind =
+                    if (line.startsWith("####")) {
+                        (parentKind ?: kindOfHeading(title)).takeIf { it == ChangeKind.FIX || it == ChangeKind.SECURITY }
+                    } else {
+                        null
+                    }
                 title = h.groupValues[1]
                 continue
             }
@@ -174,6 +182,7 @@ object ChangelogParser {
         if (heading.isBlank()) return null
         val h = heading.lowercase()
         return when {
+            "security" in h || "privacy" in h -> ChangeKind.SECURITY
             "fix" in h || "bug" in h || "crash" in h -> ChangeKind.FIX
             "feat" in h || "added" in h || "new" in h || "enhanc" in h || "✨" in h -> ChangeKind.FEATURE
             "ui" in h || "visual" in h || "design" in h || "polish" in h || "🎨" in h -> ChangeKind.UI
