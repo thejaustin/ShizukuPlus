@@ -2177,4 +2177,25 @@
     <string name="compat_hub_progress_preparing">正在准备 Compat Hub…</string>
     <string name="compat_hub_progress_uninstalling">正在卸载 Compat Hub…</string>
     <string name="compat_hub_progress_finishing">正在收尾…</string>
+    <string name="bug_report_dialog_update">请检查您是否正在使用^1。</string>
+    <string name="bug_report_dialog_wiki">阅读^1并遵循所有相关故障排除步骤。</string>
+    <string name="bug_report_dialog_issues">在所有 ^1 中进行搜索，以查看您的bug是否已经被报告。</string>
+    <string name="bug_report_dialog_method">如果您有账号，请在^1上提交问题。</string>
+    <string name="doctor_check_battery">电池优化</string>
+    <string name="doctor_check_adb">无线调试</string>
+    <string name="doctor_check_root">Root 访问</string>
+    <string name="doctor_check_secure_settings">安全设置</string>
+    <string name="doctor_check_server">Shizuku+ 服务</string>
+    <string name="doctor_check_background">后台限制</string>
+    <string name="dialog_adb_pairing_accessibility_permission">在 Android 13 及更高版本中，出于安全考虑，侧载安装的应用默认会锁定受限设置，从而阻止启用配对无障碍服务。
+
+要在您的设备上轻松开启：
+1. 点击下方的"打开应用信息设置"
+2. 点击右上角的 ⋮（三个点）菜单
+3. 点击"允许受限设置"，并确认您的生物识别或 PIN 码
+4. 返回此处并点击"继续"
+
+或者，您也可以运行以下 ADB 命令：
+
+%2$s</string>
 </resources>

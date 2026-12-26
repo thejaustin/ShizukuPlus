@@ -2255,4 +2255,15 @@
         <item>רגילה</item>
         <item>אקספרסיבית</item>
     </string-array>
+    <string name="dialog_adb_pairing_accessibility_permission">ב-Android 13 ואילך, הגדרות מוגבלות נעולות מטעמי אבטחה באפליקציות שלא הותקנו מחנות אפליקציות. לכן אי אפשר להפעיל את שירות הנגישות להתאמה.\n\nכדי לאפשר אותו במכשיר:\n1. הקישו למטה על \"פתיחת פרטי האפליקציה\"\n2. הקישו על תפריט שלוש הנקודות (⋮) בפינה העליונה של המסך\n3. הקישו על \"הרשאה להגדרות מוגבלות\" ואשרו באימות ביומטרי או בקוד האימות\n4. חזרו לכאן והקישו על \"המשך\"\n\nלחלופין, אפשר להריץ את פקודת ה-ADB הזאת:\n\n%2$s</string>
+    <string name="bug_report_dialog_update">ודאו שמותקנת אצלכם ^1.</string>
+    <string name="bug_report_dialog_wiki">קראו את ^1 ובצעו את כל השלבים הרלוונטיים לפתרון הבעיה.</string>
+    <string name="bug_report_dialog_issues">חפשו בין ^1 כדי לבדוק אם כבר דיווחו על הבאג.</string>
+    <string name="bug_report_dialog_method">אם יש לכם חשבון, פתחו דיווח (issue) ב-^1.</string>
+    <string name="doctor_check_battery">אופטימיזציית הסוללה</string>
+    <string name="doctor_check_adb">ניפוי באגים אלחוטי</string>
+    <string name="doctor_check_root">גישת root</string>
+    <string name="doctor_check_secure_settings">הגדרות מאובטחות (Secure Settings)</string>
+    <string name="doctor_check_server">השרת של Shizuku+‎</string>
+    <string name="doctor_check_background">מגבלות ברקע</string>
 </resources>

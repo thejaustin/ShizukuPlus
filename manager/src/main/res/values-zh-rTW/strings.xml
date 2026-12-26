@@ -484,4 +484,8 @@
     <string name="onboarding_m3e_title">富有表現力的外觀與手感</string>
     <!-- App Reachability & Filtering -->
     <!-- Settings standardization: standard rows replacing the compound grids -->
+    <string name="bug_report_dialog_update">請檢查您是否使用了^1。</string>
+    <string name="bug_report_dialog_wiki">請閱讀^1並按照所有相關的故障排除步驟進行操作。</string>
+    <string name="bug_report_dialog_issues">搜尋所有^1，看看你的錯誤是否已經被報告過。</string>
+    <string name="bug_report_dialog_method">如果您有帳號，請在^1上提交問題。</string>
 </resources>
