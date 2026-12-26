@@ -35,7 +35,7 @@ object TranslationCoverage {
             "id" to intArrayOf(9, 61),
             "is-IS" to intArrayOf(0, 0),
             "it" to intArrayOf(9, 61),
-            "he" to intArrayOf(0, 0),
+            "he" to intArrayOf(0, 100),
             "ja" to intArrayOf(9, 64),
             "ka" to intArrayOf(8, 0),
             "kk-KZ" to intArrayOf(0, 0),
