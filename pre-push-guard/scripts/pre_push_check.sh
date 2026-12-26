@@ -325,7 +325,7 @@ step "Checking settings XML string references resolve"
 check_missing_strings() {
     python3 - <<'PYEOF'
 import re, glob
-strings_xml = ''.join(open(f, encoding='utf-8').read() for f in glob.glob('manager/src/main/res/values/strings*.xml'))
+strings_xml = ''.join(open(f, encoding='utf-8').read() for f in glob.glob('manager/src/main/res/values/strings*.xml') + glob.glob('core/*/src/main/res/values/strings*.xml'))
 defined = set(re.findall(r'<string name="([^"]+)"', strings_xml))
 missing = []
 for f in glob.glob('manager/src/main/res/xml/settings_*.xml'):
