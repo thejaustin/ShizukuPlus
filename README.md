@@ -183,6 +183,9 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 - **[pascua28](https://github.com/pascua28)** — For native Samsung System UID 1000 escalation integration.
 - **[ShizukuExt-SystemUID](https://github.com/ShizukuExt)** — For conceptualizing systemic UID 1000 privilege escalation beyond standard limits.
 - **[XiaoTong6666 / Sui](https://github.com/XiaoTong6666/Sui)** & **[RikkaApps / Sui](https://github.com/RikkaApps/Sui)** — For system-level superuser interface architecture and root bridging concepts.
+- **[MorpheApp / Morphe Manager](https://github.com/MorpheApp/morphe-manager)** — For the timeline changelog that inspired our release notes and Activity log, and for the way add-ons load from repositories. No code reused.
+- **[sameerasw / Essentials](https://github.com/sameerasw/essentials)** — For short, grouped update notes, which inspired the topics in our release notes. No code reused.
+- **[CloudStream](https://github.com/recloudstream/cloudstream)** & **[Grayjay](https://github.com/futo-org/grayjay-android)** — For the plugin repository ideas behind Modules & Plugins. No code reused.
 - **[timschneeb / awesome-shizuku](https://github.com/timschneeb/awesome-shizuku)** — For ecosystem cataloging and curation of Shizuku-compatible applications.
 
 ### Upstream & Sister Projects
@@ -202,6 +205,8 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | Standalone high-privileged Java process wrapper |
 | [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | Privileged shell execution and script snippet terminal inspiration |
 | [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | Apache 2.0 | Superuser interface architecture and root bridge concepts |
+| [Morphe Manager](https://github.com/MorpheApp/morphe-manager) | MorpheApp | GPL-3.0 | Timeline changelog and add-on repository inspiration, no code reused |
+| [Essentials](https://github.com/sameerasw/essentials) | sameerasw | MIT | Grouped update notes inspiration, no code reused |
 | [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC0-1.0 | Ecosystem curation and community application directory |
 
 ### Open Source Libraries
@@ -260,8 +265,11 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 |----------|-------------|
 | Azerbaijani | [Figim](https://github.com/Figim) |
 | Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes) |
-| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty) |
+| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty), [YW-noob](https://github.com/YW-noob) (AI-assisted, reviewed by a native speaker) |
 | Ukrainian | [insabon](https://github.com/insabon), [AmakerGame](https://github.com/AmakerGame) |
+| Korean | [lightcorejs777](https://github.com/lightcorejs777) |
+| Traditional Chinese | [Yizutt](https://github.com/Yizutt) (AI-assisted) |
+| Hebrew | [MusiCode1](https://github.com/MusiCode1) (AI-assisted) |
 | Urdu | [hamzaharoon1314](https://github.com/hamzaharoon1314) |
 | French | [Ryfter](https://github.com/Ryfter), [T. Clement](https://github.com/thibaultclement) |
 | Vietnamese | [ThePrimalPea](https://github.com/ThePrimalPea) |
