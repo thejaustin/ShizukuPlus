@@ -81,6 +81,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Theme apps can apply and undo resource overlays** — with Shizuku+ running as root on Android 12+, apps using the Plus API can now turn their colour and size overlays on, off and remove them. Before, Shizuku+ reported success but the overlay stayed off and couldn't be removed. Each app can only change its own.
 - **Settings switches show the real value** — Some switches whose default comes from another setting showed off while they were on; they now match what the app uses. Dhizuku's screenshot and USB switches show the device's actual policy.
 - **Fewer slowdowns and clearer install errors** — The service no longer slowly runs out of memory from processes it started, scanning for the pairing notification no longer freezes the app on busy screens, and a failed Compat Hub install names the app it conflicts with.
 - **Respect your USB and wireless debugging switches** — Behavior settings now include **Turn on USB debugging to start** (on by default; turn off on Android 11+ to go straight to wireless debugging) and **Pause restart when wireless debugging turns off** (on by default; switching wireless debugging off on Wi-Fi pauses Watchdog and auto-reconnect instead of turning it back on). Restoring TCP mode also no longer restarts adbd while debugging is off.

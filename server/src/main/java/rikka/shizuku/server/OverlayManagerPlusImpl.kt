@@ -7,6 +7,10 @@ import android.os.ServiceManager
 import android.util.Log
 import af.shizuku.server.IOverlayManagerPlus
 import af.shizuku.common.util.UserHandleCompat
+import rikka.shizuku.server.overlay.OverlayEntry
+import rikka.shizuku.server.overlay.ResourceOverlayEngine
+import rikka.shizuku.server.overlay.SystemOverlayBackend
+import rikka.shizuku.server.util.OsUtils
 import rikka.shizuku.server.util.ShellExecutor
 
 /**
@@ -21,8 +25,6 @@ import rikka.shizuku.server.util.ShellExecutor
  * API change timeline (tested/known):
  *   API ≤ 30  : setEnabled(String, boolean, int)
  *   API 31+   : setEnabled() gone; use OverlayManagerTransaction + commit()
- *   API 34+   : FabricatedOverlay.Builder(String owningPkg, String name, String target) →
- *               FabricatedOverlay.Builder(String name, String target)
  *   Samsung OneUI 8 (API 36 base): Samsung-extended OverlayManager — reflection is unreliable;
  *               `cmd overlay` remains the authoritative path.
  *
@@ -393,6 +395,23 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
     // injectResourceOverlay
     // -------------------------------------------------------------------------
 
+    // Resources, by name, on Android 12+ with a root server. See ResourceOverlayEngine for the rules.
+    private val resourceOverlays by lazy {
+        ResourceOverlayEngine(SystemOverlayBackend(), { OsUtils.getUid() == 0 })
+    }
+
+    private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
+
+    private fun callingPackage(): String =
+        getPackageNameForUid(Binder.getCallingUid()) ?: throw SecurityException("unknown caller")
+
+    private fun requireResourceOverlays() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            throw UnsupportedOperationException("resource overlays need Android 12 or newer")
+        }
+    }
+
+    /** Older one-resource call: false on any failure. Calling it again for a resource replaces the value. */
     override fun injectResourceOverlay(
         targetPackage: String?,
         resourceName: String?,
@@ -400,85 +419,56 @@ class OverlayManagerPlusImpl(private val allowed: java.util.function.BooleanSupp
         value: String?
     ): Boolean {
         if (targetPackage == null || resourceName == null || value == null) return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            Log.w(TAG, "injectResourceOverlay requires API 31+, current=${Build.VERSION.SDK_INT}")
-            return false
-        }
-
-        Log.d(TAG, "injectResourceOverlay target=$targetPackage resource=$resourceName type=$type")
-
-        // --- Primary path: reflection via FabricatedOverlay + OverlayManagerTransaction ---
-        try {
-            val builderClass = Class.forName("android.content.om.FabricatedOverlay\$Builder")
-            val overlayName = "shizuku_plus_overlay_${System.currentTimeMillis()}"
-
-            // API 34+ changed Builder constructor from 3-arg to 2-arg (owningPackage removed)
-            val builderInstance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                // Android 14+: FabricatedOverlay.Builder(String name, String targetPackage)
-                Log.d(TAG, "injectResourceOverlay: using 2-arg Builder (API 34+)")
-                try {
-                    val ctor = builderClass.getConstructor(String::class.java, String::class.java)
-                    ctor.newInstance(overlayName, targetPackage)
-                } catch (_: NoSuchMethodException) {
-                    Log.w(TAG, "injectResourceOverlay: 2-arg Builder not found, trying 3-arg fallback")
-                    val ctor = builderClass.getConstructor(
-                        String::class.java, String::class.java, String::class.java
-                    )
-                    ctor.newInstance("af.shizuku.manager", overlayName, targetPackage)
-                }
-            } else {
-                // Android 12-13: FabricatedOverlay.Builder(String owningPackage, String name, String targetPackage)
-                Log.d(TAG, "injectResourceOverlay: using 3-arg Builder (API 31-33)")
-                val ctor = builderClass.getConstructor(
-                    String::class.java, String::class.java, String::class.java
-                )
-                ctor.newInstance("af.shizuku.manager", overlayName, targetPackage)
-            }
-
-            // setResourceValue has two overloads:
-            //   setResourceValue(String name, int dataType, int value)
-            //   setResourceValue(String name, int dataType, String value)
-            if (type == 3) { // TYPE_STRING
-                val m = builderClass.getMethod(
-                    "setResourceValue", String::class.java, Int::class.java, String::class.java
-                )
-                m.invoke(builderInstance, resourceName, type, value)
-            } else {
-                val intVal = value.toIntOrNull() ?: 0
-                val m = builderClass.getMethod(
-                    "setResourceValue", String::class.java, Int::class.java, Int::class.java
-                )
-                m.invoke(builderInstance, resourceName, type, intVal)
-            }
-
-            val overlay = builderClass.getMethod("build").invoke(builderInstance)
-
-            val service = getIOverlayManager() ?: run {
-                Log.w(TAG, "injectResourceOverlay: IOverlayManager unavailable for commit")
-                return@injectResourceOverlay false
-            }
-
-            val txBuilderClass = Class.forName("android.content.om.OverlayManagerTransaction\$Builder")
-            val txBuilder = txBuilderClass.getConstructor().newInstance()
-
-            val fabClass = Class.forName("android.content.om.FabricatedOverlay")
-            val registerMethod = txBuilderClass.getMethod("registerFabricatedOverlay", fabClass)
-            registerMethod.invoke(txBuilder, overlay)
-
-            val tx = txBuilderClass.getMethod("build").invoke(txBuilder)
-            val txClass = Class.forName("android.content.om.OverlayManagerTransaction")
-            service.javaClass.getMethod("commit", txClass).invoke(service, tx)
-
-            Log.i(TAG, "injectResourceOverlay: reflection succeeded for $targetPackage/$resourceName")
-            return true
+        return try {
+            requireResourceOverlays()
+            resourceOverlays.set(
+                callingPackage(),
+                ResourceOverlayEngine.nameFor(targetPackage, resourceName),
+                targetPackage,
+                listOf(OverlayEntry(resourceName, type, value)),
+                callingUserId(),
+            )
+            true
         } catch (e: Exception) {
-            Log.e(TAG, "injectResourceOverlay: reflection failed — falling back to cmd overlay", e)
+            Log.w(TAG, "injectResourceOverlay $targetPackage/$resourceName: ${e.message}")
+            false
         }
+    }
 
-        // --- Fallback: cmd overlay cannot inject fabricated resources directly, so we log and fail ---
-        // There is no `cmd overlay` equivalent for FabricatedOverlay injection.
-        Log.e(TAG, "injectResourceOverlay: no fallback available for $targetPackage/$resourceName on API ${Build.VERSION.SDK_INT}")
-        return false
+    override fun setResourceOverlay(
+        name: String?,
+        targetPackage: String?,
+        resourceNames: Array<String>?,
+        types: IntArray?,
+        values: Array<String>?
+    ): Boolean {
+        requireResourceOverlays()
+        require(name != null && targetPackage != null && resourceNames != null && types != null && values != null) {
+            "missing argument"
+        }
+        require(resourceNames.size == types.size && types.size == values.size) {
+            "resourceNames, types and values must have the same length"
+        }
+        val entries = resourceNames.indices.map { OverlayEntry(resourceNames[it], types[it], values[it]) }
+        resourceOverlays.set(callingPackage(), name, targetPackage, entries, callingUserId())
+        return true
+    }
+
+    override fun setResourceOverlayEnabled(name: String?, enabled: Boolean): Boolean {
+        requireResourceOverlays()
+        requireNotNull(name) { "missing name" }
+        return resourceOverlays.setEnabled(callingPackage(), name, enabled, callingUserId())
+    }
+
+    override fun removeResourceOverlay(name: String?): Boolean {
+        requireResourceOverlays()
+        requireNotNull(name) { "missing name" }
+        return resourceOverlays.remove(callingPackage(), name, callingUserId())
+    }
+
+    override fun getResourceOverlays(): List<String> {
+        requireResourceOverlays()
+        return resourceOverlays.list(callingPackage(), callingUserId())
     }
 
     // -------------------------------------------------------------------------
