@@ -5,6 +5,7 @@ import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.content.Intent
 import android.os.Bundle
@@ -107,6 +108,17 @@ class SettingsFragment : BaseSettingsFragment() {
         val banner = findPreference<Preference>("status_at_a_glance") ?: return
         val context = context ?: return
         val appName = ShizukuSettings.getCustomAppName(context)
+
+        if (ProfileCopies.isThisACopy) {
+            banner.icon = ContextCompat.getDrawable(context, R.drawable.ic_server_error_24)
+            banner.title = getString(R.string.profile_copy_title)
+            banner.setCustomSummary(getString(R.string.profile_copy_summary))
+            banner.setOnPreferenceClickListener {
+                ProfileCopies.askToRemoveThisCopy(it.context)
+                true
+            }
+            return
+        }
 
         if (!ShizukuStateMachine.isRunning()) {
             banner.icon = ContextCompat.getDrawable(context, R.drawable.ic_server_error_24)

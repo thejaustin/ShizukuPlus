@@ -4,6 +4,7 @@ import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.home.HomeActivity
 import af.shizuku.manager.update.UpdateChecker
+import af.shizuku.manager.utils.ProfileCopies
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -73,7 +74,8 @@ class UpdateCheckWorker(
         fun schedule(context: Context) {
             val wm = WorkManager.getInstance(context)
             val hours = ShizukuSettings.getUpdateCheckIntervalHours()
-            if (hours <= 0 || !ShizukuSettings.isAutoUpdateEnabled()) {
+            // An update installs the same APK for every profile; the main copy looks after it.
+            if (hours <= 0 || !ShizukuSettings.isAutoUpdateEnabled() || ProfileCopies.isThisACopy) {
                 wm.cancelUniqueWork(WORK_NAME)
                 return
             }

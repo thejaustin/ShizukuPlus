@@ -29,6 +29,7 @@ class BootCompleteReceiver : BroadcastReceiver() {
                 else -> false
             }
         if (!handled) return
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy) return
 
         Timber.tag("BootCompleteReceiver").i("Triggered by: $action")
 

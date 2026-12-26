@@ -9,6 +9,7 @@ import af.shizuku.manager.home.tryEnableAccessibilityAutomatically
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.utils.DeviceOptimizer
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.SamsungAutoBlocker
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
@@ -18,6 +19,8 @@ import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.sentry.Breadcrumb
 import io.sentry.Sentry
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +77,30 @@ object ServiceDoctor {
             Settings.Secure.putInt(context.contentResolver, key, 0)
             Settings.Secure.getInt(context.contentResolver, key, 1) == 0
         }.getOrDefault(false)
+    }
+
+    private fun confirmRemoveCopies(
+        context: Context,
+        copies: List<ProfileCopies.Copy>,
+        names: String,
+    ) {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.profile_copies_remove_title)
+            .setMessage(context.getString(R.string.profile_copies_remove_message, names))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.profile_copy_remove) { _, _ ->
+                doctorScope.launch {
+                    val removed = copies.map { ProfileCopies.remove(it) }.all { it }
+                    withContext(Dispatchers.Main) {
+                        Toast
+                            .makeText(
+                                context.applicationContext,
+                                if (removed) R.string.profile_copies_removed else R.string.profile_copies_remove_failed,
+                                Toast.LENGTH_LONG,
+                            ).show()
+                    }
+                }
+            }.show()
     }
 
     suspend fun runFullDiagnostics(context: Context): DiagnosticResult =
@@ -407,19 +434,37 @@ object ServiceDoctor {
                 }
             }
 
-            // 8. Secondary User detection
-            if (EnvironmentUtils.isSecondaryUser()) {
+            // 8. Copies in other profiles: this app being one, or others the server can see (#777).
+            // Never removed without asking, someone may have put it there on purpose.
+            if (ProfileCopies.isThisACopy) {
                 checks.add(
                     CheckItem(
-                        id = "secondary_user",
-                        title = context.getString(R.string.doctor_check_secondary_user),
+                        id = "profile_copy_self",
+                        title = context.getString(R.string.profile_copy_title),
                         status = context.getString(R.string.doctor_status_detected),
                         ok = false,
-                        canAutoFix = false,
-                        tip = "• " + context.getString(R.string.doctor_tip_secure_folder),
+                        tip = "• " + context.getString(R.string.profile_copy_summary),
+                        manualAction = { ctx -> ProfileCopies.askToRemoveThisCopy(ctx) },
+                        actionLabelRes = R.string.profile_copy_remove,
                     ),
                 )
-                tips.add("• " + context.getString(R.string.doctor_tip_secure_folder))
+            } else {
+                val copies = ProfileCopies.findOthers(context)
+                if (copies.isNotEmpty()) {
+                    val names = copies.joinToString { it.userName.ifBlank { it.userId.toString() } }
+                    checks.add(
+                        CheckItem(
+                            id = "profile_copies",
+                            title = context.getString(R.string.profile_copies_found_title),
+                            status = names,
+                            ok = false,
+                            optional = true,
+                            tip = "• " + context.getString(R.string.profile_copies_found_tip, names),
+                            manualAction = { ctx -> confirmRemoveCopies(ctx, copies, names) },
+                            actionLabelRes = R.string.profile_copy_remove,
+                        ),
+                    )
+                }
             }
 
             // 8b. SU Bridge — Android 16+ ADB mode limitation

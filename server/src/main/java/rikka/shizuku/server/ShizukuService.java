@@ -3167,12 +3167,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             targetManagerPkg = MANAGER_APPLICATION_ID;
             pi = Android17Compat.getPackageInfo(targetManagerPkg, 0, userId);
         }
-        UserInfo userInfo = UserManagerApis.getUserInfo(userId);
-        boolean isWorkProfileUser = BuildUtils.INSTANCE.getAtLeast30() ?
-                "android.os.usertype.profile.MANAGED".equals(userInfo.userType) :
-                (userInfo.flags & UserInfo.FLAG_MANAGED_PROFILE) != 0;
-        if (pi == null && !isWorkProfileUser) {
-            LOGGER.w("Manager not found in non work profile user %d. Revoke permission", userId);
+        // Any profile, not just a work one: apps in a clone profile or Secure Folder were refused
+        // without a prompt unless the manager had a copy there (#777).
+        boolean isProfile = ProfileUsers.isProfile(UserManagerApis.getUserInfo(userId));
+        if (pi == null && !isProfile) {
+            LOGGER.w("Manager not found in separate user %d. Revoke permission", userId);
             clientRecord.dispatchRequestPermissionResult(requestCode, false);
             return;
         }
@@ -3187,7 +3186,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (ai != null) {
             intent.putExtra("applicationInfo", ai);
         }
-        ActivityManagerApis.startActivityNoThrow(intent, null, isWorkProfileUser ? 0 : userId);
+        ActivityManagerApis.startActivityNoThrow(intent, null, isProfile ? 0 : userId);
     }
 
     @Override

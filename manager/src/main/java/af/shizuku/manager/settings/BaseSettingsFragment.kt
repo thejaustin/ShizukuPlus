@@ -10,6 +10,7 @@ import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.IconStyleHelper
+import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.content.Context
@@ -35,8 +36,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import rikka.html.text.HtmlCompat
 import rikka.recyclerview.fixEdgeEffect
 import kotlin.coroutines.resume
@@ -112,6 +115,41 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             if (ShizukuSettings.isSettingDisablingOptional()) {
                 bypassSettingDisabling(it)
             }
+            lockServerSettingsInCopy()
+        }
+    }
+
+    /**
+     * In a copy of the app in another profile, service settings belong to the main copy: show what
+     * the server really has and don't let the rows be changed (#777). Runs again on resume, after
+     * pages have re-enabled rows of their own.
+     */
+    private fun lockServerSettingsInCopy() {
+        if (!ProfileCopies.isThisACopy) return
+        val switches = mutableMapOf<androidx.preference.TwoStatePreference, String>()
+        for ((key, serverName) in ProfileCopies.SERVER_SETTINGS) {
+            val pref = findPreference<Preference>(key) ?: continue
+            pref.isPersistent = false
+            pref.dependency = null
+            pref.isEnabled = false
+            if (pref !is androidx.preference.PreferenceGroup) {
+                pref.summaryProvider = null
+                pref.setCustomSummary(getString(R.string.profile_copy_setting_locked))
+            }
+            if (serverName != null && pref is androidx.preference.TwoStatePreference) switches[pref] = serverName
+        }
+        if (switches.isEmpty()) return
+        lifecycleScope.launch {
+            val values =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val service =
+                            moe.shizuku.server.IShizukuService.Stub
+                                .asInterface(rikka.shizuku.Shizuku.getBinder())
+                        switches.mapValues { service.isPlusFeatureEnabled(it.value) }
+                    }.getOrNull()
+                } ?: return@launch
+            values.forEach { (pref, on) -> pref.isChecked = on }
         }
     }
 
@@ -321,8 +359,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         if (ShizukuSettings.isSettingDisablingOptional()) {
             view?.post {
                 preferenceScreen?.let { bypassSettingDisabling(it) }
+                lockServerSettingsInCopy()
             }
         }
+        if (ProfileCopies.isThisACopy) view?.post { if (isAdded) lockServerSettingsInCopy() }
 
         val highlightKey = arguments?.getString("highlight_key")
         if (!highlightKey.isNullOrEmpty()) {
