@@ -1,5 +1,6 @@
 package af.shizuku.manager.utils
 
+import af.shizuku.common.util.UserHandleCompat
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +30,7 @@ object BundledApkInstaller {
             if (!Shizuku.pingBinder()) return@withContext "Shizuku+ isn't running"
             val tmp = "/data/local/tmp/$asset"
             // rm first: a failed earlier attempt can leave a file the redirect can't overwrite.
-            val script = "rm -f $tmp; cat > $tmp && chmod 644 $tmp && pm install -r $tmp 2>&1; echo EXIT:\$?; rm -f $tmp"
+            val script = "rm -f $tmp; cat > $tmp && chmod 644 $tmp && pm install --user ${UserHandleCompat.myUserId()} -r $tmp 2>&1; echo EXIT:\$?; rm -f $tmp"
             val process =
                 try {
                     Shizuku.newProcess(arrayOf("sh", "-c", script), null, null)

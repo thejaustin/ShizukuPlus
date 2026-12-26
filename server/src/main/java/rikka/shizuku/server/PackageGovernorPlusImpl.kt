@@ -241,7 +241,8 @@ class PackageGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
         if (!InputValidationUtils.isSafePath(apkPath)) return false
         // No -g: it granted the installed app every runtime permission it requests, with no
         // prompt. A new app starts with none; an update keeps what the app already holds.
-        return ShellExecutor.execBool("pm", "install", apkPath)
+        // --user: without it pm installs for every user and profile.
+        return ShellExecutor.execBool("pm", "install", "--user", callingUserId().toString(), apkPath)
     }
 
     override fun isAppDebuggable(packageName: String?): Boolean {

@@ -1816,9 +1816,30 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
+    /**
+     * The manager pushes all of its settings each time it gets the binder, and every user's copy
+     * gets it. A copy in a clone or work profile has its own preferences, so its push replaced what
+     * the user had set, per-app scopes and the firewall included (#777). The server only starts when
+     * the manager is installed in user 0, so that copy is the one that counts.
+     *
+     * With a headless system user nobody uses user 0's copy, so every copy still counts there.
+     */
+    private boolean isSettingsPushFromOtherUser(int callingUid) {
+        int userId = UserHandleCompat.getUserId(callingUid);
+        if (userId == 0 || "true".equals(android.os.SystemProperties.get("ro.fw.mu.headless_system_user"))) return false;
+        if (ignoredSettingsUsers.add(userId)) {
+            LOGGER.w("Ignoring settings from the manager in user %d: user 0's copy decides", userId);
+        }
+        return true;
+    }
+
+    /** Users already logged by isSettingsPushFromOtherUser: one sync is about 60 calls. */
+    private static final java.util.Set<Integer> ignoredSettingsUsers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Override
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
         if ("binder_firewall_persistent".equals(key)) {
             binderFirewallPersistentManaged = true;
@@ -1844,6 +1865,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous;
         if (SHELL_ACCESS_SETTINGS.contains(key)) {

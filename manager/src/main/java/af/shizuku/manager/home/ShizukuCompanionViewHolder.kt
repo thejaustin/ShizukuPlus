@@ -1,5 +1,6 @@
 package af.shizuku.manager.home
 
+import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.manager.R
 import af.shizuku.manager.databinding.HomeItemContainerBinding
 import af.shizuku.manager.databinding.HomeShizukuCompanionBinding
@@ -214,7 +215,7 @@ class ShizukuCompanionViewHolder(
                     // rm -f first: a previous failed install may have left a chmod 000 file that
                     // would block the cat redirect. /data/local/tmp is world-writable so rm works
                     // even on a 000-permission file owned by shell UID 2000.
-                    val installScript = "rm -f /data/local/tmp/compat.apk; cat > /data/local/tmp/compat.apk && chmod 644 /data/local/tmp/compat.apk && pm install -r /data/local/tmp/compat.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/compat.apk"
+                    val installScript = "rm -f /data/local/tmp/compat.apk; cat > /data/local/tmp/compat.apk && chmod 644 /data/local/tmp/compat.apk && pm install --user ${UserHandleCompat.myUserId()} -r /data/local/tmp/compat.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/compat.apk"
                     val installOutput =
                         withContext(Dispatchers.IO) {
                             if (Shizuku.pingBinder()) {
@@ -263,7 +264,7 @@ class ShizukuCompanionViewHolder(
                                 try {
                                     tmpApk.writeBytes(apkBytes)
                                     Shell
-                                        .cmd("pm install -r '${tmpApk.absolutePath}' 2>&1; echo EXIT:\$?")
+                                        .cmd("pm install --user ${UserHandleCompat.myUserId()} -r '${tmpApk.absolutePath}' 2>&1; echo EXIT:\$?")
                                         .exec()
                                         .out
                                         .joinToString("\n")

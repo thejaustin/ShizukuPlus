@@ -1,5 +1,6 @@
 package af.shizuku.manager.update
 
+import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.manager.utils.SettingsBackupManager
 import android.content.Context
 import android.os.Environment
@@ -220,7 +221,8 @@ object UpdateInstaller {
     /**
      * Runs detached as shell or root. Tries an in-place install first; only when that fails
      * (signature mismatch) does it uninstall, and if the new APK then won't install either it
-     * puts the previous version back rather than leaving no app at all.
+     * puts the previous version back rather than leaving no app at all. Installs name this user:
+     * plain `pm install` adds the app to every profile (#777).
      */
     private fun forceUpdateScript(packageName: String): String =
         """
@@ -229,11 +231,11 @@ object UpdateInstaller {
         OLD_APK=${'$'}(pm path $packageName | head -n 1 | cut -d: -f2)
         [ -n "${'$'}OLD_APK" ] && cp "${'$'}OLD_APK" $TMP/previous.apk 2>/dev/null
         INSTALLED=1
-        if ! pm install -r $TMP/update.apk; then
+        if ! pm install --user ${UserHandleCompat.myUserId()} -r $TMP/update.apk; then
             pm uninstall $packageName
-            if ! pm install $TMP/update.apk; then
+            if ! pm install --user ${UserHandleCompat.myUserId()} $TMP/update.apk; then
                 INSTALLED=0
-                [ -f $TMP/previous.apk ] && pm install $TMP/previous.apk
+                [ -f $TMP/previous.apk ] && pm install --user ${UserHandleCompat.myUserId()} $TMP/previous.apk
             fi
         fi
         if [ ${'$'}INSTALLED -eq 1 ]; then

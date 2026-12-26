@@ -1,5 +1,6 @@
 package af.shizuku.manager.update
 
+import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import android.annotation.SuppressLint
@@ -48,8 +49,13 @@ class UpdateManager(
          * own session writer before Android 8, `cmd package install` after), so minSdk 24 is
          * covered. No file is staged, so there is nothing at a shared path to plant or swap.
          * `-d` is this path's existing downgrade policy, unchanged.
+         * `--user`: without it pm installs for every user, which puts a second copy of the app in
+         * a clone or work profile (#777).
          */
-        internal fun stdinInstallCommand(size: Long): String = "pm install -r -d -S $size 2>&1; echo EXIT:\$?"
+        internal fun stdinInstallCommand(
+            size: Long,
+            userId: Int = UserHandleCompat.myUserId(),
+        ): String = "pm install --user $userId -r -d -S $size 2>&1; echo EXIT:\$?"
 
         const val ACTION_MIGRATE_UPDATE = "af.shizuku.manager.action.MIGRATE_UPDATE"
         const val ACTION_SIGNATURE_MISMATCH = "af.shizuku.manager.action.SIGNATURE_MISMATCH"
@@ -555,7 +561,7 @@ class UpdateManager(
 
                 when {
                     isRoot -> {
-                        val result = Shell.cmd("pm install -r -d \"${file.absolutePath}\"").exec()
+                        val result = Shell.cmd("pm install --user ${UserHandleCompat.myUserId()} -r -d \"${file.absolutePath}\"").exec()
                         if (result.isSuccess) {
                             Timber.tag(TAG).i("Silent install via root succeeded")
                             InstallResult.Success
