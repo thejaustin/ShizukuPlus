@@ -87,8 +87,8 @@ class DhizukuProvider : ContentProvider() {
                     target.interfaceDescriptor
                 } catch (_: Exception) {
                     return false
-                } ?: return true
-            return OWN_DESCRIPTOR_PREFIXES.none { descriptor.startsWith(it) }
+                }
+            return DhizukuCodeRules.isRelayTarget(descriptor)
         }
 
         private fun enforceAnyInterface(
@@ -498,10 +498,6 @@ class DhizukuProvider : ContentProvider() {
         private val clientBinders = java.util.concurrent.ConcurrentHashMap<Pair<Int, Int>, IBinder>()
 
         private const val COMPAT_PACKAGE = "af.shizuku.plus.dhizuku"
-
-        // Interface descriptors of the Shizuku+ server and its sub-binders (server, remote
-        // process, Plus services, rish).
-        private val OWN_DESCRIPTOR_PREFIXES = listOf("moe.shizuku.", "af.shizuku.", "rikka.shizuku.", "rikka.rish.")
 
         // Set by the Dhizuku Compat add-on (DhizukuProviderProxy); keep the two in sync.
         private const val EXTRA_FORWARDED_CLIENT_UID = "af.shizuku.plus.dhizuku.client_uid"

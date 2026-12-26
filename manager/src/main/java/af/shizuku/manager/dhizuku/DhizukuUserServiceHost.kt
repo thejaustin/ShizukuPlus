@@ -34,6 +34,10 @@ abstract class DhizukuUserServiceHost : Service() {
 
     private val binder =
         object : Binder() {
+            // Lets the provider's relay recognise this as ours and refuse it: a relayed call has
+            // our uid, so it would pass the check below without the user's permission to run code.
+            override fun getInterfaceDescriptor(): String = DESCRIPTOR
+
             override fun onTransact(
                 code: Int,
                 data: Parcel,

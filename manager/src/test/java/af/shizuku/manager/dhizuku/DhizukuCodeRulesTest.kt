@@ -37,4 +37,13 @@ class DhizukuCodeRulesTest {
         )
         assertEquals(emptyMap<String, String>(), DhizukuCodeRules.parseEnvironment(null))
     }
+
+    @Test
+    fun `calls are relayed to system services only`() {
+        assertTrue(DhizukuCodeRules.isRelayTarget("android.app.admin.IDevicePolicyManager"))
+        assertFalse(DhizukuCodeRules.isRelayTarget("af.shizuku.manager.dhizuku.IUserServiceHost"))
+        assertFalse(DhizukuCodeRules.isRelayTarget("moe.shizuku.server.IShizukuService"))
+        assertFalse(DhizukuCodeRules.isRelayTarget(""))
+        assertFalse(DhizukuCodeRules.isRelayTarget(null))
+    }
 }

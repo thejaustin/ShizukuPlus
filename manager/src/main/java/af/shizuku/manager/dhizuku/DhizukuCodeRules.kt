@@ -2,6 +2,17 @@ package af.shizuku.manager.dhizuku
 
 /** Argument checks for the Dhizuku calls that run code; kept free of Android types for tests. */
 object DhizukuCodeRules {
+    // Interface descriptors of the Shizuku+ server and its sub-binders (server, remote
+    // process, Plus services, rish), and of the user service hosts.
+    private val OWN_DESCRIPTOR_PREFIXES = listOf("moe.shizuku.", "af.shizuku.", "rikka.shizuku.", "rikka.rish.")
+
+    /**
+     * Whether a client may have a call relayed to a binder with this descriptor. One without a
+     * name could be anything, ours included; system services all have one.
+     */
+    fun isRelayTarget(descriptor: String?): Boolean =
+        !descriptor.isNullOrEmpty() && OWN_DESCRIPTOR_PREFIXES.none { descriptor.startsWith(it) }
+
     /** A user service is loaded only from a package of the uid asking for it. */
     fun isOwnPackage(
         packageName: String?,
