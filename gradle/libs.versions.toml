@@ -45,7 +45,7 @@ mavericks = "3.1.1"
 kotest = "6.3.0"
 robolectric = "4.19-beta-1"
 # Roborazzi 1.84.0: its POM requires kotlin-stdlib 2.0.21 (and
-# kotlinx-io 0.3.x), which the Kotlin 2.4.21 compiler on the root classpath reads fine. Only the
+# kotlinx-io 0.3.x), which the Kotlin 2.5.0 compiler on the root classpath reads fine. Only the
 # core library is used, NOT the Roborazzi Gradle plugin: AGP 9's built-in Kotlin is a known
 # compatibility risk for it, and the record flag is passed as a system property in manager/build.gradle.
 roborazzi = "1.84.0"
