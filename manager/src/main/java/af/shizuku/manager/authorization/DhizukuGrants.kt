@@ -116,6 +116,9 @@ object DhizukuGrants {
         var changed = set.removeAll { it.startsWith(prefix) }
         if (allowed) changed = set.add(entry(packageName, uid)) || changed
         if (changed) prefs.edit().putStringSet(KEY_CODE, set).commit()
-        if (!allowed) af.shizuku.manager.dhizuku.DhizukuCodeSessions.stopUid(uid)
+        if (!allowed) {
+            af.shizuku.manager.dhizuku.DhizukuCodeSessions
+                .stopUid(uid)
+        }
     }
 }

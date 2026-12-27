@@ -128,7 +128,11 @@ object DhizukuCodeSessions {
         component: ComponentName,
     ) {
         val session = sessions[Key(uid, component)] ?: return
-        session.clients.filterValues { it.pid == pid }.keys.toList().forEach { removeClient(session, it) }
+        session.clients
+            .filterValues { it.pid == pid }
+            .keys
+            .toList()
+            .forEach { removeClient(session, it) }
     }
 
     @Synchronized
