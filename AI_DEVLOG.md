@@ -6,26 +6,45 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-26 (branch `next/2026-12-api`, nothing pushed)
+## Where we left off: 2026-12-27 (branch `next/2026-12-api`, nothing pushed)
 
 One branch for the next release: server/API work, contributor PRs #736 #737 #738 #763 #772 #774 #775 #776,
 #777, Dhizuku user services (off until allowed per app), sister-fork hardening, signed crash reporting
-add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, translation relabelling.
+add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, translation relabelling,
+newest libraries, Kotlin 2.5.0, KSP 2.3.16, AGP 9.7.0-alpha01, Gradle 9.9.4 (configuration cache fails on it).
 
-- **Tested:** 341 manager + 229 server tests pass with everything below in, library update included; the debug APK builds.
-- **Never run:** the new GitHub workflows, a minified build with the add-on loaded
-  (`scripts/ci/plugin_links.py check BUNDLE APK`), anything on a phone.
+- **Tested:** r3747 minified release build, release-signed, installed over r3671 on the phone. Add-on installs from
+  a file, starts and captures a scrubbed test event; a tampered file and a random zip are refused with the right
+  reason; a missing download is explained. 344 manager tests passed for it; 229 server tests passed earlier on this AGP.
+- **Never run:** the new GitHub workflows, incl. the one-file add-on they attach to releases. #777, the Dhizuku user
+  service demo and the release notes screen haven't been tried on the phone beyond opening the latter.
+- Helpers in `~/.local/share/shizukuplus-dev`: `release-check.sh <log>` (minified build + add-on link check),
+  `make-addon.sh <dir>` (signs test add-ons). `signing.properties` here is an ignored symlink to the release key;
+  the SIGNING_PROPERTIES env var does not reach the Gradle daemon on this phone.
+- After a Kotlin or library update, regenerate `manager/proguard-plugin-host.pro`; Kotlin 2.5 needed two more keeps.
 
 Next, in order:
-1. Done: library update. LeakCanary stays 2.14 (3.x needs minSdk 26).
-2. Done, own commit each: Kotlin 2.5.0 + KSP 2.3.16; AGP 9.7.0-alpha01 + Gradle 9.9.4 + build tools 37
-   (341 + 229 tests pass). autoresconfig stays 1.2.2. Configuration cache fails on this AGP
-   (ConcurrentModificationException while storing `TestVariantData`), so leave it off.
-   `io.sentry.android.gradle` in settings.gradle looks unused.
-3. Minified release build, add-on check, load the add-on. Needs `PLUGIN_PUBLIC_KEY`; `release-check.sh` sets it.
-4. Phone: release notes, Dhizuku user service demo, #777, add-on. Then ask for root for the root-only parts.
+1. The preview/open-sections commit compiled and passed 344 manager tests but has NOT run on the phone yet
+   (the phone has r3747 from before it). `/sdcard/Download/addon-test/addon-good.zip` is a leftover test file.
+   Install the newest build and check on VScreen: Modules & Plugins and Crash Reporting open with their sections
+   expanded (the install button used to be hidden in a closed one), Motion and Wavy progress previews keep moving
+   and Pause works, Off and Follow system animations. The phone still has the test DSN `http://k@127.0.0.1:9/1`
+   (Crash Reporting > Developer tools > Custom Sentry DSN): clear it.
+2. **Script modules (owner said yes 2026-12-27, #675).** Format: Shevery's `docs/adb-modules-api.md` (Apache-2.0),
+   also used by Nightzuku and Shizuku-Next modules: ZIP with `module.prop` at the root, `action.sh`, `service.sh`,
+   optional `webui/`; env MODDIR, MODPATH, SHIZUKU_MODULE_ID/MODE/TRUSTED/BACKGROUND; files copied to a shell-owned
+   folder under /data/local/tmp per run; 120 s timeout, 64 KB output, 2048 entries, 200 MB. Real ones to test with:
+   Lolovonito/volskip-shizuku-module, kabukabu-a11y/hyperos-fcm. Build on `ScriptSnippetManager` /
+   `ShizukuProcessUtils`. Controls and the scoped tier are in `docs/MODULE_MARKETPLACE_DESIGN.md`; a plain script is
+   full shell, so the screen must say so, service.sh stays off by default, and updates show a diff.
+   Suggested order: install from file + run action.sh, then service.sh, then webui, then the scoped broker.
+3. **Settings are hard to understand from their names (owner, 2026-12-27).** 225 rows, 3 live previews. Idea to put
+   to the owner: an info button on a row opening a sheet with a small moving picture, a plain explanation and an
+   example; plus plainer titles for the jargon (Ghosting/Mocking rows, Package governor, Storage bridge,
+   Auto-Approval Bridge, Binder Shield, Window hierarchy crawler). Check the code for what each really does first.
+4. Phone: #777, Dhizuku user service demo, release notes. Then ask for root for the root-only parts.
 5. Push the api branch `feat/plus-api-2026-12` first, then update #762 with this branch; close/credit #759 and #737
-   (comments need the owner's OK).
+   (comments need the owner's OK). Owner's rule: nothing is pushed before it ran on the phone.
 6. Later: outdated translations, rish on headless-user devices, stop cancelling a late ADB start, expedited
    user-requested starts, capped command output, portable profile tool, toggle consolidation.
 
