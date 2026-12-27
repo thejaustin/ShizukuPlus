@@ -63,6 +63,9 @@
 -keep class androidx.lifecycle.ProcessLifecycleOwner {
     androidx.lifecycle.LifecycleOwner get();
 }
+-keep class kotlin.KotlinNothingValueException {
+    <init>();
+}
 -keep class kotlin.Lazy {
     java.lang.Object getValue();
     boolean isInitialized();
@@ -74,9 +77,6 @@
     kotlin.Lazy lazy(kotlin.jvm.functions.Function0);
 }
 -keep class kotlin.Metadata
--keep class kotlin.NoWhenBranchMatchedException {
-    <init>();
-}
 -keep class kotlin.Result$Companion
 -keep class kotlin.Result {
     kotlin.Result$Companion Companion;
@@ -109,6 +109,12 @@
 }
 -keepclassmembers class kotlin.collections.MapsKt__** {
     java.util.Map toMutableMap(java.util.Map);
+}
+-keep class kotlin.internal.ThrowNoWhenBranchMatchedExceptionKt {
+    java.lang.Void throwNoWhenBranchMatchedException(java.lang.Object);
+}
+-keepclassmembers class kotlin.internal.ThrowNoWhenBranchMatchedExceptionKt__** {
+    java.lang.Void throwNoWhenBranchMatchedException(java.lang.Object);
 }
 -keep class kotlin.io.CloseableKt {
     void closeFinally(java.io.Closeable, java.lang.Throwable);
