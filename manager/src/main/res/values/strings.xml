@@ -2485,7 +2485,6 @@
     <string name="home_plugins_summary_active">%1$d plugin(s) installed</string>
     <string name="plugins_category_optional">Optional plugins</string>
     <string name="plugins_category_builtin">Built-in modules</string>
-    <string name="plugins_category_repos">Plugin repositories</string>
     <string name="plugins_category_placement">Visibility &amp; placement</string>
     <string name="plugins_placement_settings_title">Show in top-level Settings</string>
     <string name="plugins_placement_settings_summary">Display Modules &amp; Plugins directly on the main Settings page</string>
@@ -2494,18 +2493,7 @@
     <string name="plugins_placement_navbar_full">Navigation bar already has 5 tabs. Remove one in Navigation Customizer first.</string>
     <string name="plugins_placement_home_title">Show Home screen card</string>
     <string name="plugins_placement_home_summary">Pin a Modules &amp; Plugins shortcut card to the Home screen</string>
-    <string name="plugins_repo_official_title">Official Shizuku+ repository</string>
-    <string name="plugins_repo_add_title">Add community repository URL</string>
-    <string name="plugins_repo_add_summary">Add an HTTPS plugins.json URL for sandboxed JS or community plugins</string>
-    <string name="plugins_repo_add_hint">https://example.com/plugins.json</string>
-    <string name="plugins_repo_invalid_url">Repository URL must start with https://</string>
-    <string name="plugins_repo_remove_confirm">Remove repository %1$s?</string>
-    <string name="plugins_refresh_title">Check for plugin updates</string>
-    <string name="plugins_refresh_summary">Fetch latest manifests from configured repositories</string>
-    <string name="plugins_refresh_done">Found %1$d plugin(s) across repositories</string>
-    <string name="plugins_runtime_dex_official">Official DEX (.spp)</string>
-    <string name="plugins_runtime_js_community">Community JS (.sjs)</string>
-    <string name="plugins_js_runtime_preview">Sandboxed JS plugin runtime is scheduled for a follow-up release.</string>
+    <string name="plugins_refresh_title">Update add-ons</string>
 
     <!-- Sentry Crash Reporting Plugin -->
     <string name="sentry_plugin_title">Sentry Crash Reporting</string>
@@ -2517,11 +2505,8 @@
     <string name="sentry_plugin_setup_category">Optional Privacy-First Plugin</string>
     <string name="sentry_plugin_setup_info_title">Why Sentry is a separate plugin</string>
     <string name="sentry_plugin_setup_info_summary">Shizuku+ ships with zero tracking SDKs in the base APK. Installing this signed .spp module stores it read-only inside app-private storage (no extra app in your app list) and only sends scrubbed crash diagnostics you opt into.</string>
-    <string name="sentry_plugin_install_title">Download &amp; install Sentry plugin</string>
-    <string name="sentry_plugin_install_summary">Fetches the official Ed25519-signed .spp bundle from GitHub Releases</string>
-    <string name="sentry_plugin_installing">Downloading &amp; verifying Sentry plugin…</string>
-    <string name="sentry_plugin_install_success">Sentry plugin installed and enabled</string>
-    <string name="sentry_plugin_install_failed">Install failed: %1$s</string>
+    <string name="sentry_plugin_install_title">Download &amp; install</string>
+    <string name="sentry_plugin_install_summary">Gets the add-on made for this version from GitHub and turns crash reports on</string>
     <string name="sentry_plugin_master_title">Enable Sentry crash reporting</string>
     <string name="sentry_plugin_master_summary">Send scrubbed crash reports to help fix Shizuku+ bugs</string>
     <string name="sentry_plugin_category_toggles">Privacy &amp; diagnostic toggles</string>
@@ -2571,11 +2556,27 @@
     <string name="plugin_intro_action_setup">Enable &amp; set up plugin</string>
     <string name="plugin_intro_action_experimental">Experimental settings</string>
     <string name="plugin_intro_action_stay_private">Stay private</string>
-    <string name="sentry_setup_step1_title">1. Download &amp; verify Sentry plugin</string>
-    <string name="sentry_setup_step2_title">2. Choose your privacy toggles</string>
-    <string name="sentry_setup_step2_summary">Available right after install — session tracking stays off by default</string>
-    <string name="sentry_setup_step3_title">3. Customize Modules &amp; Plugins placement</string>
-    <string name="sentry_setup_step3_summary">Pin to Settings, navigation bar, or Home screen (optional)</string>
+    <!-- Adding an add-on -->
+    <string name="addon_from_file_title">Install from a file</string>
+    <string name="addon_from_file_summary">Pick an add-on .zip from a Shizuku+ release. Works offline</string>
+    <string name="addon_installing">Installing…</string>
+    <string name="addon_installed">%1$s installed</string>
+    <string name="addon_up_to_date">Add-ons are up to date</string>
+    <string name="addon_error_title">Couldn\'t add it</string>
+    <string name="addon_error_offline">Couldn\'t reach GitHub. Check your connection and try again, or install from a file.</string>
+    <string name="addon_error_not_published">There\'s no add-on to download for this version of Shizuku+ yet. If you have the file, you can install it from there.</string>
+    <string name="addon_error_server">GitHub answered with error %1$d. Try again later.</string>
+    <string name="addon_error_not_addon">That file isn\'t a Shizuku+ add-on. Pick the add-on .zip from the release page.</string>
+    <string name="addon_error_signature">This add-on isn\'t signed by Shizuku+ or was changed after signing, so it wasn\'t installed.</string>
+    <string name="addon_error_unknown">Shizuku+ doesn\'t support this add-on. Only its own add-ons can run inside the app.</string>
+    <string name="addon_error_no_key">This build of Shizuku+ can\'t check add-ons, so it can\'t install them.</string>
+    <string name="addon_error_needs_newer_app">This add-on needs Shizuku+ build r%1$d or newer. Update the app first.</string>
+    <string name="addon_error_older">You already have a newer version (%1$s).</string>
+    <string name="addon_error_no_picker">This phone has no file picker Shizuku+ can open.</string>
+    <string name="addon_error_not_running">It was installed but didn\'t start: %1$s</string>
+    <string name="addon_error_other">Something went wrong: %1$s</string>
+    <string name="module_state_on">On · %1$s</string>
+    <string name="module_state_off">Off · %1$s</string>
     <!-- Built-in modules (Modules & Plugins hub) -->
     <string name="module_moved_summary">Moved to Modules &amp; Plugins</string>
     <string name="module_ai_core_title">AI Core</string>

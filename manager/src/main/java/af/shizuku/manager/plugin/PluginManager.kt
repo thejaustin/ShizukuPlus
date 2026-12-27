@@ -1,6 +1,7 @@
 package af.shizuku.manager.plugin
 
 import af.shizuku.manager.BuildConfig
+import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.utils.CrashHandler
 import af.shizuku.manager.utils.EnvironmentUtils
@@ -27,8 +28,8 @@ import java.net.URL
 /**
  * Central lifecycle manager for ShizukuPlus downloadable plugins:
  * - Primary runtime (`dex` / `.spp`): Official signed bundles (starting with Sentry Crash Reporting).
- * - Secondary runtime (`js` / `.sjs`): Sandboxed community plugins (manifest/repo support wired now;
- *   JS execution engine attaches cleanly as Phase 5).
+ * - Secondary runtime (`js` / `.sjs`): described by the manifest format only. Nothing can run it yet, so
+ *   the app offers no way to add one (#363 needs a threat model first).
  *
  * All plugins live in app-private `filesDir/plugins/` so they never bloat the user's installed app
  * list or app drawer.
@@ -42,7 +43,6 @@ object PluginManager {
 
     private const val PREFS_NAME = "shizuku_plugins"
     private const val KEY_INSTALLED_JSON = "installed_plugins_json"
-    private const val KEY_CUSTOM_REPOS = "custom_repo_urls"
     private const val KEY_LAST_LOAD_ERROR = "last_load_error_"
 
     /** Raise to the current version code when telemetry-api changes in a way older plugins can't follow. */
@@ -63,7 +63,7 @@ object PluginManager {
         ) : InstallResult()
     }
 
-    /** False in builds without a signing key (local and debug ones), where no plugin can be installed. */
+    /** False in builds without a signing key, where no plugin can be installed. */
     fun canInstallPlugins(): Boolean = BuildConfig.PLUGIN_PUBLIC_KEY.isNotBlank()
 
     fun pluginsRootDir(context: Context): File =
@@ -76,33 +76,6 @@ object PluginManager {
         BuildConfig.PLUGIN_REPO_URL.ifBlank {
             "https://github.com/thejaustin/ShizukuPlus/releases/latest/download/plugins.json"
         }
-
-    fun getCustomRepoUrls(context: Context): List<String> =
-        prefs(context)
-            .getStringSet(KEY_CUSTOM_REPOS, emptySet())
-            ?.sorted()
-            ?: emptyList()
-
-    fun addCustomRepoUrl(
-        context: Context,
-        url: String,
-    ): Boolean {
-        val trimmed = url.trim()
-        if (!trimmed.startsWith("https://")) return false
-        val updated = getCustomRepoUrls(context).toMutableSet()
-        updated.add(trimmed)
-        prefs(context).edit().putStringSet(KEY_CUSTOM_REPOS, updated).apply()
-        return true
-    }
-
-    fun removeCustomRepoUrl(
-        context: Context,
-        url: String,
-    ) {
-        val updated = getCustomRepoUrls(context).toMutableSet()
-        updated.remove(url)
-        prefs(context).edit().putStringSet(KEY_CUSTOM_REPOS, updated).apply()
-    }
 
     fun getInstalledPlugins(context: Context): List<InstalledPluginRecord> {
         val raw = prefs(context).getString(KEY_INSTALLED_JSON, null) ?: return emptyList()
@@ -168,143 +141,192 @@ object PluginManager {
         pluginId: String,
     ): String? = prefs(context).getString(KEY_LAST_LOAD_ERROR + pluginId, null)
 
-    /**
-     * Fetches plugin manifests from the official repository URL plus any user-added custom repos.
-     */
-    suspend fun fetchAvailablePlugins(context: Context): List<PluginDescriptor> =
+    /** What the release offers, or why it couldn't be read. */
+    data class Catalogue(
+        val plugins: List<PluginDescriptor>,
+        val error: String? = null,
+    )
+
+    suspend fun fetchCatalogue(context: Context): Catalogue =
         withContext(Dispatchers.IO) {
-            val urls = listOf(getOfficialRepoUrl()) + getCustomRepoUrls(context)
-            val discovered = linkedMapOf<String, PluginDescriptor>()
-            for (repoUrl in urls) {
-                runCatching {
-                    val json = httpGetText(repoUrl)
-                    PluginManifestParser.parseRepositoryManifest(json, repoUrl).forEach { desc ->
-                        // Official repo takes precedence on duplicate IDs
-                        discovered.putIfAbsent(desc.id, desc)
-                    }
-                }.onFailure { e ->
-                    Timber.w(e, "Failed to fetch plugin manifest from %s", repoUrl)
+            val url = getOfficialRepoUrl()
+            try {
+                val found = PluginManifestParser.parseRepositoryManifest(httpGetText(url), url)
+                if (found.isEmpty()) {
+                    Catalogue(found, context.getString(R.string.addon_error_not_published))
+                } else {
+                    Catalogue(found)
                 }
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to fetch plugin manifest from %s", url)
+                Catalogue(emptyList(), describe(context, e))
             }
-            discovered.values.toList()
         }
 
-    /**
-     * Downloads, verifies (SHA-256 + Ed25519 signature), and installs a plugin bundle into
-     * read-only app-private storage (`filesDir/plugins/<id>/`).
-     */
+    private class HttpException(
+        val code: Int,
+    ) : java.io.IOException("HTTP $code")
+
+    private fun describe(
+        context: Context,
+        e: Throwable,
+    ): String =
+        when {
+            e is HttpException && e.code == 404 -> context.getString(R.string.addon_error_not_published)
+            e is HttpException -> context.getString(R.string.addon_error_server, e.code)
+            e is java.net.UnknownHostException ||
+                e is java.net.SocketException ||
+                e is java.net.SocketTimeoutException ||
+                e is javax.net.ssl.SSLException -> context.getString(R.string.addon_error_offline)
+            else -> context.getString(R.string.addon_error_other, e.message ?: e.javaClass.simpleName)
+        }
+
+    private fun stagingFile(
+        context: Context,
+        name: String,
+    ) = File(File(context.cacheDir, "plugin_staging").apply { mkdirs() }, name)
+
+    /** Downloads what [descriptor] points to, then installs it. */
     suspend fun installPlugin(
         context: Context,
         descriptor: PluginDescriptor,
     ): InstallResult =
         withContext(Dispatchers.IO) {
+            refusal(context, descriptor)?.let { return@withContext InstallResult.Failure(it) }
             if (!descriptor.artifactUrl.startsWith("https://")) {
-                return@withContext InstallResult.Failure("Only HTTPS plugin URLs are allowed")
+                return@withContext InstallResult.Failure(context.getString(R.string.addon_error_signature))
             }
-            if (descriptor.minAppVersionCode > BuildConfig.VERSION_CODE) {
-                return@withContext InstallResult.Failure(
-                    "Requires Shizuku+ build r${descriptor.minAppVersionCode} or newer",
-                )
-            }
-
-            val pinnedEntry = PINNED_ENTRY_CLASSES[descriptor.id]
-            if (descriptor.runtime == PluginRuntime.DEX) {
-                if (pinnedEntry == null) {
-                    return@withContext InstallResult.Failure("Unknown plugin id; refusing to install code plugin")
-                }
-                if (descriptor.entryClass.isNotBlank() && descriptor.entryClass != pinnedEntry) {
-                    return@withContext InstallResult.Failure("Plugin entry class does not match the pinned class")
-                }
-            }
-            val installed = getInstalledPlugin(context, descriptor.id)
-            if (installed != null && descriptor.versionCode < installed.versionCode) {
-                return@withContext InstallResult.Failure(
-                    "Refusing to downgrade from r${installed.versionCode} to r${descriptor.versionCode}",
-                )
-            }
-            if (descriptor.sha256.isBlank() || descriptor.signature.isBlank()) {
-                return@withContext InstallResult.Failure("Plugin manifest is missing its checksum or signature")
-            }
-
-            val stagingDir = File(context.cacheDir, "plugin_staging").apply { mkdirs() }
-            val ext = if (descriptor.runtime == PluginRuntime.DEX) "spp" else "sjs"
-            val tempFile = File(stagingDir, "${descriptor.id}-${descriptor.versionCode}.$ext.tmp")
-
+            val bundle = stagingFile(context, "download.tmp")
             try {
-                downloadToFile(descriptor.artifactUrl, tempFile)
-
-                // 1. Verify SHA-256 checksum (mandatory: empty/missing is a failure)
-                if (!PluginSignatureVerifier.verifySha256(tempFile, descriptor.sha256)) {
-                    tempFile.delete()
-                    return@withContext InstallResult.Failure("SHA-256 checksum mismatch")
-                }
-
-                // 2. Verify the Ed25519 signature over descriptor + artifact hash, for every
-                //    runtime (DEX and JS). Fails closed when no key is pinned.
-                val entryClass = if (descriptor.runtime == PluginRuntime.DEX) pinnedEntry.orEmpty() else descriptor.entryClass
-                if (!verifyDescriptorSignature(
-                        descriptor.id,
-                        descriptor.version,
-                        descriptor.versionCode,
-                        descriptor.runtime,
-                        entryClass,
-                        descriptor.minAppVersionCode,
-                        descriptor.sha256,
-                        descriptor.permissions,
-                        descriptor.signature,
-                    )
-                ) {
-                    tempFile.delete()
-                    return@withContext InstallResult.Failure("Invalid plugin signature (or no signing key pinned)")
-                }
-
-                val targetDir = File(pluginsRootDir(context), sanitizeId(descriptor.id)).apply { mkdirs() }
-                val finalFile = File(targetDir, "${descriptor.versionCode}.$ext")
-                // Copy beside the old file first: a full disk must not cost a working plugin.
-                val incoming = File(targetDir, "incoming.tmp")
-                try {
-                    tempFile.copyTo(incoming, overwrite = true)
-                    finalFile.setWritable(true)
-                    if (!incoming.renameTo(finalFile)) throw java.io.IOException("Couldn't store the plugin")
-                } finally {
-                    incoming.delete()
-                    tempFile.delete()
-                }
-                targetDir.listFiles()?.filter { it != finalFile }?.forEach { old ->
-                    old.setWritable(true)
-                    old.delete()
-                }
-
-                // CRITICAL for Android 14+ DCL: lock permissions read-only before any classloader touches it
-                finalFile.setReadOnly()
-
-                val computedSha = PluginSignatureVerifier.sha256Hex(finalFile)
-                val record =
-                    InstalledPluginRecord(
-                        id = descriptor.id,
-                        name = descriptor.name,
-                        version = descriptor.version,
-                        versionCode = descriptor.versionCode,
-                        runtime = descriptor.runtime,
-                        trustTier = descriptor.trustTier,
-                        entryClass = entryClass,
-                        sha256 = computedSha,
-                        signature = descriptor.signature,
-                        minAppVersionCode = descriptor.minAppVersionCode,
-                        permissions = descriptor.permissions,
-                        filePath = finalFile.absolutePath,
-                        installedAt = System.currentTimeMillis(),
-                    )
-                saveInstalledRecord(context, record)
-                prefs(context).edit().remove(KEY_LAST_LOAD_ERROR + descriptor.id).apply()
-
-                InstallResult.Success(record)
+                downloadToFile(descriptor.artifactUrl, bundle)
+                installBundle(context, descriptor, bundle)
             } catch (e: Exception) {
-                tempFile.delete()
-                Timber.e(e, "Failed to install plugin %s", descriptor.id)
-                InstallResult.Failure(e.message ?: "Download failed", e)
+                Timber.w(e, "Failed to install plugin %s", descriptor.id)
+                InstallResult.Failure(describe(context, e), e)
+            } finally {
+                bundle.delete()
             }
         }
+
+    /** Installs a one-file add-on (see [AddOnPackage]) the user picked. Same checks as a download. */
+    suspend fun installPackage(
+        context: Context,
+        uri: android.net.Uri,
+    ): InstallResult =
+        withContext(Dispatchers.IO) {
+            val picked = stagingFile(context, "picked.tmp")
+            val bundle = stagingFile(context, "picked-bundle.tmp")
+            try {
+                val input =
+                    context.contentResolver.openInputStream(uri)
+                        ?: return@withContext InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
+                input.use { from -> picked.outputStream().use { AddOnPackage.copyCapped(from, it, MAX_PLUGIN_BYTES) } }
+                val descriptor =
+                    AddOnPackage.read(picked, bundle, MAX_PLUGIN_BYTES)
+                        ?: return@withContext InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
+                refusal(context, descriptor)?.let { return@withContext InstallResult.Failure(it) }
+                installBundle(context, descriptor, bundle)
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to install an add-on file")
+                InstallResult.Failure(context.getString(R.string.addon_error_other, e.message ?: e.javaClass.simpleName), e)
+            } finally {
+                picked.delete()
+                bundle.delete()
+            }
+        }
+
+    /** Why [descriptor] can't be installed here, before spending a download on it. */
+    private fun refusal(
+        context: Context,
+        descriptor: PluginDescriptor,
+    ): String? {
+        if (!canInstallPlugins()) return context.getString(R.string.addon_error_no_key)
+        val pinnedEntry = PINNED_ENTRY_CLASSES[descriptor.id]
+        if (descriptor.runtime != PluginRuntime.DEX || pinnedEntry == null) {
+            return context.getString(R.string.addon_error_unknown)
+        }
+        if (descriptor.entryClass.isNotBlank() && descriptor.entryClass != pinnedEntry) {
+            return context.getString(R.string.addon_error_unknown)
+        }
+        if (descriptor.sha256.isBlank() || descriptor.signature.isBlank()) {
+            return context.getString(R.string.addon_error_signature)
+        }
+        if (descriptor.minAppVersionCode > BuildConfig.VERSION_CODE) {
+            return context.getString(R.string.addon_error_needs_newer_app, descriptor.minAppVersionCode)
+        }
+        val installed = getInstalledPlugin(context, descriptor.id)
+        if (installed != null && descriptor.versionCode < installed.versionCode) {
+            return context.getString(R.string.addon_error_older, installed.version)
+        }
+        return null
+    }
+
+    /**
+     * Verifies [bundle] (SHA-256 + Ed25519 signature) and moves it into read-only app-private storage
+     * (`filesDir/plugins/<id>/`). Call only after [refusal] returned null.
+     */
+    private fun installBundle(
+        context: Context,
+        descriptor: PluginDescriptor,
+        bundle: File,
+    ): InstallResult {
+        val entryClass = PINNED_ENTRY_CLASSES.getValue(descriptor.id)
+        // Fails closed: a missing checksum, signature or pinned key is a failure too.
+        val genuine =
+            PluginSignatureVerifier.verifySha256(bundle, descriptor.sha256) &&
+                verifyDescriptorSignature(
+                    descriptor.id,
+                    descriptor.version,
+                    descriptor.versionCode,
+                    descriptor.runtime,
+                    entryClass,
+                    descriptor.minAppVersionCode,
+                    descriptor.sha256,
+                    descriptor.permissions,
+                    descriptor.signature,
+                )
+        if (!genuine) return InstallResult.Failure(context.getString(R.string.addon_error_signature))
+
+        val targetDir = File(pluginsRootDir(context), sanitizeId(descriptor.id)).apply { mkdirs() }
+        val finalFile = File(targetDir, "${descriptor.versionCode}.spp")
+        // Copy beside the old file first: a full disk must not cost a working plugin.
+        val incoming = File(targetDir, "incoming.tmp")
+        try {
+            bundle.copyTo(incoming, overwrite = true)
+            finalFile.setWritable(true)
+            if (!incoming.renameTo(finalFile)) throw java.io.IOException("Couldn't store the plugin")
+        } finally {
+            incoming.delete()
+        }
+        targetDir.listFiles()?.filter { it != finalFile }?.forEach { old ->
+            old.setWritable(true)
+            old.delete()
+        }
+
+        // CRITICAL for Android 14+ DCL: lock permissions read-only before any classloader touches it
+        finalFile.setReadOnly()
+
+        val record =
+            InstalledPluginRecord(
+                id = descriptor.id,
+                name = descriptor.name,
+                version = descriptor.version,
+                versionCode = descriptor.versionCode,
+                runtime = descriptor.runtime,
+                // Only add-ons signed with our key get this far, whatever the manifest claims.
+                trustTier = PluginTrustTier.OFFICIAL,
+                entryClass = entryClass,
+                sha256 = PluginSignatureVerifier.sha256Hex(finalFile),
+                signature = descriptor.signature,
+                minAppVersionCode = descriptor.minAppVersionCode,
+                permissions = descriptor.permissions,
+                filePath = finalFile.absolutePath,
+                installedAt = System.currentTimeMillis(),
+            )
+        saveInstalledRecord(context, record)
+        prefs(context).edit().remove(KEY_LAST_LOAD_ERROR + descriptor.id).apply()
+        return InstallResult.Success(record)
+    }
 
     private fun verifyDescriptorSignature(
         id: String,
@@ -556,7 +578,7 @@ object PluginManager {
             }
         return try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IllegalStateException("HTTP $code from $url")
+            if (code !in 200..299) throw HttpException(code)
             conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
@@ -576,21 +598,9 @@ object PluginManager {
             }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IllegalStateException("HTTP $code downloading plugin")
-            var total = 0L
+            if (code !in 200..299) throw HttpException(code)
             conn.inputStream.use { input ->
-                dest.outputStream().use { output ->
-                    val buf = ByteArray(16 * 1024)
-                    while (true) {
-                        val read = input.read(buf)
-                        if (read <= 0) break
-                        total += read
-                        if (total > MAX_PLUGIN_BYTES) {
-                            throw IllegalStateException("Plugin exceeds maximum allowed size")
-                        }
-                        output.write(buf, 0, read)
-                    }
-                }
+                dest.outputStream().use { AddOnPackage.copyCapped(input, it, MAX_PLUGIN_BYTES) }
             }
         } finally {
             conn.disconnect()

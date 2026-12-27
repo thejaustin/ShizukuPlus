@@ -415,6 +415,8 @@ jobs:
           # Fails here, not on people's phones, when the two halves of the key don't belong together.
           $PY verify --pubkey "$PLUGIN_PUBLIC_KEY" --artifact dist/plugin/shizuku-sentry.spp --manifest-entry "$RUNNER_TEMP/entry.json"
           jq '{plugins: [.]}' "$RUNNER_TEMP/entry.json" > dist/plugin/plugins.json
+          # The same add-on in one file, for "Install from a file" in the app.
+          $PY package --artifact dist/plugin/shizuku-sentry.spp --manifest-entry "$RUNNER_TEMP/entry.json" --out dist/plugin/shizuku-crash-reporting-add-on.zip
 
       - name: Upload Plugin Artifact
         if: ${{ env.IS_DEBUG == 'false' }}
@@ -694,6 +696,7 @@ jobs:
           subject-path: |
             files/**/*.apk
             files/plugin/shizuku-sentry.spp
+            files/plugin/shizuku-crash-reporting-add-on.zip
 
       - name: Generate Release Notes
         id: release_notes
@@ -939,8 +942,8 @@ jobs:
           DHIZUKU_COMPAT_APK=$(find files/dhizuku-compat -name "*.apk" -type f 2>/dev/null | head -1)
           [ -n "$DHIZUKU_COMPAT_APK" ] && attach "$DHIZUKU_COMPAT_APK" "Shizuku+-Dhizuku-Compat-${VERSION}"
 
-          # The app looks for exactly these two names in its own release.
-          ASSETS+=(files/plugin/shizuku-sentry.spp files/plugin/plugins.json)
+          # The app looks for exactly the first two names in its own release.
+          ASSETS+=(files/plugin/shizuku-sentry.spp files/plugin/plugins.json files/plugin/shizuku-crash-reporting-add-on.zip)
 
           # When promoting from prerelease to stable (IS_PRERELEASE=false via workflow_dispatch
           # without the prerelease flag), delete the existing prerelease first. The push to master

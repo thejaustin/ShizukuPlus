@@ -31,6 +31,9 @@ interface PlusFeatureModule {
     /** Whether this module is listed (and searchable) right now; risky previews can stay hidden. */
     fun isAvailable(): Boolean = true
 
+    /** Whether the feature is switched on, or null when it has no switch. */
+    fun isOn(context: Context): Boolean? = null
+
     /** Builds the Intent that launches this feature's UI. */
     fun launchIntent(context: Context): Intent
 }

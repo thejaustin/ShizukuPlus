@@ -2,21 +2,13 @@ package af.shizuku.manager.settings
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
-import af.shizuku.manager.plugin.PluginDescriptor
 import af.shizuku.manager.plugin.PluginInstallState
 import af.shizuku.manager.plugin.PluginManager
-import af.shizuku.manager.plugin.PluginRuntime
 import af.shizuku.manager.plugin.PlusFeatureRegistry
 import af.shizuku.manager.widget.FloatingNavBar
 import android.os.Bundle
-import android.text.InputType
-import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 
 /**
  * Modules & Plugins Hub.
@@ -24,9 +16,7 @@ import kotlinx.coroutines.launch
  * Accessible as a top-level Settings entry, a Floating Nav Bar tab, and/or a Home screen card
  * (users can choose any combination in the Visibility & Placement section).
  */
-class PluginsSettingsFragment : BaseSettingsFragment() {
-    private var discoveredFromRepos: List<PluginDescriptor> = emptyList()
-
+class PluginsSettingsFragment : AddOnInstallFragment() {
     override fun getTitle(): CharSequence? = getString(R.string.settings_plugins_title)
 
     override fun onCreateSettingsPreferences(
@@ -43,6 +33,12 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
         rebuildScreen()
     }
 
+    override fun onAddOnsChanged() = rebuildScreen()
+
+    override fun onAddOnInstalled() {
+        SettingsActivity.openSentryPlugin(context ?: return)
+    }
+
     private fun rebuildScreen() = keepingScrollPosition { rebuildScreenContent() }
 
     private fun rebuildScreenContent() {
@@ -50,7 +46,7 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
         val screen = preferenceScreen ?: return
         screen.removeAll()
 
-        // 1. Optional Downloadable Plugins (Sentry + any repo-discovered plugins)
+        // 1. Optional Downloadable Plugins (crash reporting is the only one)
         val optionalCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_plugins_optional"
@@ -69,46 +65,34 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
             },
         )
 
-        // Show additional community / repo-discovered plugins (`.spp` or `.sjs`)
-        discoveredFromRepos
-            .filterNot { it.id == PluginManager.PLUGIN_ID_SENTRY }
-            .forEach { desc ->
-                val runtimeLabel =
-                    if (desc.runtime == PluginRuntime.DEX) {
-                        getString(R.string.plugins_runtime_dex_official)
-                    } else {
-                        getString(R.string.plugins_runtime_js_community)
-                    }
-                optionalCat.addPreference(
-                    Preference(ctx).apply {
-                        key = "plugin_remote_${desc.id}"
-                        title = desc.name
-                        summary = "${desc.summary.ifBlank { desc.id }} · $runtimeLabel · v${desc.version}"
-                        setIcon(R.drawable.ic_code_24)
-                        setOnPreferenceClickListener {
-                            if (desc.runtime == PluginRuntime.JS) {
-                                Toast.makeText(ctx, R.string.plugins_js_runtime_preview, Toast.LENGTH_LONG).show()
-                            } else {
-                                confirmInstallCommunityPlugin(desc)
-                            }
-                            true
-                        }
-                    },
-                )
-            }
-
         optionalCat.addPreference(
             Preference(ctx).apply {
-                key = "plugins_refresh_repos"
-                title = getString(R.string.plugins_refresh_title)
-                summary = getString(R.string.plugins_refresh_summary)
-                setIcon(R.drawable.ic_refresh_24)
+                key = "plugins_add_from_file"
+                title = getString(if (isInstalling) R.string.addon_installing else R.string.addon_from_file_title)
+                summary = getString(R.string.addon_from_file_summary)
+                setIcon(R.drawable.ic_install_24)
+                isEnabled = !isInstalling
                 setOnPreferenceClickListener {
-                    refreshRepositories()
+                    pickAddOnFile()
                     true
                 }
             },
         )
+
+        if (PluginManager.isSentryPluginInstalled(ctx)) {
+            optionalCat.addPreference(
+                Preference(ctx).apply {
+                    key = "plugins_update"
+                    title = getString(R.string.plugins_refresh_title)
+                    setIcon(R.drawable.ic_refresh_24)
+                    isEnabled = !isInstalling
+                    setOnPreferenceClickListener {
+                        updateAddOn()
+                        true
+                    }
+                },
+            )
+        }
 
         // 2. Built-in Plus Modules (PlusFeatureRegistry)
         val builtInModules = PlusFeatureRegistry.all().filter { it.isAvailable() }
@@ -125,7 +109,13 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
                     Preference(ctx).apply {
                         key = "builtin_module_${module.id}"
                         setTitle(module.titleRes)
-                        setSummary(module.summaryRes)
+                        val about = getString(module.summaryRes)
+                        summary =
+                            when (module.isOn(ctx)) {
+                                true -> getString(R.string.module_state_on, about)
+                                false -> getString(R.string.module_state_off, about)
+                                null -> about
+                            }
                         setIcon(module.iconRes)
                         setOnPreferenceClickListener {
                             startActivity(module.launchIntent(ctx))
@@ -205,125 +195,6 @@ class PluginsSettingsFragment : BaseSettingsFragment() {
                     true
                 }
             },
-        )
-
-        // 4. Plugin Repositories (Official + Custom HTTPS URLs for Morphe/Grayjay-style repos)
-        val reposCat =
-            CollapsiblePreferenceCategory(ctx).apply {
-                key = "category_plugins_repos"
-                title = getString(R.string.plugins_category_repos)
-                setIcon(R.drawable.ic_lan_24)
-            }
-        screen.addPreference(reposCat)
-
-        reposCat.addPreference(
-            Preference(ctx).apply {
-                key = "plugins_repo_official"
-                title = getString(R.string.plugins_repo_official_title)
-                summary = PluginManager.getOfficialRepoUrl()
-                setIcon(R.drawable.ic_shield_24)
-                isSelectable = false
-            },
-        )
-
-        PluginManager.getCustomRepoUrls(ctx).forEach { repoUrl ->
-            reposCat.addPreference(
-                Preference(ctx).apply {
-                    key = "plugins_repo_custom_${repoUrl.hashCode()}"
-                    title = repoUrl
-                    setIcon(R.drawable.ic_delete_24)
-                    setOnPreferenceClickListener {
-                        showDialog(
-                            MaterialAlertDialogBuilder(ctx)
-                                .setMessage(getString(R.string.plugins_repo_remove_confirm, repoUrl))
-                                .setPositiveButton(android.R.string.ok) { _, _ ->
-                                    PluginManager.removeCustomRepoUrl(ctx, repoUrl)
-                                    rebuildScreen()
-                                }.setNegativeButton(android.R.string.cancel, null),
-                        )
-                        true
-                    }
-                },
-            )
-        }
-
-        reposCat.addPreference(
-            Preference(ctx).apply {
-                key = "plugins_repo_add"
-                title = getString(R.string.plugins_repo_add_title)
-                summary = getString(R.string.plugins_repo_add_summary)
-                setIcon(R.drawable.ic_code_24)
-                setOnPreferenceClickListener {
-                    promptAddCustomRepo()
-                    true
-                }
-            },
-        )
-    }
-
-    private fun refreshRepositories() {
-        val ctx = context ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val found = PluginManager.fetchAvailablePlugins(ctx)
-            discoveredFromRepos = found
-            if (!isAdded) return@launch
-            Toast
-                .makeText(ctx, getString(R.string.plugins_refresh_done, found.size), Toast.LENGTH_SHORT)
-                .show()
-            rebuildScreen()
-        }
-    }
-
-    private fun promptAddCustomRepo() {
-        val ctx = context ?: return
-        val input =
-            EditText(ctx).apply {
-                hint = getString(R.string.plugins_repo_add_hint)
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-                isSingleLine = true
-            }
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        val container =
-            FrameLayout(ctx).apply {
-                setPadding(pad, pad / 2, pad, 0)
-                addView(input)
-            }
-        showDialog(
-            MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.plugins_repo_add_title)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    val url = input.text?.toString().orEmpty()
-                    if (!PluginManager.addCustomRepoUrl(ctx, url)) {
-                        Toast.makeText(ctx, R.string.plugins_repo_invalid_url, Toast.LENGTH_LONG).show()
-                    } else {
-                        rebuildScreen()
-                    }
-                }.setNegativeButton(android.R.string.cancel, null),
-        )
-    }
-
-    private fun confirmInstallCommunityPlugin(desc: PluginDescriptor) {
-        val ctx = context ?: return
-        showDialog(
-            MaterialAlertDialogBuilder(ctx)
-                .setTitle(desc.name)
-                .setMessage("${desc.summary}\n\nVersion: ${desc.version}\nSource: ${desc.repoUrl}")
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        when (val res = PluginManager.installPlugin(ctx, desc)) {
-                            is PluginManager.InstallResult.Success -> {
-                                Toast.makeText(ctx, "${desc.name} installed", Toast.LENGTH_SHORT).show()
-                                rebuildScreen()
-                            }
-                            is PluginManager.InstallResult.Failure -> {
-                                Toast
-                                    .makeText(ctx, getString(R.string.sentry_plugin_install_failed, res.reason), Toast.LENGTH_LONG)
-                                    .show()
-                            }
-                        }
-                    }
-                }.setNegativeButton(android.R.string.cancel, null),
         )
     }
 

@@ -7,6 +7,7 @@ PluginManager.verifyDescriptorSignature byte for byte. Only dependency: `cryptog
   keygen   --out-dir DIR
   sign     --key PRIV|env:PLUGIN_SIGNING_KEY --artifact FILE --manifest-entry ENTRY.json [--write]
   verify   --pubkey B64|FILE --artifact FILE --manifest-entry ENTRY.json
+  package  --artifact FILE --manifest-entry ENTRY.json --out ADDON.zip   (one file for "Install from a file")
   selftest [--fixture-dir DIR]
 
 Private key: PEM (PKCS#8). `--key` is a file path; if omitted, the PEM text is read from the
@@ -21,6 +22,7 @@ import json
 import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
@@ -211,6 +213,17 @@ def cmd_verify(a):
     print("OK: sha256 and signature valid")
 
 
+def cmd_package(a):
+    entry = load_entry(a.manifest_entry)
+    if not entry.get("signature") or entry.get("sha256") != sha256_hex(a.artifact):
+        die("sign the entry first (sign --write)")
+    # Names read by AddOnPackage.kt.
+    with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("plugins.json", json.dumps({"plugins": [entry]}, indent=2, ensure_ascii=False))
+        z.write(a.artifact, "plugin.spp")
+    print(f"wrote {a.out}")
+
+
 def cmd_selftest(a):
     d = Path(a.fixture_dir)
     entry = load_entry(d / "manifest-entry.json")
@@ -245,6 +258,9 @@ def main():
     p.add_argument("--pubkey", required=True, help="Base64 key or file containing it")
     p.add_argument("--artifact", required=True); p.add_argument("--manifest-entry", required=True)
     p.set_defaults(f=cmd_verify)
+    p = sub.add_parser("package")
+    p.add_argument("--artifact", required=True); p.add_argument("--manifest-entry", required=True)
+    p.add_argument("--out", required=True); p.set_defaults(f=cmd_package)
     p = sub.add_parser("selftest"); p.add_argument("--fixture-dir", default=str(DEFAULT_FIXTURE)); p.set_defaults(f=cmd_selftest)
     a = ap.parse_args()
     a.f(a)

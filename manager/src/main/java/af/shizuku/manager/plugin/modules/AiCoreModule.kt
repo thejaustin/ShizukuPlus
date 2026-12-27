@@ -22,6 +22,8 @@ object AiCoreModule : PlusFeatureModule {
             ShizukuSettings.isAICorePlusEnabled() ||
             ShizukuSettings.isAICoreExperimentalEnabled()
 
+    override fun isOn(context: Context): Boolean = ShizukuSettings.isAiCoreMasterEnabled()
+
     override fun launchIntent(context: Context): Intent =
         Intent(context, SettingsActivity::class.java)
             .putExtra(SettingsActivity.EXTRA_INITIAL_FRAGMENT, AiCoreModuleFragment::class.java.name)

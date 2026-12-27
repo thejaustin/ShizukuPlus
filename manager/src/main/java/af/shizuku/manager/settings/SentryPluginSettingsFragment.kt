@@ -10,10 +10,8 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 
 /**
  * Dedicated Sentry Crash Reporting Plugin screen.
@@ -23,9 +21,7 @@ import kotlinx.coroutines.launch
  *   and Developer Options tools (custom DSN, test event, scrubbed payload inspector, quota reset,
  *   uninstall).
  */
-class SentryPluginSettingsFragment : BaseSettingsFragment() {
-    private var isInstalling = false
-
+class SentryPluginSettingsFragment : AddOnInstallFragment() {
     override fun getTitle(): CharSequence? = getString(R.string.sentry_plugin_title)
 
     override fun onCreateSettingsPreferences(
@@ -41,6 +37,8 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
         super.onResume()
         rebuildScreen()
     }
+
+    override fun onAddOnsChanged() = rebuildScreen()
 
     private fun rebuildScreen() = keepingScrollPosition { rebuildScreenContent() }
 
@@ -76,15 +74,15 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
                     key = "sentry_plugin_install_action"
                     title =
                         if (isInstalling) {
-                            getString(R.string.sentry_plugin_installing)
+                            getString(R.string.addon_installing)
                         } else {
-                            getString(R.string.sentry_setup_step1_title)
+                            getString(R.string.sentry_plugin_install_title)
                         }
                     summary = getString(R.string.sentry_plugin_install_summary)
                     setIcon(R.drawable.ic_install_24)
                     isEnabled = !isInstalling
                     setOnPreferenceClickListener {
-                        installSentryPlugin()
+                        downloadAddOn()
                         true
                     }
                 },
@@ -92,22 +90,13 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
 
             setupCat.addPreference(
                 Preference(ctx).apply {
-                    key = "sentry_setup_step2"
-                    title = getString(R.string.sentry_setup_step2_title)
-                    summary = getString(R.string.sentry_setup_step2_summary)
-                    setIcon(R.drawable.ic_shield_24)
-                    isEnabled = false
-                },
-            )
-
-            setupCat.addPreference(
-                Preference(ctx).apply {
-                    key = "sentry_setup_step3"
-                    title = getString(R.string.sentry_setup_step3_title)
-                    summary = getString(R.string.sentry_setup_step3_summary)
-                    setIcon(R.drawable.ic_integration_instructions_24)
+                    key = "sentry_plugin_install_file"
+                    title = getString(R.string.addon_from_file_title)
+                    summary = getString(R.string.addon_from_file_summary)
+                    setIcon(R.drawable.ic_article_24)
+                    isEnabled = !isInstalling
                     setOnPreferenceClickListener {
-                        SettingsActivity.openPlugins(ctx)
+                        pickAddOnFile()
                         true
                     }
                 },
@@ -339,43 +328,6 @@ class SentryPluginSettingsFragment : BaseSettingsFragment() {
                 }
             },
         )
-    }
-
-    private fun installSentryPlugin() {
-        val ctx = context ?: return
-        isInstalling = true
-        rebuildScreen()
-        viewLifecycleOwner.lifecycleScope.launch {
-            val manifests = PluginManager.fetchAvailablePlugins(ctx)
-            val sentryDesc = manifests.firstOrNull { it.id == PluginManager.PLUGIN_ID_SENTRY }
-            if (sentryDesc == null) {
-                isInstalling = false
-                if (!isAdded) return@launch
-                Toast
-                    .makeText(ctx, getString(R.string.sentry_plugin_install_failed, "Sentry plugin not found in repository"), Toast.LENGTH_LONG)
-                    .show()
-                rebuildScreen()
-                return@launch
-            }
-            when (val res = PluginManager.installPlugin(ctx, sentryDesc)) {
-                is PluginManager.InstallResult.Success -> {
-                    ShizukuSettings.setCrashReportingEnabled(true)
-                    PluginManager.startSentryPlugin(ctx)
-                    isInstalling = false
-                    if (!isAdded) return@launch
-                    Toast.makeText(ctx, R.string.sentry_plugin_install_success, Toast.LENGTH_SHORT).show()
-                    rebuildScreen()
-                }
-                is PluginManager.InstallResult.Failure -> {
-                    isInstalling = false
-                    if (!isAdded) return@launch
-                    Toast
-                        .makeText(ctx, getString(R.string.sentry_plugin_install_failed, res.reason), Toast.LENGTH_LONG)
-                        .show()
-                    rebuildScreen()
-                }
-            }
-        }
     }
 
     private fun promptCustomDsn() {
