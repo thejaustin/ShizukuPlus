@@ -1657,6 +1657,8 @@
     <string name="changelog_topic_updates">Settings, updates &amp; backup</string>
     <string name="changelog_topic_plugins">Plugins &amp; developer tools</string>
     <string name="changelog_topic_more">Everything else</string>
+    <!-- Button at the end of an opened topic in the release notes. %1$s is the title of the topic below it. -->
+    <string name="changelog_next_topic">Next: %1$s</string>
     <string name="changelog_topic_open">Expanded</string>
     <string name="changelog_topic_closed">Collapsed</string>
     <string name="changelog_filter_all">All</string>

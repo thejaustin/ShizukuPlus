@@ -20,8 +20,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
-import androidx.transition.AutoTransition
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
 import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -243,13 +245,8 @@ class ChangelogTimelineAdapter(
             header.setOnClickListener {
                 HapticUtils.segmentTick(it)
                 val open = if (expandedTags.remove(r.tag)) false else expandedTags.add(r.tag)
+                animateResize()
                 if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
-                    (itemView.parent as? ViewGroup)?.let {
-                        TransitionManager.beginDelayedTransition(
-                            it,
-                            AutoTransition().setDuration(ShizukuSettings.scaledAnimationDuration(200)),
-                        )
-                    }
                     with(af.shizuku.manager.utils.MotionUtils) {
                         chevron.springTo(
                             androidx.dynamicanimation.animation.SpringAnimation.ROTATION,
@@ -263,6 +260,25 @@ class ChangelogTimelineAdapter(
                 rail.setOpen(open, animate = true)
                 renderSections(r, open)
             }
+        }
+
+        /**
+         * Rows make room while the new text fades in, all at once. AutoTransition does it in three
+         * steps (fade out, resize, fade in), which reads as a stutter when tapping through topics.
+         */
+        private fun animateResize() {
+            if (!ShizukuSettings.isExpressiveAnimationsEnabled()) return
+            val list = itemView.parent as? ViewGroup ?: return
+            TransitionManager.beginDelayedTransition(
+                list,
+                TransitionSet()
+                    .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                    .addTransition(ChangeBounds())
+                    .addTransition(Fade(Fade.IN))
+                    .addTransition(Fade(Fade.OUT).setDuration(ShizukuSettings.scaledAnimationDuration(100)))
+                    .setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
+                    .setDuration(ShizukuSettings.scaledAnimationDuration(350)),
+            )
         }
 
         private fun summaryLine(r: TimelineRelease): String {
@@ -372,7 +388,9 @@ class ChangelogTimelineAdapter(
             val density = ctx.resources.displayMetrics.density
             val chipColor = ColorUtils.setAlphaComponent(fg, 0x22)
             if (topics.isNotEmpty()) {
-                topics.forEach { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, fg, chipColor, density) }
+                val rows = topics.map { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, fg, chipColor, density) }
+                rows.zipWithNext { row, next -> row.next = next }
+                rows.forEach { it.start() }
                 return card
             }
             shown.forEach { text -> itemsBox.addView(buildChange(inflater, itemsBox, r, text, fg, chipColor, density)) }
@@ -388,14 +406,7 @@ class ChangelogTimelineAdapter(
                 expander.setOnClickListener {
                     HapticUtils.segmentTick(it)
                     if (!fullSections.remove(key)) fullSections.add(key)
-                    if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
-                        (itemView.parent as? ViewGroup)?.let {
-                            TransitionManager.beginDelayedTransition(
-                                it,
-                                AutoTransition().setDuration(ShizukuSettings.scaledAnimationDuration(200)),
-                            )
-                        }
-                    }
+                    animateResize()
                     renderSections(r, true)
                 }
             }
@@ -413,42 +424,85 @@ class ChangelogTimelineAdapter(
             fg: Int,
             chipColor: Int,
             density: Float,
-        ) {
-            val ctx = parent.context
+        ): TopicRow {
             val header = inflater.inflate(R.layout.item_changelog_topic, parent, false)
             header.findViewById<TextView>(R.id.topic_title).setText(topic.label)
             header.findViewById<TextView>(R.id.topic_count).text = items.size.toString()
-            val arrow = header.findViewById<ImageView>(R.id.topic_chevron)
-            val content = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            val content = LinearLayout(parent.context).apply { orientation = LinearLayout.VERTICAL }
+            parent.addView(header)
+            parent.addView(content)
+            return TopicRow(topic, key, header, content) {
+                items.forEach { content.addView(buildChange(inflater, content, r, it, fg, chipColor, density, compact = true)) }
+            }
+        }
 
-            fun apply(open: Boolean) {
-                arrow.rotation = if (open) 180f else 0f
+        private inner class TopicRow(
+            private val topic: ChangeTopic,
+            private val key: String,
+            private val header: View,
+            private val content: LinearLayout,
+            private val fill: () -> Unit,
+        ) {
+            private val arrow = header.findViewById<ImageView>(R.id.topic_chevron)
+
+            /** The topic below, offered at the end of this one so nobody has to scroll back up. */
+            var next: TopicRow? = null
+
+            fun start() {
+                show(openTopics || key in fullSections, animate = false)
+                with(af.shizuku.manager.utils.MotionUtils) { header.applySpringTouch(scale = 0.98f) }
+                header.setOnClickListener {
+                    HapticUtils.segmentTick(it)
+                    animateResize()
+                    show(content.visibility != View.VISIBLE, animate = true)
+                }
+            }
+
+            private fun show(
+                open: Boolean,
+                animate: Boolean,
+            ) {
+                if (open) fullSections.add(key) else fullSections.remove(key)
+                val turn = if (open) 180f else 0f
+                if (animate && ShizukuSettings.isExpressiveAnimationsEnabled()) {
+                    with(af.shizuku.manager.utils.MotionUtils) {
+                        arrow.springTo(
+                            androidx.dynamicanimation.animation.SpringAnimation.ROTATION,
+                            turn,
+                            com.google.android.material.R.attr.motionSpringFastSpatial,
+                        )
+                    }
+                } else {
+                    arrow.rotation = turn
+                }
                 androidx.core.view.ViewCompat.setStateDescription(
                     header,
-                    ctx.getString(if (open) R.string.changelog_topic_open else R.string.changelog_topic_closed),
+                    header.context.getString(if (open) R.string.changelog_topic_open else R.string.changelog_topic_closed),
                 )
                 content.visibility = if (open) View.VISIBLE else View.GONE
                 if (open && content.childCount == 0) {
-                    items.forEach { content.addView(buildChange(inflater, content, r, it, fg, chipColor, density, compact = true)) }
+                    fill()
+                    next?.let { addNextButton(it) }
                 }
             }
-            apply(openTopics || key in fullSections)
-            header.setOnClickListener {
-                HapticUtils.segmentTick(it)
-                val open = content.visibility != View.VISIBLE
-                if (open) fullSections.add(key) else fullSections.remove(key)
-                if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
-                    (itemView.parent as? ViewGroup)?.let { list ->
-                        TransitionManager.beginDelayedTransition(
-                            list,
-                            AutoTransition().setDuration(ShizukuSettings.scaledAnimationDuration(200)),
-                        )
+
+            private fun addNextButton(next: TopicRow) {
+                // With every topic open there is nothing to step to.
+                if (openTopics) return
+                val button = LayoutInflater.from(content.context).inflate(R.layout.item_changelog_next_topic, content, false) as MaterialButton
+                button.text = button.context.getString(R.string.changelog_next_topic, button.context.getString(next.topic.label))
+                button.setOnClickListener {
+                    HapticUtils.segmentTick(it)
+                    animateResize()
+                    show(false, animate = true)
+                    next.show(true, animate = true)
+                    // This topic folds away above it, so keep the next one's title in view.
+                    next.header.post {
+                        next.header.requestRectangleOnScreen(android.graphics.Rect(0, 0, next.header.width, next.header.height))
                     }
                 }
-                apply(open)
+                content.addView(button)
             }
-            parent.addView(header)
-            parent.addView(content)
         }
 
         /**
@@ -542,14 +596,7 @@ class ChangelogTimelineAdapter(
             row.setOnClickListener {
                 HapticUtils.segmentTick(it)
                 val open = if (openChanges.remove(key)) false else openChanges.add(key)
-                if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
-                    (itemView.parent as? ViewGroup)?.let {
-                        TransitionManager.beginDelayedTransition(
-                            it,
-                            AutoTransition().setDuration(ShizukuSettings.scaledAnimationDuration(200)),
-                        )
-                    }
-                }
+                animateResize()
                 apply(open)
             }
             return row
