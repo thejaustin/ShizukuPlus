@@ -42,6 +42,11 @@ on:
 permissions:
   contents: read
 
+# gradle.properties keeps memory low for building on a phone, but these machines have 16 GB. The plain
+# -Xmx of GRADLE_OPTS only reaches Gradle's launcher; this form reaches the process that builds.
+env:
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"'
+
 jobs:
   pre-push-guard:
     runs-on: ubuntu-latest
@@ -298,7 +303,6 @@ jobs:
           echo "$VERSION" > version.txt
           echo "versionName=${VERSION}" >> $GITHUB_OUTPUT
 
-          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
 
           if [ "$IS_DEBUG" = "true" ]; then
             CMD="./gradlew :manager:assembleShizukuplusDebug"

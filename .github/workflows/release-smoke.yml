@@ -33,6 +33,11 @@ concurrency:
   group: release-smoke-${{ github.ref }}
   cancel-in-progress: true
 
+# gradle.properties keeps memory low for building on a phone, but these machines have 16 GB. The plain
+# -Xmx of GRADLE_OPTS only reaches Gradle's launcher; this form reaches the process that builds.
+env:
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"'
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -87,8 +92,6 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: |
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          # Same heap as the release job in app.yml, so R8 doesn't run out of memory here only.
-          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
           # The TEST key: this build is never published, it only has to pass the "key is set" check.
           PLUGIN_KEY=$(tail -n 1 manager/src/test/resources/plugin-signing/TEST_public_key.txt)
           ./gradlew :manager:assembleShizukuplusRelease -PPLUGIN_PUBLIC_KEY="$PLUGIN_KEY" --stacktrace

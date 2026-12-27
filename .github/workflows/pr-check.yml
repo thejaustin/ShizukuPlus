@@ -20,6 +20,11 @@ concurrency:
   group: pr-check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# gradle.properties keeps memory low for building on a phone, but these machines have 16 GB. The plain
+# -Xmx of GRADLE_OPTS only reaches Gradle's launcher; this form reaches the process that builds.
+env:
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"'
+
 # The jobs run side by side, so a PR waits for the slowest one instead of for all of them. The
 # Android SDK is part of the runner image; caching it again took 1.4 GB per PR and pushed the Gradle
 # caches out of the repository's 10 GB.
