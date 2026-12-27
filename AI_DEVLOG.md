@@ -12,13 +12,12 @@ One branch for the next release: server/API work, contributor PRs #736 #737 #738
 #777, Dhizuku user services (off until allowed per app), sister-fork hardening, signed crash reporting
 add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, translation relabelling.
 
-- **Tested:** 340 manager + 225 server tests passed after the Dhizuku merge. NOT yet confirmed: the
-  hardening merge, the release notes UI and the library update that came after it.
+- **Tested:** 341 manager + 229 server tests pass with everything below in, library update included; the debug APK builds.
 - **Never run:** the new GitHub workflows, a minified build with the add-on loaded
   (`scripts/ci/plugin_links.py check BUNDLE APK`), anything on a phone.
 
 Next, in order:
-1. Read the test run for the library update; fix or revert single libraries. LeakCanary stays 2.14 (3.x needs minSdk 26).
+1. Done: library update. LeakCanary stays 2.14 (3.x needs minSdk 26).
 2. Own commit each: Kotlin 2.5.0 + KSP 2.3.16 (build.gradle, settings.gradle, server kotlin-test; the KSP
    serial workaround can go), then AGP 9.7 alpha + Gradle 9.9.4. autoresconfig stays 1.2.2.
    `io.sentry.android.gradle` in settings.gradle looks unused.
