@@ -18,10 +18,11 @@ add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, 
 
 Next, in order:
 1. Done: library update. LeakCanary stays 2.14 (3.x needs minSdk 26).
-2. Own commit each: Kotlin 2.5.0 + KSP 2.3.16 (build.gradle, settings.gradle, server kotlin-test; the KSP
-   serial workaround can go), then AGP 9.7 alpha + Gradle 9.9.4. autoresconfig stays 1.2.2.
+2. Done, own commit each: Kotlin 2.5.0 + KSP 2.3.16; AGP 9.7.0-alpha01 + Gradle 9.9.4 + build tools 37
+   (341 + 229 tests pass). autoresconfig stays 1.2.2. Configuration cache fails on this AGP
+   (ConcurrentModificationException while storing `TestVariantData`), so leave it off.
    `io.sentry.android.gradle` in settings.gradle looks unused.
-3. Minified release build, add-on check, load the add-on.
+3. Minified release build, add-on check, load the add-on. Needs `PLUGIN_PUBLIC_KEY`; `release-check.sh` sets it.
 4. Phone: release notes, Dhizuku user service demo, #777, add-on. Then ask for root for the root-only parts.
 5. Push the api branch `feat/plus-api-2026-12` first, then update #762 with this branch; close/credit #759 and #737
    (comments need the owner's OK).
