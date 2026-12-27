@@ -25,6 +25,10 @@ SISTERS = [
     ("thejaustin/SuperShade", "uses our API"),
     ("thejaustin/hexodus", "uses our API"),
     ("qianyumeng0228/ShizukuX", "fork of Shizuku+"),
+    ("frdminc/ShizukuTendCF", "security hardening we follow"),
+    ("rushiranpise/Shizuku-Next", "reliability fork"),
+    ("HmnDev-Tech/shevery", "fork with TV and multi-user fixes"),
+    ("kerneldroid/Nightzuku", "Android 17 support"),
 ]
 # Routine commits that never need a look here.
 NOISE = re.compile(r"^(merge|bump|chore|ci|docs|style|update readme|new crowdin|translated using weblate|update dependencies|v?\d+(\.\d+)+$)", re.I)
