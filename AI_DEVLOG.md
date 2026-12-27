@@ -6,6 +6,34 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
+## Where we left off: 2026-12-26 (branch `next/2026-12-api`, nothing pushed)
+
+One branch for the next release: server/API work, contributor PRs #736 #737 #738 #763 #772 #774 #775 #776,
+#777, Dhizuku user services (off until allowed per app), sister-fork hardening, signed crash reporting
+add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, translation relabelling.
+
+- **Tested:** 340 manager + 225 server tests passed after the Dhizuku merge. NOT yet confirmed: the
+  hardening merge, the release notes UI and the library update that came after it.
+- **Never run:** the new GitHub workflows, a minified build with the add-on loaded
+  (`scripts/ci/plugin_links.py check BUNDLE APK`), anything on a phone.
+
+Next, in order:
+1. Read the test run for the library update; fix or revert single libraries. LeakCanary stays 2.14 (3.x needs minSdk 26).
+2. Own commit each: Kotlin 2.5.0 + KSP 2.3.16 (build.gradle, settings.gradle, server kotlin-test; the KSP
+   serial workaround can go), then AGP 9.7 alpha + Gradle 9.9.4. autoresconfig stays 1.2.2.
+   `io.sentry.android.gradle` in settings.gradle looks unused.
+3. Minified release build, add-on check, load the add-on.
+4. Phone: release notes, Dhizuku user service demo, #777, add-on. Then ask for root for the root-only parts.
+5. Push the api branch `feat/plus-api-2026-12` first, then update #762 with this branch; close/credit #759 and #737
+   (comments need the owner's OK).
+6. Later: outdated translations, rish on headless-user devices, stop cancelling a late ADB start, expedited
+   user-requested starts, capped command output, portable profile tool, toggle consolidation.
+
+Open decision: task thumbnails work without the personal data option; gating them could break apps.
+Dhizuku's relay to system services still runs as our uid, like Dhizuku's own.
+
+---
+
 ## Open Backlog (unfinished / planned)
 
 Items carried forward from previous sessions that have not yet been committed.
