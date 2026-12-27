@@ -24,13 +24,15 @@ newest libraries, Kotlin 2.5.0, KSP 2.3.16, AGP 9.7.0-alpha01, Gradle 9.9.4 (con
 - After a Kotlin or library update, regenerate `manager/proguard-plugin-host.pro`; Kotlin 2.5 needed two more keeps.
 
 Next, in order:
-1. The preview/open-sections commit compiled and passed 344 manager tests but has NOT run on the phone yet
-   (the phone has r3747 from before it). `/sdcard/Download/addon-test/addon-good.zip` is a leftover test file.
-   Install the newest build and check on VScreen: Modules & Plugins and Crash Reporting open with their sections
-   expanded (the install button used to be hidden in a closed one), Motion and Wavy progress previews keep moving
-   and Pause works, Off and Follow system animations. The phone still has the test DSN `http://k@127.0.0.1:9/1`
-   (Crash Reporting > Developer tools > Custom Sentry DSN): clear it.
-2. **Script modules (owner said yes 2026-12-27, #675).** Format: Shevery's `docs/adb-modules-api.md` (Apache-2.0),
+1. **Script modules: finish the phone test.** The build with everything below is installed (2026-12-27 02:08, still named r3749;
+   353 manager and 229 server tests pass). The section and the file picker open; nothing after picking a file is confirmed. Try from
+   Plugins > Add a script module, folder Download/addon-test: `addon-good.zip` (must be refused with a reason), `module-v1.zip`
+   (review, install, run: prints user, folder, counts to 5), `module-v2.zip` (update shows what changed; counts to 60, so use it for
+   Stop), switch off, remove. Delete that test folder after.
+   Already checked on VScreen: Home cards and title scroll together and come back without a gap, the Start card buttons fit, setting
+   titles are tinted, icons coloured, PLUS rounded. Not checked: Home with Design themes off, Home edit mode, light theme, icons
+   after coming back to the Plugins page. Installing restarts the service and drops the hidden screen: check no other chat uses it.
+2. **Script modules (owner said yes 2026-12-27, #675).** Slice 1 (install from file, run action.sh) is written, see step 1; service.sh, webui and the scoped broker are not. Format: Shevery's `docs/adb-modules-api.md` (Apache-2.0),
    also used by Nightzuku and Shizuku-Next modules: ZIP with `module.prop` at the root, `action.sh`, `service.sh`,
    optional `webui/`; env MODDIR, MODPATH, SHIZUKU_MODULE_ID/MODE/TRUSTED/BACKGROUND; files copied to a shell-owned
    folder under /data/local/tmp per run; 120 s timeout, 64 KB output, 2048 entries, 200 MB. Real ones to test with:
