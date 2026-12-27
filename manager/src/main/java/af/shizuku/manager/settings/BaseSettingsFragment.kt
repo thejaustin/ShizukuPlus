@@ -86,8 +86,19 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
             preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
         }
-        onCreateSettingsPreferences(savedInstanceState, rootKey)
+        isBuilding = true
+        try {
+            onCreateSettingsPreferences(savedInstanceState, rootKey)
+        } finally {
+            isBuilding = false
+        }
+        finishScreen()
+    }
 
+    private var isBuilding = false
+
+    /** Layout edits, icon styling and locks: everything a page's rows need after they were made. */
+    private fun finishScreen() {
         preferenceScreen?.let {
             // Layout edits go in before icons are captured, so a re-icon is styled like any other.
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
@@ -207,7 +218,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
     /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
     fun rebuildPreferences() =
-        keepingScrollPosition {
+        keepingScroll {
             originalIcons.clear()
             buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
         }
@@ -216,7 +227,17 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
      * Runs [rebuild] (which may clear and re-add every preference) and puts the list back where
      * it was, so changing a setting never throws the page back to the top.
      */
-    protected fun keepingScrollPosition(rebuild: () -> Unit) {
+    protected fun keepingScrollPosition(rebuild: () -> Unit) =
+        keepingScroll {
+            rebuild()
+            // Rows made again have plain icons. The first build is finished by buildPreferences.
+            if (!isBuilding) {
+                originalIcons.clear()
+                finishScreen()
+            }
+        }
+
+    private fun keepingScroll(rebuild: () -> Unit) {
         val rv = listView
         val state = rv?.layoutManager?.onSaveInstanceState()
         rebuild()
@@ -708,6 +729,8 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 )
             }
 
+            private val rowTitleColors by lazy { tintedTitleColors(requireContext()) }
+
             override fun getItemCount(): Int = adapter.itemCount
 
             override fun getItemViewType(position: Int): Int = adapter.getItemViewType(position)
@@ -736,6 +759,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     tv.ellipsize = null
                 }
                 val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(position)
+                // Plain titles looked washed out next to the coloured icons and headings. Headings keep the
+                // full accent, and rows that can't be tapped keep their summary colour.
+                if (pref != null && pref.isSelectable && pref !is androidx.preference.PreferenceGroup && pref !is StatusBannerPreference) {
+                    holder.itemView.findViewById<android.widget.TextView>(android.R.id.title)?.setTextColor(rowTitleColors)
+                }
                 if (pref != null && pref !is PlusFeaturePreference) {
                     // No tooltip: the row's title and summary are already visible (M3 keeps
                     // tooltips for unlabelled controls) and TalkBack read them twice.
@@ -766,6 +794,26 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+    }
+
+    /** The normal text colour with some of the accent in it. Both read well on a card, so the mix does too. */
+    private fun tintedTitleColors(context: android.content.Context): android.content.res.ColorStateList {
+        val text =
+            com.google.android.material.color.MaterialColors
+                .getColor(context, com.google.android.material.R.attr.colorOnSurface, 0)
+        val accent =
+            com.google.android.material.color.MaterialColors
+                .getColor(context, androidx.appcompat.R.attr.colorPrimary, text)
+        val tinted =
+            androidx.core.graphics.ColorUtils
+                .blendARGB(text, accent, 0.4f)
+        val disabled =
+            androidx.core.graphics.ColorUtils
+                .setAlphaComponent(text, 0x61)
+        return android.content.res.ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+            intArrayOf(disabled, tinted),
+        )
     }
 
     protected fun needsRestart(

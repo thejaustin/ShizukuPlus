@@ -99,6 +99,9 @@ class CollapsiblePreferenceCategory
             val ctx = holder.itemView.context
             val density = ctx.resources.displayMetrics.density
 
+            // Grey means "nothing on", which says nothing about a section without switches.
+            val accented = collapsible && (activeCount > 0 || totalSwitches == 0)
+
             // M3E icon pill: when a section has active switches, enclose the icon in a filled
             // colorPrimaryContainer oval so users can scan section state without expanding.
             val iconView = holder.findViewById(android.R.id.icon) as? android.widget.ImageView
@@ -121,7 +124,7 @@ class CollapsiblePreferenceCategory
                                 key,
                             )
                         val bgColor =
-                            if (activeCount > 0 && collapsible) {
+                            if (accented) {
                                 accentBg
                             } else {
                                 // Nothing on: a neutral grey tile. surfaceContainerHigh matched the card
@@ -145,7 +148,7 @@ class CollapsiblePreferenceCategory
                                 )
                             }
                         val fgColor =
-                            if (activeCount > 0 && collapsible) {
+                            if (accented) {
                                 accentFg
                             } else {
                                 com.google.android.material.color.MaterialColors.getColor(
