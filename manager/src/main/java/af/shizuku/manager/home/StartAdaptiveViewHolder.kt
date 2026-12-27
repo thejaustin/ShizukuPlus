@@ -134,7 +134,7 @@ class StartAdaptiveViewHolder(
         val others = StartPlanner.menuOrder(primary, available, ShizukuSettings.isShowUnavailableStartMethods())
         val popup = PopupMenu(context, anchor)
         var order = 0
-        // Computer has its own "Using a computer?" link beside the button, so it is not repeated here.
+        // Computer has its own "Using a computer?" link under the button, so it is not repeated here.
         val methods = others.filter { it != StartMethod.COMPUTER }
         methods.forEachIndexed { i, method ->
             val name = context.getString(R.string.home_start_with, nameOf(context, method))

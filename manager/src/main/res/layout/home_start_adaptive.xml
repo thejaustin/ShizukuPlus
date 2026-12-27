@@ -40,9 +40,9 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
+        <!-- Stacked: side by side, the long "Restart with…" label squeezed the second button. -->
         <com.google.android.material.button.MaterialSplitButton
             android:id="@+id/split_start"
             android:layout_width="wrap_content"
