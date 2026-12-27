@@ -5,10 +5,21 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.plugin.PluginInstallState
 import af.shizuku.manager.plugin.PluginManager
 import af.shizuku.manager.plugin.PlusFeatureRegistry
+import af.shizuku.manager.scripting.PendingModule
+import af.shizuku.manager.scripting.ScriptModule
+import af.shizuku.manager.scripting.ScriptModules
 import af.shizuku.manager.widget.FloatingNavBar
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Modules & Plugins Hub.
@@ -17,6 +28,14 @@ import androidx.preference.Preference
  * (users can choose any combination in the Visibility & Placement section).
  */
 class PluginsSettingsFragment : AddOnInstallFragment() {
+    private var scriptModules: List<ScriptModule> = emptyList()
+    private var isCheckingModule = false
+
+    private val pickModule =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri != null) checkModule(uri)
+        }
+
     override fun getTitle(): CharSequence? = getString(R.string.settings_plugins_title)
 
     override fun onCreateSettingsPreferences(
@@ -31,6 +50,139 @@ class PluginsSettingsFragment : AddOnInstallFragment() {
     override fun onResume() {
         super.onResume()
         rebuildScreen()
+        loadScriptModules()
+    }
+
+    private fun loadScriptModules() {
+        val ctx = context?.applicationContext ?: return
+        lifecycleScope.launch {
+            scriptModules = ScriptModules.list(ctx)
+            if (isAdded) rebuildScreen()
+        }
+    }
+
+    private fun checkModule(uri: Uri) {
+        val ctx = context ?: return
+        if (isCheckingModule) return
+        isCheckingModule = true
+        rebuildScreen()
+        lifecycleScope.launch {
+            try {
+                val pending = ScriptModules.prepare(ctx.applicationContext, uri)
+                // Compares files for an update, so not on the main thread.
+                withContext(Dispatchers.IO) { pending.changes }
+                if (isAdded) reviewModule(pending)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isAdded) showModuleError(e)
+            } finally {
+                isCheckingModule = false
+                if (isAdded) rebuildScreen()
+            }
+        }
+    }
+
+    private fun reviewModule(pending: PendingModule) {
+        val ctx = context ?: return
+        val update = pending.replaces != null
+        showDialog(
+            MaterialAlertDialogBuilder(ctx)
+                .setIcon(R.drawable.ic_warning_24)
+                .setTitle(getString(if (update) R.string.script_module_update_title else R.string.script_module_review_title, pending.info.name))
+                .setMessage(ScriptModuleDialogs.reviewMessage(ctx, pending))
+                .setPositiveButton(if (update) R.string.script_module_update else R.string.script_module_install) { _, _ -> installModule(pending) }
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.script_module_see_scripts) { _, _ -> showModuleFiles(pending) },
+        )
+    }
+
+    private fun showModuleFiles(pending: PendingModule) {
+        val ctx = context ?: return
+        val rows = ScriptModuleDialogs.fileRows(ctx, pending)
+        showDialog(
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(pending.info.name)
+                .setItems(rows.map { it.second }.toTypedArray()) { _, i ->
+                    lifecycleScope.launch {
+                        val text = withContext(Dispatchers.IO) { ScriptModuleDialogs.fileText(ctx, pending, rows[i].first) }
+                        if (!isAdded) return@launch
+                        showDialog(
+                            ScriptModuleDialogs
+                                .textDialog(ctx, rows[i].first, text)
+                                .setOnCancelListener { showModuleFiles(pending) }
+                                .setPositiveButton(R.string.nav_back) { _, _ -> showModuleFiles(pending) },
+                        )
+                    }
+                }.setOnCancelListener { reviewModule(pending) }
+                .setPositiveButton(R.string.nav_back) { _, _ -> reviewModule(pending) },
+        )
+    }
+
+    private fun installModule(pending: PendingModule) {
+        val ctx = context ?: return
+        lifecycleScope.launch {
+            try {
+                ScriptModules.install(ctx.applicationContext, pending)
+                Toast.makeText(ctx, getString(R.string.addon_installed, pending.info.name), Toast.LENGTH_SHORT).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isAdded) showModuleError(e)
+            }
+            loadScriptModules()
+        }
+    }
+
+    private fun showModuleError(e: Exception) {
+        val ctx = context ?: return
+        showDialog(
+            MaterialAlertDialogBuilder(ctx)
+                .setIcon(R.drawable.ic_warning_24)
+                .setTitle(R.string.addon_error_title)
+                .setMessage(ScriptModuleDialogs.refusal(ctx, e))
+                .setPositiveButton(android.R.string.ok, null),
+        )
+    }
+
+    private fun addScriptModules(screen: androidx.preference.PreferenceScreen) {
+        val ctx = requireContext()
+        val category =
+            CollapsiblePreferenceCategory(ctx).apply {
+                key = "category_script_modules"
+                openByDefault()
+                title = getString(R.string.script_modules_title)
+                setIcon(R.drawable.ic_terminal_24)
+            }
+        screen.addPreference(category)
+        scriptModules.forEach { module ->
+            category.addPreference(
+                Preference(ctx).apply {
+                    key = "script_module_${module.info.id}"
+                    title = module.info.name
+                    val byline = ScriptModuleDialogs.byline(ctx, module.info)
+                    summary = if (module.enabled) byline else getString(R.string.script_module_off, byline)
+                    setIcon(R.drawable.ic_code_24)
+                    fragment = ScriptModuleFragment::class.java.name
+                    extras.putString(ScriptModuleFragment.ARG_ID, module.info.id)
+                },
+            )
+        }
+        category.addPreference(
+            Preference(ctx).apply {
+                key = "script_modules_add"
+                title = getString(if (isCheckingModule) R.string.script_modules_checking else R.string.script_modules_add_title)
+                summary = getString(R.string.script_modules_add_summary)
+                setIcon(R.drawable.ic_add_24)
+                isEnabled = !isCheckingModule
+                setOnPreferenceClickListener {
+                    // Any type: file managers disagree on what a .zip is, and the contents decide anyway.
+                    runCatching { pickModule.launch(arrayOf("*/*")) }
+                        .onFailure { Toast.makeText(ctx, R.string.addon_error_no_picker, Toast.LENGTH_LONG).show() }
+                    true
+                }
+            },
+        )
     }
 
     override fun onAddOnsChanged() = rebuildScreen()
@@ -95,7 +247,10 @@ class PluginsSettingsFragment : AddOnInstallFragment() {
             )
         }
 
-        // 2. Built-in Plus Modules (PlusFeatureRegistry)
+        // 2. Script modules
+        addScriptModules(screen)
+
+        // 3. Built-in Plus Modules (PlusFeatureRegistry)
         val builtInModules = PlusFeatureRegistry.all().filter { it.isAvailable() }
         if (builtInModules.isNotEmpty()) {
             val builtInCat =
@@ -128,7 +283,7 @@ class PluginsSettingsFragment : AddOnInstallFragment() {
             }
         }
 
-        // 3. Visibility & Placement (Settings row, Nav Bar tab, Home screen card — independent)
+        // 4. Visibility & Placement (Settings row, Nav Bar tab, Home screen card — independent)
         val placementCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_plugins_placement"

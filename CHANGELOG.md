@@ -9,7 +9,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Adaptive Shizuku+ startup** — Home recommends an available start method and keeps alternatives in one card. You can pin Root, Wireless debugging or Computer (ADB) under Settings → Behavior; Developer options can restore the separate cards or expose unavailable methods for troubleshooting.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.
 
-- **Replayable settings previews** — motion and progress previews share a contained frame with a Replay control; changing the selected style replays the comparison.
+- **Moving settings previews** — the motion and progress previews keep playing in a shared frame with a Pause button; changing the selected style updates the comparison.
+- **Script modules (experimental)** — Modules & Plugins can install script modules made for Shevery, Nightzuku or Shizuku-Next from a .zip, run their action and show its output live. You can read every script before installing, updates show what changed, and nothing runs until you tap Run. Background services and web pages inside modules aren't supported yet ([#675](https://github.com/thejaustin/ShizukuPlus/issues/675)).
 - **Easier add-ons** — Modules & Plugins can install an add-on from a file, so it works offline too. If something goes wrong it now says what (no connection, nothing published for your version, not signed by Shizuku+) and lets you pick a file instead. Built-in modules show whether they're on.
 - **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked.
 - **Turn off Wireless debugging on its own** — Behavior → Wireless & ADB has a separate "Auto-disable Wireless debugging" switch, apart from USB debugging. It only turns Wireless debugging off once Shizuku+ is running, never while pairing or after a failed start, so you can still retry. Until you change it, it follows the USB switch, so existing setups keep working the same way ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761)). <!--app: **Separate Wireless debugging switch** — Choose on its own whether Wireless debugging turns off after Shizuku+ starts. -->
@@ -184,6 +185,11 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
+- **Colored icons stay colored** — in Modules & Plugins and Crash Reporting, icons no longer turn plain white after the page refreshes.
+- **Setting titles pick up your accent** — setting names carry a light tint of your accent color, so they fit better with the colored icons and section headings.
+- **Home scrolls smoothly again** — the big title and the cards move together. Before, the title could fade away and snap back while the cards stayed still.
+- **Start card buttons fit** — "Using a computer?" sits under the start button instead of being squeezed beside it.
+- **Rounded PLUS label** — the PLUS label on the main Settings page has the same rounded shape as every other label.
 - **Smoother release notes** — long lists are grouped by topic; opening one resizes and fades in together, and a "Next" button at its end takes you straight to the next topic.
 - **New icon set to try** — Experimental → Look & motion → New icon set swaps settings rows and the navigation bar to Material Symbols Rounded icons, and the selected tab gets a filled icon. The classic icons stay the default while the new set is reviewed.
 - **One UI 9 look** — The One UI style matches One UI 9's text sizes, weights and corner rounding.
