@@ -82,6 +82,22 @@ object VettedArchive {
     }
 
     /**
+     * Copies [source] into an already unlinked file in the shared staging directory, so nothing
+     * can swap it between writing and reading it back. Returned open, positioned at the start.
+     */
+    fun stageUnlinked(source: InputStream, stagingDir: File = STAGING_DIR): FileChannel {
+        val channel = openUnlinked(File(stagingDir, "splus-apk-${System.nanoTime()}.apk"))
+        try {
+            source.copyTo(Channels.newOutputStream(channel))
+            channel.position(0)
+        } catch (e: Exception) {
+            runCatching { channel.close() }
+            throw e
+        }
+        return channel
+    }
+
+    /**
      * A new file, already unlinked. CREATE_NEW fails on an existing name instead of following a
      * link someone planted in the shared staging directory.
      */

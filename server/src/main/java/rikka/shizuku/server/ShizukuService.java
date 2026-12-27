@@ -3419,6 +3419,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // authorized-apps list on the very next refresh, or get pruned outright the next time
         // the server restarted, even though nothing about the app had actually changed.
         configManager.update(uid, packagesForUid, mask, value);
+
+        // Access taken away: the apps it paused must not stay paused until their leases run out.
+        if ((mask & ConfigManager.MASK_PERMISSION) != 0 && (value & ConfigManager.FLAG_ALLOWED) == 0) {
+            try {
+                suspensionLeases().releaseAll(uid);
+            } catch (Throwable e) {
+                LOGGER.w(e, "couldn't end the suspension leases of uid %d", uid);
+            }
+        }
     }
 
     private void onPermissionRevoked(String packageName) {

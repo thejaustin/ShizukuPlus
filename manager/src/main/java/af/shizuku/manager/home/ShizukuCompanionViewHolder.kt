@@ -5,6 +5,7 @@ import af.shizuku.manager.R
 import af.shizuku.manager.databinding.HomeItemContainerBinding
 import af.shizuku.manager.databinding.HomeShizukuCompanionBinding
 import af.shizuku.manager.migration.MigrationHelper
+import af.shizuku.manager.utils.BundledApkInstaller
 import af.shizuku.manager.utils.IconStyleHelper
 import af.shizuku.manager.utils.StockShizukuCompat
 import android.content.Context
@@ -215,21 +216,17 @@ class ShizukuCompanionViewHolder(
                         updateProgress(v.context.getString(R.string.compat_hub_progress_preparing), 60)
                     }
 
-                    // rm -f first: a previous failed install may have left a chmod 000 file that
-                    // would block the cat redirect. /data/local/tmp is world-writable so rm works
-                    // even on a 000-permission file owned by shell UID 2000.
-                    val installScript = "rm -f /data/local/tmp/compat.apk; cat > /data/local/tmp/compat.apk && chmod 644 /data/local/tmp/compat.apk && pm install --user ${UserHandleCompat.myUserId()} -r /data/local/tmp/compat.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/compat.apk"
+                    // pm reads the APK from stdin; no copy in /data/local/tmp to swap.
+                    val installScript = BundledApkInstaller.installCommand(apkBytes.size.toLong())
                     val installOutput =
                         withContext(Dispatchers.IO) {
                             if (Shizuku.pingBinder()) {
                                 withContext(Dispatchers.Main) {
                                     updateProgress(v.context.getString(R.string.compat_hub_installing), 85)
                                 }
-                                // Pipe APK bytes directly to the shell's stdin — cat writes to
-                                // /data/local/tmp (world-accessible by shell UID 2000) without
-                                // ever touching app-private storage the privileged process can't read.
-                                // cat finishes when we close stdin, then && runs pm install; no
-                                // concurrent stdout/stdin needed so no deadlock risk.
+                                // Pipe APK bytes directly to pm's stdin, without ever touching
+                                // app-private storage the privileged process can't read. pm prints
+                                // only after reading all of it, so there is no deadlock risk.
                                 val process =
                                     try {
                                         Shizuku.newProcess(arrayOf("sh", "-c", installScript), null, null)
