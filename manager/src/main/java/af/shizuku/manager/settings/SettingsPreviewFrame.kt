@@ -13,24 +13,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-/** Shared shell for settings previews: a concise label, replay action and contained comparison. */
+/**
+ * Shared shell for settings previews. They keep moving while on screen, since a one-time animation is
+ * over before anyone scrolls to it; the button stops them. [canPlay] is false when animations are off.
+ */
 @Composable
 internal fun SettingsPreviewFrame(
     label: String,
-    replayKey: Any?,
-    content: @Composable (replay: Int) -> Unit,
+    canPlay: Boolean,
+    content: @Composable (playing: Boolean) -> Unit,
 ) {
-    var replay by remember { mutableIntStateOf(0) }
-    LaunchedEffect(replayKey) { replay++ }
+    var paused by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Row(
@@ -44,8 +45,10 @@ internal fun SettingsPreviewFrame(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = { replay++ }) {
-                Text(stringResource(R.string.settings_preview_replay))
+            if (canPlay) {
+                TextButton(onClick = { paused = !paused }) {
+                    Text(stringResource(if (paused) R.string.settings_preview_play else R.string.settings_preview_pause))
+                }
             }
         }
         Surface(
@@ -53,7 +56,7 @@ internal fun SettingsPreviewFrame(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Box(modifier = Modifier.padding(12.dp)) { content(replay) }
+            Box(modifier = Modifier.padding(12.dp)) { content(canPlay && !paused) }
         }
     }
 }

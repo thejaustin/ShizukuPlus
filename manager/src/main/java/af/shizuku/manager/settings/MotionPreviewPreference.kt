@@ -6,15 +6,19 @@ import af.shizuku.manager.utils.DesignMotion
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
@@ -32,8 +40,8 @@ import androidx.preference.PreferenceViewHolder
 import kotlinx.coroutines.delay
 
 /**
- * Side-by-side motion preview using actual Material switches under Standard and the selected
- * MotionScheme. Replays when the choice changes or when the user taps Replay.
+ * The selected motion against Standard: two blocks cross the row together, each on its own spring, so
+ * a slower, quicker or bouncier choice shows as one lagging, leading or overshooting the other.
  */
 class MotionPreviewPreference
     @JvmOverloads
@@ -98,58 +106,69 @@ private fun MotionPreview(
             } else {
                 stringResource(R.string.settings_motion_preview_still)
             },
-        replayKey = "$theme:$feel:$motionOn",
-    ) { replay ->
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MotionPreviewSample(
+        canPlay = motionOn,
+    ) { playing ->
+        // One clock for both lanes, so they always leave at the same moment.
+        var atEnd by remember { mutableStateOf(false) }
+        LaunchedEffect(playing, theme, feel) {
+            while (playing) {
+                delay(LANE_PAUSE_MS)
+                atEnd = !atEnd
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MotionLane(
                 label = stringResource(R.string.design_theme_standard),
-                scheme = DesignMotion.composeScheme(DesignMotion.STANDARD),
-                replay = replay,
-                motionOn = motionOn,
-                modifier = Modifier.weight(1f),
+                scheme = DesignMotion.composeScheme(DesignMotion.STANDARD, DesignMotion.FEEL_DEFAULT),
+                atEnd = atEnd,
+                color = MaterialTheme.colorScheme.outline,
             )
-            MotionPreviewSample(
+            MotionLane(
                 label = previewLabel(theme, feel),
                 scheme = selectedScheme,
-                replay = replay,
-                motionOn = motionOn,
-                modifier = Modifier.weight(1f),
+                atEnd = atEnd,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }
 }
 
+private const val LANE_PAUSE_MS = 1400L
+
+/** Room left at both ends of a lane for a bouncy spring to overshoot into, as a share of the travel. */
+private const val LANE_OVERSHOOT = 0.18f
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MotionPreviewSample(
+private fun MotionLane(
     label: String,
     scheme: MotionScheme,
-    replay: Int,
-    motionOn: Boolean,
-    modifier: Modifier = Modifier,
+    atEnd: Boolean,
+    color: Color,
 ) {
-    var checked by remember { mutableStateOf(false) }
-    LaunchedEffect(replay, motionOn) {
-        checked = false
-        if (motionOn) {
-            delay(80)
-            checked = true
-        }
-    }
-    Column(modifier = modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val position by animateFloatAsState(if (atEnd) 1f else 0f, scheme.slowSpatialSpec(), label = "lane")
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 2,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        MaterialTheme(motionScheme = scheme) {
-            Switch(checked = checked, onCheckedChange = { checked = it })
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            val free = constraints.maxWidth - with(LocalDensity.current) { 56.dp.toPx() }
+            val travel = free / (1f + 2 * LANE_OVERSHOOT)
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .graphicsLayer { translationX = travel * (LANE_OVERSHOOT + position) }
+                    .size(width = 56.dp, height = 28.dp)
+                    .background(color, CircleShape),
+            )
         }
     }
 }

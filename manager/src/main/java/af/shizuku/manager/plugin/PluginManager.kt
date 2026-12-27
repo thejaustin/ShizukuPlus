@@ -453,7 +453,7 @@ object PluginManager {
                 .edit()
                 .putString(
                     KEY_LAST_LOAD_ERROR + PLUGIN_ID_SENTRY,
-                    "Plugin failed to initialize (check DSN or quota)",
+                    ctx.getString(R.string.sentry_plugin_error_no_address),
                 ).apply()
             Telemetry.detach()
         }

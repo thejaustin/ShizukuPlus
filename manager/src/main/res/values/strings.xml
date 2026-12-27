@@ -43,7 +43,8 @@
     <string name="one_handed_motion_follow">Same as design theme</string>
     <string name="settings_wavy_progress">Wavy progress</string>
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
-    <string name="settings_preview_replay">Replay</string>
+    <string name="settings_preview_pause">Pause</string>
+    <string name="settings_preview_play">Play</string>
     <string name="settings_motion_preview_title">Motion</string>
     <string name="settings_motion_preview_with_feel">%1$s · %2$s</string>
     <string name="settings_motion_preview_still">Animations are off, so this stays still</string>
@@ -2500,9 +2501,10 @@
     <string name="sentry_plugin_status_not_installed">Not installed — zero trackers in base app. Tap to set up.</string>
     <string name="sentry_plugin_status_disabled">Installed (paused) — tap to enable or adjust toggles</string>
     <string name="sentry_plugin_status_active">Active — tap to adjust privacy &amp; diagnostic toggles</string>
+    <string name="sentry_plugin_error_no_address">No address to send reports to, or today\'s limit is reached. Test builds have no address; you can set one under Developer tools.</string>
     <string name="sentry_plugin_status_quota">Daily quota reached — tap for details</string>
     <string name="sentry_plugin_status_error">Load failed — tap to reinstall or inspect</string>
-    <string name="sentry_plugin_setup_category">Optional Privacy-First Plugin</string>
+    <string name="sentry_plugin_setup_category">Get crash reporting</string>
     <string name="sentry_plugin_setup_info_title">Why Sentry is a separate plugin</string>
     <string name="sentry_plugin_setup_info_summary">Shizuku+ ships with zero tracking SDKs in the base APK. Installing this signed .spp module stores it read-only inside app-private storage (no extra app in your app list) and only sends scrubbed crash diagnostics you opt into.</string>
     <string name="sentry_plugin_install_title">Download &amp; install</string>

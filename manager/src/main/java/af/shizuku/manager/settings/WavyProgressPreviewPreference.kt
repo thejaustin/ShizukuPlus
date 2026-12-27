@@ -5,6 +5,9 @@ import af.shizuku.manager.ShizukuSettings
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,10 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -84,6 +85,9 @@ class WavyProgressPreviewPreference
         }
     }
 
+private const val FILL_MS = 4000
+private const val STILL_PROGRESS = 0.6f
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WavyProgressPreview(
@@ -92,8 +96,17 @@ private fun WavyProgressPreview(
 ) {
     SettingsPreviewFrame(
         label = stringResource(R.string.settings_wavy_progress),
-        replayKey = "$wavy:$animated",
-    ) { replay ->
+        canPlay = animated,
+    ) { playing ->
+        // Fills like a real download, so the flat and the wavy one can be compared in use.
+        val fill = remember { Animatable(STILL_PROGRESS) }
+        LaunchedEffect(playing) {
+            while (playing) {
+                fill.animateTo(1f, tween(((1f - fill.value) * FILL_MS).toInt(), easing = LinearEasing))
+                delay(500)
+                fill.snapTo(0f)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -103,16 +116,16 @@ private fun WavyProgressPreview(
                 label = stringResource(R.string.design_theme_standard),
                 isWavy = false,
                 selected = !wavy,
-                animated = animated,
-                replay = replay,
+                playing = playing,
+                progress = { fill.value },
                 modifier = Modifier.weight(1f),
             )
             ProgressStyleSample(
                 label = stringResource(R.string.settings_wavy_progress),
                 isWavy = true,
                 selected = wavy,
-                animated = animated,
-                replay = replay,
+                playing = playing,
+                progress = { fill.value },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -125,16 +138,10 @@ private fun ProgressStyleSample(
     label: String,
     isWavy: Boolean,
     selected: Boolean,
-    animated: Boolean,
-    replay: Int,
+    playing: Boolean,
+    progress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    var playing by remember { mutableStateOf(false) }
-    LaunchedEffect(replay, animated, isWavy) {
-        playing = animated && isWavy
-        if (playing) delay(900)
-        playing = false
-    }
     val speed = if (playing) 10.dp else 0.dp
     Column(
         modifier = modifier.padding(8.dp),
@@ -148,11 +155,11 @@ private fun ProgressStyleSample(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
         if (isWavy) {
-            LinearWavyProgressIndicator(progress = { 0.6f }, modifier = Modifier.fillMaxWidth(), waveSpeed = speed)
-            CircularWavyProgressIndicator(progress = { 0.6f }, modifier = Modifier.size(36.dp), waveSpeed = speed)
+            LinearWavyProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth(), waveSpeed = speed)
+            CircularWavyProgressIndicator(progress = progress, modifier = Modifier.size(36.dp), waveSpeed = speed)
         } else {
-            LinearProgressIndicator(progress = { 0.6f }, modifier = Modifier.fillMaxWidth())
-            CircularProgressIndicator(progress = { 0.6f }, modifier = Modifier.size(36.dp))
+            LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
+            CircularProgressIndicator(progress = progress, modifier = Modifier.size(36.dp))
         }
     }
 }

@@ -50,6 +50,7 @@ class PluginsSettingsFragment : AddOnInstallFragment() {
         val optionalCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_plugins_optional"
+                openByDefault()
                 title = getString(R.string.plugins_category_optional)
                 setIcon(R.drawable.ic_integration_instructions_24)
             }
@@ -100,6 +101,7 @@ class PluginsSettingsFragment : AddOnInstallFragment() {
             val builtInCat =
                 CollapsiblePreferenceCategory(ctx).apply {
                     key = "category_plugins_builtin"
+                    openByDefault()
                     title = getString(R.string.plugins_category_builtin)
                     setIcon(R.drawable.ic_code_24)
                 }

@@ -54,6 +54,7 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
             val setupCat =
                 CollapsiblePreferenceCategory(ctx).apply {
                     key = "category_sentry_setup"
+                    openByDefault()
                     title = getString(R.string.sentry_plugin_setup_category)
                     setIcon(R.drawable.ic_shield_24)
                 }
@@ -108,6 +109,7 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
         val masterCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_sentry_master"
+                openByDefault()
                 title = "${installed.name} (v${installed.version})"
                 setIcon(R.drawable.ic_bug_report_24)
             }
@@ -139,6 +141,7 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
         val togglesCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_sentry_toggles"
+                openByDefault()
                 title = getString(R.string.sentry_plugin_category_toggles)
                 setIcon(R.drawable.ic_shield_24)
             }

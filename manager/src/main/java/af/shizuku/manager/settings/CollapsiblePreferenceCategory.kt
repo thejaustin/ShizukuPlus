@@ -60,6 +60,12 @@ class CollapsiblePreferenceCategory
             if (!collapsible) layoutResource = R.layout.preference_section_label
         }
 
+        /** For categories made in code: open until the user closes it. Call before adding it to a screen. */
+        fun openByDefault() {
+            defaultExpanded = true
+            expanded = true
+        }
+
         override fun onBindViewHolder(holder: PreferenceViewHolder) {
             super.onBindViewHolder(holder)
 
