@@ -1797,6 +1797,7 @@ public class ShizukuSettings {
     public static void setDhizukuModeEnabled(boolean enable) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_DHIZUKU_MODE, enable).apply();
+        if (!enable) af.shizuku.manager.dhizuku.DhizukuCodeSessions.stopAll();
     }
 
     /** User's stated preference for themed (Material You) icons — we can't read or set the

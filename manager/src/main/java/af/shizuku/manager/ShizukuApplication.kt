@@ -134,8 +134,10 @@ class ShizukuApplication :
         // Initialize ShizukuSettings as early as possible
         ShizukuSettings.initialize(base)
         // Before the AICore+ accessibility service can connect (it runs in this process).
-        af.shizuku.manager.automation.AICoreAccessibilityHealer
-            .recordBaseline(base)
+        if (!af.shizuku.manager.dhizuku.DhizukuUserServiceHost.isHostProcess()) {
+            af.shizuku.manager.automation.AICoreAccessibilityHealer
+                .recordBaseline(base)
+        }
     }
 
     /**
@@ -529,6 +531,13 @@ class ShizukuApplication :
     override fun onCreate() {
         ThemeDelegateManager.setDelegate(ThemeDelegateImpl())
         super.onCreate()
+
+        // The processes that run a Dhizuku client's user service need none of the start-up work
+        // below. Like Dhizuku's, they are free to use hidden APIs.
+        if (af.shizuku.manager.dhizuku.DhizukuUserServiceHost.isHostProcess()) {
+            if (Build.VERSION.SDK_INT >= 28) HiddenApiBypass.setHiddenApiExemptions("")
+            return
+        }
 
         // First, before the start-up code below writes any of the keys an earlier build leaves
         // behind (the seen version, the one-time migrations) and before anything reads the

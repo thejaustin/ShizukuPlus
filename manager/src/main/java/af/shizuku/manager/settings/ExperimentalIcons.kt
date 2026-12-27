@@ -143,6 +143,7 @@ object ExperimentalIcons {
             "device_hardening_own_battery" to R.drawable.ic_speed_24_ms,
             "device_hardening_stage_binary" to R.drawable.ic_folder_24_ms,
             "dhizuku_allowed_apps" to R.drawable.ic_checklist_24,
+            "dhizuku_code_apps" to R.drawable.ic_checklist_24,
             "dhizuku_disable_screencap" to R.drawable.ic_no_photography_24,
             "dhizuku_disallow_usb" to R.drawable.ic_usb_off_24,
             "dhizuku_limited_mode" to R.drawable.ic_shield_person_24,

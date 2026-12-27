@@ -208,6 +208,8 @@ class DhizukuModuleFragment : BaseSettingsFragment() {
 
     private fun updateDhizukuAllowedApps(active: Boolean) {
         val pref = findPreference<Preference>("dhizuku_allowed_apps") ?: return
+        val codePref = findPreference<Preference>("dhizuku_code_apps") ?: return
+        setChildAvailable(codePref, false)
         // Runs from onCreatePreferences too, before there's a view, so this uses the fragment's
         // own scope: the view's one would silently skip it, leaving a blank row that did nothing
         // (#683). Hidden until the grants are read, so expanding the category can't show it early.
@@ -227,6 +229,11 @@ class DhizukuModuleFragment : BaseSettingsFragment() {
                 } else {
                     resources.getQuantityString(R.plurals.settings_dhizuku_allowed_apps_count, grants.size, grants.size)
                 }
+            setChildAvailable(codePref, grants.isNotEmpty())
+            codePref.setOnPreferenceClickListener {
+                showDhizukuCodeApps(ctx, grants)
+                true
+            }
             // Nothing to open with no apps yet; the summary says so.
             pref.isSelectable = grants.isNotEmpty()
             pref.setOnPreferenceClickListener {
@@ -265,6 +272,49 @@ class DhizukuModuleFragment : BaseSettingsFragment() {
                         }
                     }
                     updateDhizukuAllowedApps(isDeviceOwnerActive(ctx))
+                }
+            }.setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDhizukuCodeApps(
+        ctx: Context,
+        grants: List<Pair<String, Int>>,
+    ) {
+        val pm = ctx.packageManager
+        val labels =
+            grants
+                .map { (pkg, _) ->
+                    runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrDefault(pkg)
+                }.toTypedArray()
+        val before =
+            BooleanArray(grants.size) { i ->
+                af.shizuku.manager.authorization.DhizukuGrants
+                    .canRunCode(grants[i].first, grants[i].second)
+            }
+        val chosen = before.copyOf()
+
+        fun save() {
+            grants.forEachIndexed { i, (pkg, uid) ->
+                if (chosen[i] != before[i]) {
+                    af.shizuku.manager.authorization.DhizukuGrants
+                        .setCanRunCode(pkg, uid, chosen[i])
+                }
+            }
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.settings_dhizuku_code_apps)
+            .setMultiChoiceItems(labels, chosen) { _, which, checked -> chosen[which] = checked }
+            .setPositiveButton(R.string.settings_dhizuku_allowed_apps_save) { _, _ ->
+                if (grants.indices.none { chosen[it] && !before[it] }) {
+                    save()
+                } else {
+                    MaterialAlertDialogBuilder(ctx)
+                        .setTitle(R.string.dhizuku_code_warning_title)
+                        .setMessage(R.string.dhizuku_code_warning)
+                        .setPositiveButton(R.string.dhizuku_request_allow) { _, _ -> save() }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
                 }
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
