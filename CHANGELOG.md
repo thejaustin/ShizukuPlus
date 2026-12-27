@@ -5,6 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
+- **Dhizuku apps that run their own code** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
 - **Adaptive Shizuku+ startup** — Home recommends an available start method and keeps alternatives in one card. You can pin Root, Wireless debugging or Computer (ADB) under Settings → Behavior; Developer options can restore the separate cards or expose unavailable methods for troubleshooting.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.
 
@@ -34,7 +35,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Dhizuku Compat add-on** — Optional small APK that lets apps using an older Dhizuku library, like Amarok 0.10.1, connect to Shizuku+. Install it from Settings → Root Integration → Dhizuku Mode once Shizuku+ is Device Owner (it's also on each GitHub release). Only needed without the real Dhizuku app, which it can't be installed alongside. <!--app: **Dhizuku Compat add-on** — A small optional app that lets older apps made for Dhizuku, like Amarok 0.10.1, work with Shizuku+. -->
 - **Activate Dhizuku Mode without a PC** — The Device Owner setup dialog has an "Activate now" button that uses the running Shizuku+ service, so no computer is needed, and on Android 12+ you no longer have to remove your accounts first. If Android still refuses, it shows you why ([#674](https://github.com/thejaustin/ShizukuPlus/issues/674)). <!--app: **Set up Dhizuku Mode without a computer** — Tap "Activate now" and Shizuku+ does it for you. -->
 - **Background update checks** — Settings → About → "Check for updates in the background" can check every 6 hours, 12 hours or once a day and notify you once per new version (saying if it's a pre-release), with Update, Release notes and Later buttons. Off by default ([#673](https://github.com/thejaustin/ShizukuPlus/issues/673)).
-- **Library updates** — AndroidX, Kotlin coroutines and serialization, Room, WorkManager, Sentry, Koin, Lottie and the Android build tools are updated to their latest stable releases, including a security fix in Guava. <!--app: **Behind-the-scenes updates** — Updated the parts Shizuku+ is built from, including a security fix. -->
+- **Library updates** — AndroidX, Kotlin coroutines and serialization, Room, WorkManager, Sentry, Koin, Lottie and the Android build tools are updated to their newest releases, previews included, with a security fix in Guava. <!--app: **Behind-the-scenes updates** — Updated the parts Shizuku+ is built from, including a security fix. -->
 - **Customizable Service Doctor repairs** — Choose exactly which repairs to run with checkboxes, with selections remembered for future manual and background fixes ([#656](https://github.com/thejaustin/ShizukuPlus/issues/656)).
 - **Service Doctor start repairs** — Automatically offers TCP mode when port discovery times out, and generates fresh ADB keys when pairing stalls ([#656](https://github.com/thejaustin/ShizukuPlus/issues/656)). <!--app: **Better help when Shizuku won't start** — Service Doctor now suggests the right fix when the usual start method stalls. -->
 - **App access safety checks** — Requests now display installation source, install date, and certificates, with optional VirusTotal and Pithus hash lookups in Settings. Both lookups need your own API key and stay off until one is saved; each has its own "API key" row to change or remove it.
@@ -51,6 +52,10 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Fluid Home card dragging** — Dynamic overlap-area and center-containment target resolution, card-wide drag touches in edit mode, and smooth edge auto-scrolling.
 
 ### 🔒 Security & Privacy
+- **Pauses end with the app's access** — if you deny an app or reset its access, other apps it had paused through Shizuku+ are resumed right away.
+- **Safer add-on installs and restores** — the Compat Hub, add-ons and restored apps no longer pass through a shared folder where another shell app could swap the file.
+- **Dhizuku calls stay outside Shizuku+** — an app allowed to use Dhizuku can't relay calls to Shizuku+'s own internal services.
+- **Releases you can check** — every release now has a VirusTotal scan in its notes and a signed record of the build it came from.
 - **No crash-reporting SDK in the app** — Crash reporting moved into a separate, signed Sentry plugin you download from Modules & Plugins. Without it, the app sends no crash reports. Session tracking in the plugin is off by default.
 - **Turn off personal-data access for one app** — an app's API scopes now include "Personal data & device control". Turning it off stops that app from using the Shizuku+ APIs for SMS, contacts, location, phone identifiers, screenshots and input, even while the global developer option is on. It covers those APIs only: to also stop the app reading the same data with shell commands, turn off Shell too. Device handoff (Continuity) now also needs that developer option, like the other personal-data APIs.
 - **Shizuku+ no longer asks for location** — the precise location permission was left over from an older Trusted Wi-Fi picker that needed it to read the network name. Nothing uses it now, so it is gone. The privacy notes now also say plainly that the "Personal data & device control" option covers phone identifiers such as the IMEI and phone number ([#755](https://github.com/thejaustin/ShizukuPlus/issues/755)).
@@ -87,6 +92,9 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Overlay protection** — Permission prompts ignore taps through other apps' overlays on Android 11 and older, and the automation token is hidden from clipboard previews.
 
 ### 🛠 Fixes & Improvements
+- **Plus features work on more phones** — many calls apps make through Shizuku+ failed or hit the wrong profile on some Android versions and work profiles; they now adapt to the version and the profile the app is in.
+- **ADB proxy reports results properly** — computer-style adb clients get exit codes, and input goes to the right command when several run at once.
+- **Fewer crashes at launch** — Shizuku+ no longer crashes on some phones when it opens, or when the ADB dialog closes early.
 - **Floating navigation bar no longer fills the screen** — the animated active pill no longer stretches its wrap-content container to full height. Long tab labels such as Service Doctor also fit against the narrowest tab slot.
 - **Navigation bar labels and tab switching** — Longer tab names such as Service Doctor now shrink slightly to fit instead of being cut off ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700)), and the label row no longer moves when you change tab. The highlight now stretches from one tab to the next as the screen slides across, the tapped icon bounces, and with animations off the next tab just appears.
 - **Fewer crashes on older phones** — on some Android 8.1 and 9 phones, Shizuku+ no longer crashes when an app starts its background service.
@@ -175,6 +183,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Cleaned Downloads directory** — Prevents duplicate backup copies from being left in the public Downloads folder ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651)).
 
 ### 🎨 Look & Feel
+- **Smoother release notes** — long lists are grouped by topic; opening one resizes and fades in together, and a "Next" button at its end takes you straight to the next topic.
 - **New icon set to try** — Experimental → Look & motion → New icon set swaps settings rows and the navigation bar to Material Symbols Rounded icons, and the selected tab gets a filled icon. The classic icons stay the default while the new set is reviewed.
 - **One UI 9 look** — The One UI style matches One UI 9's text sizes, weights and corner rounding.
 - **Simpler Personalization page** — The Preview dialog row is gone; the dialog style switch already shows its effect.
@@ -193,6 +202,11 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Fluid motion and transitions** — Refined spring physics for card dragging, sheet opening, and tab navigation.
 - **Responsive floating navigation** — Centered tab icons, adaptive margin clearing, and seamless message positioning above the bar.
 
+### 🛠️ For app developers
+- **Pauses that end by themselves** — `suspendAppWithLease()` pauses an app for a limited time; it comes back when the time is up or your app lets go or is uninstalled, even if your app isn't running. <!--app: **For launchers and focus apps** — Apps they pause come back on their own, even if the launcher is removed. -->
+- **Recents without polling** — register for task changes, remove several tasks at once and open a task in split screen.
+- **Ask before you show it** — window and task features report what this phone really supports, so apps can hide the rest.
+- **More device controls** — location, dark theme, Do Not Disturb, battery saver, extra dim, always-on display, lock and wake the screen, open or block the notification shade, and restart System UI.
 
 ## [v13.7.0-p1 — Major Stable Release] - 2026-10-25
 
