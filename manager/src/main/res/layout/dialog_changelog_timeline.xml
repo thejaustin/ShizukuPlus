@@ -63,15 +63,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:scrollbars="none"
-        android:paddingHorizontal="@dimen/margin_horizontal"
         android:requiresFadingEdge="horizontal"
-        android:fadingEdgeLength="32dp"
-        android:clipToPadding="false">
+        android:fadingEdgeLength="32dp">
 
+        <!-- The side padding belongs to the chips: a scroll view draws its edge fade inside its own
+             padding, which cut a dark band through chips scrolled past it. -->
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/filter_chips"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/margin_horizontal"
             app:singleLine="true"
             app:singleSelection="false"
             app:chipSpacingHorizontal="8dp" />

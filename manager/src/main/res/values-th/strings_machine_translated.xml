@@ -807,7 +807,6 @@
     <string name="update_download_failed_cannot_resume">ไม่สามารถดาวน์โหลดต่อได้หลังจากถูกขัดจังหวะ โปรดลองอีกครั้ง</string>
     <string name="update_download_failed_http">ข้อผิดพลาดของเครือข่ายขัดจังหวะการดาวน์โหลด โปรดตรวจสอบการเชื่อมต่อของคุณและลองอีกครั้ง</string>
     <string name="update_available_title">มีการอัปเดตใหม่</string>
-    <string name="update_available_message">เวอร์ชันใหม่ %1$s พร้อมสำหรับการดาวน์โหลดแล้ว</string>
     <string name="update_download">ดาวน์โหลด</string>
     <string name="update_later">ไว้คราวหลัง</string>
     <string name="update_release_notes">บันทึกประจำรุ่น</string>
@@ -861,7 +860,6 @@
     <string name="changelog_show_more">แสดงเพิ่มอีก %d รายการ</string>
     <string name="changelog_show_less">แสดงน้อยลง</string>
     <string name="changelog_older_retry">ไม่สามารถโหลดรุ่นที่เก่ากว่าได้ ลองใหม่</string>
-    <string name="changelog_summary_new_releases">%d รุ่นใหม่</string>
     <string name="changelog_summary_up_to_date">คุณเป็นเวอร์ชันล่าสุดแล้ว</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="aicore_plus_description">จำเป็นสำหรับคุณสมบัติ Shizuku+ AICore+ ให้บริการการดัมป์ลำดับชั้น UI พร้อมสิทธิ์พิเศษและการจำลองการป้อนข้อมูลทางกายภาพสำหรับระบบอัตโนมัติที่ขับเคลื่อนด้วย AI ไม่มีการตรวจสอบรหัสผ่านหรือข้อมูลส่วนบุคคล</string>

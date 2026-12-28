@@ -37,6 +37,7 @@ object SettingsBackupManager {
             ShizukuSettings.Keys.KEY_MIGRATED_APPCOMPAT_LOCALES,
             ShizukuSettings.Keys.KEY_LAST_SEEN_VERSION,
             ShizukuSettings.Keys.KEY_LAST_SEEN_CHANGELOG_VERSION,
+            ShizukuSettings.Keys.KEY_CHANGELOG_BASELINE,
             ShizukuSettings.Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT,
             ShizukuSettings.Keys.KEY_WATCHDOG_DEFAULT,
             // Per-flavor default (on for Drop-In, off for Shizuku+) - syncing it between the two

@@ -1555,7 +1555,6 @@
 
     <!-- Update Dialogs -->
     <string name="update_available_title">Update Available</string>
-    <string name="update_available_message">A new version %1$s is available for download.</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
     <string name="update_release_notes">Release Notes</string>
@@ -1600,9 +1599,12 @@
     <string name="changelog_style_sheet_hint">You can change this anytime in Settings → Personalization.</string>
     <string name="changelog_style_sheet_confirm">Use this style</string>
     <string name="changelog_style_timeline">Timeline</string>
+    <string name="changelog_style_popup">Popup</string>
     <string name="changelog_kind_features">Features</string>
+    <string name="changelog_kind_security">Security</string>
     <string name="changelog_kind_fixes">Fixes</string>
     <string name="changelog_kind_ui">UI &amp; polish</string>
+    <string name="changelog_all_changes">All changes</string>
     <string name="changelog_kind_docs">Docs</string>
     <string name="changelog_kind_other">Other</string>
     <string name="changelog_filter_all">All</string>
@@ -1619,14 +1621,13 @@
     <string name="changelog_show_less">Show less</string>
     <string name="changelog_read_more">Read more</string>
     <string name="changelog_older_retry">Couldn\'t load older releases. Retry</string>
-    <string name="changelog_summary_new_releases">%d new releases</string>
+    <plurals name="changelog_new_releases">
+        <item quantity="one">%d new release</item>
+        <item quantity="other">%d new releases</item>
+    </plurals>
     <string name="changelog_summary_up_to_date">You\'re up to date</string>
     <string name="changelog_expand_all">Expand all</string>
     <string name="changelog_collapse_all">Collapse all</string>
-    <plurals name="changelog_highlights_more">
-        <item quantity="one">+%d more new feature below</item>
-        <item quantity="other">+%d more new features below</item>
-    </plurals>
     <plurals name="changelog_change_count">
         <item quantity="one">%d change</item>
         <item quantity="other">%d changes</item>

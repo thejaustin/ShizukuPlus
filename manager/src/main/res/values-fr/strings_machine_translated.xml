@@ -575,7 +575,6 @@
     <string name="update_download_failed_cannot_resume">Le téléchargement n\'a pas pu reprendre après son interruption. Veuillez réessayer.</string>
     <string name="update_download_failed_http">Une erreur réseau a interrompu le téléchargement. Vérifiez votre connexion et réessayez.</string>
     <string name="update_available_title">Mise à jour disponible</string>
-    <string name="update_available_message">Une nouvelle version %1$s est disponible au téléchargement.</string>
     <string name="update_download">Télécharger</string>
     <string name="update_later">Plus tard</string>
     <string name="update_release_notes">Notes de version</string>
@@ -629,7 +628,6 @@
     <string name="changelog_show_more">Afficher %d de plus</string>
     <string name="changelog_show_less">Afficher moins</string>
     <string name="changelog_older_retry">Impossible de charger les versions plus anciennes. Réessayer</string>
-    <string name="changelog_summary_new_releases">%d nouvelles versions</string>
     <string name="changelog_summary_up_to_date">Vous êtes à jour</string>
     <string name="aicore_plus_label">Pont d\'automatisation AICore+</string>
     <string name="aicore_plus_description">Requis pour les fonctionnalités AICore+ de Shizuku+. Fournit l\'extraction privilégiée de la hiérarchie de l\'interface et la simulation de saisie physique pour l\'automatisation pilotée par IA. N\'observe ni les mots de passe ni les données personnelles.</string>

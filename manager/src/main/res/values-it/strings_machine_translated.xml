@@ -576,7 +576,6 @@
     <string name="update_download_failed_cannot_resume">Impossibile riprendere il download dopo l\'interruzione. Riprova.</string>
     <string name="update_download_failed_http">Un errore di rete ha interrotto il download. Controlla la connessione e riprova.</string>
     <string name="update_available_title">Aggiornamento disponibile</string>
-    <string name="update_available_message">È disponibile per il download una nuova versione %1$s.</string>
     <string name="update_download">Scarica</string>
     <string name="update_later">Più tardi</string>
     <string name="update_release_notes">Note di rilascio</string>
@@ -630,7 +629,6 @@
     <string name="changelog_show_more">Mostra altri %d</string>
     <string name="changelog_show_less">Mostra meno</string>
     <string name="changelog_older_retry">Impossibile caricare le versioni precedenti. Riprova</string>
-    <string name="changelog_summary_new_releases">%d nuove versioni</string>
     <string name="changelog_summary_up_to_date">Sei aggiornato</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="aicore_plus_description">Necessario per le funzioni AICore+ di Shizuku+. Fornisce il dump privilegiato della gerarchia dell\'interfaccia e la simulazione dell\'input fisico per l\'automazione guidata dall\'IA. Non osserva password né dati personali.</string>

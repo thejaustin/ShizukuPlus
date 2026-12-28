@@ -576,7 +576,6 @@
     <string name="update_download_failed_cannot_resume">Der Download konnte nach der Unterbrechung nicht fortgesetzt werden. Bitte versuche es erneut.</string>
     <string name="update_download_failed_http">Ein Netzwerkfehler hat den Download unterbrochen. Bitte prüfe deine Verbindung und versuche es erneut.</string>
     <string name="update_available_title">Update verfügbar</string>
-    <string name="update_available_message">Eine neue Version %1$s steht zum Download bereit.</string>
     <string name="update_download">Herunterladen</string>
     <string name="update_later">Später</string>
     <string name="update_release_notes">Versionshinweise</string>
@@ -630,7 +629,6 @@
     <string name="changelog_show_more">%d weitere anzeigen</string>
     <string name="changelog_show_less">Weniger anzeigen</string>
     <string name="changelog_older_retry">Ältere Versionen konnten nicht geladen werden. Erneut versuchen</string>
-    <string name="changelog_summary_new_releases">%d neue Versionen</string>
     <string name="changelog_summary_up_to_date">Du bist auf dem neuesten Stand</string>
     <string name="aicore_plus_label">AICore+-Automatisierungs-Bridge</string>
     <string name="aicore_plus_description">Erforderlich für die AICore+-Funktionen von Shizuku+. Bietet privilegiertes Auslesen der UI-Hierarchie und Simulation physischer Eingaben für KI-gesteuerte Automatisierung. Beobachtet keine Passwörter oder persönlichen Daten.</string>

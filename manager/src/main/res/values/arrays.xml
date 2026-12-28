@@ -176,11 +176,13 @@
     <string-array name="changelog_styles">
         <item>@string/changelog_style_classic</item>
         <item>@string/changelog_style_timeline</item>
+        <item>@string/changelog_style_popup</item>
     </string-array>
 
     <string-array name="changelog_styles_value" translatable="false">
         <item>classic</item>
         <item>timeline</item>
+        <item>popup</item>
     </string-array>
 
     <string-array name="tcp_network_protection_entries">

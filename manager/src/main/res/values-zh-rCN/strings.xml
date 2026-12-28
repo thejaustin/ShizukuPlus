@@ -895,7 +895,6 @@
     <!-- Migration Dialog -->
     <!-- Update Dialogs -->
     <string name="update_available_title">有可用更新</string>
-    <string name="update_available_message">新版本 %1$s 可供下载。</string>
     <string name="update_download">下载</string>
     <string name="update_later">稍后</string>
     <string name="update_release_notes">更新日志</string>
@@ -950,7 +949,6 @@
     <string name="changelog_show_more">再显示 %d 项</string>
     <string name="changelog_show_less">收起</string>
     <string name="changelog_older_retry">无法加载更早的版本，请重试</string>
-    <string name="changelog_summary_new_releases">%d 个新版本</string>
     <string name="changelog_summary_up_to_date">已是最新</string>
     <string name="aicore_plus_label">AICore+ 自动化桥接</string>
     <string name="aicore_plus_description">Shizuku+ AICore+ 功能所需。为 AI 驱动的自动化提供特权 UI 层级转储与物理输入模拟能力，不会读取密码或个人数据。</string>

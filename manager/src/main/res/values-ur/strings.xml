@@ -660,7 +660,6 @@
     <!-- Migration Dialog -->
     <!-- Update Dialogs -->
     <string name="update_available_title">Update دستیاب ہے</string>
-    <string name="update_available_message">ایک نیا version %1$s ڈاؤن لوڈ کے لیے دستیاب ہے۔</string>
     <string name="update_download">ڈاؤن لوڈ</string>
     <string name="update_later">بعد میں</string>
     <string name="update_release_notes">Release Notes</string>
