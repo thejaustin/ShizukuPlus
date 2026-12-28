@@ -27,7 +27,8 @@ for t in $tags; do
     range="${t}..${newer}"
     trailer=$(git log "$range" --no-merges --format='%(trailers:key=Release-Type,valueonly)' | tr 'A-Z' 'a-z' | grep -oE 'major|minor|patch' | head -n 1 || true)
     feats=$(git log "$range" --no-merges --pretty=format:'%s' | grep -cE '^feat(\([^)]+\))?!?: ' || true)
-    entries=$(git diff "$t" "$newer" -- CHANGELOG.md | grep -E '^\+- \*\*' | sed -E 's/^\+- \*\*([^*]+)\*\*.*/\1/' | sed -E 's/ — .*//; s/[.:]$//' || true)
+    # whats_new.py leaves out entries that were only moved or reworded.
+    entries=$(python3 -I "$(dirname "$0")/whats_new.py" "$t" "$newer" | grep -E '^- \*\*' | sed -E 's/^- \*\*([^*]+)\*\*.*/\1/' | sed -E 's/ — .*//; s/[.:]$//' || true)
     entry_count=$(printf '%s' "$entries" | grep -c . || true)
     major=0
     case "$trailer" in

@@ -1,0 +1,282 @@
+# old title | new title | new description
+# Applied to CHANGELOG.md and to published release notes by apply_notes.py.
+Turn off Wireless debugging on its own|Wireless debugging auto-off|Its own switch now, separate from USB. It waits until Shizuku+ is up, so a failed start never locks you out.
+Per-app free-form and feature hints|Free-form, per app|Let a single app resize or open in a window. The app sheet also shows which Plus features it could use.
+Edit settings layout (experimental)|Rearrange Settings (experimental)|Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
+Hide individual settings rows (experimental)|Hide settings rows (experimental)|Never touch a setting? Hide it while editing the layout, and bring it back whenever.
+Stop button in Home's top bar and quick-move Undo (experimental)|Stop button up top (experimental)|Put an X in Home's top corner to stop the service. Moving a card now gives you an Undo too.
+Per-surface looks (experimental)|Mix and match looks (experimental)|Give the status buttons and nav bar their own style: theme, Material, AMOLED or Glass.
+Show unavailable settings|Less greyed-out clutter|Settings you can't use yet stay hidden. Developer options can bring them back.
+Crash notice names a likely cause|Crash notices that help|If Battery Saver or battery optimization probably killed Shizuku+, the notice says so.
+Restart after an update, automatically|Auto-restart after updates|Shizuku+ can restart itself after updating. Off by default, since connected apps drop for a few seconds.
+Service Doctor asks how much to help at setup|Pick your Service Doctor|Setup lets you choose Off, Quiet, Balanced or Active. The feature tour got a plain-English rewrite too.
+Battery Saver heads-up|Battery Saver heads-up|One tip if Battery Saver could slow down restarts. Dismiss it for good if you don't care.
+Service Doctor assistance level|One dial for Service Doctor|Off, Quiet, Balanced or Active. Set how much it does on its own in one place.
+Dhizuku limited mode (experimental)|Dhizuku with Secure Folder (experimental)|Secure Folder blocking Device Owner? Limited mode works alongside it and leaves your profiles alone.
+Greyscale off icons (experimental)|Greyscale off icons (experimental)|Icons lose their color when a setting is off, and it flows back in when you flip it on.
+Compact Home cards (experimental)|Compact Home (experimental)|Smaller text and tighter spacing, so more fits on Home.
+Quick card moves (experimental)|Quick card moves (experimental)|Hold a card, drag it, let go. Done.
+Wallet & Messages repair|Wallet & RCS repair|Service Doctor checks what can trip up Google Wallet and Messages. You pick which fixes run.
+Expressive controls preview (experimental)|New Expressive controls (experimental)|Try wavy progress bars, shape-shifting loaders and split buttons early.
+`plus log` privacy controls|Private `plus log`|Choose what the command can show: nothing, just the terminal app's activity, or everything.
+Add-ons from the companion card|Add-ons from Home|Long-press the Compat Hub button to install Compat Hub or Dhizuku Compat.
+TalkBack swipe actions|TalkBack swipe actions|Everything you can swipe in the app list is in the TalkBack menu too.
+Dhizuku Compat add-on|Dhizuku Compat add-on|A tiny APK that gets apps with an older Dhizuku library, like Amarok, talking to Shizuku+.
+Activate Dhizuku Mode without a PC|Dhizuku Mode, no PC|Tap "Activate now" and you're set. On Android 12+ you can keep your accounts signed in.
+Background update checks|Background update checks|Check every 6 hours, 12 hours or daily, with one notification per new version. Off by default.
+Library updates|Fresh libraries|Everything under the hood is on its latest stable version, including a security fix in Guava.
+Customizable Service Doctor repairs|Pick your repairs|Check the fixes you want. Service Doctor remembers, even in the background.
+Choose what Service Doctor fixes|Pick your repairs|Check the fixes you want. Service Doctor remembers, even in the background.
+Service Doctor start repairs|Fixes for failed starts|Port search timing out or pairing stuck? Service Doctor offers TCP mode or a fresh ADB key.
+Service Doctor repairs the most common start failures|Fixes for failed starts|Port search timing out or pairing stuck? Service Doctor offers TCP mode or a fresh ADB key.
+App access safety checks|Know who's asking|Access requests show where the app came from, when you installed it and its signature. VirusTotal and Pithus are optional.
+Quick safety check when an app asks for access|Know who's asking|Access requests show where the app came from, when you installed it and its signature. VirusTotal and Pithus are optional.
+Enhanced navigation bar|Make the nav bar yours|Drag tabs into any order and pick Floating, Docked, Compact or Capsule.
+Smart toolbar integration|No duplicate Settings button|Settings in your nav bar? The one in the top bar goes away.
+Per-app API scopes|Per-app limits|Decide what each app can use: shell, package manager, app ops, system settings and more.
+Batch app management|Bulk app actions|Allow, revoke or hide a bunch of apps at once.
+Unified problem notifications|One notification for problems|Issues and their fixes update in place, so your shade doesn't fill up.
+Problems show in one place instead of a pile of notifications|One notification for problems|Issues and their fixes update in place, so your shade doesn't fill up.
+Home screen layout lock|Lock your Home layout|No more moving cards by accident.
+Quick app sorting|One-tap sorting|Sort apps by name, install date, update date or access, right from the filter row.
+Sorting in the app list is one tap away|One-tap sorting|Sort apps by name, install date, update date or access, right from the filter row.
+Trusted Wi-Fi picker|Trusted Wi-Fi picker|Pick saved networks from a list. No typing, no location permission.
+Restore confirmation|Restores ask first|Found an old backup? You decide if it's applied, and sensitive settings need an extra OK.
+Optional setting disabling|Unlock every setting|A developer option that keeps every setting tappable, even if something it needs is off.
+Fluid Home card dragging|Smoother card dragging|Grab a card anywhere while editing. Drops land where you expect, and the edges scroll for you.
+Turn off personal-data access for one app|Personal data, per app|Block one app from SMS, contacts, location, screenshots and input through Shizuku+, and leave the rest alone.
+Shizuku+ no longer asks for location|Location permission, gone|It was left over from an old Wi-Fi picker. Nothing used it, so it's out.
+Apps can't hand out or take away Shizuku access|Apps can't share their access|An allowed app could give Shizuku access to other apps without asking you. Not anymore.
+Silent installs no longer grant every permission|Installs start with zero permissions|Apps installed through Shizuku+ used to get every permission they asked for. Now you decide.
+Screen reading and input injection need the personal data option|Screen access needs your OK|AI Core+ screenshots, on-screen text, taps and typing now need "Personal data & device control" on.
+App elevation respects per-app scopes|Elevation follows your limits|Elevating an app skips anything you've turned off for it.
+App data restores check the backup archive first|Safer app restores|Backups get checked before unpacking, so a bad archive can't write outside its folder.
+Every Plus helper re-checks scopes and feature switches per call|Revoking works right away|Turn something off and connected apps lose it on their very next call.
+Updates install straight from the verified download|Safer silent updates|The checked file goes straight to the installer, so no other app can swap it.
+Clearer Device Owner setup|Device Owner, explained first|See exactly what it blocks (Secure Folder, work profiles and more) before you activate it.
+Dhizuku Mode won't touch Secure Folder or other profiles|Your Secure Folder is safe|Activation stops if you have Secure Folder or any other profile, since going ahead could wipe it.
+Core system apps and setup state are protected|System apps are off limits|You can't freeze or remove apps your phone needs to work, like System UI or Settings.
+No freezing core system apps|System apps are off limits|You can't freeze or remove apps your phone needs to work, like System UI or Settings.
+Terminal setup no longer exports su by default|Terminal setup skips su|Only rish gets exported unless you ask for su, which Wallet and banking apps can flag.
+In-development Plus APIs start off|Unfinished APIs start off|APIs still being built moved to Experimental. Had one on? You'll be asked once if you want to keep it.
+Starter loads its own app|Starter runs its own app|Starting from a computer always runs the APK it came with, so nothing can pose as it.
+Shizuku+ permission tied to its signer|Permission locked to Shizuku+|Only a permission from an app signed like yours counts. Stock Shizuku's still works.
+Private settings stay out of logs|Cleaner logs|Your hidden apps, per-app limits and custom su path stay out of the system log.
+Dhizuku prompts can't be faked|No fake Dhizuku prompts|Only connected apps can ask for access. Using Dhizuku Compat? Update it together with Shizuku+.
+Protected Plus APIs|Risky APIs start off|Personal data and device control only work for other apps once you turn them on.
+Security: risky APIs for other apps are off until you turn them on|Risky APIs start off|Personal data and device control only work for other apps once you turn them on.
+Persistent debugging warning|Open port? You'll know|Wireless ADB left open on untrusted Wi-Fi always warns you, even with notifications turned down.
+The open debugging port warning always shows|Open port? You'll know|Wireless ADB left open on untrusted Wi-Fi always warns you, even with notifications turned down.
+Client key authentication|Local ADB checks keys|Every new connection has to prove its key, and gets its own prompt.
+Security: Fake Local ADB checks who's connecting|Local ADB checks keys|Every new connection has to prove its key, and gets its own prompt.
+Per-app scope enforcement|Limits that hold up|Quoting tricks, chained commands and background helpers can't get around your per-app limits.
+Security: per-app API scopes are harder to get around|Limits that hold up|Quoting tricks, chained commands and background helpers can't get around your per-app limits.
+Security: crafted names can't sneak commands into Shizuku+'s shortcuts|No sneaky file names|A weird package or file name can't run extra commands through the backup shortcut.
+Private crash reports|Private crash reports|Your other apps, addresses and network names get stripped before a report goes anywhere.
+Privacy: crash reports don't reveal your other apps|Private crash reports|Your other apps, addresses and network names get stripped before a report goes anywhere.
+Privacy: crash reports no longer include other apps' commands|Commands stay private|What other apps ran is removed from crash reports before anything gets sent.
+Secure backups|Backups keep your secrets|API keys, hidden apps and your ADB key stay out of cloud and unencrypted backups.
+Privacy: backups keep your secrets out, and say what they leave behind|Backups keep your secrets|API keys, hidden apps and your ADB key stay out of cloud and unencrypted backups.
+Security: your ADB key stays on the device|Your ADB key stays put|It never goes into a backup, so nobody can pull it out of one.
+Safe clipboard copying|Private copy|Logs, script output and crash reports don't show up in clipboard previews.
+Privacy: copied logs stay out of clipboard previews|Private copy|Logs, script output and crash reports don't show up in clipboard previews.
+Manager identity pinned|One trusted manager|The service only listens to a manager signed like the one that started it.
+Update prompts can't be spoofed|No fake updates|Prompts only install files Shizuku+ downloaded, and check them again right before.
+Per-app API scopes and the firewall survive a restart|Limits survive restarts|Your per-app limits and firewall now apply before any app reconnects.
+Turning off any API scope blocks shell commands for that app|Limited apps lose shell|Turn off any scope and that app can't run shell commands to get around it.
+Choose whether scopes also block shell|Keep shell for some apps|Got an app that needs its shell? Flip "Keep shell commands" in its scopes.
+Dhizuku relay hardened|Tighter Dhizuku relay|Dhizuku apps can't use the relay to call Shizuku+ itself.
+Private settings stay private|Private settings stay private|Other apps can't read your hidden apps, per-app limits or custom su path.
+Overlay protection|No tap-jacking|Permission prompts ignore taps through other apps' overlays on Android 11 and older.
+Security: other apps can only ask Shizuku+ to start, not steer how|Apps can't steer a start|Other apps can ask Shizuku+ to start, but they don't get to pick the port or the mode.
+Security: apps can no longer give themselves Shizuku+ access|No self-granted access|An app could declare Shizuku's permission itself and skip your prompt. That's closed.
+Security: root mode asks before granting access|Root mode asks first|Apps get the same Allow or Deny prompt as in ADB mode, even on a rooted phone.
+Security: release builds are harder to tamper with|Locked-down releases|A release only ships if it's signed with the official key.
+Settings switches show the real value|Switches tell the truth|A few showed off while they were on. Fixed.
+Fewer slowdowns and clearer install errors|Fewer slowdowns|Fixed a memory leak and a pairing freeze. Failed Compat Hub installs also say which app is in the way.
+Respect your USB and wireless debugging switches|Your debugging switches win|Choose if starting can turn on USB debugging, and if turning off Wireless debugging pauses auto-restart.
+AI Core+ screen dumps for big pages|Bigger AI Core+ dumps|Huge pages come through whole, with positions so tools can tap what they read.
+Updates and uninstalls are noticed every time|Never misses an update|Shizuku+ keeps watching until an update really finishes.
+Starting without Wi-Fi no longer hangs|No Wi-Fi, no hang|Starting without Wi-Fi falls back to the local connection right on time.
+Sturdier wireless pairing|Sturdier pairing|Android 12+ now pairs through an official API, so future updates are less likely to break it.
+Smoother Home card dragging|No more jumpy cards|The card you're holding stays under your finger.
+API Scopes dialog shows every scope in full|Full scope names|Nothing gets cut off in the API Scopes dialog.
+Starting in the background asks for local network access instead of failing silently|Asks for network access|On Android 16 and 17, a background start that needs local network access asks once and explains why.
+Neo Backup is recognised again|Neo Backup works again|We had the wrong package name. Its settings apply now.
+Apps patched with NPatch can use Shizuku+|NPatch apps work|Patched apps that only list the original Shizuku are accepted now.
+Navigation labels stay whole with handwritten and other tall system fonts|Tall fonts fit|Nav labels don't get chopped with handwritten or theme fonts.
+Restart after an update now restarts|Restart button works|It really stops the old service and starts the new one now.
+Android 17: apps in a work profile or second user get Shizuku+ again after a restart (#728)|Android 17 work profiles|Apps in a work profile or second user reconnect after a restart again.
+Start-up no longer trusts a legacy or unvetted permission grant|No old grants sneaking in|Only access Shizuku+ recognizes carries over when the service starts.
+Wireless ADB comes back after a reboot|Wireless ADB survives reboots|It comes back when Wi-Fi does, and a leftover TCP setting can't confuse it.
+Auto-disable USB debugging works after a reboot|USB auto-off after reboots|The setting kicks back in once your phone has started.
+TCP mode tells you about the one-time `adb tcpip` step|TCP mode tells you|If it needs the one-time `adb tcpip` step, it says so.
+Release notes open with a tap|Tap to read more|Long notes open up now. They used to just cut off.
+Service Doctor assistance "Custom"|"Custom" makes sense now|It only shows up when you've set the Service Doctor switches yourself.
+Docked navigation bar|Solid docked bar|Content doesn't show through the docked nav bar anymore.
+Service Doctor rows open their own help|Help that's on topic|Each Service Doctor row opens help for that exact check.
+The home card's "Tap to…" text works|"Tap to…" works|Tapping a problem on the status card opens its help.
+Readable status card with custom accents|Readable status card|No more dark-on-dark buttons with custom accents or high contrast.
+Steadier card moving on Home|Steadier card moves|Cards make room at the halfway point and stop jumping back and forth.
+Crash reports name their error report|Traceable crash reports|Reports carry an ID, so the crash you send can be matched exactly.
+App Backup names readable at large sizes|App Backup fits big text|Buttons moved to their own line, so app names stay readable.
+"Apps allowed to use Dhizuku" works|See who uses Dhizuku|The row shows how many apps are allowed, and tapping it lets you revoke them.
+Fewer false error reports|Fewer false alarms|Small hiccups that fix themselves don't count as errors.
+Dhizuku apps keep working without Shizuku running|Dhizuku without Shizuku|Hail, MDPC and friends keep working even when the service is off.
+Fewer freezes|Fewer freezes|Sending a crash report doesn't lock up the app.
+Smoother app list|Smoother app list|Icons don't get stuck faded after a fast scroll.
+Less empty space under lists|Less dead space|Lists leave just enough room for the floating nav bar.
+Clear message when an update can't migrate|Clear update blocks|If Dhizuku Mode is stopping an update, you're told what to do.
+Apps using the Shizuku+ API crash less|Fewer app crashes|Apps on the Shizuku+ API get "not available" instead of crashing on an older service.
+Android 17 crash fixes|Android 17 crash fixes|Starting, stopping and wireless repairs hold up on Android 17.
+No surprise restarts on launch|No surprise restarts|Opening the app on Wi-Fi leaves a running service alone.
+Fewer crashes|Fewer crashes|Fixes in Service Doctor, Permission Manager, rish, What's New and more.
+Watchdog after reboot|Watchdog waits for unlock|It starts once you unlock, so it doesn't fail while the phone's still locked.
+Foreign service warning|Not our service? You'll know|Home tells you when another app or an older build started Shizuku.
+Quieter crash reports|Quieter reports|Normal stuff, like cancelling an install, isn't logged as an error.
+Service Doctor won't turn debugging back on by itself|Hands off your debugging|Background repairs leave Wireless debugging and your Wallet data alone.
+Stopping the service leaves debugging alone when it's already off|Clean stops|Stopping doesn't flick ADB on for a second anymore.
+Honest stealth descriptions|Honest stealth labels|Hiding and cloaking say what they really do. They don't hide root from banking apps.
+User service crash fixed|User service crash fixed|Apps like Duo Fold Live don't take the service down.
+Tidier settings|Tidier settings|Activity log, updates and nav bar options each live in one place.
+Translation fixes|Translation fixes|Cleared out old translations with the wrong command, plus some broken strings.
+Clearer update errors|Real update errors|Blocked update? You'll see which app is in the way and why.
+Compat Hub download is back|Compat Hub is back|The APK is on GitHub releases again.
+Dhizuku device-policy apps work|Dhizuku policy apps work|MDPC and OwnDroid forks can see and set policies again.
+Watchdog checks every restart|Watchdog double-checks|If the service doesn't come back, it tries once more and then tells you.
+Wireless debugging discovery doesn't stall|No more stuck searches|The port search moves on after 10 seconds.
+Start with root on phones with a built-in su|Root start on Motorola and more|Shizuku+ asks Magisk first when a phone ships its own su.
+What's New after updating|What's New shows up|Updating doesn't throw you back into onboarding.
+Add-on icons|Add-ons got real icons|Compat Hub and Dhizuku Compat are easy to tell apart now.
+Permission icons|Cleaner permission icons|Android's permission screens show the right Shizuku+ icon.
+Apps list grouping|Grouped app list|Split apps into Allowed and Not allowed. Bulk changes come with Undo.
+Apps list grouped|Grouped app list|Split apps into Allowed and Not allowed. Bulk changes come with Undo.
+Search and filters at the bottom (experimental)|Search within reach (experimental)|Move search and filters to the bottom of the Apps screen, right by your thumb.
+Search and filters at the bottom (optional)|Search within reach (experimental)|Move search and filters to the bottom of the Apps screen, right by your thumb.
+Dhizuku apps like Amarok and MDPC|Dhizuku apps can ask|Amarok, MDPC and others can request access right from the app.
+Updates install again when Dhizuku is installed|Updates work next to Dhizuku|No more "App not installed" when you have the Dhizuku app.
+Persistent USB & OTG disconnection|Unplug and keep going|Shizuku+ stays running after you pull the USB cable.
+Persist ADB TCP mode and isolate server process across USB / OTG disconnect|Unplug and keep going|Shizuku+ stays running after you pull the USB cable.
+Manual USB debugging toggle respected|USB debugging stays off|Turn it off and Shizuku+ won't turn it back on.
+Respect manual USB Debugging toggle and improve network independence|USB debugging stays off|Turn it off and Shizuku+ won't turn it back on.
+Respect manual USB Debugging toggle in Developer Options|USB debugging stays off|Turn it off and Shizuku+ won't turn it back on.
+Android 15 / One UI 7 stability|Steadier on Android 15|Settings crashes fixed, and background starts work better.
+Single server instance enforcement|One service at a time|Watchdog can't start a second copy by accident.
+No second server after a crash, and a reboot isn't a crash|One service at a time|Watchdog can't start a second copy by accident.
+Clean update downloads|Self-cleaning updates|Old update files get deleted once they're installed.
+Streamlined Activity Log|Tidier Activity Log|Repeats from the same app stack up with a count.
+Accurate Auto Blocker detection|Auto Blocker, detected|Reads Samsung's real switch on One UI 6 to 8 and links you right to it.
+Samsung Auto Blocker is detected properly|Auto Blocker, detected|Reads Samsung's real switch on One UI 6 to 8 and links you right to it.
+App backup resilience|Safer app backups|If a restore fails halfway, the original app is kept.
+`appops set … default` fix|`appops` reset works|Setting an op to default really puts it back to default.
+`appops set … default` resets an app op again|`appops` reset works|Setting an op to default really puts it back to default.
+Fewer false crash alerts|Fewer false crash alerts|Dropping off Wi-Fi isn't a crash, so it isn't treated like one.
+Cleaned Downloads directory|Tidy Downloads|No more extra backup copies left in your Downloads folder.
+One UI 9 look|One UI 9 look|Text and corners match Samsung's latest.
+Simpler Personalization page|Simpler Personalization|One less row to scroll past.
+Palette styles and onboarding colour choice|11 palette styles|Vibrant, Tonal, Expressive and more. New installs can pick Shizuku or phone colors at setup.
+Fluid card moves by default|Fluid moves by default|Home cards glide and icons spin into shape out of the box.
+Titles only card style|Titles-only editing|Cards shrink to their titles while you arrange them, so they're easier to move.
+Easier-to-scan changelog|Easier changelog|Headlines first. Tap one for the details.
+Classic and Expressive icon shapes|Classic shapes are back|Cookie, clover, sunny, gem, flower and burst are back.
+The original expressive icon shapes are back|Classic shapes are back|Cookie, clover, sunny, gem, flower and burst are back.
+Shape-morphing switches|Switches that morph|Material 3 Expressive switches everywhere, with a check in the thumb.
+Livelier switch designs|Livelier switches|The thumb grows under your finger, and off icons look properly off.
+Status outline setting shows its colours|Preview your outline|The status outline options show their real colors before you pick.
+A livelier changelog timeline|Livelier timeline|Dots spring into your icon shape, and the path to the latest release lights up.
+Consistent text in help sheets|Matching help sheets|Help pages use the same text styles as the rest of the app.
+Consistent card borders|Borders everywhere|Card borders cover settings, apps, Service Doctor and System Hub.
+Card borders apply across the app|Borders everywhere|Card borders cover settings, apps, Service Doctor and System Hub.
+AMOLED true black|True black|Home and dialogs go fully black in AMOLED mode.
+Fluid motion and transitions|Smoother motion|Better springs for cards, sheets and tabs.
+Responsive floating navigation|Floating nav, fixed up|Centered icons, better margins, and messages that sit right above the bar.
+Updated 9 libraries|Fresh libraries|9 libraries bumped to their latest versions.
+Settings category icon consistency & pairing dialog polish|Cleaner icons and pairing|Outlined icons follow your style, and the pairing dialog text doesn't overlap.
+Prevent Activity leak in FloatingNavBar|Nav bar memory leak fixed|The floating nav bar lets go of old screens.
+Robust Watchdog and boot recovery on Android 15+|Better boots on Android 15+|Watchdog starts reliably after a reboot.
+Settings UI & toggle polish|Settings polish|Help sheets keep their rounded corners, and switches only flip when the change goes through.
+Fix release notes loading and fallback rendering in What\'s New|What's New loads properly|Maintenance updates don't show an empty page.
+More seamless boot auto-start and unlock recovery|Starts when you unlock|If a boot start gets held up, unlocking your phone kicks it off.
+User opt-in for ADB TCP persistence & adaptive disconnect suggestions|TCP mode is your call|The port only opens if you turn TCP mode on.
+Settings like TCP Mode and Local ADB Proxy apply automatically on service start|Settings that stick|TCP mode and Local ADB Proxy apply on every start. No re-toggling after a reboot.
+Expanded Shizuku app & file manager knowledgebase (Revision 2)|Knows more apps|Info for 34+ more Shizuku apps and file managers.
+Not being rooted is no longer a Service Doctor problem|No root? No problem|Service Doctor shows it as info. ADB mode works fine without root.
+Fewer crashes from old crash reports|Fewer crashes|Fixes for apps reaching a different Shizuku, search results and bad pairing ports.
+In-app guides match the new defaults|Up-to-date guides|The security and root guides cover the new defaults.
+More control over the background helpers|Quieter helpers|Choose what self-healing can turn on, and when it tells you.
+"All cards hidden" shows on Home|Get your cards back|Hid every Home card? One tap brings them back.
+Shizuku+ icons in Android's own screens|Our icon, everywhere|The cat and hexagon show up in Android's permission screens and Quick Settings.
+Experimental: switch row designs|New switch designs (experimental)|Let the icon be the switch, or put your icon shape on the thumb.
+Updated translations|Better translations|Azerbaijani is up to date, with more Arabic, German, Spanish and French.
+Failed starts are reported|Failed starts tell you|You get a notification when a background start fails.
+Pairing results stay visible|Pairing results stay put|The result doesn't vanish when pairing closes.
+Stopping Shizuku+ keeps it stopped|Stop means stop|Watchdog won't restart a service you just stopped.
+No more "Shizuku+ pairing service timed out" toasts while you're in another app|No random pairing toasts|The pairing helper stays quiet while you're in other apps.
+"Turn on TCP Mode" on the port discovery problem does it|"Turn on TCP Mode" does it|It turns TCP mode on and tries again.
+The "prompt was not accepted in time" notice no longer comes back|That notice stays gone|"Prompt was not accepted in time" doesn't come back once the service is running.
+The firewall automation no longer changes your Binder Firewall switch|Your firewall switch is yours|Automations work on top of your setting and never change it.
+`rish` no longer prints "Waiting for Shizuku authorization…"|Quieter `rish`|The "waiting" line only shows when it's really waiting.
+Bottom cards are no longer hidden behind the floating navigation bar|Nothing hides under the nav bar|The last cards on a page scroll clear of it.
+Icon morphs have styles, and Spin is the new default|Pick your icon morph|Spin is the new default. Pop, Sweep, Liquid and Morph are there too.
+Simpler switches|Simpler switches|One switch style with a check or X in the thumb.
+The icon shape picker shows every shape as it really is|Shape picker, fixed|Every shape looks like itself, no more blobs.
+Floating navigation bar icons are centered|Centered nav icons|Floating nav bar icons sit right in the middle.
+Messages sit properly on the floating navigation bar|Messages follow the nav bar|They line up with it and move with it.
+Material 3 Expressive look, done properly|A real Expressive redesign|Springy motion, morphing icon shapes, better type and corners that match on every screen.
+Easier wireless pairing|Easier pairing|Type the code right over Settings, watch it connect live, or let Shizuku+ fill it in.
+You decide what gets privileged access|You're in control|Crash reports, automation apps and AICore+ all wait for your OK.
+Faster server|Faster and lighter|Apps connect about 3x sooner after a start, and the service uses a lot less memory.
+Rebuilt Icon Studio, System Hub and Activity Log|Three screens, rebuilt|New Icon Studio, System Hub and Activity Log, plus an optional floating nav bar.
+Crash reports are opt-in|Crash reports are opt-in|Nothing gets sent until you say yes, and personal info is stripped out.
+Automation apps need permission|Automation asks first|Tasker and Locale need your OK to start or stop Shizuku+. Updating keeps your current setup.
+AICore+ accessibility service is never switched on behind your back|AICore+ waits for you|Its accessibility service only runs after you turn it on yourself.
+Only a manager signed like this one is trusted|Only the real manager|Another app can't take over by using our package name.
+Shizuku+ no longer grants itself extra access|Shizuku+ takes less|It used to give itself 11 permissions on every start. Now it only allows what it uses.
+Safer defaults for new installs|Safer from day one|New installs start with TCP mode and the root bridge off.
+Imported settings never switch privileged features on|Safer restores|A backup asks before turning on anything that gives apps access.
+Pick which crashes go into a manual crash report|Pick your crashes|Shizuku+ keeps the last 10, and you choose which ones to share.
+Pairing code entry pops up over Settings again|Pairing pops up again|Enter the code without pulling down your shade.
+Live pairing status|Live pairing status|See searching, found, paired or what went wrong, then start right there.
+Optional "Fill in the code for me"|Auto-fill the code|An optional helper types the 6-digit pairing code for you.
+rish and the SU Bridge work again on release builds|rish works again|Fixed the VerifyError in rish and the SU Bridge. No need to export it again.
+MT Manager 2.14 and other apps with the old rish loader now work|MT Manager works|Apps with the older rish loader can connect again.
+Apps get their binder about 3x faster after the server starts|3x faster connections|Apps get hooked up much sooner after a start.
+Lower server memory|Lighter service|About 56 MB less memory on a test phone, for a download that's about 4.6 MB bigger.
+System Hub metrics no longer stutter the UI|Smooth System Hub|Stats update in the background, so scrolling doesn't stutter.
+Shape scale|Corners that match|Every screen follows your Shape Style and corner rounding.
+Switches show their state on the thumb|Switches you can read|A check for on, an X for off, on every switch.
+M3 Expressive buttons and button groups|Buttons that squish|Buttons change shape when you press them, and choices sit together in groups.
+Loading|New loading animation|The Material 3 loader replaces the old spinner.
+Confirmations show as snackbars|Confirmations in place|They show up on the screen you're on instead of as toasts.
+Snackbars|Readable snackbars|They stand out from cards and match your shapes.
+System Hub|System Hub looks right|Solid colors, your shapes and your accent.
+App bars|App bars that shrink|Titles collapse as you scroll, and long app names wrap.
+Back gesture preview|Back previews|Closing an app or a selection follows your finger.
+Material screen transitions (Experimental)|Slide transitions (experimental)|Screens slide forward and back.
+Accent and Shape style are tile pickers|See it before you pick it|Accents and shapes are tiles that show the real thing.
+One corner control|One slider for corners|From Sharp to Maximum, for the whole app.
+Bold typography uses the Material 3 Expressive Emphasized styles|Better bold text|Headings get heavier, body text stays easy to read.
+Motion|Springier motion|Cards, buttons and icons move on springs you can interrupt.
+Expressive icon shapes|New icon shapes|Cookie, Clover, Sunny, Gem or Flower.
+AMOLED black|Better on AMOLED|Controls stay visible on pure black, and the stray bars are gone.
+Full colour schemes (Experimental)|Full color schemes (experimental)|Your accent colors the whole app, backgrounds and all.
+High contrast mode|High contrast, fixed|It applies right away and works in light mode.
+Floating navigation bar (Experimental)|Floating nav bar (experimental)|Docked, Floating or Compact, with real frosted glass on Android 12+.
+Reorganized|Settings, reorganized|Shorter headers, better groups and chips to jump around.
+New controls|New controls|Sliders you can feel, color tiles and grouped buttons.
+Experimental features screen|A home for experiments|Try unfinished stuff without opening Developer options.
+About|A better About page|App info, updates and project links, all sorted.
+Live status banner|Status at a glance|Settings shows if Shizuku+ is running and how it started.
+Settings in better places|Settings where you'd look|Security checks, scripting, help and more moved somewhere that makes sense.
+Clearer setting names|Clearer names|Settings are called the same thing everywhere.
+TalkBack|Better TalkBack|Sliders read their step names, and buttons don't repeat themselves.
+Rebuilt Icon Studio|Icon Studio, rebuilt|Preview on a real wallpaper, and Save PNG really saves.
+Activity Log|Activity Log, rebuilt|Timeline, search, filters, export and real app names.
+Compat Hub|Compat Hub progress|See each step as it installs or uninstalls.
+No more "0 authorized apps" flash on launch.|No "0 apps" flash|Home shows the right number from the start.
+App info that actually updates|App info stays fresh|Descriptions and tips refresh from GitHub daily.
+No more "Plus upgrade available" on apps|Fake badges, gone|"Plus upgrade available" did nothing, so it's out.
+Chinese (Simplified and Traditional) complete|Chinese is complete|Simplified and Traditional are done and Azerbaijani is up to date. Thanks, translators!
+Fixed translated settings breaking options|Settings work in every language|Some translations broke style and swipe choices. Fixed.
+Activity log, live activity notification and SU Bridge self-test follow your language|Logs in your language|Activity log, live notification and self-test are translated.
+Newer strings translated in 20 languages|20 more languages caught up|Machine-assisted for now, and marked for native speakers to review.
