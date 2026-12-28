@@ -233,3 +233,29 @@ X|Fewer leaks|The service cleans up after commands it runs.
 @v13.6.0.r2555
 @v13.6.0.r2554
 X|Sturdier ADB messages|Empty ADB messages can't crash the connection.
+@13.7.0.r3466
+@13.7.0.r3395
+@13.7.0.r3292
+@13.7.0.r3291
+@13.7.0.r3287
+@13.7.0.r3216
+@13.7.0.r3215
+@13.7.0.r3214
+@13.7.0.r3158
+F|Trusted Wi-Fi picker|Pick saved networks from a list. No typing.
+F|Swipe actions, redesigned|See a live preview while you choose what each swipe does.
+F|Settings survive reinstalls|Shizuku+ keeps a copy and asks before restoring it.
+S|Limits that hold up|Chained commands and `sh -c` can't get around your per-app limits.
+S|Safer restores|Backups from public folders aren't trusted, and sensitive settings need your OK.
+X|One service at a time|Shizuku+ can't end up running twice.
+X|Safer updates|Downloads get checked before installing, and a damaged one is fetched again.
+U|True black Home|AMOLED mode is fully black on Home.
+U|Centered icon shapes|Expressive shapes line up with their icons.
+@13.7.0.r3116
+X|Better translations|Azerbaijani got a cleanup and covers more of the app.
+@13.7.0.r2739
+@v13.6.0.r2641
+X|Better port detection|Finds Wireless debugging even when the network blocks discovery.
+X|Better TalkBack|Icons have proper labels.
+@v13.6.0.r2605
+X|Steadier backup search|Filtering the App Backup list while it loads is safe now.

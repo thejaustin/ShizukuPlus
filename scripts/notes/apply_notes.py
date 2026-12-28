@@ -115,7 +115,7 @@ def backfilled(tag, main, notes):
     commits, tail = (main[: tail_at.start()], main[tail_at.start():]) if tail_at else (main, "")
     return (
         f"# {tag}\n\n## What's new\n\n{notes}\n\n"
-        f"<details><summary>All commits in this release</summary>\n\n{commits.strip()}\n\n</details>\n\n"
+        + (f"<details><summary>All commits in this release</summary>\n\n{commits.strip()}\n\n</details>\n\n" if commits.strip() else "")
         + (tail.strip() + "\n\n" if tail.strip() else "")
     )
 

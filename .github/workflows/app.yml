@@ -137,7 +137,7 @@ jobs:
         run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       # JVM unit tests for every module that has them (MockK, kotest, Robolectric). Robolectric's
-      # native runtime only runs on x86, so these four Robolectric suites are CI-only.
+      # native runtime only runs on x86, so the Robolectric suites are CI-only.
       - name: Run unit tests
         run: ./gradlew --continue :manager:testShizukuplusDebugUnitTest :server:testDebugUnitTest :database:testDebugUnitTest
 
@@ -149,6 +149,16 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/test-results/
+          retention-days: 7
+
+      # Pictures of the What's New screens, drawn by WhatsNewRenderTest.
+      - name: Upload screen previews
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: whats-new-previews
+          path: manager/build/reports/whats-new/
+          if-no-files-found: ignore
           retention-days: 7
 
   build:
