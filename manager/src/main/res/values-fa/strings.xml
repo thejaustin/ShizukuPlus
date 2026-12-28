@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="server_uptime">مدت زمان بالا بودن سرور</string>
+    <string name="active_connections">اتصالات فعال</string>
+    <string name="server_memory_usage">میزان استفاده از حافظه سرور</string>
+    <string name="server_memory_uncapped">بدون محدودیت</string>
+    <string name="server_clients_connected">تعداد برنامه‌های متصل: %1$d</string>
     <!-- To translators: you can leave your here -->
+    <string name="translation_url">https://crowdin.com/project/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <!-- UI Settings - Display -->
     <!-- UI Settings - One UI Theme -->
@@ -290,6 +296,7 @@
     <!-- Settings diagnostics preference (settings_advanced.xml) -->
     <!-- Verified install preferences (settings_app_management.xml) -->
     <!-- Custom accent color preference (settings_personalization.xml) -->
+    <!-- Palette style preference (PaletteStylePickerPreference) -->
     <!-- Update Settings -->
     <!-- SU Bridge configuration -->
     <!-- Root modules — Rootless Bridges -->

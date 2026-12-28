@@ -291,6 +291,7 @@
     <!-- Settings diagnostics preference (settings_advanced.xml) -->
     <!-- Verified install preferences (settings_app_management.xml) -->
     <!-- Custom accent color preference (settings_personalization.xml) -->
+    <!-- Palette style preference (PaletteStylePickerPreference) -->
     <!-- Update Settings -->
     <!-- SU Bridge configuration -->
     <!-- Root modules — Rootless Bridges -->
