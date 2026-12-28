@@ -1,9 +1,10 @@
 package af.shizuku.manager.home.changelog
 
-/** One line of the "highlights" list: a short headline and the category it came from. */
+/** One entry of the "highlights" list: a short headline, what it means, and its category. */
 data class DigestHighlight(
     val kind: ChangeKind,
     val headline: String,
+    val detail: String? = null,
 )
 
 /**
@@ -75,7 +76,7 @@ data class ReleaseDigest(
                     .firstOrNull { it.kind == kind }
                     ?.items
                     .orEmpty()
-                    .map { DigestHighlight(kind, ChangeSplitter.plainHeadline(it)) }
+                    .map { DigestHighlight(kind, ChangeSplitter.plainHeadline(it), ChangeSplitter.split(it).detail) }
 
             // Things anyone can use come before the ones hidden behind Experimental.
             val features = of(ChangeKind.FEATURE).sortedBy { it.headline.contains("experimental", ignoreCase = true) }

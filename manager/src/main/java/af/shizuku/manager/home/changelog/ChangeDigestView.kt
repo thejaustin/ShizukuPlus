@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import com.google.android.material.card.MaterialCardView
 
@@ -77,7 +78,7 @@ class ChangeDigestView
             if (open != null) {
                 addChanges(open, state, onColoredCard, textColor, onLink, rebind)
             } else {
-                addHighlights(digest, state, textColor, rebind)
+                addHighlights(digest, state, textColor, onLink, rebind)
             }
         }
 
@@ -159,6 +160,7 @@ class ChangeDigestView
             digest: ReleaseDigest,
             state: State,
             textColor: Int,
+            onLink: (String) -> Unit,
             rebind: () -> Unit,
         ) {
             val shown = if (state.allHighlights) digest.highlights + digest.moreHighlights else digest.highlights
@@ -171,6 +173,14 @@ class ChangeDigestView
                 row.findViewById<TextView>(R.id.text).apply {
                     text = h.headline
                     setTextColor(textColor)
+                }
+                h.detail?.let { detail ->
+                    row.findViewById<TextView>(R.id.detail).apply {
+                        val chipColor = ColorUtils.setAlphaComponent(textColor, 0x22)
+                        text = InlineFormatter.format(detail, chipColor, density, onLink)
+                        setTextColor(textColor)
+                        visibility = View.VISIBLE
+                    }
                 }
                 addView(row)
             }

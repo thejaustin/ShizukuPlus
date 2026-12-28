@@ -15,13 +15,31 @@
         android:layout_marginEnd="10dp"
         android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/text"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="3"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        tools:text="Separate Wireless debugging switch" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            tools:text="Wireless debugging auto-off" />
+
+        <TextView
+            android:id="@+id/detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.8"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone"
+            tools:text="Its own switch now, separate from USB."
+            tools:visibility="visible" />
+    </LinearLayout>
 </LinearLayout>

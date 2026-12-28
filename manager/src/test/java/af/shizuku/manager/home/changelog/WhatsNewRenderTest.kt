@@ -1,6 +1,7 @@
 package af.shizuku.manager.home.changelog
 
 import af.shizuku.manager.R
+import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
 import android.app.Application
 import android.graphics.Bitmap
@@ -15,6 +16,7 @@ import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +41,9 @@ class WhatsNewRenderTest {
             ReleaseItem("13.7.0.r3500", "2026-12-07T00:00:00Z", notes("Pick your repairs", "Limits that hold up", "Fewer freezes"), true),
             ReleaseItem("13.7.0.r3400", "2026-11-20T00:00:00Z", notes("One-tap sorting", "Private copy", "Tall fonts fit"), false),
         )
+
+    @Before
+    fun setUp() = ShizukuSettings.initialize(RuntimeEnvironment.getApplication())
 
     private fun notes(
         feature: String,

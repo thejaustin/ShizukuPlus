@@ -39,7 +39,7 @@ class ReleaseDigestTest {
                 listOf(release("13.7.0.r20", "### 🔒 Security & Privacy\n- **Per-app scopes** — a.\n\n### 🛠 Fixes\n- **Pairing** — b.")),
             )
         assertEquals(1, digest.items(ChangeKind.SECURITY).size)
-        assertEquals(listOf("Per-app scopes"), digest.highlights.map { it.headline })
+        assertEquals(listOf("Per-app scopes" to "a."), digest.highlights.map { it.headline to it.detail })
     }
 
     @Test
