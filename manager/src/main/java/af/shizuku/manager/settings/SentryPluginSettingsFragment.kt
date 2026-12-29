@@ -224,7 +224,31 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
             onSave = ShizukuSettings::setSentryWifiOnlyEnabled,
         )
 
-        // Developer Tools
+        masterCat.addPreference(
+            Preference(ctx).apply {
+                key = "sentry_uninstall_plugin"
+                title = getString(R.string.sentry_plugin_uninstall_title)
+                summary = getString(R.string.sentry_plugin_uninstall_summary)
+                setIcon(R.drawable.ic_delete_24)
+                setOnPreferenceClickListener {
+                    showDialog(
+                        MaterialAlertDialogBuilder(ctx)
+                            .setTitle(R.string.sentry_plugin_uninstall_title)
+                            .setMessage(R.string.sentry_plugin_uninstall_confirm)
+                            .setPositiveButton(android.R.string.ok) { _, _ ->
+                                PluginManager.uninstallPlugin(ctx, PluginManager.PLUGIN_ID_SENTRY)
+                                Toast.makeText(ctx, R.string.sentry_plugin_uninstalled, Toast.LENGTH_SHORT).show()
+                                rebuildScreen()
+                            }.setNegativeButton(android.R.string.cancel, null),
+                    )
+                    true
+                }
+            },
+        )
+
+        // Only for developers. A custom address set earlier stays reachable, so it can be cleared.
+        val currentDsn = ShizukuSettings.getSentryCustomDsn()
+        if (!ShizukuSettings.isDevOptionsUnlocked() && currentDsn.isBlank()) return
         val devCat =
             CollapsiblePreferenceCategory(ctx).apply {
                 key = "category_sentry_dev_tools"
@@ -233,7 +257,6 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
             }
         screen.addPreference(devCat)
 
-        val currentDsn = ShizukuSettings.getSentryCustomDsn()
         devCat.addPreference(
             Preference(ctx).apply {
                 key = "sentry_custom_dsn"
@@ -305,28 +328,6 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
                     }
                     Toast.makeText(ctx, R.string.sentry_plugin_reset_quota_done, Toast.LENGTH_SHORT).show()
                     rebuildScreen()
-                    true
-                }
-            },
-        )
-
-        devCat.addPreference(
-            Preference(ctx).apply {
-                key = "sentry_uninstall_plugin"
-                title = getString(R.string.sentry_plugin_uninstall_title)
-                summary = getString(R.string.sentry_plugin_uninstall_summary)
-                setIcon(R.drawable.ic_delete_24)
-                setOnPreferenceClickListener {
-                    showDialog(
-                        MaterialAlertDialogBuilder(ctx)
-                            .setTitle(R.string.sentry_plugin_uninstall_title)
-                            .setMessage(R.string.sentry_plugin_uninstall_confirm)
-                            .setPositiveButton(android.R.string.ok) { _, _ ->
-                                PluginManager.uninstallPlugin(ctx, PluginManager.PLUGIN_ID_SENTRY)
-                                Toast.makeText(ctx, R.string.sentry_plugin_uninstalled, Toast.LENGTH_SHORT).show()
-                                rebuildScreen()
-                            }.setNegativeButton(android.R.string.cancel, null),
-                    )
                     true
                 }
             },
