@@ -24,6 +24,9 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 6. CodeRabbit: the GitHub app skips PRs over 300 files. The CLI is signed in (3 reviews an hour):
    `coderabbit review --agent --committed --base-commit <sha> -c .coderabbit.yaml`. Server and add-on install code are not reviewed yet.
 
+**Known, not fixed:** a command started through `rish` keeps running when its terminal is killed (`timeout 8 rish -c 'sleep 77'` leaves the
+sleep under the server). `RishService`/`RishHost` never watch their client; `RemoteProcessHolder` does. Older than this branch.
+
 **Done and proven on the phone**
 - What's New: labels, month headings, "Try it" (opens the setting, unfolds its group, Back returns to What's New).
 - Settings was blank after a background kill (detach and attach in one transaction cancel out). Root page and About both come back.
