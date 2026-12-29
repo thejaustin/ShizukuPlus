@@ -5,6 +5,8 @@ import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.useTextAppearance
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
@@ -19,10 +21,10 @@ import androidx.core.view.ViewCompat
 import com.google.android.material.card.MaterialCardView
 
 /**
- * A [ReleaseDigest] at a glance: one icon per category with its number of changes on the corner,
- * like a home screen badge, above the few biggest changes as one-line rows that open on a tap. The
- * icons hold everything else, so the summary stays short. Tapping an icon swaps the highlights
- * for that category's changes; tapping it again brings the highlights back.
+ * A [ReleaseDigest] at a glance: a row of category buttons with their number of changes, above the
+ * few biggest changes. Those can be read without opening anything; a tap only shows the end of a
+ * text longer than [DETAIL_LINES] lines. The buttons hold everything else: tapping one swaps the
+ * highlights for that category's changes, tapping it again brings the highlights back.
  */
 class ChangeDigestView
     @JvmOverloads
@@ -67,12 +69,9 @@ class ChangeDigestView
 
             val tiles =
                 LinearLayout(context).apply {
-                    // The badges hang over the icon corners.
-                    clipChildren = false
-                    clipToPadding = false
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
-            digest.groups.forEach { tiles.addView(buildTile(tiles, it, state, onColoredCard, textColor, rebind)) }
+            digest.groups.forEach { tiles.addView(buildTile(tiles, it, state, onColoredCard, digest.groups.size <= NAMED_TILES, rebind)) }
             addView(tiles, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
             val open = digest.groups.firstOrNull { it.kind == state.openKind }
@@ -103,7 +102,7 @@ class ChangeDigestView
             group: ChangeSection,
             state: State,
             onColoredCard: Boolean,
-            textColor: Int,
+            showName: Boolean,
             rebind: () -> Unit,
         ): View {
             val tile = inflater.inflate(R.layout.item_changelog_tile, parent, false)
@@ -129,21 +128,19 @@ class ChangeDigestView
                     },
                 )
             tile.findViewById<MaterialCardView>(R.id.icon_chip).setCardBackgroundColor(if (selected) primary else restingBg)
+            val fg = if (selected) onPrimary else restingFg
             tile.findViewById<ImageView>(R.id.icon).apply {
                 setImageResource(group.kind.icon)
-                imageTintList = ColorStateList.valueOf(if (selected) onPrimary else restingFg)
+                imageTintList = ColorStateList.valueOf(fg)
             }
             tile.findViewById<TextView>(R.id.count).apply {
                 text = group.items.size.toString()
-                ChangeRows.pill(
-                    this,
-                    ChangeRows.color(this, com.google.android.material.R.attr.colorTertiary),
-                    ChangeRows.color(this, com.google.android.material.R.attr.colorOnTertiary),
-                )
+                setTextColor(fg)
             }
             tile.findViewById<TextView>(R.id.title).apply {
                 setText(group.kind.label)
-                setTextColor(textColor)
+                setTextColor(fg)
+                visibility = if (showName) View.VISIBLE else View.GONE
             }
             tile.contentDescription = describe(context, group)
             setExpandedState(tile, selected)
@@ -164,30 +161,27 @@ class ChangeDigestView
             onLink: (String) -> Unit,
             rebind: () -> Unit,
         ) {
-            digest.highlights.forEach { h ->
+            digest.highlights.forEachIndexed { i, h ->
                 val row = inflater.inflate(R.layout.item_changelog_highlight, this, false)
                 val open = h.headline in state.openHighlights
+                row.background = rowBackground(textColor, isFirst = i == 0, isLast = i == digest.highlights.lastIndex)
+                row.findViewById<MaterialCardView>(R.id.icon_chip).setCardBackgroundColor(ColorUtils.setAlphaComponent(textColor, 0x26))
                 row.findViewById<ImageView>(R.id.icon).apply {
-                    setImageResource(h.kind.icon)
+                    setImageResource(h.icon)
                     imageTintList = ColorStateList.valueOf(textColor)
                 }
                 row.findViewById<TextView>(R.id.text).apply {
                     text = h.headline
-                    maxLines = if (open) Int.MAX_VALUE else 1
                     setTextColor(textColor)
                 }
                 val body = h.detail
                 if (body != null) {
-                    row.findViewById<ImageView>(R.id.chevron).apply {
-                        imageTintList = ColorStateList.valueOf(textColor)
-                        rotation = if (open) 180f else 0f
-                        visibility = View.VISIBLE
-                    }
                     row.findViewById<TextView>(R.id.detail).apply {
                         val chipColor = ColorUtils.setAlphaComponent(textColor, 0x22)
                         text = InlineFormatter.format(body, chipColor, density, onLink)
                         setTextColor(textColor)
-                        visibility = if (open) View.VISIBLE else View.GONE
+                        maxLines = if (open) Int.MAX_VALUE else DETAIL_LINES
+                        visibility = View.VISIBLE
                     }
                     setExpandedState(row, open)
                     row.setOnClickListener {
@@ -200,6 +194,28 @@ class ChangeDigestView
                 }
                 addView(row)
             }
+        }
+
+        /** One panel cut into rows: big outer corners, small inner ones, like a grouped Material list. */
+        private fun rowBackground(
+            textColor: Int,
+            isFirst: Boolean,
+            isLast: Boolean,
+        ): RippleDrawable {
+            val top = (if (isFirst) 16f else 4f) * density
+            val bottom = (if (isLast) 16f else 4f) * density
+            val radii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+
+            fun shape(color: Int) =
+                GradientDrawable().apply {
+                    cornerRadii = radii
+                    setColor(color)
+                }
+            return RippleDrawable(
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, 0x1F)),
+                shape(ColorUtils.setAlphaComponent(textColor, 0x14)),
+                shape(android.graphics.Color.WHITE),
+            )
         }
 
         private fun addChanges(
@@ -268,6 +284,10 @@ class ChangeDigestView
 
         companion object {
             private const val PREVIEW_SIZE = 8
+            private const val DETAIL_LINES = 2
+
+            /** Up to this many categories fit side by side with their names. */
+            private const val NAMED_TILES = 2
 
             /** "Fixes, 15 changes" for TalkBack, which can't see that the badge belongs to the icon. */
             fun describe(

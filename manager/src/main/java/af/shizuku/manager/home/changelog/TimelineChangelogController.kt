@@ -172,12 +172,13 @@ class TimelineChangelogController(
 
         val rows = mutableListOf<TimelineRow>()
         val summary = summaryRow()?.also { rows.add(it) }
-        // A summary of one release already holds all its changes; don't list that release again.
+        // A summary of one release already holds all its changes; don't list that release again. The
+        // line then starts at the summary card, which stands for that release.
         val summed = summary?.takeIf { it.digest.releaseCount == 1 && selectedKinds.isEmpty() }?.toLabel
         val listed = filtered.filter { it.tag.removePrefix("v") != summed }
         val showFooter = olderState != OlderState.IDLE
         listed.forEachIndexed { i, r ->
-            rows.add(TimelineRow.Release(r, isFirst = i == 0, isLast = i == listed.lastIndex && !showFooter))
+            rows.add(TimelineRow.Release(r, isFirst = i == 0 && summed == null, isLast = i == listed.lastIndex && !showFooter))
         }
         when (olderState) {
             OlderState.LOADING -> rows.add(TimelineRow.Loading)

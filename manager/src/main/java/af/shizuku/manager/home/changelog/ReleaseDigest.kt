@@ -1,10 +1,13 @@
 package af.shizuku.manager.home.changelog
 
-/** One entry of the "highlights" list: a short headline, what it means, and its category. */
+import androidx.annotation.DrawableRes
+
+/** One entry of the "highlights" list: a short headline, what it means, its category and an icon for its topic. */
 data class DigestHighlight(
     val kind: ChangeKind,
     val headline: String,
     val detail: String? = null,
+    @DrawableRes val icon: Int = kind.icon,
 )
 
 /**
@@ -73,7 +76,11 @@ data class ReleaseDigest(
                     .firstOrNull { it.kind == kind }
                     ?.items
                     .orEmpty()
-                    .map { DigestHighlight(kind, ChangeSplitter.plainHeadline(it), ChangeSplitter.split(it).detail) }
+                    .map {
+                        // Security keeps its shield: that it is a security change matters more than the topic.
+                        val icon = if (kind == ChangeKind.SECURITY) kind.icon else ChangeTopic.match(it).icon ?: kind.icon
+                        DigestHighlight(kind, ChangeSplitter.plainHeadline(it), ChangeSplitter.split(it).detail, icon)
+                    }
 
             // Things anyone can use come before the ones hidden behind Experimental.
             val features = of(ChangeKind.FEATURE).sortedBy { it.headline.contains("experimental", ignoreCase = true) }

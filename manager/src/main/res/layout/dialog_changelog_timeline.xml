@@ -16,25 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="@dimen/margin_horizontal"
-        android:paddingBottom="8dp"
         android:gravity="center_vertical">
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="16dp"
-            app:cardElevation="0dp"
-            app:shapeAppearance="?attr/shapeAppearanceCornerLarge"
-            app:cardBackgroundColor="?attr/colorSecondaryContainer">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_autorenew"
-                app:tint="?attr/colorOnSecondaryContainer"
-                android:importantForAccessibility="no" />
-        </com.google.android.material.card.MaterialCardView>
 
         <TextView
             android:layout_width="0dp"

@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="@dimen/margin_horizontal"
-    android:layout_marginBottom="16dp"
+    android:layout_marginBottom="0dp"
     app:cardElevation="0dp"
     app:shapeAppearance="?attr/shapeAppearanceCornerExtraLarge"
     app:cardBackgroundColor="?attr/colorPrimaryContainer"
@@ -16,7 +16,9 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="14dp">
 
         <include layout="@layout/view_version_path" />
 
@@ -24,7 +26,7 @@
             android:id="@+id/headline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="6dp"
             android:gravity="center"
             android:textAppearance="?attr/textAppearanceTitleSmall"
             android:textColor="?attr/colorOnPrimaryContainer" />
@@ -33,6 +35,6 @@
             android:id="@+id/digest"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="2dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

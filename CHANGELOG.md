@@ -5,7 +5,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
-- **Shorter What's New** — The biggest changes first, one line each. Tap one for details, or an icon for the rest. Prefer a small popup? Settings → Personalization → Changelog style.
+- **Shorter What's New** — The three biggest changes, readable at a glance. Tap an icon for the rest. Prefer a small popup? Settings → Personalization → Changelog style.
 - **Dhizuku apps that run their own code (experimental)** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
 - **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.

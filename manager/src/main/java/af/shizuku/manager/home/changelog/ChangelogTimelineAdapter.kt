@@ -178,7 +178,6 @@ class ChangelogTimelineAdapter(
         fun bind(row: TimelineRow.Release) {
             val r = row.release
             val outline = color(itemView, com.google.android.material.R.attr.colorOutline)
-            val outlineVariant = color(itemView, com.google.android.material.R.attr.colorOutlineVariant)
             val primary = color(itemView, androidx.appcompat.R.attr.colorPrimary)
             val active = r.isLatest || r.isInstalled || r.isNew || r.isLeftOff
             val node = if (active) primary else outline
@@ -186,7 +185,8 @@ class ChangelogTimelineAdapter(
             rail.isLast = row.isLast
             rail.filled = active
             rail.isNewNode = r.isNew
-            rail.setColors(outlineVariant, node, ColorUtils.setAlphaComponent(node, 0x33), primary)
+            // outlineVariant all but disappears on a black background.
+            rail.setColors(outline, node, ColorUtils.setAlphaComponent(node, 0x33), primary)
             rail.setPulsing(r.isLatest && ShizukuSettings.isExpressiveAnimationsEnabled())
             // Behind on updates: light the rail from the installed release up to the latest.
             val pos = releaseOrder.indexOf(r.tag)
@@ -263,7 +263,7 @@ class ChangelogTimelineAdapter(
             val wanted = mutableListOf<Triple<Int, Int, Int>>()
             if (r.isLeftOff) wanted.add(Triple(R.string.changelog_badge_left_off, com.google.android.material.R.attr.colorSecondaryContainer, com.google.android.material.R.attr.colorOnSecondaryContainer))
             if (r.isInstalled) wanted.add(Triple(R.string.changelog_badge_installed, com.google.android.material.R.attr.colorTertiaryContainer, com.google.android.material.R.attr.colorOnTertiaryContainer))
-            if (r.isPrerelease) wanted.add(Triple(R.string.changelog_badge_prerelease, com.google.android.material.R.attr.colorErrorContainer, com.google.android.material.R.attr.colorOnErrorContainer))
+            if (r.isPrerelease) wanted.add(Triple(R.string.changelog_badge_prerelease, com.google.android.material.R.attr.colorSurfaceContainerHighest, com.google.android.material.R.attr.colorOnSurfaceVariant))
             if (r.isLatest) wanted.add(Triple(R.string.changelog_badge_latest, com.google.android.material.R.attr.colorPrimaryContainer, com.google.android.material.R.attr.colorOnPrimaryContainer))
             if (r.isNew && !r.isLatest) wanted.add(Triple(R.string.changelog_badge_new, com.google.android.material.R.attr.colorSecondaryContainer, com.google.android.material.R.attr.colorOnSecondaryContainer))
             wanted.take(2).forEach { add(it.first, it.second, it.third) }

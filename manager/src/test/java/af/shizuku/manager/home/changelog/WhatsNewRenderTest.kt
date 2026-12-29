@@ -102,6 +102,18 @@ class WhatsNewRenderTest {
     }
 
     @Test
+    fun highlightsCanBeReadWithoutATapEvenWithLargeText() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        val large = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme)
+        val root = LayoutInflater.from(large).inflate(R.layout.dialog_update_summary, FrameLayout(large), false)
+        assertTrue(runBlocking { UpdateSummaryBinder(root).bind(releases) })
+        draw(root, "popup-large-text")
+        val details = arrayListOf<View>()
+        root.findViewById<ChangeDigestView>(R.id.digest).findViewsWithText(details, "You get this now", View.FIND_VIEWS_WITH_TEXT)
+        assertTrue("no highlight shows its text", details.any { it.isShown || it.visibility == View.VISIBLE && it.height > 0 })
+    }
+
+    @Test
     fun timelineDrawsSummaryAndReleases() {
         val parsed = releases.map { TimelineRelease.from(it) }
         val rows =

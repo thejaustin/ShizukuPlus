@@ -654,7 +654,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         val dlg = dialog as? BottomSheetDialog ?: return
         val sheet = dlg.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet) ?: return
         val screenHeight = resources.displayMetrics.heightPixels
-        sheet.layoutParams = sheet.layoutParams.apply { height = (screenHeight * 0.82).toInt() }
+        sheet.layoutParams = sheet.layoutParams.apply { height = (screenHeight * 0.92).toInt() }
         BottomSheetBehavior.from(sheet).apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
