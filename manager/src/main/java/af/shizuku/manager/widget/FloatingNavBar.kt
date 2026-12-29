@@ -1271,6 +1271,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             card.strokeColor = glassRim
             card.strokeWidth = (1.0f * density).toInt()
             card.setOnClickListener(null)
+            // Clearing the listener still marks the card clickable, which gave TalkBack a dead stop
+            // the size of the whole bar. BottomNavigationView already keeps stray touches (#41).
+            card.isClickable = false
         }
 
         bindDraggableTabs(activity, nav, inEditMode)

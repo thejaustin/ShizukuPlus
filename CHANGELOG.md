@@ -100,7 +100,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **rish tells the truth** — A command that fails in rish now reports its real exit code instead of always 0, so scripts can react to it. Export rish again to get this.
 - **Closed terminals clean up** — Closing the terminal ends the rish command it was running. Use `nohup` for one that should keep going.
 - **Background commands no longer block a restart** — A command left running from rish could keep Shizuku+ from starting again.
-- **Better with TalkBack** — Device Control, the Permission Manager and the icon studio now say what a control is and whether it is on. ([#41](https://github.com/thejaustin/ShizukuPlus/issues/41))
+- **Better with TalkBack** — Device Control, the Permission Manager and the icon studio now say what a control is and whether it is on, and the navigation bar no longer has an extra stop that does nothing. ([#41](https://github.com/thejaustin/ShizukuPlus/issues/41))
 - **Big files get time** — Large installs, copies and deletes made through the Plus API are no longer cut off after a minute.
 - **Device Owner handover** — Shizuku+ now accepts the Device Owner role from an app that can pass it on, such as Dhizuku. ([#718](https://github.com/thejaustin/ShizukuPlus/issues/718))
 - **Plus features work on more phones** — many calls apps make through Shizuku+ failed or hit the wrong profile on some Android versions and work profiles; they now adapt to the version and the profile the app is in.
