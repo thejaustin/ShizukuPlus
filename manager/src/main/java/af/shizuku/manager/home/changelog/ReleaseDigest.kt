@@ -84,20 +84,22 @@ data class ReleaseDigest(
         }
 
         private fun pickHighlights(sections: List<ChangeSection>): List<DigestHighlight> {
-            fun of(kind: ChangeKind) =
-                sections
-                    .firstOrNull { it.kind == kind }
-                    ?.items
-                    .orEmpty()
+            fun of(kind: ChangeKind): List<DigestHighlight> {
+                val own = kind == ChangeKind.SECURITY || kind == ChangeKind.PRIVACY
+                return sections
+                    .flatMap { it.items }
+                    // A security fix competes for the security slot; a feature already has its own.
+                    .filter { it.kind == kind || (own && kind in it.kinds && it.kind != ChangeKind.FEATURE) }
+                    .sortedBy { it.kind != kind }
                     .map {
                         // Security and privacy keep their own icon: that matters more than the topic.
-                        val own = kind == ChangeKind.SECURITY || kind == ChangeKind.PRIVACY
                         val icon = if (own) kind.icon else ChangeTopic.match(it.text).icon ?: kind.icon
                         DigestHighlight(kind, it.plainHeadline, it.detail, icon, it)
                     }
+            }
 
             val features = of(ChangeKind.FEATURE)
-            val others = interleave(interleave(of(ChangeKind.SECURITY), of(ChangeKind.PRIVACY)), of(ChangeKind.UI))
+            val others = interleave(interleave(of(ChangeKind.SECURITY), of(ChangeKind.PRIVACY)), of(ChangeKind.UI)).distinctBy { it.change.text }
             if (features.isEmpty() && others.isEmpty()) {
                 return of(ChangeKind.FIX).ifEmpty { of(ChangeKind.DEVELOPER) }.ifEmpty { of(ChangeKind.OTHER) }.take(MAX_HIGHLIGHTS)
             }

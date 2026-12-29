@@ -130,7 +130,7 @@ object ChangelogParser {
                 val subj = match.groupValues[2].trim()
                 if (subj.isBlank() || subj.equals("Highlight", ignoreCase = true) || NOISE_WORDS.containsMatchIn(subj)) continue
                 val desc = "$tag: $subj"
-                classified.add(Change(clean(desc), classify(subj, null)))
+                classified.add(ChangeLabels.label(desc, clean(desc), classify(subj, null)))
             }
         }
 

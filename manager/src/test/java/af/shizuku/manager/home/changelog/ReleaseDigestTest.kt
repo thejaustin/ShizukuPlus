@@ -48,6 +48,24 @@ class ReleaseDigestTest {
     }
 
     @Test
+    fun aFixThatIsAlsoASecurityChangeKeepsASlotNextToFeatures() {
+        val features = (1..3).joinToString("\n") { "- **Feature $it** — x." }
+        val digest =
+            ReleaseDigest.of(
+                listOf(release("13.7.0.r20", "### ✨ Features\n$features\n\n### 🛠 Fixes\n- **Closed gap** — y. <!--labels: fix, security-->")),
+            )
+        assertEquals(1, digest.highlights.count { it.headline == "Closed gap" })
+        assertEquals(3, digest.highlights.size)
+    }
+
+    @Test
+    fun highlightsFromTheReleaseTableKeepTheirExperimentalLabel() {
+        val body = "## 📦 Recent Releases\n| Release | Highlight |\n|---|---|\n| [13.7.0.r9](https://x.y) | feat: new thing (experimental) |"
+        val changes = ChangelogParser.parse(body).flatMap { it.items }
+        assertTrue(changes.toString(), changes.single().isExperimental)
+    }
+
+    @Test
     fun bareCommitsMoveToOtherWhenThereAreWrittenNotes() {
         val written = release("13.7.0.r20", "### ✨ Features\n- **Stop button** — x.")
         val bare = TimelineRelease.from(ReleaseItem("13.7.0.r19", "", "### Added\n- feat: wavy progress (1234567a)", true))

@@ -355,6 +355,8 @@ open class SettingsActivity :
                                         arguments =
                                             Bundle().apply {
                                                 putString("highlight_key", initialItem.key)
+                                                // The row may have been moved or hidden in the layout editor.
+                                                putBoolean(SettingsLayoutStore.ARG_SHOW_ALL, true)
                                             }
                                     }
                                 applySharedAxis(targetFrag)

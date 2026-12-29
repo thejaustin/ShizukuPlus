@@ -36,9 +36,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
@@ -393,10 +395,13 @@ class ServiceDoctorActivity : AppBarActivity() {
         serviceScope.launch {
             val fixed =
                 try {
-                    withContext(Dispatchers.IO) { UsbModeGuard.fix(applicationContext) }
+                    // The fix can stop the service and then restarts it, so leaving this screen mustn't cut it short.
+                    withContext(Dispatchers.IO + NonCancellable) { UsbModeGuard.fix(applicationContext) }
                 } finally {
                     setBusy(false)
                 }
+            // The screen may be gone by now; its messages go with it.
+            ensureActive()
             if (fixed) {
                 Toast.makeText(this@ServiceDoctorActivity, R.string.doctor_fix_applied, Toast.LENGTH_SHORT).show()
             } else {

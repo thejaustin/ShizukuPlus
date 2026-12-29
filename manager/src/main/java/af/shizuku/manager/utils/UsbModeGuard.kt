@@ -63,6 +63,7 @@ object UsbModeGuard {
     /** The user wants this USB mode; Service Doctor keeps showing it, without counting it as a problem. */
     fun isKept(): Boolean = AdaptiveRecommendationManager.isDismissedById(ID)
 
+    @Synchronized
     fun keep(context: Context) {
         AdaptiveRecommendationManager.setDismissed(ID)
         ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
@@ -73,7 +74,15 @@ object UsbModeGuard {
      * its own the setting is only listed in Service Doctor, as it may never have caused a stop.
      */
     fun check(context: Context) {
-        val mode = conflict()
+        publish(context, conflict())
+    }
+
+    /** Locked with [keep], so a check already under way can't bring back a warning the user just dismissed. */
+    @Synchronized
+    private fun publish(
+        context: Context,
+        mode: String?,
+    ) {
         if (mode == null || isKept() || DeactivationAdvisor.getRecentDropCount() == 0) {
             ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
             return

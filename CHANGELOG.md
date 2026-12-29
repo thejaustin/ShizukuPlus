@@ -5,10 +5,10 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
-- **Shorter What's New** — The three biggest changes at a glance, and an icon for each kind: security, privacy, fixes and more. Older releases are sorted by month. <!--try: changelog_style-->
+- **Shorter What's New** — The three biggest changes, an icon for each kind of change, and older releases by month. <!--try: changelog_style-->
 - **Dhizuku apps that run their own code (experimental)** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
 - **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior. <!--try: combined_start_card-->
-- **Try new things from What's New** — Tap "Try it" under a change to open its setting.
+- **Try it from What's New** — Tap "Try it" under a change to open its setting.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone. <!--try: floating_nav_tabs-->
 
 - **Moving settings previews** — the motion and progress previews keep playing in a shared frame with a Pause button; changing the selected style updates the comparison.
@@ -107,10 +107,10 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Smoother wireless debugging pairing** — reading the pairing code from Settings no longer freezes Shizuku+ when the Settings app is slow to answer.
 - **Fewer crashes in settings and automation** — opening the changelog and then leaving the screen, turning on automation with no rules set, and "allow all" while another Shizuku app owns the service no longer crash or log errors for every app.
 - **No more blank Settings** — Coming back to Settings after Android closed the app in the background shows your page again, not an empty screen.
-- **Links land on the right setting** — Opening a setting from search or a link now scrolls to it and highlights it, even inside a folded group.
+- **Links find their setting** — Opening a setting from search or a link now scrolls to it and highlights it, even inside a folded group.
 - **Settings stay on the page you were on** — changing a look in Experimental (such as the icon set) no longer throws you back to the top of Settings, and the Plugins pages keep their scroll position when you change something.
 - **Start on boot only controls the start** — Turning it off no longer also stops the Watchdog, automations, USB-debugging auto-disable and SU Bridge setup after a reboot. Your current choice is kept.
-- **Device hardening shows its parts** — Device hardening now has four switches under it: keep Shizuku+ out of battery limits, stage the starter binary, lift the system-wide phantom-process limit, and exempt Termux and other companion apps from Doze. The last two change things outside Shizuku+, so they start off on new installs; updates keep what you had. <!--try: device_hardening_enabled-->
+- **Device hardening shows its parts** — Four switches now. The two that affect other apps start off on new installs; updates keep your choice. <!--try: device_hardening_enabled-->
 - **Clearer root-compatibility settings** — With Shell accelerator off, the SU Bridge and root-mocking settings are greyed out and say so, with a link to the switch.
 - **One crash-reporting switch** — The crash reporting row in Advanced now opens the Sentry plugin screen instead of being a second switch.
 - **Theme apps can apply and undo resource overlays** — with Shizuku+ running as root on Android 12+, apps using the Plus API can now turn their colour and size overlays on, off and remove them. Before, Shizuku+ reported success but the overlay stayed off and couldn't be removed. Each app can only change its own.
