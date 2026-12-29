@@ -6,11 +6,13 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-29 01:00 (many agents, nothing pushed)
+## Where we left off: 2026-12-29 01:30 (API and app pushed; two small fixes committed, not pushed)
 
 **Do next, in this order**
-1. Ask, then push: API branch first, then the app. Then steps 2 to 6 of the entry below still stand.
-2. Check TalkBack rows by eye on the phone: Device Control switches and the Custom Icon Studio shadow row must be as tall as before (#41).
+1. Ask, then push the nav bar and crash receiver fixes to #762 (`git push origin HEAD:feat/sentry-plugin-system`). CodeQL is red there until the
+   receiver fix lands. GitGuardian is red over the plugin test key: the user has to mark it in the dashboard. Steps 2 to 6 of the entry below still stand.
+2. Done: Device Control rows are as tall as before (60 dp apart). The Icon Studio shadow row was only checked in code: its page needs "App icon & name"
+   on, which can swap the launcher icon. Found on the way: `setOnClickListener(null)` leaves a view clickable (`FloatingNavBar`, fixed).
 3. Issues: all 66 sorted in `~/.local/share/shizukuplus-dev/reports/issue-triage.md`. A second check says #761, #755, #705 and #688 can close (#755: answer
    the reporter first); #777 and #729 only after release; read #773, #756, #754, #747 first. Nothing was posted. #764's log shows no lost service: ask the reporter.
 4. "Meaningful" icon colours: picture in the same folder (`icon-colours.html`); wait for the user's choice before coding.
