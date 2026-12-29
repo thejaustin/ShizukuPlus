@@ -11,7 +11,15 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 - "Selected only" labels: unselected icons are now centred in the bar (`FloatingNavBar.placeIcon`, translation only, so bar height, label row and pill stay put). The raised row was our own #700 side effect; nobody asked for it, so there's no option for it.
 - r3800 on the SM-S948U: icons centred on Home and Settings, badge moves along. Empty and null `newProcess` commands from a real client get IllegalArgumentException and the server PID stays the same (`921f9d930`). 393 manager tests pass. Not tested: a reboot with a leftover port.
 - User approved 2026-12-29: push, mark the GitGuardian test key, merge #762 (merge commit), close #759 and #723, post the drafted PR comments, delete fully landed branches. #724, #722 and `feat/settings-scroll-memory` stay.
-- Next: NPU status page plan, then the texts in step 4 below.
+- **Next, approved by the user 2026-12-29: rebuild the nav bar editor** (`settings/NavCustomizerSheet.kt`, 1337 lines; "overwhelming"). The bar is the editor, like Quick Settings tiles; everything fits one phone screen without scrolling:
+  - Large live bar at the top: drag icons in it to reorder, drag out to remove. The "Active tabs" list goes.
+  - "Tap to add" tray of icon + name below. Bar full: its icons wiggle, tap the one to swap out.
+  - Labels and Style as two small drop-downs. Undo and Reset stay in the header.
+  - Presets removed (Reset covers the default).
+  - Long-press menu with Move/Remove for TalkBack and keyboard. Keep the 2 to 5 tab limits, undo and announcements already in the sheet's state class.
+  - Check in all four bar styles, large text, landscape, light and dark. Also still to look at there: centred icons in Docked, Compact and Capsule (r3800 was checked only in the user's current style).
+- Unfinished #762 steps, if this chat ended early (check `gh pr view 762` first): CI green, then `gh pr merge 762 --merge --admin` (review rule bypassed as for #780); close #759 and #723; post the comments from `~/.local/share/shizukuplus-dev/reports/prs-to-close-2026-12-29.md` and add links there; delete landed branches; mark GitGuardian incident 44452898 as a test credential (needs the hidden screen: check `vscreen tasks` right before every tap). Then tell the user that the required check `lint-and-build` on master no longer exists.
+- After that: NPU status page plan, then the texts in step 4 below.
 
 ## Where we left off: 2026-12-29 02:00 (truth audit, committed, not pushed)
 
