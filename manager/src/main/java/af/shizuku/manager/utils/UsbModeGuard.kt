@@ -6,12 +6,16 @@ import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import android.content.Context
 import kotlinx.coroutines.delay
 import rikka.shizuku.Shizuku
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Developer options → "Default USB configuration" is the mode Android switches USB to while the
- * phone is unlocked. With anything but "No data transfer", locking switches it back to charging and
- * unlocking switches it on again, even with no cable attached. Each switch restarts adbd, and a
- * service started over ADB dies with it, so Shizuku+ stops whenever the screen locks.
+ * phone is unlocked. On some phones, locking switches it back to charging and unlocking switches it
+ * on again, even with no cable attached. Each switch restarts adbd, and a service started over ADB
+ * dies with it. Others keep adbd running (seen with MTP), so the setting is only blamed once a drop
+ * has matched a lock or unlock that also restarted adbd.
  *
  * Only a privileged shell can read the setting, so it is read at every start and remembered: when
  * the service is down, Service Doctor can still say why.
@@ -24,7 +28,16 @@ object UsbModeGuard {
     /** This device's setting when it was last read. Not part of settings backups. */
     const val KEY_LAST_MODE = "usb_default_mode_seen"
 
+    /** The mode that was seen stopping the service on this device. Not part of settings backups. */
+    const val KEY_PROVEN_MODE = "usb_default_mode_proven"
+
     private const val READ = "dumpsys usb"
+
+    /** How long adbd has been running, then the latest locks and unlocks (Android 9+). */
+    internal const val READ_EVIDENCE = "ps -A -o ETIME,NAME | grep adbd; dumpsys usagestats | grep KEYGUARD_ | tail -n 100"
+    private const val MATCH_MS = 10_000L
+    private val ADBD_AGE = Regex("""(?m)^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s+adbd\s*$""")
+    private val LOCK_TIME = Regex("""time="([\d-]+ [\d:]+)" type=KEYGUARD_""")
     private const val CLEAR = "svc usb setScreenUnlockedFunctions"
 
     // The dump lists the functions only when there are any, as KEY=MIDI or, for several, KEY=[ MTP ...
@@ -53,27 +66,65 @@ object UsbModeGuard {
 
     private fun lastRead(): String? = ShizukuSettings.getPreferences()?.getString(KEY_LAST_MODE, null)
 
-    /** The mode that conflicts with a service started over ADB, or null when nothing does. */
+    /** The mode that has stopped a service started over ADB, or null when none is known to. */
     fun conflict(): String? {
         // A root-started service isn't adbd's child, so it survives the switch.
         if (ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ROOT) return null
-        return (read() ?: lastRead())?.takeIf { it != NONE }
+        val mode = (read() ?: lastRead())?.takeIf { it != NONE } ?: return null
+        val prefs = ShizukuSettings.getPreferences() ?: return null
+        if (prefs.getString(KEY_PROVEN_MODE, null) == mode) return mode
+        val drops = DeactivationAdvisor.getRecentDrops()
+        if (drops.isEmpty()) return null
+        val evidence = DeviceOptimizer.runCommandOutput(READ_EVIDENCE) ?: return null
+        if (!provesSwitch(evidence, drops, System.currentTimeMillis())) return null
+        prefs.edit().putString(KEY_PROVEN_MODE, mode).apply()
+        return mode
+    }
+
+    /**
+     * Whether one of [drops] came with a lock or unlock and adbd restarted then or later. An adbd
+     * older than the drop survived it, so the USB mode can't be the cause.
+     */
+    internal fun provesSwitch(
+        evidence: String,
+        drops: List<Long>,
+        now: Long,
+    ): Boolean {
+        val age =
+            ADBD_AGE
+                .find(evidence)
+                ?.groupValues
+                ?.drop(1)
+                ?.map { it.toLongOrNull() ?: 0L } ?: return false
+        val adbdStart = now - (((age[0] * 24 + age[1]) * 60 + age[2]) * 60 + age[3]) * 1000
+        val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val locks = LOCK_TIME.findAll(evidence).mapNotNull { runCatching { format.parse(it.groupValues[1])?.time }.getOrNull() }.toList()
+        return drops.any { drop -> adbdStart >= drop - MATCH_MS && locks.any { abs(it - drop) <= MATCH_MS } }
     }
 
     /** The user wants this USB mode; Service Doctor keeps showing it, without counting it as a problem. */
     fun isKept(): Boolean = AdaptiveRecommendationManager.isDismissedById(ID)
 
+    @Synchronized
     fun keep(context: Context) {
         AdaptiveRecommendationManager.setDismissed(ID)
         ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
     }
 
     /**
-     * At every start: tell the user when this setting is on and the service has dropped lately. On
-     * its own the setting is only listed in Service Doctor, as it may never have caused a stop.
+     * At every start: tell the user when this setting is known to stop the service and it has
+     * dropped lately. A setting that never caused a stop isn't mentioned anywhere.
      */
     fun check(context: Context) {
-        val mode = conflict()
+        publish(context, conflict())
+    }
+
+    /** Locked with [keep], so a check already under way can't bring back a warning the user just dismissed. */
+    @Synchronized
+    private fun publish(
+        context: Context,
+        mode: String?,
+    ) {
         if (mode == null || isKept() || DeactivationAdvisor.getRecentDropCount() == 0) {
             ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
             return

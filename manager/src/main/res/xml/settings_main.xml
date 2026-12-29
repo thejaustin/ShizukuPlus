@@ -41,6 +41,13 @@
             android:fragment="af.shizuku.manager.settings.RootIntegrationSettingsFragment" />
 
         <Preference
+            android:key="nav_modules_plugins"
+            android:title="@string/settings_plugins_title"
+            android:summary="@string/settings_plugins_summary"
+            android:icon="@drawable/ic_integration_instructions_24"
+            android:fragment="af.shizuku.manager.settings.PluginsSettingsFragment" />
+
+        <Preference
             android:key="nav_experimental"
             android:title="@string/settings_experimental_title"
             android:summary="@string/settings_experimental_summary"

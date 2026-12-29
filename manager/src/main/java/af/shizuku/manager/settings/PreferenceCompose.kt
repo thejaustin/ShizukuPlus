@@ -33,6 +33,9 @@ internal fun PreferenceComposeTheme(content: @Composable () -> Unit) {
         isExpressiveMotion =
             af.shizuku.manager.ShizukuSettings
                 .isExpressiveMotionScheme(),
+        motionScheme =
+            af.shizuku.manager.utils.DesignMotion
+                .composeScheme(),
         isBlackNightTheme = ThemeHelper.isBlackNightTheme(context),
         isAmoledPlus = ShizukuSettings.isAmoledPlusEnabled(),
         isOneUi = ShizukuSettings.isOneUiThemeEnabled(),

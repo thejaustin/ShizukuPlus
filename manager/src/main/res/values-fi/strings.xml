@@ -172,8 +172,6 @@
     <string name="settings_watchdog">Vahtikoira</string>
     <string name="settings_watchdog_summary">Käynnistä Shizuku automaattisesti uudelleen, jos se
         kaatuu</string>
-    <string name="settings_tcp_mode_summary">"Sallii Shizukun aloittaa uudelleen ilman Wi-Fiä.
-        (Shizuku on varmaan aloittanut kerran uudelleenkäynnistyksen jälkeen)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP-portti suljetaan välittömästi. Tarvitset
         Wi-Fi-yhteyden ottaaksesi TCP-tilan uudelleen käyttöön. Jatketaanko?"</string>
     <string name="settings_tcp_mode_closing_port">TCP-porttia suljetaan...</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page slide between navigation bar tabs; the bar's indicator pill stretches over the same
+         window (NavIndicatorMath.TRANSITION_MS must match). -->
+    <integer name="floating_nav_transition_ms">300</integer>
+    <integer name="floating_nav_transition_fade_in_delay_ms">90</integer>
+    <integer name="floating_nav_transition_fade_in_ms">210</integer>
+    <integer name="floating_nav_transition_fade_out_ms">90</integer>
+</resources>

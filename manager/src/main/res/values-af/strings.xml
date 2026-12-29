@@ -170,8 +170,6 @@
     <string name="settings_use_system_color">Gebruik stelseltemakleur</string>
     <string name="settings_watchdog">Waghond</string>
     <string name="settings_watchdog_summary">Herbegin Shizuku outomaties as dit vasval</string>
-    <string name="settings_tcp_mode_summary">"Laat Shizuku toe om te herbegin sonder Wi-Fi. (Shizuku
-        moes een keer sedert herbegin begin het)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Die TCP-poort sal onmiddellik gesluit word.
         Jy sal Wi-Fi nodig hê om TCP-modus weer aan te skakel. Gaan voort?"</string>
     <string name="settings_tcp_mode_closing_port">Sluiting van TCP-poort...</string>

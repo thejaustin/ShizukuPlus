@@ -168,8 +168,6 @@
     <string name="settings_use_system_color">Använd systemtemafärg</string>
     <string name="settings_watchdog">Vakthund</string>
     <string name="settings_watchdog_summary">Starta om Shizuku automatiskt om den kraschar</string>
-    <string name="settings_tcp_mode_summary">"Tillåter att Shizuku startas om utan Wi-Fi. (Shizuku
-        måste ha startats en gång sedan omstarten)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP-porten kommer att stängas omedelbart. Du
         behöver Wi-Fi för att aktivera TCP-läget igen. Vill du fortsätta?"</string>
     <string name="settings_tcp_mode_closing_port">Stänger TCP-porten...</string>

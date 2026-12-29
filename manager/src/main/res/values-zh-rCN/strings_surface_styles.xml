@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_surface_status_buttons_title">状态卡片按钮</string>
+    <string name="settings_surface_nav_bar_title">导航栏</string>
+    <string name="settings_surface_style_auto">自动（跟随系统深色模式）</string>
+    <string name="settings_surface_style_material">Material</string>
+    <string name="settings_surface_style_amoled">AMOLED</string>
+    <string name="settings_surface_style_glass">玻璃</string>
+    <string name="settings_surface_nav_bar_corners_title">导航栏圆角</string>
+    <string name="settings_surface_corners_follow">跟随“圆角”设置</string>
+    <string name="settings_surface_corners_sharp">直角</string>
+    <string name="settings_surface_corners_soft">柔和</string>
+    <string name="settings_surface_corners_round">圆角</string>
+    <string name="settings_surface_corners_pill">胶囊</string>
+</resources>

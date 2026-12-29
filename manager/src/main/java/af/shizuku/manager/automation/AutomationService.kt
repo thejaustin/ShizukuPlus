@@ -99,6 +99,10 @@ class AutomationService : Service() {
         // for users who have never touched the automation settings.
         if (!ShizukuSettings.hasAnyAutomationRulesConfigured()) {
             Timber.tag("AutomationService").d("No automation rules configured; stopping")
+            // Callers use startForegroundService(): keep that promise even with nothing to do,
+            // since some Android 12 builds still crash a service stopped before startForeground()
+            // (SHIZUKUPLUS-CZ). The notification goes away with the service.
+            ensureForeground()
             stopSelf()
             return
         }
@@ -155,6 +159,8 @@ class AutomationService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // onCreate() already stopped for this case; don't ask to be restarted.
+        if (!ShizukuSettings.hasAnyAutomationRulesConfigured()) return START_NOT_STICKY
         return START_STICKY
     }
 

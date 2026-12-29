@@ -1,0 +1,2 @@
+# Throwaway key for the plugin signature tests. No build trusts it: the real public key is PLUGIN_PUBLIC_KEY in gradle.properties.
+d189bda797d3ac56f29f4f6e23cc1f23e9893fa5:manager/src/test/resources/plugin-signing/TEST_private_key.pem:private-key:1

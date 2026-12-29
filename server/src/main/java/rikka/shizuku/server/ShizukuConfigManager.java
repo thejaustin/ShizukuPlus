@@ -68,6 +68,11 @@ public class ShizukuConfigManager extends ConfigManager {
     private static final File FILE = getConfigFile();
     private static final AtomicFile ATOMIC_FILE = new AtomicFile(FILE);
 
+    /** A file of the server's own next to its config. */
+    static File siblingFile(String name) {
+        return new File(FILE.getParentFile(), name);
+    }
+
     private static File getConfigFile() {
         File shellFile = new File("/data/user_de/0/com.android.shell/shizuku.json");
         if (shellFile.exists()) {

@@ -1,0 +1,14 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace = "af.shizuku.telemetry"
+    buildFeatures {
+        buildConfig = false
+    }
+}
+
+dependencies {
+    implementation libs.androidx.annotation
+}

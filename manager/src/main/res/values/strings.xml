@@ -1,12 +1,15 @@
 <resources>
     <string name="server_uptime">Server Uptime</string>
+    <!-- Uptime value: %1$d days, then hh:mm:ss. Keep the unit short enough for the stat tile. -->
+    <string name="server_uptime_format_days">%1$dd %2$02d:%3$02d:%4$02d</string>
+    <string name="server_uptime_format_short">%1$02d:%2$02d:%3$02d</string>
     <string name="active_connections">Active Connections</string>
     <string name="server_memory_usage">Server Memory Usage</string>
     <string name="server_memory_uncapped">Uncapped</string>
     <string name="server_clients_connected">%1$d applications connected</string>
 
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://crowdin.com/project/ShizukuPlus</string>
+    <string name="translation_url" translatable="false">https://crowdin.com/project/ShizukuPlus</string>
 
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Expressive container shapes</string>
@@ -18,10 +21,32 @@
     <string name="settings_animation_intensity">Animation intensity</string>
     <string name="settings_expressive_motion_scheme">Springy motion</string>
     <string name="settings_expressive_motion_scheme_summary">Bouncy Material 3 Expressive springs. Turn off for the calmer Standard motion. Animations above still decide whether anything moves</string>
-    <string name="settings_motion_preview_expressive">Expressive</string>
-    <string name="settings_motion_preview_standard">Standard</string>
+    <string name="settings_experimental_design_themes_title">Design themes</string>
+    <string name="settings_experimental_design_themes_summary">Choose how the app moves in Appearance: Standard, Expressive, Expressive Plus or One UI, plus a Feel and the one-handed header\'s height and motion</string>
+    <string name="settings_design_theme">Design theme</string>
+    <string name="design_theme_standard">Standard</string>
+    <string name="design_theme_expressive">Expressive</string>
+    <string name="design_theme_expressive_plus">Expressive+</string>
+    <string name="design_theme_oneui">One UI</string>
+    <string name="design_theme_standard_summary">Calm Material 3 motion with no bounce</string>
+    <string name="design_theme_expressive_summary">Google\'s Material 3 Expressive springs, as Android ships them</string>
+    <string name="design_theme_expressive_plus_summary">Expressive Plus: livelier, more fluid springs that still settle quickly</string>
+    <string name="design_theme_oneui_summary">Smooth, no-bounce timing that matches One UI</string>
+    <string name="settings_motion_feel">Feel</string>
+    <string name="settings_motion_feel_summary">Tunes the design theme: slower, quicker or with more bounce</string>
+    <string name="motion_feel_default">Default</string>
+    <string name="motion_feel_softer">Softer</string>
+    <string name="motion_feel_snappier">Snappier</string>
+    <string name="motion_feel_bouncy">Bouncy</string>
+    <string name="settings_one_handed_header_height">One-handed header height</string>
+    <string name="settings_one_handed_motion">One-handed header motion</string>
+    <string name="one_handed_motion_follow">Same as design theme</string>
     <string name="settings_wavy_progress">Wavy progress</string>
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
+    <string name="settings_preview_pause">Pause</string>
+    <string name="settings_preview_play">Play</string>
+    <string name="settings_motion_preview_title">Motion</string>
+    <string name="settings_motion_preview_with_feel">%1$s · %2$s</string>
     <string name="settings_motion_preview_still">Animations are off, so this stays still</string>
 
     <!-- UI Settings - Display -->
@@ -165,7 +190,6 @@
     <string name="doctor_check_accessibility">ADB Pairing Accessibility Service</string>
     <string name="doctor_check_samsung_autoblocker">Samsung Auto Blocker</string>
     <string name="doctor_check_samsung_max_restrictions">Maximum Restrictions (One UI 8+)</string>
-    <string name="doctor_check_secondary_user">Secondary User / Secure Folder</string>
     <string name="doctor_check_phantom_process">Phantom Process Killer</string>
     <string name="doctor_check_su_bridge_a16">SU Bridge (Android 16+ ADB)</string>
     <string name="doctor_status_manual_check">Needs Manual Check</string>
@@ -175,18 +199,8 @@
     <string name="doctor_status_samsung_max_restrictions_on">Enabled (Must be OFF)</string>
     <string name="doctor_status_su_bridge_path_set">exported path set</string>
     <string name="doctor_status_su_bridge_no_path">Exported path not configured</string>
-    <string name="doctor_tip_oneui8_max_restrictions">One UI 8+: \'Maximum Restrictions\' in Auto Blocker disables ADB. Turn it off to use Shizuku.</string>
-    <string name="doctor_tip_su_bridge_a16">Android 16+ restricts /data/local/tmp writes from the ADB shell. Open the Root Compat Hub and tap \"Export\" to set a SU Bridge path that works on your device.</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>Samsung Auto Blocker</b>: Ensure it is turned <b>OFF</b> or that \'Maximum Restrictions\' is disabled. It silently blocks ADB commands on One UI 7/8+.</string>
     <string name="doctor_tip_oneui_connectivity"><b>One UI 7/8 Connectivity</b>: If Wireless Pairing fails, try using <b>Split Screen mode</b> with Shizuku+ and Developer Options open simultaneously.</string>
-    <string name="doctor_tip_s22_ultra"><b>S22 Ultra Tip</b>: For consistent ADB, dial `*#0808#` and select `MTP + ADB` if you encounter connection drops.</string>
-    <string name="doctor_tip_secure_folder"><b>Secure Folder Detected</b>: Shizuku+ works best in the Main User (Owner). Running inside Secure Folder or a Work Profile may require starting the server from the Main User first.</string>
-    <string name="doctor_tip_phantom_process"><b>Phantom Process Killer</b>: Android 12-15+ may kill Shizuku+ if too many commands are run. The \'Fix\' button attempts to disable this limit.</string>
-    <string name="doctor_tip_samsung_optimization"><b>Samsung Auto-Optimization</b>: Disable \'Auto Restart\' in Device Care to prevent Shizuku+ from being killed at night.</string>
     <string name="doctor_tip_samsung_sleeping"><b>Samsung Sleeping Apps</b>: Tapping Fix opens the <b>\'Never sleeping apps\'</b> list directly. Tap the <b>+</b> button and add Shizuku+ to prevent Samsung from freezing the background service.</string>
-    <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra (Exynos)</b>: If service response is sluggish, try disabling <b>\'RAM Plus\'</b> in Device Care > Memory.</string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: Ensure \'Enhanced Processing\' is enabled in Quick Settings for maximum command throughput.</string>
-    <string name="doctor_system_well_configured">Your system seems well-configured for Shizuku+.</string>
 
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">Other Detected Root Apps</string>
@@ -486,7 +500,12 @@
     <string name="settings_experimental_color_schemes_summary">Custom accents colour every part of the app, and High contrast and Android\'s contrast setting switch to matching high-contrast schemes</string>
     <string name="settings_experimental_category_color">Look &amp; motion</string>
     <string name="settings_experimental_screen_transitions_title">Material screen transitions</string>
+    <string name="settings_icon_color_meaning_title">Icon colours by meaning</string>
+    <string name="settings_icon_color_meaning_summary">Icons in Settings and on Home are coloured by what they\'re about: green for status, blue for running the service, yellow for access, pink for looks, purple for add-ons, orange for tools and grey for info. Needs the Two-Tone icon style.</string>
+    <string name="settings_icon_color_mode_summary_meaning">Set by \"Icon colours by meaning\" in Experimental features. Turn that off to choose here.</string>
     <string name="settings_switch_match_icon_color_title">Switches match icon colour</string>
+    <string name="settings_experimental_icon_set_title">New icon set</string>
+    <string name="settings_experimental_icon_set_summary">Rounded Material Symbols icons on settings rows and the navigation bar, with a filled icon for the selected tab</string>
     <string name="settings_switch_match_icon_color_summary">An on switch takes the colour of the icon shape beside it, including per-icon colours. Reopen screens to see the change</string>
     <string name="settings_grayscale_off_icons_title">Greyscale off icons</string>
     <string name="settings_grayscale_off_icons_summary">A setting\'s icon loses its colour while it\'s off or unavailable, and the colour flows back as you turn it on. Apps without access look the same in the app list.</string>
@@ -519,6 +538,7 @@
     <string name="custom_icon_studio_bg_theme">Theme color</string>
     <string name="custom_icon_studio_bg_none">No background</string>
     <string name="custom_icon_studio_custom_color">Custom color</string>
+    <string name="custom_icon_studio_color_cd">Color %1$d</string>
     <string name="custom_icon_studio_gradient_end">Gradient end color</string>
     <string name="custom_icon_studio_gradient_angle">Gradient angle</string>
     <string name="custom_icon_studio_glyph_color">Icon color</string>
@@ -553,6 +573,8 @@
     <string name="settings_stop_in_top_bar_title">Stop button in top bar</string>
     <string name="settings_stop_in_top_bar_summary">Show an X in Home\'s top right to stop Shizuku+, instead of tapping the status card icon</string>
     <string name="home_card_moved">Card moved</string>
+    <string name="home_card_hidden">Card hidden</string>
+    <string name="home_card_shown">Card shown</string>
     <string name="home_card_moved_undo">Undo</string>
     <string name="settings_problems_on_home">Show problems on Home</string>
     <string name="settings_problems_on_home_summary">Shizuku+\'s status card says what\'s wrong, even with helper notifications off</string>
@@ -565,7 +587,15 @@
     <string name="settings_watchdog_auto_restart_summary">Off, the Watchdog only shows the status notification and tells you when Shizuku+ stops</string>
     <string name="settings_watchdog_not_running">On, not running right now</string>
     <string name="settings_device_hardening">Device hardening &amp; keepalive</string>
-    <string name="settings_device_hardening_summary">Exempt Shizuku and terminal clients from Doze, auto-grant WRITE_SECURE_SETTINGS, sync starter binaries, and while the Watchdog is on, lift background and battery limits on this app</string>
+    <string name="settings_device_hardening_summary">Master switch for the options below. Turning it off turns all of them off</string>
+    <string name="settings_hardening_own_battery">Protect Shizuku+ from battery limits</string>
+    <string name="settings_hardening_own_battery_summary">Exempt this app from Doze, keep its standby bucket active, allow background app-ops and let it grant itself WRITE_SECURE_SETTINGS. Affects only this app</string>
+    <string name="settings_hardening_stage_binary">Stage the starter binary</string>
+    <string name="settings_hardening_stage_binary_summary">Copy the starter to /data/local/tmp so it can be launched from a shell</string>
+    <string name="settings_hardening_phantom_limit">Lift the phantom-process limit</string>
+    <string name="settings_hardening_phantom_limit_summary">Changes a system-wide Android setting so background processes of every app are no longer capped</string>
+    <string name="settings_hardening_allow_others">Exempt Termux and companion apps from Doze</string>
+    <string name="settings_hardening_allow_others_summary">Also keeps Termux, its API app and similar terminal clients out of battery optimization</string>
     <string name="doctor_check_device_hardening">Device Hardening &amp; Doze Exemption</string>
     <string name="device_hardening_applied">Device hardening &amp; Doze optimizations applied</string>
     <string name="settings_tcp_mode_summary">"Keeps an ADB port open so Shizuku+ can restart without Wi-Fi (after it has started once since reboot). Other devices on the same network can reach the port, though they still need your authorization."</string>
@@ -653,18 +683,13 @@
     <string name="settings_themed_icon_summary">Use a Material You tinted version of the Shizuku+ icon when your launcher supports themed icons.</string>
     <string name="settings_themed_icon_open_settings">Open icon settings</string>
     <string name="settings_shell_interceptor">Shell accelerator</string>
-    <string name="settings_shell_interceptor_summary">Accelerate shell commands via native APIs. Improves performance for MacroDroid and Tasker tasks.</string>
-    <string name="settings_avf_manager_summary">Run isolated Microdroid or Linux VMs. Used with Hyperbox and Termux-VM to manage virtual environments.</string>
+    <string name="settings_needs_interceptor_title">Shell accelerator is off</string>
+    <string name="settings_needs_interceptor_summary">The options below need it. Tap to open Shell accelerator in Advanced</string>
+    <string name="settings_needs_interceptor_row_summary">Needs Shell accelerator (Advanced) to be on</string>
     <string name="settings_storage_proxy">Storage bridge</string>
     <string name="settings_storage_proxy_summary">Fast file access for backup and cleaner apps. Other apps\' private data needs the Unrestricted app data access developer option.</string>
-    <string name="settings_continuity_bridge_summary">Sync app states and hand off privileged tasks between devices. Works with MacroDroid for cross-device automation.</string>
-    <string name="settings_ai_core_plus_summary">Prioritized NPU and screen context APIs. Enhances Gemini and local LLMs with privileged screen awareness.</string>
     <string name="settings_window_manager_plus">Window tuner</string>
-    <string name="settings_window_manager_plus_summary">Control windowing and Bubble Bars. Used by Taskbar and MacroDroid to manage free-form windows and system overlays.</string>
     <string name="settings_overlay_manager_plus">System theming bridge</string>
-    <string name="settings_overlay_manager_plus_summary">Manage system RRO overlays. Required for Hex Installer and Substratum themes to function without root.</string>
-    <string name="settings_network_governor_plus_summary">Privileged network control. Used by AFWall+ for robust system-wide filtering.</string>
-    <string name="settings_activity_manager_plus_summary">Native process control. Allows MacroDroid, Tasker, and Naptime to deeply force-stop apps and set standby buckets.</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <string name="settings_network_governor_plus_title">DNS Governor</string>
     <string name="settings_continuity_bridge_title">Continuity bridge</string>
@@ -691,9 +716,7 @@
 
     <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI Core Master</string>
-    <string name="settings_ai_core_master_summary">Enable privileged AI operations: NPU scheduling and window hierarchy access</string>
     <string name="settings_npu_acceleration">NPU Acceleration</string>
-    <string name="settings_npu_acceleration_summary">Delegate AI inference tasks to the device Neural Processing Unit when available</string>
     <string name="settings_window_crawler">Window hierarchy crawler</string>
     <string name="settings_window_crawler_summary">Allow AI automation to read the active window view hierarchy without Accessibility Services</string>
     <string name="settings_ai_automation_experimental">Experimental AI Automation</string>
@@ -731,43 +754,38 @@
     <string name="help_dhizuku_detail">Dhizuku allows Shizuku to share its Device Owner (DevicePolicyManager) privileges with third-party apps. This is essential for apps like Dhizuku Manager or certain kiosk-mode tools that need to manage system policies without being the sole Device Owner themselves.\n\nWhen an app asks for Dhizuku access, Shizuku+ shows an Allow/Deny prompt. Apps built with an older Dhizuku library (for example, Amarok 0.10.1) only look for the official Dhizuku app. For those, install the optional Shizuku+ Dhizuku Compat APK from the GitHub release. It can\'t be installed alongside the real Dhizuku app.</string>
 
     <string name="help_shell_interceptor_title">About Shell Accelerator</string>
-    <string name="help_shell_interceptor_detail">The Shell Accelerator intercepts standard shell commands (am, pm, settings) and translates them directly into Shizuku server API calls. This avoids the high overhead of spawning a new /system/bin/sh process for every command, making automation in MacroDroid or Tasker significantly faster and more battery-efficient.</string>
 
     <string name="help_avf_manager_title">About AVF Manager</string>
-    <string name="help_avf_manager_detail">Android Virtualization Framework (AVF) Manager allows you to run isolated Linux or Microdroid virtual machines. On supported hardware (Snapdragon 8 Gen 1+, Tensor G2+), this enables hardware-accelerated virtualization with VirtIO-GPU support for running desktop Linux environments or isolated secure tasks.</string>
 
     <string name="help_storage_proxy_title">About Storage Bridge</string>
     <string name="help_storage_proxy_detail">The Storage Bridge gives authorized apps fast access to shared storage and read-only access to installed APKs (/data/app/). Other apps\' private data (/data/data/, Android/data and Android/obb) stays locked unless you turn on Unrestricted app data access in Developer options. Neo Backup and SD Maid need it for app data.</string>
 
     <string name="help_continuity_bridge_title">About Multi-Device Continuity</string>
-    <string name="help_continuity_bridge_detail">Continuity Bridge allows Shizuku+ devices on the same network to hand off tasks and synchronize clipboard/app state. This utilizes the Android 17 Handoff APIs (backported where possible) to allow seamless transitions of automation tasks between your phone and tablet.</string>
 
     <string name="help_ai_core_plus_title">About Intelligence Bridge</string>
-    <string name="help_ai_core_plus_detail">The Intelligence Bridge grants AI assistants privileged access to screen content and NPU scheduling. It enables features like "Circle to Search" or screen-aware context for local LLMs by providing high-performance, window-aware frame capture that bypasses standard Android screen recording restrictions.</string>
 
     <string name="help_window_manager_plus_title">About Window Tuner</string>
-    <string name="help_window_manager_plus_detail">Window Tuner exposes advanced WindowManager flags that allow any app to be forced into free-form mode, placed in a persistent Bubble Bar, or rendered with always-on-top overlays. This is a powerful tool for multitasking and customizing the OneUI desktop experience.</string>
 
     <string name="help_overlay_manager_plus_title">About System Theming Bridge</string>
-    <string name="help_overlay_manager_plus_detail">This bridge provides rootless access to the OverlayManagerService (OMS). It uses modern OverlayManagerTransactions to register Fabricated Overlays, allowing apps like Hex Installer to modify system colors, fonts, and dimensions on OneUI 6/7/8 without requiring a rooted device.</string>
 
     <string name="help_network_governor_plus_title">About Network &amp; DNS Governor</string>
-    <string name="help_network_governor_plus_detail">The Network Governor provides privileged access to the INetworkPolicyManager and Private DNS settings. It can enforce POLICY_REJECT_ALL for individual apps, providing a robust, system-level firewall that works even on Wi-Fi and 5G connections without an active VPN tunnel.</string>
 
     <string name="help_task_manager_plus_title">About Recent Tasks access</string>
     <string name="help_task_manager_plus_detail">Recent Tasks access lets apps you have allowed show your recent apps with thumbnails, bring one back to the front, or swipe one away. It only reads what the system recents screen already shows and never touches accounts or profiles.</string>
     <string name="help_activity_manager_plus_title">About Deep Process Control</string>
-    <string name="help_activity_manager_plus_detail">Deep Process Control allows the server to bypass standard app-hibernation and standby restrictions. It can force apps into the RESTRICTED standby bucket or perform a true deepForceStop (killing all services and background jobs), which is essential for aggressive battery-saving tools.</string>
 
     <!-- Plus settings category titles -->
     <string name="settings_plus_category_core">Core</string>
     <string name="settings_root_magisk_mocking">Magisk Environment Mocking</string>
-    <string name="settings_root_magisk_mocking_summary">Fakes Magisk binaries, properties, and internal folders to fool root-detecting applications.</string>
     <string name="settings_root_auto_grant">Auto-Approval Bridge</string>
     <string name="settings_crash_reporting_title">Send crash reports</string>
     <string name="settings_crash_reporting_summary">When Shizuku+ crashes, send the error, device model, Android version and recent app log lines (with IP addresses and network names removed) to the developer. No screenshots, no personal data.</string>
     <string name="crash_reporting_prompt_title">Help fix crashes?</string>
     <string name="crash_reporting_prompt_message">If Shizuku+ crashes, it can send the error, your device model, Android version and the app\'s recent log lines to the developer. IP addresses and network names are removed, and nothing is sent until you agree. You can change this anytime in Advanced &amp; diagnostics.</string>
+    <string name="crash_reporting_moved_title">Crash reports need an add-on now</string>
+    <string name="crash_reporting_moved_message">Shizuku+ no longer includes a crash reporter. You had reports turned on, so none are sent until you install the add-on. It is a small download and keeps your choices.</string>
+    <string name="crash_reporting_moved_install">Install add-on</string>
+    <string name="crash_reporting_moved_off">Turn reports off</string>
     <string name="crash_reporting_prompt_yes">Send reports</string>
     <string name="crash_reporting_prompt_no">Don\'t send</string>
     <string name="privileged_setting_tcp_mode">TCP mode (ADB port kept open)</string>
@@ -783,7 +801,6 @@
     <string name="settings_root_busybox_mocking">BusyBox Simulation</string>
     <string name="settings_root_busybox_mocking_summary">Returns a fake version string for the \'busybox\' command to satisfy legacy script requirements.</string>
     <string name="help_root_magisk_title">About Magisk Mocking</string>
-    <string name="help_root_magisk_detail">Many apps check for root by looking for Magisk-specific properties or the /sbin/.magisk folder. This module simulates these elements, allowing you to use root-only features in apps that refuse to start without detecting a Magisk environment.</string>
 
     <string name="help_root_auto_grant_title">About Auto-Approval</string>
     <string name="help_root_auto_grant_detail">Legacy root apps often try to grant themselves permissions via shell. This bridge listens for these \'pm grant\' calls and uses Shizuku\'s elevated privileges to approve them instantly, avoiding manual permission management.</string>
@@ -821,7 +838,6 @@
     <string name="settings_force_start_wadb_summary">Attempt to start Shizuku via ADB TCP even if Wi-Fi is disconnected. Useful for local loopback or mobile data ADB.</string>
     <string name="settings_usb_phone_switch_notify">USB connection &amp; switch notification</string>
     <string name="settings_fake_su">Root App Translator (SU Bridge)</string>
-    <string name="settings_fake_su_summary">Allow standard root-only apps (like NeoBackup, AdAway, and Swift Backup) to work through Shizuku+ without permanently rooting your phone.</string>
     <string name="settings_root_integration_hub">Root compatibility hub</string>
     <string name="settings_root_integration_hub_summary">Configure and manage root apps to work with Shizuku+ privileges.</string>
     <string name="su_bridge_title">SU Bridge</string>
@@ -928,7 +944,6 @@
     <string name="doctor_adaptive_self_heal_title">Adaptive Background Self-Healing</string>
     <string name="doctor_adaptive_self_heal_desc">Automatically run health checks and repair service drops or permission issues in background</string>
     <string name="doctor_summary_healthy_title">All Systems Healthy</string>
-    <string name="doctor_summary_healthy_subtitle">All diagnostic checks passed. Service environment is optimal.</string>
     <string name="doctor_summary_issues_title">%1$d Issue(s) Detected</string>
     <string name="doctor_summary_issues_subtitle">Review recommended fixes below to restore full service reliability.</string>
     <string name="doctor_check_battery">Battery optimization</string>
@@ -970,9 +985,7 @@
     <string name="doctor_tip_xiaomi">Xiaomi/HyperOS: Enable "USB Debugging (Security Settings)" in Developer Options.</string>
     <string name="doctor_check_xiaomi_autostart">Xiaomi/HyperOS Autostart</string>
     <string name="doctor_status_xiaomi_autostart_unknown">Grant Autostart to keep service alive</string>
-    <string name="doctor_tip_xiaomi_battery"><b>HyperOS Battery</b>: Open Battery settings and set Shizuku+ to <b>No restrictions</b>. HyperOS kills background processes at its Doze interval (~30 min) unless this is set.</string>
     <string name="doctor_check_oppo_permission">ColorOS/OxygenOS Permission Monitoring</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus: Disable "Permission Monitoring" in Developer Options to prevent background service kills.</string>
     <string name="doctor_check_oppo_battery">ColorOS/OxygenOS Auto-Launch</string>
     <string name="doctor_status_oppo_battery_unknown">Enable Auto-Launch to keep service alive</string>
     <string name="doctor_tip_oppo_battery"><b>ColorOS Auto-Launch</b>: Tap Fix to open battery settings. Enable <b>Auto-Launch</b> and set Shizuku+ to <b>No restrictions</b> to prevent ColorOS from killing the background service.</string>
@@ -983,7 +996,6 @@
     <string name="doctor_tip_background_restricted"><b>Background Restricted</b>: Android has placed Shizuku+ in background-restricted mode. Go to App Info → Battery → and set to Unrestricted to restore service reliability.</string>
     <string name="doctor_tip_adb">Wireless debugging must be active for Shizuku+ to start in non-root mode after a reboot.</string>
     <string name="doctor_check_local_network">Local Network Access</string>
-    <string name="doctor_tip_local_network"><b>Local Network Access (%1$s)</b>: Android 16/17 requires this permission to discover and connect to the wireless-debugging service. Without it Shizuku+ silently fails to start in ADB mode. Tap Fix to grant it.</string>
     <string name="doctor_button_fix">Fix</string>
     <string name="doctor_check_wallet_integrity">Google Wallet &amp; Messages (RCS)</string>
     <string name="doctor_wallet_risk_root_compat">Extended root features are on</string>
@@ -1038,9 +1050,6 @@
       ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
       NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
     -->
-    <string name="doctor_fix_wallet_success">Done. Running as root — the Play Integrity verdict files were deleted directly from GMS. Open Google Wallet; it should work immediately.</string>
-    <string name="doctor_fix_wallet_success_adb_mode">Done. Shizuku is running in ADB shell mode, so the Play Integrity verdict file on disk can\'t be deleted (only root can touch GMS\'s data directory).\n\nWhat was done instead:\n• DroidGuard process killed (clears in-memory verdict)\n• GMS stopped\n• Play Integrity TTL override attempted (prompts GMS to re-attest immediately)\n• Fresh attestation warmup requested (triggers DroidGuard re-evaluation with clean device)\n• Wallet data cleared (forces a new integrity request with a fresh nonce)\n• NFC payment routing re-confirmed\n\nTry opening Wallet now — it should recover immediately. If still blocked, tap \"Clear Play Services Data\" below for guaranteed immediate recovery (you\'ll need to sign back into Google afterward).</string>
-    <string name="doctor_fix_wallet_success_no_shizuku">Done. Shizuku wasn\'t running, so only Wallet itself could be stopped — GMS\'s cached Play Integrity verdict is still intact.\n\nWallet should recover on its own within ~1 hour as the verdict expires naturally. For immediate recovery, tap \"Clear Play Services Data\" below (you\'ll need to sign back into Google afterward).\n\nTo avoid this next time, make sure Shizuku is running before disabling root features — it enables a more thorough cleanup.</string>
     <string name="doctor_fix_wallet_failed">Unable to delete root binaries automatically. You can copy the ADB command below to remove them manually via terminal.</string>
     <string name="doctor_action_clear_gms_cache">Clear Play Services Data</string>
     <string name="doctor_action_open_wallet">Open Google Wallet</string>
@@ -1473,27 +1482,18 @@
 
     <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">build.prop Redirection</string>
-    <string name="settings_root_build_prop_redirect_summary">Redirect system build property modifications to a writable proxy file rootless</string>
     <string name="help_root_build_prop_title">About build.prop Redirection</string>
-    <string name="help_root_build_prop_detail">This module automatically shadow-copies the original build.prop to a user-writable path and redirects all writes to it, allowing tweakers to safely modify system values rootless.</string>
     <string name="settings_root_iptables_mocking">Firewall Success Mocking</string>
-    <string name="settings_root_iptables_mocking_summary">Intercept and fake success for iptables rules when local netfilter permissions fail</string>
     <string name="help_root_iptables_title">About Firewall Mocking</string>
-    <string name="help_root_iptables_detail">Fakes execution success for iptables commands when rootless limitations prevent real rules from being set, letting firewall apps continue functioning.</string>
 
     <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">OverlayFS System Ghosting</string>
-    <string name="settings_overlay_fs_proxy_summary">[Developer] Seamlessly mount virtual overlay filesystems to simulate rw /system for root apps. Warning: Highly experimental.</string>
     <string name="settings_root_kernel_ghosting">Kernel Driver Ghosting</string>
-    <string name="settings_root_kernel_ghosting_summary">[Developer] Silently simulate success for insmod/rmmod kernel commands without loading the kernel modules.</string>
     <string name="settings_root_partition_ghosting">Partition Flash Ghosting</string>
-    <string name="settings_root_partition_ghosting_summary">[Developer] Intercept and fake \'dd\' operations targeting /dev/block/. Prevents ROM flashers from crashing while doing nothing.</string>
     <string name="settings_root_power_ghosting">Power State Ghosting</string>
-    <string name="settings_root_power_ghosting_summary">[Developer] Intercept reboot, recovery, and soft-reboot commands and silently ignore them to prevent unwanted device restarts.</string>
 
     <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">Systemless OTA Flashing</string>
-    <string name="settings_bootloader_flash_ota_summary">Flash OTA payloads to inactive slot without root or custom recovery</string>
     <string name="settings_bootloader_fastbootd">FastbootD Transition</string>
     <string name="settings_bootloader_fastbootd_summary">Restart directly into fastbootd user space from Shizuku shell</string>
 
@@ -1618,8 +1618,29 @@
     <string name="changelog_kind_fixes">Fixes</string>
     <string name="changelog_kind_ui">UI &amp; polish</string>
     <string name="changelog_all_changes">All changes</string>
+    <string name="changelog_kind_privacy">Privacy</string>
+    <string name="changelog_kind_developer">Developers</string>
+    <!-- Labels on one change, as in "New · Security". -->
+    <string name="changelog_tag_fix">Fix</string>
+    <string name="changelog_tag_experimental">Experimental</string>
+    <!-- Button under a change that opens its setting. -->
+    <string name="changelog_try_it">Try it</string>
+    <!-- For screen readers. %1$s is the name of the change. -->
+    <string name="changelog_try_it_description">Try it: %1$s</string>
     <string name="changelog_kind_docs">Docs</string>
     <string name="changelog_kind_other">Other</string>
+    <string name="changelog_topic_starting">Starting &amp; staying on</string>
+    <string name="changelog_topic_apps">Apps &amp; permissions</string>
+    <string name="changelog_topic_profiles">Work profiles &amp; Dhizuku</string>
+    <string name="changelog_topic_doctor">Service Doctor</string>
+    <string name="changelog_topic_look">Home &amp; look</string>
+    <string name="changelog_topic_updates">Settings, updates &amp; backup</string>
+    <string name="changelog_topic_plugins">Plugins &amp; developer tools</string>
+    <string name="changelog_topic_more">Everything else</string>
+    <!-- Button at the end of an opened topic in the release notes. %1$s is the title of the topic below it. -->
+    <string name="changelog_next_topic">Next: %1$s</string>
+    <string name="changelog_topic_open">Expanded</string>
+    <string name="changelog_topic_closed">Collapsed</string>
     <string name="changelog_filter_all">All</string>
     <string name="changelog_filter_empty">No changes match this filter.</string>
     <string name="changelog_sort_newest">Newest first</string>
@@ -1647,7 +1668,7 @@
     </plurals>
 
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Required for Shizuku+ AICore+ features. Provides privileged UI hierarchy dumping and physical input simulation for AI-driven automation. Does not observe passwords or personal data.</string>
+    <string name="aicore_plus_description">Required for Shizuku+ AICore+ features. Lets apps you authorize read the screen contents, take screenshots, and simulate touch and text input for AI-driven automation. Apps can only do this while \"Personal data &amp; device control\" is on.</string>
 
     <!-- Common action labels -->
     <string name="action_clear_all">Clear All</string>
@@ -1655,7 +1676,6 @@
     <string name="action_open_github">GitHub</string>
 
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">Phantom process limit disabled. Restart the service if needed.</string>
     <string name="service_doctor_fix_requires_service">Shizuku must be running to apply this fix automatically.</string>
     <string name="service_doctor_fix_failed">Auto-fix failed: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">Auto-fix blocked — Samsung Maximum Restrictions may be enabled. Disable it in Auto Blocker and try again.</string>
@@ -1710,6 +1730,12 @@
     <string name="settings_dhizuku_limited_mode_summary">When Secure Folder or another profile blocks Device Owner, offer Profile Owner instead. No silent installs. Untested next to Secure Folder on some Samsung versions</string>
     <string name="dhizuku_status_active">Device Owner: Active</string>
     <string name="dhizuku_status_active_limited">Profile Owner: Active (limited mode)</string>
+    <string name="settings_dhizuku_code_apps">Apps that may run code</string>
+    <string name="settings_dhizuku_code_apps_summary">Some Dhizuku apps run their own code inside Shizuku+. Off for every app until you choose it.</string>
+    <string name="dhizuku_code_warning_title">Give full control of Shizuku+?</string>
+    <string name="dhizuku_code_warning">The chosen apps can run their own code as Shizuku+. That is much more than Device Owner: they can read Shizuku+\'s data, including its ADB key, and use its shell or root service without asking. Only choose apps you trust completely.\n\nRemoving an app here stops its code, but cannot undo what it already did.</string>
+    <string name="dhizuku_code_channel">Dhizuku apps running code</string>
+    <string name="dhizuku_code_notification">A Dhizuku app is running code through Shizuku+</string>
     <string name="settings_dhizuku_allowed_apps">Apps allowed to use Dhizuku</string>
     <string name="settings_dhizuku_allowed_apps_none">No apps yet. Apps ask the first time they connect</string>
     <string name="settings_dhizuku_allowed_apps_save">Save</string>
@@ -1738,7 +1764,6 @@
     <string name="settings_scopes_block_shell">Scopes also block shell</string>
     <string name="settings_scopes_block_shell_summary">When you turn off an app\'s Package Manager, Activity &amp; Process Manager, AppOps or System Settings scope, also block its shell commands. A command can\'t be checked against a single scope, so with this off those scopes only cover the matching Shizuku+ APIs. Turning off an app\'s Shell scope always blocks it.</string>
     <string name="settings_shadow_binder">App Cloaking &amp; Stealth Shield</string>
-    <string name="settings_shadow_binder_summary">Hide Shizuku+ and selected sensitive apps from being detected by root-checkers, banking apps, and game scanners</string>
     <string name="settings_shadow_binder_hidden_packages">Hidden Packages</string>
     <string name="settings_shadow_binder_hidden_packages_summary">Packages to hide from apps that use Shizuku+. It doesn\'t hide them from apps that ask Android directly, such as banking apps. If you have both stock Shizuku and Shizuku+ installed, add both (moe.shizuku.privileged.api, af.shizuku.plus.api) to prevent conflicts.</string>
 
@@ -1837,7 +1862,6 @@
 
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">Dangerous Experimental Feature</string>
-    <string name="ota_flash_danger_message">Systemless OTA Flashing uses android.os.UpdateEngine via the Shizuku shell to install zip payloads to your inactive slot.\n\nDANGER: Flashing an incompatible payload WILL result in a hard brick or bootloop. Are you sure you want to enable this feature?</string>
     <string name="ota_flash_danger_confirm">I Understand, Enable</string>
 
     <!-- SU path preset picker dialog -->
@@ -1919,7 +1943,6 @@
     <string name="help_status_bar_governor_plus_detail">Grants privileged access to the status bar and Quick Settings panel via the system statusbar service. Apps and automations can collapse or expand the notification shade, lock expansion to prevent user access, click individual QS tiles, and read or rewrite the full tile list — all without requiring the device to be unlocked or user gestures.</string>
     <string name="settings_package_governor_plus_summary">Grant or revoke runtime permissions without prompts, silently install APKs, debloat system apps per-user, and suspend/restore apps with full data preservation — all via privileged shell access.</string>
     <string name="help_package_governor_plus_title">Package Governor</string>
-    <string name="help_package_governor_plus_detail">Exposes privileged package management operations available to the ADB/shell process: runtime permission grant/revoke (pm grant/revoke), user-scoped system app uninstall (pm uninstall --user 0) and restore (pm install-existing), data-safe app suspension (pm suspend/unsuspend), and silent APK install with automatic permission grants. These are genuine root-class capabilities that work on any device running Shizuku over ADB without needing actual root access.</string>
     <string name="settings_display_tuner_plus_summary">Override display resolution and DPI — the same as adb shell wm size/density — so apps and automation can adjust screen layout without requiring ADB access themselves.</string>
     <string name="help_display_tuner_plus_title">Display Tuner</string>
     <string name="help_display_tuner_plus_detail">Provides privileged display configuration via the wm shell tool: override resolution (wm size) and density (wm density) on the fly, read current and physical values, and reset overrides to device defaults. Useful for fixing app layout issues, forcing a specific aspect ratio for screen recording, desktop mode tweaks, and accessibility scaling — historically a root-only capability now available through the ADB shell process.</string>
@@ -1959,7 +1982,6 @@
     <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">Package Identity</string>
     <string name="package_identity_info_title">About Package Name Randomization</string>
-    <string name="package_identity_info_detail">MDM and enterprise root-detection systems often scan for known package names (af.shizuku.manager). True package name randomization — like Shevery uses — requires reinstalling the app with a different applicationId baked into the APK at build time. The manager cannot rename itself while it is running.\n\nRoadmap: a future \"Build-Your-Own\" CI workflow will let you generate a custom-named APK. Until then, this setting only stores a display label. For MDM bypass today, use Stealth Mode to remove the launcher icon.</string>
     <string name="settings_package_identity_current">Current package: %1$s</string>
     <string name="settings_package_identity_roadmap">Full runtime rename requires a custom build — see issue #469</string>
 
@@ -2098,7 +2120,6 @@
     <string name="stability_tips_dialog_title">Keep Shizuku Active</string>
     <string name="stability_tips_dialog_message">Shizuku is not running. Select recommended settings to enable for background stability and auto-recovery:</string>
     <string name="stability_tips_apply_selected">Enable Selected</string>
-    <string name="stability_tips_all_enabled_message">All recommended background keep-alive settings are already enabled. If Shizuku still deactivates, check Service Doctor for OEM-specific battery restrictions or phantom process killer limits.</string>
     <string name="home_status_diagnostics_tips">Keep-Alive Tips</string>
     <string name="diagnostics_warning_watchdog_disabled">Watchdog is disabled. Tap to enable auto-restart when Shizuku service stops.</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">Wireless auto-reconnect is disabled. Tap to reconnect automatically on Wi-Fi.</string>
@@ -2217,9 +2238,7 @@
     <string name="recommendation_usb_tcp_enable">Enable TCP Mode (Port 5555)</string>
     <string name="home_adb_dialog_tcp_toggle">Keep alive after unplugging USB (enable TCP mode)</string>
     <string name="tip_tcp_mode_desc">Keep ADB listening on port 5555 so Shizuku+ can reconnect and start without Wi-Fi or mDNS discovery</string>
-    <string name="tip_device_hardening_desc">Apply privileged OS optimizations to prevent phantom process kills and background freezes</string>
     <string name="diagnostics_warning_tcp_mode_disabled">TCP Mode (port 5555) is disabled. Tap to enable instant Wireless ADB reconnection without Wi-Fi.</string>
-    <string name="diagnostics_warning_device_hardening_disabled">Device Hardening is disabled. Tap to protect Shizuku+ from background process kills.</string>
     <string name="diagnostics_tcp_mode_enabled_toast">TCP Mode (port 5555) enabled. It applies the next time Shizuku+ starts.</string>
     <string name="settings_reset_recommendations_title">Reset dismissed recommendations</string>
     <string name="settings_reset_recommendations_summary">Restore all dismissed adaptive tips and diagnostic warnings</string>
@@ -2267,8 +2286,8 @@
     <string name="settings_adaptive_recommendations_summary">Show contextual setup and stability recommendations when relevant</string>
     <string name="settings_adb_loopback_probe_title">Automatic loopback port probing</string>
     <string name="settings_adb_loopback_probe_summary">Probe local loopback ports (5555, custom TCP, last port) before waiting for mDNS discovery</string>
-    <string name="settings_root_to_adb_fallback_title">Automatic Root-to-Wireless-ADB fallback</string>
-    <string name="settings_root_to_adb_fallback_summary">Fall back to Wireless ADB automatically if root startup fails on boot or from the Quick Settings tile</string>
+    <string name="settings_root_to_adb_fallback_title">Fallback if the preferred method fails</string>
+    <string name="settings_root_to_adb_fallback_summary">If a start by root fails, try wireless debugging once and say so in a notification. Off: only report the failure.</string>
     <string name="settings_show_app_descriptions">Show app descriptions</string>
     <string name="settings_show_app_descriptions_summary">Display curated capability descriptions under known apps in the Apps list</string>
     <string name="settings_app_details_mode_summary">Curated descriptions under known apps in the Apps list, optionally with hints about Plus features an app can use</string>
@@ -2324,11 +2343,32 @@
     <string name="settings_keystore_fallback_in_development">In development: saves your choice, but nothing uses it yet. Planned: keep the ADB key in a software keystore when the hardware one fails</string>
     <string name="settings_offer_crash_report_title">Offer crash report after a crash</string>
     <string name="settings_offer_crash_report_summary">On builds without automatic crash reporting, ask on the next launch whether to send a report of the last crash</string>
-    <string name="nav_customizer_cd_drag">Drag to reorder</string>
+    <string name="nav_customizer_reorder_hint">Press and hold a tab, then drag to reorder. Swipe it sideways to remove.</string>
+    <string name="nav_customizer_cd_move_start">Move to start</string>
+    <string name="nav_customizer_cd_move_end">Move to end</string>
+    <string name="nav_edit_position">Position %1$d of %2$d</string>
+    <string name="nav_edit_position_center">Position %1$d of %2$d, center</string>
+    <string name="nav_edit_moved_announce">%1$s, position %2$d of %3$d</string>
+    <string name="nav_edit_min_tabs">The bar needs at least 2 tabs</string>
+    <string name="nav_edit_cd_remove_tab">Remove %1$s</string>
     <string name="nav_customizer_cd_move_up">Move up</string>
     <string name="nav_customizer_cd_move_down">Move down</string>
     <string name="nav_customizer_cd_remove">Remove tab</string>
     <string name="nav_customizer_cd_add">Add tab</string>
+    <string name="nav_edit_labels">Labels</string>
+    <string name="nav_edit_presets">Presets</string>
+    <string name="nav_edit_undo">Undo</string>
+    <string name="nav_edit_reset">Reset</string>
+    <string name="nav_edit_removed">%1$s removed</string>
+    <string name="nav_edit_added">%1$s added</string>
+    <string name="nav_edit_replaced">%1$s replaced %2$s</string>
+    <string name="nav_edit_preset_applied">Preset applied</string>
+    <string name="nav_edit_reset_done">Navigation bar reset</string>
+    <string name="nav_edit_replace_prompt">Replace which tab with %1$s?</string>
+    <string name="nav_edit_replace_action">Replace %1$s</string>
+    <string name="nav_edit_cd_replace_with">Replace a tab with %1$s</string>
+    <string name="settings_floating_nav_customize_title">Customize navigation bar</string>
+    <string name="settings_floating_nav_customize_summary">Tabs, labels and bar style</string>
     <string name="nav_tab_move_left">Move left</string>
     <string name="nav_tab_move_right">Move right</string>
     <string name="nav_tab_shortcuts_action">Shortcuts</string>
@@ -2402,4 +2442,217 @@
     <string name="settings_layout_hidden_section">Hidden settings</string>
     <string name="settings_layout_hidden_badge">Hidden (tap to restore)</string>
     <string name="cd_settings_more">More options</string>
+
+    <!-- Modules & Plugins Hub -->
+    <string name="settings_experimental_category_featured">New &amp; Featured</string>
+    <string name="settings_experimental_modules_plugins_title">Modules &amp; Plugins</string>
+    <string name="settings_experimental_modules_plugins_summary">Enable the Modules &amp; Plugins hub across Settings, navigation bar, and Home screen</string>
+    <string name="settings_plugins_title">Modules &amp; Plugins</string>
+    <string name="settings_plugins_summary">Optional plugins, built-in modules, and placement</string>
+    <string name="nav_plugins">Plugins</string>
+    <string name="nav_tab_plugins_desc">Modules &amp; Plugins</string>
+    <string name="home_plugins_title">Modules &amp; Plugins</string>
+    <string name="home_plugins_summary">Manage optional plugins and built-in modules</string>
+    <string name="home_plugins_summary_active">%1$d plugin(s) installed</string>
+    <string name="plugins_category_optional">Optional plugins</string>
+    <string name="plugins_category_builtin">Built-in modules</string>
+    <string name="plugins_category_placement">Visibility &amp; placement</string>
+    <string name="plugins_placement_settings_title">Show in top-level Settings</string>
+    <string name="plugins_placement_settings_summary">Display Modules &amp; Plugins directly on the main Settings page</string>
+    <string name="plugins_placement_navbar_title">Show in navigation bar</string>
+    <string name="plugins_placement_navbar_summary">Add a Plugins tab to the floating navigation bar</string>
+    <string name="plugins_placement_navbar_full">Navigation bar already has 5 tabs. Remove one in Navigation Customizer first.</string>
+    <string name="plugins_placement_home_title">Show Home screen card</string>
+    <string name="plugins_placement_home_summary">Pin a Modules &amp; Plugins shortcut card to the Home screen</string>
+    <string name="plugins_refresh_title">Update add-ons</string>
+
+    <!-- Sentry Crash Reporting Plugin -->
+    <string name="sentry_plugin_title">Sentry Crash Reporting</string>
+    <string name="sentry_plugin_status_not_installed">Not installed — zero trackers in base app. Tap to set up.</string>
+    <string name="sentry_plugin_status_disabled">Installed (paused) — tap to enable or adjust toggles</string>
+    <string name="sentry_plugin_status_active">Active — tap to adjust privacy &amp; diagnostic toggles</string>
+    <string name="sentry_plugin_error_no_address">No address to send reports to, or today\'s limit is reached. Test builds have no address; you can set one under Developer tools.</string>
+    <string name="sentry_plugin_status_quota">Daily quota reached — tap for details</string>
+    <string name="sentry_plugin_status_error">Load failed — tap to reinstall or inspect</string>
+    <string name="sentry_plugin_setup_category">Get crash reporting</string>
+    <string name="sentry_plugin_setup_info_title">Why Sentry is a separate plugin</string>
+    <string name="sentry_plugin_setup_info_summary">Shizuku+ ships with zero tracking SDKs in the base APK. Installing this signed .spp module stores it read-only inside app-private storage (no extra app in your app list) and only sends scrubbed crash diagnostics you opt into.</string>
+    <string name="sentry_plugin_install_title">Download &amp; install</string>
+    <string name="sentry_plugin_install_summary">Gets the add-on made for this version from GitHub and turns crash reports on</string>
+    <string name="sentry_plugin_master_title">Enable Sentry crash reporting</string>
+    <string name="sentry_plugin_master_summary">Send scrubbed crash reports to help fix Shizuku+ bugs</string>
+    <string name="sentry_plugin_category_toggles">Privacy &amp; diagnostic toggles</string>
+    <string name="sentry_plugin_non_fatal_title">Include non-fatal errors</string>
+    <string name="sentry_plugin_non_fatal_summary">Report handled errors and error logs in addition to uncaught crashes</string>
+    <string name="sentry_plugin_sessions_title">Session tracking (crash-free rate)</string>
+    <string name="sentry_plugin_sessions_summary">Off by default. Pings Sentry on launch to measure crash-free sessions even without a crash</string>
+    <string name="sentry_plugin_breadcrumbs_title">Navigation &amp; action breadcrumbs</string>
+    <string name="sentry_plugin_breadcrumbs_summary">Attach scrubbed recent steps leading up to a crash</string>
+    <string name="sentry_plugin_anr_title">ANR detection</string>
+    <string name="sentry_plugin_anr_summary">Report Application Not Responding freezes lasting over 10 seconds</string>
+    <string name="sentry_plugin_device_tags_title">Device &amp; OEM diagnostic tags</string>
+    <string name="sentry_plugin_device_tags_summary">Include manufacturer, ROM version (OneUI/HyperOS/ColorOS), root, and Shizuku state</string>
+    <string name="sentry_plugin_wifi_only_title">Upload on unmetered networks only</string>
+    <string name="sentry_plugin_wifi_only_summary">Only send crash reports when connected to Wi-Fi or an unmetered network</string>
+    <string name="sentry_plugin_category_dev">Developer tools</string>
+    <string name="sentry_plugin_custom_dsn_title">Custom Sentry DSN</string>
+    <string name="sentry_plugin_custom_dsn_summary_default">Using official Shizuku+ DSN (tap to override for self-hosted Sentry)</string>
+    <string name="sentry_plugin_custom_dsn_hint">https://key@sentry.example.com/1</string>
+    <string name="sentry_plugin_test_event_title">Send test event</string>
+    <string name="sentry_plugin_test_event_summary">Verify plugin wiring by sending a single scrubbed diagnostic event</string>
+    <string name="sentry_plugin_test_event_sent">Test event sent: %1$s</string>
+    <string name="sentry_plugin_test_event_failed">Could not send test event (plugin inactive or offline)</string>
+    <string name="sentry_plugin_inspect_payload_title">Inspect last scrubbed payload</string>
+    <string name="sentry_plugin_inspect_payload_summary">Preview the exact scrubbed event fields from the most recent report</string>
+    <string name="sentry_plugin_inspect_payload_empty">No events have been captured in this session yet.</string>
+    <string name="sentry_plugin_reset_quota_title">Reset daily quota &amp; dedup cache</string>
+    <string name="sentry_plugin_reset_quota_summary">Clear the local rate-limit counter for testing</string>
+    <string name="sentry_plugin_reset_quota_done">Daily quota &amp; dedup cache cleared</string>
+    <string name="sentry_plugin_uninstall_title">Remove Sentry plugin</string>
+    <string name="sentry_plugin_uninstall_summary">Deletes the .spp bundle from app storage and disables Sentry</string>
+    <string name="sentry_plugin_uninstall_confirm">Delete the Sentry plugin bundle and disable crash reporting?</string>
+    <string name="sentry_plugin_uninstalled">Sentry plugin removed</string>
+
+    <!-- Onboarding privacy / Sentry plugin choice -->
+    <string name="onboarding_privacy_crash_title">Crash reporting (Optional plugin)</string>
+    <string name="onboarding_privacy_crash_summary">Shizuku+ ships with zero trackers. Keep it 100%% local, or install the optional Sentry plugin anytime in Modules &amp; Plugins or Developer Options.</string>
+    <string name="onboarding_privacy_local_only">Stay private (Local only)</string>
+    <string name="onboarding_privacy_install_plugin">Set up Sentry plugin</string>
+
+    <!-- Feature onboarding popup for the Plugin System (About / Dev Options) -->
+    <string name="about_crash_reporting_plugin_title">Crash reporting (Optional plugin)</string>
+    <string name="about_crash_reporting_plugin_summary_off">Off — zero trackers in base app. Tap to learn about the experimental plugin system.</string>
+    <string name="plugin_intro_dialog_title">Privacy-First Plugin System</string>
+    <string name="plugin_intro_dialog_message">Shizuku+ now ships with zero crash-reporting or tracking SDKs in the base APK for stronger privacy and clean tracker scans.\n\nIf you want to help diagnose bugs, Sentry crash reporting is available as an optional, Ed25519-signed plugin stored privately inside the app (no extra app in your app list) with granular privacy toggles.</string>
+    <string name="plugin_intro_dont_ask_again">Don\'t show this again</string>
+    <string name="plugin_intro_action_setup">Enable &amp; set up plugin</string>
+    <string name="plugin_intro_action_experimental">Experimental settings</string>
+    <string name="plugin_intro_action_stay_private">Stay private</string>
+    <!-- Adding an add-on -->
+    <string name="addon_from_file_title">Install from a file</string>
+    <string name="addon_from_file_summary">Pick an add-on .zip from a Shizuku+ release. Works offline</string>
+    <string name="addon_installing">Installing…</string>
+    <string name="addon_installed">%1$s installed</string>
+    <string name="addon_up_to_date">Add-ons are up to date</string>
+    <string name="addon_error_title">Couldn\'t add it</string>
+    <string name="addon_error_offline">Couldn\'t reach GitHub. Check your connection and try again, or install from a file.</string>
+    <string name="addon_error_not_published">There\'s no add-on to download for this version of Shizuku+ yet. If you have the file, you can install it from there.</string>
+    <string name="addon_error_server">GitHub answered with error %1$d. Try again later.</string>
+    <string name="addon_error_not_addon">That file isn\'t a Shizuku+ add-on. Pick the add-on .zip from the release page.</string>
+    <string name="addon_error_signature">This add-on isn\'t signed by Shizuku+ or was changed after signing, so it wasn\'t installed.</string>
+    <string name="addon_error_unknown">Shizuku+ doesn\'t support this add-on. Only its own add-ons can run inside the app.</string>
+    <string name="addon_error_no_key">This build of Shizuku+ can\'t check add-ons, so it can\'t install them.</string>
+    <string name="addon_error_needs_newer_app">This add-on needs Shizuku+ build r%1$d or newer. Update the app first.</string>
+    <string name="addon_error_older">You already have a newer version (%1$s).</string>
+    <string name="addon_error_no_picker">This phone has no file picker Shizuku+ can open.</string>
+    <string name="addon_error_not_running">It was installed but didn\'t start: %1$s</string>
+    <string name="addon_error_other">Something went wrong: %1$s</string>
+    <string name="module_state_on">On · %1$s</string>
+    <string name="module_state_off">Off · %1$s</string>
+    <!-- Built-in modules (Modules & Plugins hub) -->
+    <string name="module_moved_summary">Moved to Modules &amp; Plugins</string>
+    <string name="module_ai_core_title">AI Core</string>
+    <string name="module_ai_core_summary">AI Core, NPU acceleration and the continuity bridge</string>
+    <string name="module_ai_core_category">AI Core</string>
+    <string name="module_dhizuku_title">Dhizuku</string>
+    <string name="module_dhizuku_summary">Dhizuku mode, Device Owner setup and device-owner tools</string>
+    <string name="module_dhizuku_category">Dhizuku</string>
+    <string name="module_apk_scan_title">Virus scanning</string>
+    <string name="module_apk_scan_summary">Check apps that ask for access with a local scan, VirusTotal or Pithus</string>
+    <string name="module_apk_scan_category">Virus scanning</string>
+    <!-- Adaptive start card -->
+    <string name="home_start_title">Start Shizuku+</string>
+    <string name="home_start_summary">Recommended: %1$s.</string>
+    <string name="home_start_summary_none">No automatic way to start was found on this device. Start it from a computer.</string>
+    <string name="home_start_more_methods">Other ways to start</string>
+    <string name="home_start_using_computer">Using a computer?</string>
+    <string name="home_start_with">Start with %1$s</string>
+    <string name="home_restart_with">Restart with %1$s</string>
+    <string name="start_method_root">Root</string>
+    <string name="start_method_wadb">Wireless debugging</string>
+    <string name="start_method_adb">Computer (ADB)</string>
+    <string name="start_method_root_unavailable">Root not detected</string>
+    <string name="start_method_wadb_unavailable">Needs Android 11 or newer</string>
+    <string name="start_method_unavailable_format">%1$s (%2$s)</string>
+    <string name="start_method_try_anyway_title">%1$s may not work here</string>
+    <string name="start_method_try_anyway_message">%1$s. Try it anyway?</string>
+    <string name="start_method_try_anyway_button">Try anyway</string>
+    <string name="settings_tinted_titles_title">Tinted setting names</string>
+    <string name="settings_tinted_titles_summary">Give setting names a light touch of your accent color.</string>
+    <string name="settings_combined_start_card_title">One start card</string>
+    <string name="settings_combined_start_card_summary">Home shows one Start card with the best way to start on this device, instead of separate cards for root, wireless debugging and computer.</string>
+    <string name="settings_show_unavailable_start_title">Show unavailable start methods</string>
+    <string name="settings_show_unavailable_start_summary">List start methods this device cannot use, greyed out with the reason, in the Start card menu. They still try after a confirmation.</string>
+    <string name="start_notice_unavailable_title">Shizuku+ was not started</string>
+    <string name="start_notice_unavailable_text">Your preferred way to start (%1$s) is not available right now, so nothing was started. Pick another in Settings, Behavior, Starting Shizuku+, or start it yourself.</string>
+    <string name="start_notice_computer_text">Your preferred way to start is a computer, which Shizuku+ cannot do by itself. Start it from your computer.</string>
+    <string name="start_notice_fallback_title">Trying another way to start</string>
+    <string name="start_notice_fallback_text">%1$s did not work, so Shizuku+ is trying %2$s once.</string>
+    <string name="settings_start_method_title">Preferred start method</string>
+    <string name="settings_start_method_summary_auto">Automatic, currently: %1$s</string>
+    <string name="settings_start_method_summary_auto_reason">Automatic, currently: %1$s (%2$s)</string>
+    <string name="settings_start_method_summary_auto_none">Automatic, currently: none available</string>
+    <string name="settings_start_method_summary_pinned">Always %1$s for auto-restart and boot</string>
+    <string name="settings_start_method_summary_pinned_unavailable">%1$s is not available now. You will get a notification instead of a different method.</string>
+    <string name="start_method_auto">Automatic</string>
+    <string name="start_method_root_unavailable_lower">root not detected</string>
+    <!-- A second copy of the app in a work, clone or Secure Folder profile -->
+    <string name="profile_copy_title">This is an extra copy</string>
+    <string name="profile_copy_summary">Shizuku+ in your main profile runs the service for every profile and decides its settings. Apps here can use it without this copy, so you can remove it.</string>
+    <string name="profile_copy_setting_locked">Set in Shizuku+ in your main profile</string>
+    <string name="profile_copy_remove">Remove</string>
+    <string name="profile_copies_found_title">Extra copies in other profiles</string>
+    <string name="profile_copies_found_tip"><b>Extra copies</b>: Shizuku+ is also installed in %1$s. Apps in those profiles work without it.</string>
+    <string name="profile_copies_remove_title">Remove extra copies?</string>
+    <string name="profile_copies_remove_message">Shizuku+ will be removed from %1$s. The app in this profile, its settings and the access you gave to apps stay as they are.</string>
+    <string name="profile_copies_removed">Extra copies removed</string>
+    <string name="profile_copies_remove_failed">Some copies could not be removed. You can uninstall them from the other profile.</string>
+    <!-- Script modules: ZIPs with scripts, the format Shevery and Nightzuku use -->
+    <string name="script_modules_title">Script modules</string>
+    <string name="script_modules_add_title">Add a script module</string>
+    <string name="script_modules_add_summary">Pick a module .zip made for Shizuku, Shevery or Nightzuku</string>
+    <string name="script_modules_checking">Checking the file…</string>
+    <string name="script_module_off">Off · %1$s</string>
+    <string name="script_module_byline">%1$s · by %2$s</string>
+    <string name="script_module_review_title">Install %1$s?</string>
+    <string name="script_module_update_title">Update %1$s?</string>
+    <string name="script_module_install">Install</string>
+    <string name="script_module_update">Update</string>
+    <string name="script_module_see_scripts">See scripts</string>
+    <string name="script_module_warning">Its scripts get full shell access, like a computer connected with USB debugging. They can read your files, change settings and remove apps, and Shizuku+ can\'t limit that. Only install it if you trust its author.\n\nNothing runs until you tap Run.</string>
+    <string name="script_module_review_same">This is the same as the version you have.</string>
+    <string name="script_module_review_older">This is older than the version you have (%1$s).</string>
+    <plurals name="script_module_review_changed">
+        <item quantity="one">%1$d file is different from the version you have (%2$s). See scripts shows what changed.</item>
+        <item quantity="other">%1$d files are different from the version you have (%2$s). See scripts shows what changed.</item>
+    </plurals>
+    <string name="script_module_file_new">New · %1$s</string>
+    <string name="script_module_file_changed">Changed · %1$s</string>
+    <string name="script_module_file_removed">Removed · %1$s</string>
+    <string name="script_module_file_binary">This file isn\'t text, so it can\'t be shown. It can still contain code.</string>
+    <string name="script_module_file_cut">This file is too long to show in full. Only its start is here.</string>
+    <string name="script_module_unsupported_title">Not supported yet</string>
+    <string name="script_module_unsupported_service">Shizuku+ can\'t run its background service yet.</string>
+    <string name="script_module_unsupported_web">Shizuku+ can\'t show its web page yet.</string>
+    <string name="script_module_enabled_title">Allow this module to run</string>
+    <string name="script_module_enabled_summary">Turn off to keep the module without being able to run it</string>
+    <string name="script_module_run_title">Run</string>
+    <string name="script_module_run_summary">Runs the module\'s action and shows what it prints</string>
+    <string name="script_module_run_none">This module has no action to run</string>
+    <string name="script_module_running">Running…</string>
+    <string name="script_module_stopped">Stopped.</string>
+    <string name="script_module_done">Finished.</string>
+    <string name="script_module_failed">Stopped with error %1$d.</string>
+    <string name="script_module_timed_out">Stopped after %1$d seconds, the longest a module may run.</string>
+    <string name="script_module_files_title">Files</string>
+    <string name="script_module_files_summary">Read what its scripts do</string>
+    <string name="script_module_remove_title">Remove</string>
+    <string name="script_module_remove_confirm">Remove %1$s?</string>
+    <string name="script_module_remove_message">This deletes the module and the files it keeps in its own folder. Changes it already made to your phone stay.</string>
+    <string name="script_module_error_not_zip">That file isn\'t a ZIP, or it\'s damaged.</string>
+    <string name="script_module_error_not_module">That ZIP isn\'t a script module: it has no module.prop file.</string>
+    <string name="script_module_error_nested">This ZIP holds the module inside a folder, like GitHub\'s source downloads do. Pick the module .zip from the project\'s Releases page.</string>
+    <string name="script_module_error_bad_prop">The module\'s module.prop file has no valid ID, so it can\'t be installed.</string>
+    <string name="script_module_error_unsafe">This ZIP has file paths that aren\'t safe to unpack, so it wasn\'t installed.</string>
+    <string name="script_module_error_too_big">This module is too big. The limit is 200 MB and 2048 files.</string>
 </resources>

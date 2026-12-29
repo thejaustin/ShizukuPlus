@@ -103,6 +103,11 @@ class ToggleAllViewHolder(
                 } else {
                     AuthorizationManager.revoke(pi.packageName, appInfo.uid)
                 }
+            } catch (e: SecurityException) {
+                // "is not manager": the running server belongs to another Shizuku install, so
+                // every remaining app would fail the same way (SHIZUKUPLUS-D0).
+                Timber.tag(TAG).w(e, "Server refused ${if (enabled) "grant" else "revoke"}; stopping")
+                return
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Failed to ${if (enabled) "grant" else "revoke"} permission for ${pi.packageName}")
             }

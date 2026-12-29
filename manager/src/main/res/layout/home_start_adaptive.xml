@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Card.Large">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@android:id/icon"
+            style="@style/CardIcon.Droplet"
+            android:duplicateParentState="true"
+            android:importantForAccessibility="no"
+            android:transitionName="icon_start"
+            android:src="@drawable/ic_server_start_24" />
+
+        <TextView
+            android:id="@android:id/title"
+            style="@style/CardTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/m3e_spacing_large"
+            android:layout_weight="1"
+            android:text="@string/home_start_title" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@android:id/text1"
+        style="@style/CardSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:text="@string/home_start_summary" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Stacked: side by side, the long "Restart with…" label squeezed the second button. -->
+        <com.google.android.material.button.MaterialSplitButton
+            android:id="@+id/split_start"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/split_start_run"
+                style="@style/Widget.Material3.SplitButton.LeadingButton.Filled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/home_root_button_start"
+                app:icon="@drawable/ic_server_start_24" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/split_start_menu"
+                style="@style/Widget.Material3.SplitButton.IconButton.Filled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:contentDescription="@string/home_start_more_methods"
+                app:icon="@drawable/m3_split_button_chevron_avd" />
+
+        </com.google.android.material.button.MaterialSplitButton>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/using_computer"
+            style="@style/CardButton"
+            android:text="@string/home_start_using_computer" />
+
+    </LinearLayout>
+
+</LinearLayout>

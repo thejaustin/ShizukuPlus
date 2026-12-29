@@ -171,8 +171,6 @@
     <string name="settings_use_system_color">Gebruik systeemthemakleur</string>
     <string name="settings_watchdog">Bewaker</string>
     <string name="settings_watchdog_summary">Shizuku automatisch opnieuw opstarten als het vastloopt</string>
-    <string name="settings_tcp_mode_summary">"Staat Shizuku toe om te herstarten zonder Wi-Fi.
-        (Shizuku moet sinds het herstarten al begonnen zijn)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"De TCP-poort zal onmiddellijk gesloten
         worden. Je hebt Wi-Fi nodig om de TCP-modus opnieuw in te schakelen. Doorgaan?"</string>
     <string name="settings_tcp_mode_closing_port">TCP-poort sluiten...</string>

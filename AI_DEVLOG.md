@@ -6,6 +6,196 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
+## Where we left off: 2026-12-29 07:20 (centred nav icons, #762 going out)
+
+- "Selected only" labels: unselected icons are now centred in the bar (`FloatingNavBar.placeIcon`, translation only, so bar height, label row and pill stay put). The raised row was our own #700 side effect; nobody asked for it, so there's no option for it.
+- r3800 on the SM-S948U: icons centred on Home and Settings, badge moves along. Empty and null `newProcess` commands from a real client get IllegalArgumentException and the server PID stays the same (`921f9d930`). 393 manager tests pass. Not tested: a reboot with a leftover port.
+- User approved 2026-12-29: push, mark the GitGuardian test key, merge #762 (merge commit), close #759 and #723, post the drafted PR comments, delete fully landed branches. #724, #722 and `feat/settings-scroll-memory` stay.
+- **Next, approved by the user 2026-12-29: rebuild the nav bar editor** (`settings/NavCustomizerSheet.kt`, 1337 lines; "overwhelming"). The bar is the editor, like Quick Settings tiles; everything fits one phone screen without scrolling:
+  - Large live bar at the top: drag icons in it to reorder, drag out to remove. The "Active tabs" list goes.
+  - "Tap to add" tray of icon + name below. Bar full: its icons wiggle, tap the one to swap out.
+  - Labels and Style as two small drop-downs. Undo and Reset stay in the header.
+  - Presets removed (Reset covers the default).
+  - Long-press menu with Move/Remove for TalkBack and keyboard. Keep the 2 to 5 tab limits, undo and announcements already in the sheet's state class.
+  - Check in all four bar styles, large text, landscape, light and dark. Also still to look at there: centred icons in Docked, Compact and Capsule (r3800 was checked only in the user's current style).
+- Unfinished #762 steps, if this chat ended early (check `gh pr view 762` first): CI green, then `gh pr merge 762 --merge --admin` (review rule bypassed as for #780); close #759 and #723; post the comments from `~/.local/share/shizukuplus-dev/reports/prs-to-close-2026-12-29.md` and add links there; delete landed branches; mark GitGuardian incident 44452898 as a test credential (needs the hidden screen: check `vscreen tasks` right before every tap). `lint-and-build` (the check master requires) is now a summary job in `pr-check.yml` that needs all the others.
+- After that: NPU status page plan, then the texts in step 4 below.
+
+## Where we left off: 2026-12-29 02:00 (truth audit, committed, not pushed)
+
+**Done**
+- #762 pushed (`e77eb444f`): all checks pass except GitGuardian (test key, step below).
+- #747, #754, #756, #761, #705, #688 answered and closed. Review file with the unposted #755 draft: `~/.local/share/shizukuplus-dev/reports/issues-closed-2026-12-29.md`.
+- USB mode warning was false for File transfer: adbd outlived two lock cycles, and the "drop" was the app update at 01:19:33. `UsbModeGuard` now needs a drop at a lock or unlock AND an adbd no older than the drop; otherwise no notice and no Service Doctor row. MIDI on the S24 was the real case.
+- Truth audit of texts against code, phone and sources: 43 texts replaced with `_v2` keys (old keys and their translations deleted). Worst: Network Governor called itself a firewall (it only limits metered background data), faked iptables, "hides from banking apps", Wallet repair listing steps it hadn't done.
+- Service Doctor: S22 tips (shown on every Samsung) removed; phantom limit is read and reported as Termux-only; Auto Blocker tips only when it isn't off; settings that can't be read (Xiaomi, Oppo, TCL) are reminders, not counted issues; local network check from Android 17 only.
+- NPU: findings in memory `shizukuplus-npu-android17.md`.
+
+**Not done, in order**
+1. Done 02:45: 387 manager tests, lint, spotless pass; r3793 installed. Service Doctor on SM-S948U (File transfer set, adbd 5 h old) shows no USB row, also after a forced server kill; phantom limit and Auto Blocker read OK. Committed, NOT pushed (ask first). Not tested on the phone: "Fix" for the phantom limit (it was already lifted; putting the cap back could kill Termux), the Xiaomi/Oppo/TCL rows, a server-stopped Service Doctor.
+   `VendorBatteryRestrictionTest` failed once in 24 tests, then passed 4 reruns: a late database update from `clear()` hides a new log line. The tests now wait for the line.
+2. GitGuardian: step 1e of the entry below. Checked 2026-12-29: one incident (44452898), the plugin TEST key; its public half differs from `PLUGIN_PUBLIC_KEY`, so it's safe to mark as a test credential. Not marked yet: another session was using the hidden screen (look first who is on it: `vscreen tasks`).
+   PRs: `c38cfa165` is pushed to #762. After it, committed and NOT pushed: the four fixes from #723 that never landed (`921f9d930`) and #781 (`64fafb46c`). They pass unit tests; not tried on the phone (needs an install and a service restart).
+   When #762 merges (as a merge commit, not squash, so contributor PRs show as merged): #736 #737 #738 #763 #772 #774 #775 #776 #781 are inside it. Close #759 by hand (already in master) and #723. Post the comments from `~/.local/share/shizukuplus-dev/reports/prs-to-close-2026-12-29.md` and add their links there. The user approved the comments, not the merge.
+   Keep #724 open: compare the nav bar icon height on the phone first. #729 idea left in `feat/settings-scroll-memory` (`011ac7bba`): restart an old server in the background, not only when Home opens.
+3. "Icon colours by meaning" done 2026-12-29 06:00: switch in Settings → Experimental → Look & motion (`icon_color_meaning`, off by default), overrides the Two-tone colour mode while on (`IconStyleHelper.currentColorMode()`), map in `utils/IconMeaning.kt`. New settings sections must be added there; `IconMeaningTest` fails otherwise. NOT pushed.
+   Also fixed: two-tone glyphs on Home cards were plain white in every colour mode (nearly invisible in the light theme), because ImageView pushed its cleared tint onto the new icon. The tick in "Switches match icon colour" is readable now.
+   Checked on the SM-S948U: Settings, Appearance and Home in dark, Appearance and Home in light, on/off twice, landscape opens, no crashes. Not checked: Standard and Outlined styles on the phone (unit test only), custom layouts from Rearrange Settings.
+   Next: plan the NPU status page (approved; findings in memory `shizukuplus-npu-android17.md`). #755 reply is posted.
+4. Not audited: onboarding, home cards, the bundled help pages, wiki, app database descriptions, `strings_*.xml` other than the main file.
+
+## Earlier: 2026-12-29 01:30 (API and app pushed; small fixes committed, push approved)
+
+**Do next, in this order**
+1. **Approved by the user on 2026-12-29, not done yet (they cleared the chat first):**
+   a. Push this branch to #762: `git push origin HEAD:feat/sentry-plugin-system` (fast-forward; no API change, no merge). Then watch CI; CodeQL should go
+      green. On `d8696c995` everything else passed, `smoke` and `consent` included. This OK covers this push only.
+   b. Reply to, then close these six. Read each thread first (images too), plain words, Claude badge at the end, in the reporter's language if not English:
+      - #747, #754, #756: empty posts. Kindly say there was nothing to act on and what to add (what happened, phone, version, log) to reopen. Not planned.
+      - #761: wireless debugging has its own auto-off switch (`44221feb7`), first in r3601. Completed.
+      - #705: dead Telegram links removed (`5b8a799ff`), first in r3453. Completed.
+      - #688: Activate now refuses while other users or profiles exist (`aff4c436e`), first in r3349. This was data loss: careful, no jokes; the user
+        already commented twice, so don't repeat or contradict them. Completed.
+      r3601 and later are pre-releases: say so. Check no release is described as stable if it isn't.
+   c. #755 (IMEI and location question) is NOT approved to post: draft the reply, show it to the user. Fact: unused location permission dropped in r3601
+      (`65f5b5462`); read `docs/PRIVACY.md` for identifiers.
+   d. Write `~/.local/share/shizukuplus-dev/reports/issues-closed-2026-12-29.md` for the user's manual review: per issue a link to the issue, a link to our
+      reply, the reply text, why it was closed, a link to the fix commit; #755's draft last. Send it with SendUserFile.
+   e. GitGuardian (#762 is red over the plugin test key): use `vscreen` in the phone's browser on dashboard.gitguardian.com. `vscreen guide` first. If it asks
+      for a login, `vscreen handoff out` and let the user sign in. Open the incident, check it really is the plugin TEST key (exempted in `.gitguardian.yaml`)
+      and not a real one, then mark only that one as a test credential. If it is anything else, stop and tell the user. Then re-run the check.
+   Still open: does the user want the "Meaningful" icon colours (`icon-colours.html`)? Ask; don't code before the answer.
+2. Done: Device Control rows are as tall as before (60 dp apart). The Icon Studio shadow row was only checked in code: its page needs "App icon & name"
+   on, which can swap the launcher icon. Found on the way: `setOnClickListener(null)` leaves a view clickable (`FloatingNavBar`, fixed).
+3. Issues: all 66 sorted in `~/.local/share/shizukuplus-dev/reports/issue-triage.md`. A second check says #761, #755, #705 and #688 can close (#755: answer
+   the reporter first); #777 and #729 only after release; read #773, #756, #754, #747 first. Nothing was posted. #764's log shows no lost service: ask the reporter.
+4. "Meaningful" icon colours: picture in the same folder (`icon-colours.html`); wait for the user's choice before coding.
+
+**Found by review, not fixed**
+- The Dhizuku relay (`DhizukuProvider.kt:204`) forwards calls to system services as Shizuku+ for apps the user allowed; an allowlist needs tests with real clients.
+- `ExternalStartActivity` and an extra on the home entry can start the service without the automation token (visible, can't stop or grant).
+- `SettingsActivity` opens any fragment named in an intent; an allowlist needs PluginsSettings, SentryPluginSettings and the three module fragments.
+- `uninstallForUser` can report a finished uninstall as failed after its 15 s wait. New API wrappers throw `SecurityException` when a feature is off.
+- Heavy commands may hold a binder thread for 15 minutes; several at once are not limited.
+- Not reviewed: `StorageAccessPolicy`, `Android17Compat`, both `*ProviderProxy` classes, `QUICKBOOT_POWERON` in `BootCompleteReceiver`.
+
+**Learned:** a command started through rish inherited every open file of the server, its instance lock too, so a `nohup` job blocked every later server start
+("Another shizuku_plus_server is already running"). Phone test: `reports/rishtest.sh`. `scripts/dev/crash-receiver.py` is ready; the real add-on hasn't been tried with it.
+
+## Earlier: 2026-12-28 late night (branch `feat/whats-new-labels`, pushed to #762)
+
+**Do next, in this order**
+1. Ask, then push: API (`b4ea9b1`) first, then the app. CI on `ff1cb8306` is green except the secret scanners, which flag the plugin
+   test key (exempted in `.gitleaksignore` and `.gitguardian.yaml`; the GitGuardian app check may need a click in its dashboard).
+   "consent" failed once and passed on a rerun of the same APK: emulator, not our code.
+2. README status note: branch `docs/readme-status` (`~/wt/readme-status`), waits for "post the readme". An .md-only merge makes no release.
+3. The user is reviewing r3773 or newer and will send notes. Least checked: light theme, update popup, script modules, Dhizuku user
+   services, crash reporting page with Developer options off, release (R8) smoke test.
+4. Order the user agreed to: local crash receiver on the phone for tests (custom DSN at 127.0.0.1; cleartext allowed for loopback in test
+   builds only), then a "Meaningful" icon colour mode (experimental, off; show a side-by-side picture first; today's hue is
+   `hashCode() % HUE_SLOTS` in `IconStyleHelper`), then zizmor and actionlint.
+5. Issues: sort all ~66 into fix, answer, close; show the user before posting. PRs: eight are already inside #762 (#736 #737 #738 #763 #772
+   #774 #775 #776); #759 is in as `8682e6f4c` (same change), so close it by hand with thanks; #723 and #724 are the user's own and not in; the rest are Dependabot, #702
+   Crowdin, #722 djbclark (asked to split; larger parts were promised for after stable, the user may want them sooner).
+6. CodeRabbit: the GitHub app skips PRs over 300 files. The CLI is signed in (3 reviews an hour):
+   `coderabbit review --agent --committed --base-commit <sha> -c .coderabbit.yaml`. Server and add-on install code are not reviewed yet.
+
+**Known, not fixed:** a command started through `rish` keeps running when its terminal is killed (`timeout 8 rish -c 'sleep 77'` leaves the
+sleep under the server). `RishService`/`RishHost` never watch their client; `RemoteProcessHolder` does. Older than this branch.
+
+**Done and proven on the phone**
+- What's New: labels, month headings, "Try it" (opens the setting, unfolds its group, Back returns to What's New).
+- Settings was blank after a background kill (detach and attach in one transaction cancel out). Root page and About both come back.
+- Links to a setting never scrolled to it since `1f9979f5b`: they looked in the wrapper adapter. Use `preferenceAdapter`.
+
+- Memory: ten rounds of Settings, What's New and Apps keep 1 activity and flat Java memory. `ShizukuRemoteProcess` kept every
+  command's handle for good (death recipients 14 to 32 in nine rounds); now level at 2.
+
+**How to test "Try it":** no published release has a tag yet. Open What's New, open another app, write notes with
+`<!--try: key-->` to `cache/whats_new_releases.json` through `run-as`, kill the process, return.
+**Trap:** `gw.sh` and `devctl run` take the same lock; one inside the other waits forever.
+
+## Earlier: 2026-12-28 night (branch `next/2026-12-api`, app NOT pushed, API pushed)
+
+**Do next, in this order**
+1. Look at What's New on the phone and send the user a picture: the build is installed and the screen opens without a crash, but the
+   phone was hot and vscreen saved no pictures, so only the test drawings were checked (`manager/build/reports/whats-new/`).
+2. Memory check: open and close Settings, What's New, Apps about 10 times each; activities and PSS must not keep growing.
+3. All manager and server tests plus `scripts/dev/ci-local.sh --quick` on the final code (last full pass was before the What's New
+   redesign; the redesign has only had the changelog tests).
+4. Push to #762 (`feat/sentry-plugin-system`, fast-forward) and rewrite its description: it only talks about the Sentry plugin.
+   The user's rule: push app changes once finished and tested; only a push or merge to master starts a release. Ask before merging.
+   API PR #27 merges first.
+5. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`: 49 commits since r3607, 59 issues since r2551),
+   the 88 Android Lint errors in code scanning, README and docs rewrite (notice above the title, two comparison pages), CI safety
+   (zizmor, actionlint).
+
+**Waiting for the user's answer:** try CodeRabbit's command-line version (no GitHub write access; `.coderabbit.yaml` is written, not
+committed)? And What's New ideas: a "Try it" button that opens the setting, month headings (both proposed as the next small PR),
+pictures for visual changes, "fixes for you".
+
+**Done and proven on the phone**
+- #729 both ways: a current service is left alone, build 3754 was replaced by 3765 when Home opened. The first update from r3607
+  can only offer a Restart button, because r3607 can't answer. The "Shizuku.exit failed" warning then is harmless.
+- Separate start cards by default; the single card and tinted names switch on and off; scroll position kept. Both are off again.
+
+**Not checked yet:** update popup on the phone, light theme, script modules (`/sdcard/Download/addon-test`), #777, Dhizuku user service.
+
+**Notes**
+- The r3607 copy (`af.shizuku.plus.old3607`) is switched off with `pm disable-user`; it restarts itself and spoils tests otherwise.
+- `gradle.properties` configuration cache: timing test written (`$TMPDIR/bench.sh`) but never finished.
+- After a fixed build is out: reply to #777 #773 #771 #769 #768 #767 #765 #764 (show the user first). Commit 011ac7bb (background
+  restart) is not on this branch. Sentry 8W and BY have no fix yet.
+
+## Earlier: 2026-12-27 (branch `next/2026-12-api`, nothing pushed)
+
+One branch for the next release: server/API work, contributor PRs #736 #737 #738 #763 #772 #774 #775 #776,
+#777, Dhizuku user services (off until allowed per app), sister-fork hardening, signed crash reporting
+add-on, VirusTotal scan, faster CI, grouped release notes with a "Next" button, translation relabelling,
+newest libraries, Kotlin 2.5.0, KSP 2.3.16, AGP 9.7.0-alpha01, Gradle 9.9.4 (configuration cache fails on it).
+
+- **Tested:** r3747 minified release build, release-signed, installed over r3671 on the phone. Add-on installs from
+  a file, starts and captures a scrubbed test event; a tampered file and a random zip are refused with the right
+  reason; a missing download is explained. 344 manager tests passed for it; 229 server tests passed earlier on this AGP.
+- **Never run:** the new GitHub workflows, incl. the one-file add-on they attach to releases. #777, the Dhizuku user
+  service demo and the release notes screen haven't been tried on the phone beyond opening the latter.
+- Helpers in `~/.local/share/shizukuplus-dev`: `release-check.sh <log>` (minified build + add-on link check),
+  `make-addon.sh <dir>` (signs test add-ons). `signing.properties` here is an ignored symlink to the release key;
+  the SIGNING_PROPERTIES env var does not reach the Gradle daemon on this phone.
+- After a Kotlin or library update, regenerate `manager/proguard-plugin-host.pro`; Kotlin 2.5 needed two more keeps.
+
+Next, in order:
+1. **Script modules: finish the phone test.** The build with everything below is installed (2026-12-27 02:08, still named r3749;
+   353 manager and 229 server tests pass). The section and the file picker open; nothing after picking a file is confirmed. Try from
+   Plugins > Add a script module, folder Download/addon-test: `addon-good.zip` (must be refused with a reason), `module-v1.zip`
+   (review, install, run: prints user, folder, counts to 5), `module-v2.zip` (update shows what changed; counts to 60, so use it for
+   Stop), switch off, remove. Delete that test folder after.
+   Already checked on VScreen: Home cards and title scroll together and come back without a gap, the Start card buttons fit, setting
+   titles are tinted, icons coloured, PLUS rounded. Not checked: Home with Design themes off, Home edit mode, light theme, icons
+   after coming back to the Plugins page. Installing restarts the service and drops the hidden screen: check no other chat uses it.
+2. **Script modules (owner said yes 2026-12-27, #675).** Slice 1 (install from file, run action.sh) is written, see step 1; service.sh, webui and the scoped broker are not. Format: Shevery's `docs/adb-modules-api.md` (Apache-2.0),
+   also used by Nightzuku and Shizuku-Next modules: ZIP with `module.prop` at the root, `action.sh`, `service.sh`,
+   optional `webui/`; env MODDIR, MODPATH, SHIZUKU_MODULE_ID/MODE/TRUSTED/BACKGROUND; files copied to a shell-owned
+   folder under /data/local/tmp per run; 120 s timeout, 64 KB output, 2048 entries, 200 MB. Real ones to test with:
+   Lolovonito/volskip-shizuku-module, kabukabu-a11y/hyperos-fcm. Build on `ScriptSnippetManager` /
+   `ShizukuProcessUtils`. Controls and the scoped tier are in `docs/MODULE_MARKETPLACE_DESIGN.md`; a plain script is
+   full shell, so the screen must say so, service.sh stays off by default, and updates show a diff.
+   Suggested order: install from file + run action.sh, then service.sh, then webui, then the scoped broker.
+3. **Settings are hard to understand from their names (owner, 2026-12-27).** 225 rows, 3 live previews. Idea to put
+   to the owner: an info button on a row opening a sheet with a small moving picture, a plain explanation and an
+   example; plus plainer titles for the jargon (Ghosting/Mocking rows, Package governor, Storage bridge,
+   Auto-Approval Bridge, Binder Shield, Window hierarchy crawler). Check the code for what each really does first.
+4. Phone: #777, Dhizuku user service demo, release notes. Then ask for root for the root-only parts.
+5. Push the api branch `feat/plus-api-2026-12` first, then update #762 with this branch; close/credit #759 and #737
+   (comments need the owner's OK). Owner's rule: nothing is pushed before it ran on the phone.
+6. Later: outdated translations, rish on headless-user devices, stop cancelling a late ADB start, expedited
+   user-requested starts, capped command output, portable profile tool, toggle consolidation.
+
+Open decision: task thumbnails work without the personal data option; gating them could break apps.
+Dhizuku's relay to system services still runs as our uid, like Dhizuku's own.
+
+---
+
 ## Open Backlog (unfinished / planned)
 
 Items carried forward from previous sessions that have not yet been committed.
@@ -1966,6 +2156,77 @@ coordinator_root fix (carried to Apr 23).
 - **Android 17 `stopTcp`**: `AdbStarter.stopTcp()` now skips its `ADB_ENABLED == 0` early-return on `SDK_INT >= 37`, where Android 17 redacts `ADB_ENABLED` to `0`.
 - **Release & changelog prep**: filled missing `CHANGELOG.md` entries since `13.7.0.r3511` (`#741` tar restore vetting, `#743` per-call sub-binder checks, palette styles & onboarding colours, top-bar stop / quick-move Undo / layout-editor hide setting) and added `--paginate` to `app.yml`'s `PREV_STABLE` lookup so future stable releases still find `v13.6.0.r2551` past page 1 (>100 prereleases).
 
+## 2026-12-17 — Sentry fixes, where we left off
+- Wiki master ae455ca pushed; `next-release` (70c4bbe) held for release.
+- a7c4ce16 + 38f046bd + 8a66a7c8 (unpushed): compat hub treats vendor `Failure [-NN]`, EXIT:137 and DeadObject as expected with a generic toast (SHIZUKUPLUS-9N); Pie server uses GET_SIGNATURES, and the user-service token / restore staging name no longer need SecureRandom (SHIZUKUPLUS-C2, also seen on 8.1 with `javacrypto not found`). API 416305e + 08dd8fc (/dev/urandom) on fix/process-holder-leak carry the token fallback. 61f7b42b adds CONFLICTING_PROVIDER as expected.
+- Push order when told: API fix/process-holder-leak (153d27a, 416305e, 08dd8fc) → feat/sentry-plugin-system → wiki next-release at release. Don't resolve Sentry issues without asking.
+- Untested on device: the C2 path can't reproduce on Android 16.
+
+## 2026-12-17 (cont'd) — more Sentry fixes + vscreen pass on r3634
+- 1d3bb396 (unpushed): D4 pairing accessibility ANR (scan moved off main via a conflated channel), BZ changelog dialog after state save, CZ AutomationService startForeground with no rules, D0 "allow all" SecurityException while another Shizuku owns the service.
+- Already covered: CB/CY and D3 earlier on this branch; CP/CG (server OOM) by API fix/process-holder-leak. Not looked at yet: CQ, CT, AK/AJ/AY/D1, AM/D2/B5.
+- ObtainiumPlus 5C: knock-on from 5D/5E, fixed by ec9e0bfac on feat/upstream-deps-m3e-2026-12; leave open for the next release.
+- vscreen on r3634 (partial): Home, Settings, About, the What's New → Feature Tour sequence (no crash, but it never hit the BZ state-saved path, so BZ is unverified) and the icon flag. Not tested: module screens/redirects, hardening children, shell accelerator grey-out, crash reporting redirect, start_on_boot, compat hub toasts. D4/CZ/D0 compile-only. D1 is r3303 (old build), not a regression. Found that toggling a recreate-flag in Experimental (icon set) dropped to the Settings root: FloatingNavBar set selectedItemId with the reselect listener still attached, which pops the back stack. Fixed by clearing that listener during programmatic selection.
+- Tip: the last rows of Experimental sit under the floating nav; scroll before tapping them in vscreen. The phone ran at devctl crit (heat) the whole session.
+
+### 2026-12-17 (late)
+- Tests: server 189/189 pass locally. Manager: 188 pass; the 54 failures (and database's 8) are all UnsatisfiedLinkError, the native libraries Robolectric/Conscrypt can't load on the phone. Full `spotlessCheck` passes after db56135a (formatting only).
+- d80a868a: the Plugins and Sentry plugin pages keep their scroll position when they rebuild (shared `keepingScrollPosition`). FakeAdbClientHandler refuses shell opens while the binder isn't received (SHIZUKUPLUS-CQ; events are from r3258, the fix is still worth having). Compile-only, not device-tested.
+- Audited settings for "a toggle must stay in place": the recreate paths share e957f4d2's fix; `highlight_key` is already consumed once; `themeVersion` only redraws the top bar. Personalization's recreate toggles are not device-checked.
+- CT (settings put pre-write NPE) is still open. The current code can't send it: the server Logger forwards only ERROR and the manager turns WARN into breadcrumbs, and r3511 had both. Likely a server process from an older build still running after the update (same theme as AF-1306). Not confirmed.
+- Not examined yet: AM/D2/B5 timeouts.
+- Design research direction recorded (One UI one-handed motion, Samsung/Google APK study, M3E fluid animations, shared setting-preview frame); to run as its own session before any more Plus Expressive picks.
+
+### 2026-12-18
+- fd28a7e6: SHIZUKUPLUS-AM/B5/D2 are one exception, `TimeoutException` from `Starter.waitForBinder` (20 s, no binder). The start screen already shows a retry dialog, so the handler now logs it with Timber.w instead of sending it to Sentry. Still hitting r3511 (AM, 21 events / 13 users), so not fixed by f68034b9. Root cause unknown: every event is `shizuku_state: disconnected`, low-RAM Samsung and moto devices. spotlessCheck and the manager compile pass; not device-tested.
+- Design research done (values only, nothing copied from Samsung or Google apps): notes in ~/design-research/{samsung,m3e}/FINDINGS.md, outside the repo. The Plus Expressive page now has a motion lab (today vs Samsung-exact / M3E / Softer / Snappier / Bouncy / Reduced) and a choice board. Waiting on the user's picks before implementing.
+
+## 2026-12-18 — blank settings page after recreate, nav label nodes
+- Blank page (SettingsActivity.onContainerCreated): after recreate the FragmentManager restores the sub-page in onCreate, before the Compose AndroidView container (R.id.fragment_container) exists. A restored fragment with a missing container still builds its view, just with no parent, so `existing.view == null` (the #551 guard) was false and nothing re-attached it. Guard is now `view == null || view.parent == null`, which runs the existing detach/attach. Back stack and saved scroll state untouched.
+- Nav a11y (FloatingNavBar.installTabA11y): the inner label TextViews were a second node with the tab's text and bounds that can drift (seen at bar centre); they are now importantForAccessibility=no and the tab's contentDescription is set to its title. Root cause of the drift not reproduced offline; this removes the duplicate node.
+- Untested on device (compile + spotless only). No JVM test: needs Robolectric.
+
+## 2026-12-18 — floating nav: label fit, stretchy pill, tab slide (#700)
+- Root cause of "Service Doctor" cut off: FloatingNavBar.layoutBar gives each of the 5 capsule slots about 63dp (330dp cap, 6dp padding) while the 12sp label is about 80dp, and MDC item labels only ellipsize inside their slot. 6517850e only fixed the vertical (descender) clipping.
+- Fix: fitLabels shrinks one shared label size to 10sp at most (NavIndicatorMath.fitTextSize), single line, same text appearance active and inactive. "selected" label mode is now LABELED plus an alpha fade, so the icon row and bar height never move. If 1.3x font scale still overflows at 10sp it ellipsizes; a nav-only short title "Doctor" is the next step if wanted (not applied).
+- Nav feel ported from Obtainium+: NavPillView (stretchy pill, lead easeOutCubic, trail Interval 0.22-1.0, from screen coordinates so RTL needs no case), 480 ms icon bounce, 300 ms shared-axis X page slide (floating_nav_* anims, 8%p, duration from integers_nav.xml, direction flipped in RTL). Animation scale <= 0 skips the window animation, pill glide and bounce. lastSelected is tracked in FloatingNavBar so warm switches (no intent extra) glide too. 5cb71d2a a11y untouched.
+- JVM test NavIndicatorMathTest (8 cases). Compile + spotless only for the UI; untested on device.
+
+## 2026-12-18 — nav editing redesign, phase 1 (docs/NAV_EDITING_DESIGN.md)
+- NavCustomizerSheet: pinned live preview + Labels/Style connected button groups (same pref keys, preview updates live), header Undo/Reset, in-sheet Compose snackbar Undo (dialog would cover SnackbarHelper), replace-when-full ("Replace which tab with X?" banner, wiggling preview tabs, tappable rows, TalkBack "Replace <tab>" custom actions, 48dp targets, back/outside-tap cancels). Logic is in the pure NavEditState reducer (min 2 / max 5, 10-deep undo; only Reset restores style+labels) with NavEditStateTest (18 cases, pass).
+- Settings: Style/Tabs/Labels rows collapsed into one "Customize navigation bar" row (key floating_nav_tabs kept, so backup/search keep working); enable switch and autohide stay. Summary keeps "tabs, labels and bar style" for search.
+- Home: Restore default is immediate + Undo snackbar; hide/unhide card gets Undo (HomeAdapter snapshot/restore).
+- Not touched: FloatingNavBar.kt / page transitions (other agent). Popup "Customize" calls NavCustomizerSheet.show, same sheet. Compile + spotless + JVM tests only; untested on device. BackHandler inside the BottomSheetDialogFragment is the thing to check first.
+## 2026-12-20 — navbar editor follow-up
+- The editor now supports long-press reorder, swipe-to-remove, explicit move-to-start/end controls and accessible position announcements. The matching `NavEditState` tests cover moves, bounds, pending replacement, and undo.
+- `:manager:compileShizukuplusDebugKotlin` and `NavEditStateTest` passed (22 tests, zero failures/errors); `:manager:spotlessApply` completed. The same branch contains the full-height active-pill fix from `a9e2a26c` and the narrowest-slot label sizing follow-up.
+- VScreen remains unverified after the prior background-screen handoff moved the app onto the main display.
+
+## 2026-12-20 — adaptive startup handoff
+- `feat/adaptive-start` contains the sticky launch-mode fix and the single adaptive Home start card (`b5890e43`, `05b76f66`), plus local settings/receiver changes for Automatic or pinned methods, fallback notice, and developer visibility controls.
+- Verification: `:manager:compileShizukuplusDebugKotlin` passed; `StartPlannerTest` reported 16 tests, zero failures/errors. A debug APK installed successfully. VScreen displayed the adaptive card, but its runtime reported that the app moved from the virtual screen to the phone's main display; stop further UI checks until this is safe to retry.
+- Rooted-server-as-shell-UID is not exposed; it needs reliable `su` UID switching and verification on Magisk and KernelSU. Prompt-memory unification and Home/nav duplicate-card suggestions (spec E/F) remain unimplemented and need a coordinated follow-up.
+
+## 2026-12-20 — floating navbar full-height regression
+- The adaptive-start branch lacked the `NavPillView.onMeasure` fix from integration commit `a9e2a26c`; because the pill is a `MATCH_PARENT` child of a wrap-content BlurView, its default measurement could stretch the whole bar to the available screen height. Forward-ported that measurement fix and the corresponding indicator sizing.
+- `FloatingNavBar.fitLabels` now measures against the narrowest actual tab slot so the long Service Doctor title is not sized only for the wider selected tab.
+- `:manager:compileShizukuplusDebugKotlin` passed with one worker. No APK install or device UI check yet.
+
+### 2026-12-18 (cont'd) — design themes, phase 1 (branch feat/expressive-plus)
+- bee87d35: Experimental → "Design themes" gate (off by default). When on, Appearance replaces the Springy motion switch with Design theme (Standard / Expressive / Expressive+ / One UI), Feel (Default / Softer / Snappier / Bouncy) and a one-handed header height slider (25–50 %, default 36). Springs live in `DesignMotion.kt` (Compose `MotionScheme`) and `ThemeOverlay.Motion.*` (MDC); DesignMotionTest keeps them in step. Gate off or an old backup: the old boolean decides, and the picker seeds from it on first show. Animations off still wins.
+- 3b319218: the motion preview used the old Expressive/Standard pick, so it ignored the new themes; it now uses `composeScheme` and labels the theme (+ Feel).
+- vscreen on r3642 (built over the installed app): gate toggles in place; rows show/hide; "Expressive+" fits; summaries and preview label update live without scrolling; gate off restores the old switch. User's settings put back (gate off, Expressive). Frame capture is too coarse to judge spring shape: the feel of each theme still needs a human look.
+- The build script couldn't restart the server (it runs as root, pid 10149); the manager-side change didn't need it.
+- Phase 2 started (153a095a): One-handed header motion row (SimpleMenu, Follow + 4 themes) wired to the header snap via `DesignMotion.headerSnap` (always damping 1, the offset is clamped; ~220/300/275/250 ms, Feel scales stiffness). Kept 0.5 cut-off (One UI 43% direction unproven), no fling thresholds. Gate off = old StiffnessMedium snap untouched (it still animates at 0 animation scale; gate on jumps). DesignMotionTest 20/20. Device r3646: row + live summary in place, short drag snaps open, long drag snaps shut, no crash; user's prefs restored (gate off, follow).
+- Still next: fluid controls behind sub-toggles, shared preview frame, One UI big-title fade/parallax. The Google design study hasn't been rerun yet; the header work didn't depend on it.
+- Follow-up commit: the 420dp header cap now applies only with the gate on (gate off keeps 360dp); DesignMotionTest checks composeScheme output, 15/15. The header height slider was not looked at on the phone.
+- Unpushed. Push order when told: API fix/process-holder-leak → feat/sentry-plugin-system → feat/expressive-plus → wiki next-release.
+- One UI big-title behaviour for the one-handed header (Design themes gate on only): the big title keeps its expanded layout and fades out by 55% collapse while drifting up at 0.5x (graphicsLayer alpha/translationY, no relayout); a separate small toolbar title fades in over the last 25%. Animations off: no drift, just the crossfade. Gate off keeps the old morphing title (the title content moved into `HomeHeaderTitle`, same code). Fraction maths in `utils/HeaderCollapse.kt`, `HeaderCollapseTest` 5/5, DesignMotionTest 20/20, spotlessCheck passes. Values only, nothing copied from Samsung.
+- Untested on device: how it looks mid-drag, the snap-after-release overlap of the two titles, Drop-in badge on the small title, edit mode, big/small title end padding vs action icons. To see it: Settings > Experimental > Design themes on, then Appearance > one-handed header (or One UI home style), scroll Home slowly.
+
+## 2026-12-20 — replayable settings previews
+- Added a shared preview frame with replay on user tap or style change. Motion and Wavy Progress compare real Material components; Home's large-title fade remains in this branch.
+- `:manager:spotlessApply` and `:manager:compileShizukuplusDebugKotlin` passed. No device check yet.
 ## 2026-12-23 — prerelease cut, multi-agent handoff, stable decisions
 - **Prerelease branch** `fix/prerelease-2026-12-23`, PR #770.
   - Cherry-picks from `fix/sentry-2026-12-15`:

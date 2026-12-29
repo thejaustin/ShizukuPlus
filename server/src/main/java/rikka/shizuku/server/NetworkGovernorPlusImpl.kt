@@ -22,6 +22,11 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
 
     companion object {
         private const val TAG = "NetworkGovernorPlus"
+        // NetworkPolicyManager.POLICY_REJECT_METERED_BACKGROUND. Bit 4 is the opposite
+        // (ALLOW_METERED_BACKGROUND, the user's "unrestricted data" switch), so it is left alone.
+        private const val POLICY_REJECT_METERED_BACKGROUND = 1
+
+        internal fun isRestrictedPolicy(policy: Int) = policy and POLICY_REJECT_METERED_BACKGROUND != 0
     }
 
     override fun setPrivateDns(mode: String?, hostname: String?): Boolean {
@@ -50,11 +55,11 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
             val provider = ActivityManagerApis.getContentProviderExternal("settings", userId, null, "com.android.shell")
             if (provider != null) {
                 if (mode != null) {
-                    val extras = Bundle().apply { putString("value", mode) }
+                    val extras = Bundle().apply { putString("value", mode); putInt("_user", userId) }
                     IContentProviderUtils.callCompat(provider, null, "settings", "PUT_global", "private_dns_mode", extras)
                 }
                 if (sanitizedHostname != null) {
-                    val extras = Bundle().apply { putString("value", sanitizedHostname) }
+                    val extras = Bundle().apply { putString("value", sanitizedHostname); putInt("_user", userId) }
                     IContentProviderUtils.callCompat(provider, null, "settings", "PUT_global", "private_dns_specifier", extras)
                 }
                 return true
@@ -78,14 +83,10 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
                 ?: return false
             val uid = ai.uid
 
-            // Policy 1: REJECT_METERED_BACKGROUND
-            // Policy 4: REJECT_ALL (Android 10+)
-            val policy = if (restricted) {
-                if (android.os.Build.VERSION.SDK_INT >= 29) 4 else 1
-            } else 0
-            
-            val method = service.javaClass.getMethod("setUidPolicy", Int::class.java, Int::class.java)
-            method.invoke(service, uid, policy)
+            // add/remove rather than set, so the other policy bits of this uid survive.
+            val name = if (restricted) "addUidPolicy" else "removeUidPolicy"
+            val method = service.javaClass.getMethod(name, Int::class.java, Int::class.java)
+            method.invoke(service, uid, POLICY_REJECT_METERED_BACKGROUND)
             true
         } catch (_: Exception) {
             false
@@ -106,8 +107,7 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
             val uid = ai.uid
 
             val method = service.javaClass.getMethod("getUidPolicy", Int::class.java)
-            val policy = method.invoke(service, uid) as Int
-            policy != 0
+            isRestrictedPolicy(method.invoke(service, uid) as Int)
         } catch (_: Exception) {
             false
         }

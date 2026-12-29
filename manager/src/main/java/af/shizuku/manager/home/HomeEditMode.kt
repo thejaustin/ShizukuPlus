@@ -137,7 +137,8 @@ object HomeEditMode {
         if (!isActive) {
             isActive = true
             enteredAt = android.os.SystemClock.uptimeMillis()
-            io.sentry.Sentry.addBreadcrumb("HomeEditMode: enter()")
+            af.shizuku.telemetry.Telemetry
+                .addBreadcrumb("HomeEditMode: enter()")
             notifyChanged()
         }
     }

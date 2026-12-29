@@ -2,7 +2,6 @@
 <resources>
     <!-- To translators: you can leave your here -->
     <string name="translation_contributors">thejaustin</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">익스프레시브 아이콘 모양</string>
     <string name="settings_expressive_shapes_summary">아이콘에 비대칭 잎과 물방울 모양을 사용합니다</string>
@@ -227,7 +226,6 @@
     <string name="settings_use_system_color">시스템 테마 색상 사용</string>
     <string name="settings_watchdog">워치독</string>
     <string name="settings_watchdog_summary">Shizuku가 충돌하면 자동으로 다시 시작</string>
-    <string name="settings_tcp_mode_summary">"Wi-Fi 없이 Shizuku를 다시 시작할 수 있습니다. (재부팅 후 한 번은 Shizuku가 시작되어 있어야 함)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP 포트가 즉시 닫힙니다. TCP 모드를 다시 켜려면 Wi-Fi가 필요합니다. 계속하시겠습니까?"</string>
     <string name="settings_tcp_mode_closing_port">TCP 포트를 닫는 중...</string>
     <string name="settings_restart_dialog_title">다시 시작 필요</string>
@@ -272,7 +270,6 @@
     <string name="settings_shell_interceptor_summary">네이티브 API를 통해 셸 명령을 가속합니다. MacroDroid와 Tasker 작업의 성능을 향상시킵니다.</string>
     <string name="settings_avf_manager_summary">격리된 Microdroid 또는 Linux VM을 실행합니다. Hyperbox 및 Termux-VM과 함께 가상 환경을 관리합니다.</string>
     <string name="settings_storage_proxy">스토리지 브리지</string>
-    <string name="settings_storage_proxy_summary">/data/data/와 제한된 경로에 직접 액세스합니다. Neo Backup과 SD Maid에서 앱 데이터를 관리하는 데 사용됩니다.</string>
     <string name="settings_continuity_bridge_summary">기기 간에 앱 상태를 동기화하고 권한이 필요한 작업을 넘겨줍니다. 기기 간 자동화에 MacroDroid와 함께 동작합니다.</string>
     <string name="settings_ai_core_plus_summary">우선순위가 높은 NPU 및 화면 컨텍스트 API입니다. Gemini와 로컬 LLM에 권한 있는 화면 인식을 제공합니다.</string>
     <string name="settings_window_manager_plus">윈도우 튜너</string>
@@ -291,7 +288,6 @@
     <string name="help_avf_manager_title">AVF 관리자 정보</string>
     <string name="help_avf_manager_detail">Android Virtualization Framework(AVF) 관리자를 사용하면 격리된 Linux 또는 Microdroid 가상 머신을 실행할 수 있습니다. 지원되는 하드웨어(Snapdragon 8 Gen 1+, Tensor G2+)에서는 VirtIO-GPU 지원을 통한 하드웨어 가속 가상화로 데스크톱 Linux 환경이나 격리된 보안 작업을 실행할 수 있습니다.</string>
     <string name="help_storage_proxy_title">스토리지 브리지 정보</string>
-    <string name="help_storage_proxy_detail">스토리지 브리지는 /data/data/(앱 데이터) 및 /data/app/(APK 파일)과 같은 제한된 파일 시스템 경로에 인증된 고속 액세스를 제공합니다. 이를 통해 Neo Backup 같은 백업 도구가 전체 루트 액세스 없이 동작할 수 있으며, Shizuku의 권한 모델을 통해 보안이 유지됩니다.</string>
     <string name="help_continuity_bridge_title">멀티 기기 연속성 정보</string>
     <string name="help_continuity_bridge_detail">연속성 브리지를 사용하면 같은 네트워크에 있는 Shizuku+ 기기 간에 작업을 넘겨주고 클립보드/앱 상태를 동기화할 수 있습니다. Android 17 Handoff API(가능한 경우 백포트)를 활용해 휴대폰과 태블릿 간 자동화 작업을 원활하게 전환할 수 있습니다.</string>
     <string name="help_ai_core_plus_title">인텔리전스 브리지 정보</string>
@@ -581,7 +577,6 @@
     <string name="changelog_title">새로운 기능</string>
     <string name="changelog_close">닫기</string>
     <string name="aicore_plus_label">AICore+ 자동화 브리지</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ 기능에 필요합니다. AI 기반 자동화를 위한 권한 있는 UI 계층 덤프 및 물리적 입력 시뮬레이션을 제공합니다. 비밀번호나 개인 데이터를 관찰하지 않습니다.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">모두 지우기</string>
     <string name="action_continue">계속</string>

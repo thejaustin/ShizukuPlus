@@ -23,7 +23,7 @@ Claude file is the most fleshed-out — start there if your guide is sparse.
    Debug builds skip Sentry symbol upload and are fine for fast iteration.
 3. **Do not edit `key.jks`, `signing.properties`, or files matching
    `secrets*`** — they are signing material.
-4. **CI is GitHub Actions**, single workflow at `.github/workflows/app.yml`.
+4. **CI is GitHub Actions**: builds in `.github/workflows/app.yml`, PR checks in `pr-check.yml`.
    Inspect it before assuming how a build works.
 5. **Use `scripts/dev/*`** for common commands instead of re-deriving from
    `build.gradle` each session.
@@ -32,7 +32,7 @@ Claude file is the most fleshed-out — start there if your guide is sparse.
 
 ## Project quick-ref
 
-- **Entry activity:** `MainActivity` (NOT `HomeActivity` — that's abstract)
+- **Entry activity:** `MainActivity` (NOT `HomeActivity`, its base class)
 - **Settings keys:** `manager/src/main/java/af/shizuku/manager/ShizukuSettings.java` inner class `Keys`
 - **Preference XML:** `manager/src/main/res/xml/settings_*.xml`
 - **Theme:** `Theme.Material3Expressive.*` — use M3 components, not AppCompat

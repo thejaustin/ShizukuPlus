@@ -166,8 +166,6 @@
     <string name="settings_use_system_color">ใช้สีของธีมระบบ</string>
     <string name="settings_watchdog">สุนัขเฝ้าบ้าน</string>
     <string name="settings_watchdog_summary">รีสตาร์ทชิซูกุโดยอัตโนมัติหากเกิดการขัดข้อง</string>
-    <string name="settings_tcp_mode_summary">"ช่วยให้ชิซึกุสามารถรีสตาร์ทได้โดยไม่ต้องใช้ Wi-Fi
-        (ชิซึกุต้องเริ่มใหม่ครั้งหนึ่งหลังจากรีบูต)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"พอร์ต TCP จะถูกปิดทันที คุณจะต้องใช้ Wi-Fi
         เพื่อเปิดใช้งานโหมด TCP อีกครั้ง ดำเนินการต่อหรือไม่?"</string>
     <string name="settings_tcp_mode_closing_port">กำลังปิดพอร์ต TCP...</string>

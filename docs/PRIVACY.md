@@ -6,7 +6,7 @@ ShizukuPlus is a fork of Shizuku, and a lot of it was written with AI tools (see
 
 | What | When | Where it goes |
 |---|---|---|
-| Crash reports | Only after you say yes to the first-run prompt or turn on **Settings → Advanced → Crash reporting**. Off until then. | Sentry |
+| Crash reports | Only after you install the optional Sentry plugin (Modules & Plugins) and turn crash reporting on. The app itself contains no Sentry or other tracking SDK. Off until then. | Sentry |
 | Update check | When you check for updates, when you open the app if **Automatic updates** is on, and every 6 or 12 hours or once a day only if you pick that in **Check for updates in the background** (default: only when you open the app) | GitHub (`api.github.com`, `github.com`) |
 | App compatibility list | Periodic download of a public JSON file | GitHub (`raw.githubusercontent.com`) |
 | App safety check | Only if you turn on **VirusTotal check** or **Pithus check** and add your own API key. When an app asks for Shizuku+ access, the SHA-256 hash of its APK is looked up. The APK itself is never uploaded. | VirusTotal (`virustotal.com`), Pithus (`beta.pithus.org`) |
@@ -15,7 +15,7 @@ ShizukuPlus is a fork of Shizuku, and a lot of it was written with AI tools (see
 Nothing else is sent anywhere. There are no analytics or ads, and no account.
 
 ### Crash reports
-When crash reporting is on, Sentry also counts app sessions, for a crash-free rate. A report has the error, the app version, your Android version and device model, and recent app log lines. Before anything is sent:
+Crash reporting lives in a separate, signed Sentry plugin that you download from Modules & Plugins; the app checks its signature before loading it and keeps it read-only in app-private storage. Without it, nothing is sent. Session tracking (a crash-free rate) is its own switch in the plugin and is off by default. A report has the error, the app version, your Android version and device model, and recent app log lines. Before anything is sent:
 - IP addresses, Wi-Fi network names, emails and similar are stripped from log lines ([`TelemetryScrubber`](../manager/src/main/java/af/shizuku/manager/utils/TelemetryScrubber.kt)).
 - Warnings from the Shizuku+ service have other apps' commands, package names and file paths removed.
 - No screenshots, no view hierarchy, and no default personal info (`isSendDefaultPii = false`). See [`ShizukuApplication.kt`](../manager/src/main/java/af/shizuku/manager/ShizukuApplication.kt).

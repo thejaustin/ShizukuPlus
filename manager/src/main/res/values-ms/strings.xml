@@ -173,8 +173,6 @@
     <string name="settings_use_system_color">Gunakan warna tema sistem</string>
     <string name="settings_watchdog">Pengawas</string>
     <string name="settings_watchdog_summary">Mulakan semula Shizuku secara automatik jika ia ranap</string>
-    <string name="settings_tcp_mode_summary">"Membenarkan Shizuku memulakan semula tanpa Wi-Fi.
-        (Shizuku mesti bermula sekali sejak but semula)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Port TCP akan ditutup serta-merta. Anda
         memerlukan Wi-Fi untuk menghidupkan mod TCP sekali lagi. Teruskan?"</string>
     <string name="settings_tcp_mode_closing_port">Menutup port TCP...</string>

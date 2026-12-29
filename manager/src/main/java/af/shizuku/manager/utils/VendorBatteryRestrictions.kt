@@ -110,7 +110,7 @@ object VendorBatteryRestrictions {
 
     private suspend fun runPass(context: Context) {
         val pkg = context.packageName
-        val hardening = ShizukuSettings.isDeviceHardeningEnabled()
+        val hardening = ShizukuSettings.isHardeningOwnBatteryEnabled()
 
         val findings = mutableListOf<Finding>()
         checkBackgroundActivity(pkg, hardening)?.let { findings += it }

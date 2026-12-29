@@ -5,18 +5,18 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.home.HomeActivity
 import af.shizuku.manager.utils.AppToast
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
-import io.sentry.SentryLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,6 +54,13 @@ class AdbPairingAccessibilityService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // Node lookups are binder calls into the app that owns the window; a busy Settings process can
+    // hold them for seconds (SHIZUKUPLUS-D4, getSource on HyperOS). Scans run here, one at a time,
+    // off the main thread, and only the newest event is kept while one is running.
+    private val scanDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val pendingEvents = Channel<AccessibilityEvent>(Channel.CONFLATED)
+
+    @Volatile
     private var pairingStarted = false
     private var connectedAt = 0L
 
@@ -63,10 +70,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
 
-        Sentry.addBreadcrumb(
-            Breadcrumb("ADB Pairing Accessibility Service connected").apply {
-                category = "adb.pairing"
-            },
+        Telemetry.addBreadcrumb(
+            message = "ADB Pairing Accessibility Service connected",
+            category = "adb.pairing",
         )
 
         val isTv = EnvironmentUtils.isTelevision()
@@ -94,6 +100,17 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         // No "monitoring" toast: the service can be switched on from outside Shizuku+, and the
         // pairing notification already says it is waiting for a code.
 
+        serviceScope.launch(scanDispatcher) {
+            for (event in pendingEvents) {
+                if (pairingStarted) break
+                val root =
+                    runCatching { event.source?.let { rootOf(it) } }.getOrNull()
+                        ?: rootInActiveWindow
+                        ?: continue
+                scan(root)
+            }
+        }
+
         connectedAt = SystemClock.elapsedRealtime()
         lastEventAt = connectedAt
         // Turn off when the user stops using Settings for a minute (or after five minutes at most),
@@ -105,17 +122,16 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                 // The dialog may show the code before mDNS resolves its port and then send no
                 // further events: look again once the port is known.
                 if (AdbPairingService.discoveredPairingPort > 0) {
-                    rootInActiveWindow?.let { scan(it) }
+                    withContext(scanDispatcher) { rootInActiveWindow?.let { scan(it) } }
                     if (pairingStarted) return@launch
                 }
                 val now = SystemClock.elapsedRealtime()
                 val idleTimeout = if (isTv) 180_000L else IDLE_TIMEOUT_MS
                 if (now - lastEventAt > idleTimeout || now - connectedAt > MAX_LIFETIME_MS) {
                     Timber.tag(TAG).w("Pairing discovery timed out")
-                    Sentry.addBreadcrumb(
-                        Breadcrumb("Pairing discovery timed out").apply {
-                            level = SentryLevel.WARNING
-                        },
+                    Telemetry.addBreadcrumb(
+                        message = "Pairing discovery timed out",
+                        level = TelemetryLevel.WARNING,
                     )
                     // No toast: by now the user has left Settings, so it would land on another app.
                     disableSelf()
@@ -130,9 +146,10 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         lastEventAt = SystemClock.elapsedRealtime()
 
         // Look at the whole window the event came from: the code and the IP:port are separate
-        // views of the same dialog, and both must come from it.
-        val root = event.source?.let { rootOf(it) } ?: rootInActiveWindow ?: return
-        scan(root)
+        // views of the same dialog, and both must come from it. The platform recycles the event
+        // after this returns, so the scan gets a copy.
+        @Suppress("DEPRECATION")
+        pendingEvents.trySend(AccessibilityEvent.obtain(event))
     }
 
     private fun scan(root: AccessibilityNodeInfo) {
@@ -164,10 +181,9 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         pairingStarted = true
         isPairing = true
         AdbPairingService.setState(AdbPairingService.Phase.PAIRING)
-        Sentry.addBreadcrumb(
-            Breadcrumb("Pairing code found on screen").apply {
-                category = "adb.pairing"
-            },
+        Telemetry.addBreadcrumb(
+            message = "Pairing code found on screen",
+            category = "adb.pairing",
         )
         pair(pairingPort, foundCode)
     }
@@ -186,7 +202,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                         AdbKey(PreferenceAdbKeyStore(ShizukuSettings.getPreferences()), "shizuku+")
                     } catch (e: Throwable) {
                         Timber.tag(TAG).e(e, "Failed to load AdbKey")
-                        Sentry.captureException(e)
+                        Telemetry.captureException(e)
                         toastMsg = getString(R.string.adb_error_key_store)
                         reason = AdbPairingService.Reason.KEY_STORE
                         return@launch
@@ -202,14 +218,13 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                             is ConnectException -> toastMsg = getString(R.string.cannot_connect_port)
                             is AdbInvalidPairingCodeException -> toastMsg = getString(R.string.paring_code_is_wrong)
                             is AdbKeyException -> toastMsg = getString(R.string.adb_error_key_store)
-                            else -> Sentry.captureException(it)
+                            else -> Telemetry.captureException(it)
                         }
                     }.onSuccess { paired ->
                         if (paired) {
-                            Sentry.addBreadcrumb(
-                                Breadcrumb("Pairing client succeeded").apply {
-                                    category = "adb.pairing"
-                                },
+                            Telemetry.addBreadcrumb(
+                                message = "Pairing client succeeded",
+                                category = "adb.pairing",
                             )
                             toastMsg = getString(R.string.notification_adb_pairing_succeed_title)
                             // The notification flow has nothing left to do.
@@ -235,11 +250,10 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                                 }
                             }
                         } else {
-                            Sentry.addBreadcrumb(
-                                Breadcrumb("Pairing client returned false").apply {
-                                    category = "adb.pairing"
-                                    level = SentryLevel.WARNING
-                                },
+                            Telemetry.addBreadcrumb(
+                                message = "Pairing client returned false",
+                                category = "adb.pairing",
+                                level = TelemetryLevel.WARNING,
                             )
                         }
                     }
@@ -279,8 +293,8 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         visit: (String) -> Boolean,
     ): Boolean {
         if (node == null || depth > 15) return false // bounded: some OEM trees are deep
-        // Also bounded in breadth: this runs on the main thread for every content change, and
-        // large Settings trees caused ANRs (SHIZUKUPLUS-C7). The pairing dialog is small.
+        // Also bounded in breadth: large Settings trees made scans slow (SHIZUKUPLUS-C7, ANRs
+        // while scans still ran on the main thread). The pairing dialog is small.
         if (--nodeBudget < 0) return false
         val text = node.text?.toString()
         if (!text.isNullOrEmpty() && visit(text)) return true

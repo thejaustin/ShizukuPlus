@@ -36,9 +36,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
@@ -331,19 +333,11 @@ class ServiceDoctorActivity : AppBarActivity() {
                     serviceScope.launch {
                         try {
                             if (Shizuku.pingBinder()) {
-                                val p =
-                                    Shizuku.newProcess(
-                                        arrayOf("device_config", "put", "activity_manager", "max_phantom_processes", "2147483647"),
-                                        null,
-                                        null,
-                                    )
-                                val exitCode = withContext(Dispatchers.IO) { p?.waitFor() }
-                                p?.destroy()
-                                if (exitCode == 0) {
-                                    Timber.i("Phantom process limit increased")
-                                }
+                                val lifted = withContext(Dispatchers.IO) { DeviceOptimizer.liftPhantomLimit() }
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(this@ServiceDoctorActivity, R.string.service_doctor_fix_phantom_attempted, Toast.LENGTH_SHORT).show()
+                                    val msg = if (lifted) R.string.service_doctor_fix_phantom_attempted_v2 else R.string.service_doctor_fix_blocked_generic
+                                    Toast.makeText(this@ServiceDoctorActivity, msg, Toast.LENGTH_SHORT).show()
+                                    runDiagnostics()
                                 }
                             } else {
                                 withContext(Dispatchers.Main) {
@@ -393,10 +387,13 @@ class ServiceDoctorActivity : AppBarActivity() {
         serviceScope.launch {
             val fixed =
                 try {
-                    withContext(Dispatchers.IO) { UsbModeGuard.fix(applicationContext) }
+                    // The fix can stop the service and then restarts it, so leaving this screen mustn't cut it short.
+                    withContext(Dispatchers.IO + NonCancellable) { UsbModeGuard.fix(applicationContext) }
                 } finally {
                     setBusy(false)
                 }
+            // The screen may be gone by now; its messages go with it.
+            ensureActive()
             if (fixed) {
                 Toast.makeText(this@ServiceDoctorActivity, R.string.doctor_fix_applied, Toast.LENGTH_SHORT).show()
             } else {
@@ -452,9 +449,9 @@ class ServiceDoctorActivity : AppBarActivity() {
                         null -> {}
                     }
                     when (result.integrity) {
-                        RootCompatHelper.WalletRefreshResult.CACHE_CLEARED_ROOT -> add(getString(R.string.doctor_fix_wallet_success))
-                        RootCompatHelper.WalletRefreshResult.WALLET_CLEARED_PROCESSES_KILLED -> add(getString(R.string.doctor_fix_wallet_success_adb_mode))
-                        RootCompatHelper.WalletRefreshResult.FORCE_STOPPED_ONLY -> add(getString(R.string.doctor_fix_wallet_success_no_shizuku))
+                        RootCompatHelper.WalletRefreshResult.CACHE_CLEARED_ROOT -> add(getString(R.string.doctor_fix_wallet_success_v2))
+                        RootCompatHelper.WalletRefreshResult.WALLET_CLEARED_PROCESSES_KILLED -> add(getString(R.string.doctor_fix_wallet_success_adb_mode_v2))
+                        RootCompatHelper.WalletRefreshResult.FORCE_STOPPED_ONLY -> add(getString(R.string.doctor_fix_wallet_success_no_shizuku_v2))
                         null -> {}
                     }
                     when (result.rcsRestarted) {
@@ -555,7 +552,7 @@ class ServiceDoctorActivity : AppBarActivity() {
 
             if (issueCount == 0) {
                 binding.summaryTitle.text = getString(R.string.doctor_summary_healthy_title)
-                binding.summarySubtitle.text = getString(R.string.doctor_summary_healthy_subtitle)
+                binding.summarySubtitle.text = getString(R.string.doctor_summary_healthy_subtitle_v2)
                 binding.summaryIcon.setImageResource(R.drawable.ic_server_ok_24)
                 binding.summaryIcon.imageTintList =
                     android.content.res.ColorStateList
@@ -570,7 +567,7 @@ class ServiceDoctorActivity : AppBarActivity() {
             }
 
             if (diag.tips.isEmpty()) {
-                tipsTextView.text = getString(R.string.doctor_system_well_configured)
+                tipsTextView.text = getString(R.string.doctor_system_well_configured_v2)
             } else {
                 tipsTextView.text = diag.tips.joinToString("\n\n")
             }

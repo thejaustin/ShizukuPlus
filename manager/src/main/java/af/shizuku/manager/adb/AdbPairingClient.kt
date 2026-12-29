@@ -1,11 +1,11 @@
 package af.shizuku.manager.adb
 
+import af.shizuku.telemetry.Telemetry
+import af.shizuku.telemetry.TelemetryLevel
 import android.net.ssl.SSLSockets
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.android.org.conscrypt.Conscrypt
-import io.sentry.Breadcrumb
-import io.sentry.Sentry
 import timber.log.Timber
 import java.io.Closeable
 import java.io.DataInputStream
@@ -199,11 +199,10 @@ class AdbPairingClient(
             Timber.tag(TAG).w("Pairing port out of range: $port")
             return false
         }
-        Sentry.addBreadcrumb(
-            Breadcrumb("ADB Pairing started").apply {
-                // No host or port: they identify the device's network.
-                category = "adb.pairing"
-            },
+        Telemetry.addBreadcrumb(
+            // No host or port: they identify the device's network.
+            message = "ADB Pairing started",
+            category = "adb.pairing",
         )
         try {
             setupTlsConnection()
@@ -211,11 +210,10 @@ class AdbPairingClient(
             state = State.ExchangingMsgs
 
             if (!doExchangeMsgs()) {
-                Sentry.addBreadcrumb(
-                    Breadcrumb("ADB Pairing failed at message exchange").apply {
-                        category = "adb.pairing"
-                        level = io.sentry.SentryLevel.ERROR
-                    },
+                Telemetry.addBreadcrumb(
+                    message = "ADB Pairing failed at message exchange",
+                    category = "adb.pairing",
+                    level = TelemetryLevel.ERROR,
                 )
                 state = State.Stopped
                 return false
@@ -224,25 +222,23 @@ class AdbPairingClient(
             state = State.ExchangingPeerInfo
 
             if (!doExchangePeerInfo()) {
-                Sentry.addBreadcrumb(
-                    Breadcrumb("ADB Pairing failed at peer info exchange").apply {
-                        category = "adb.pairing"
-                        level = io.sentry.SentryLevel.ERROR
-                    },
+                Telemetry.addBreadcrumb(
+                    message = "ADB Pairing failed at peer info exchange",
+                    category = "adb.pairing",
+                    level = TelemetryLevel.ERROR,
                 )
                 state = State.Stopped
                 return false
             }
 
-            Sentry.addBreadcrumb(Breadcrumb("ADB Pairing succeeded").apply { category = "adb.pairing" })
+            Telemetry.addBreadcrumb("ADB Pairing succeeded", category = "adb.pairing")
             state = State.Stopped
             return true
         } catch (e: Exception) {
-            Sentry.addBreadcrumb(
-                Breadcrumb("ADB Pairing error: ${e.message}").apply {
-                    category = "adb.pairing"
-                    level = io.sentry.SentryLevel.ERROR
-                },
+            Telemetry.addBreadcrumb(
+                message = "ADB Pairing error: ${e.message}",
+                category = "adb.pairing",
+                level = TelemetryLevel.ERROR,
             )
             if (e is AdbInvalidPairingCodeException) {
                 Timber.tag(TAG).w("Invalid pairing code entered")

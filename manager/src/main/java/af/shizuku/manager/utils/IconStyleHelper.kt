@@ -36,6 +36,9 @@ object IconStyleHelper {
         NONE("none"),
         UNIFORM("uniform"),
         PER_ICON("per_icon"),
+
+        /** Experimental, from its own switch and never stored as the mode. See [IconMeaning]. */
+        MEANING("meaning"),
         ;
 
         companion object {
@@ -49,7 +52,12 @@ object IconStyleHelper {
 
     fun current(): Style = Style.fromKey(ShizukuSettings.getIconStyle())
 
-    fun currentColorMode(): ColorMode = ColorMode.fromKey(ShizukuSettings.getIconColorMode())
+    fun currentColorMode(): ColorMode =
+        if (ShizukuSettings.isIconColorMeaningEnabled()) {
+            ColorMode.MEANING
+        } else {
+            ColorMode.fromKey(ShizukuSettings.getIconColorMode())
+        }
 
     fun applyToTree(
         context: Context,
@@ -91,8 +99,7 @@ object IconStyleHelper {
     ): Drawable {
         val mutable = original.mutate()
         return when (style) {
-            Style.STANDARD -> tinted(mutable, resolveColor(context, R.attr.colorPrimary))
-            Style.OUTLINED -> tinted(mutable, resolveColor(context, R.attr.colorOnSurfaceVariant))
+            Style.STANDARD, Style.OUTLINED -> tinted(mutable, glyphColor(context, style, colorMode, seedKey))
             Style.TWO_TONE -> {
                 val (bgColor, fgColor) = twoToneColors(context, colorMode, seedKey)
                 val bg = pillBackground(context, bgColor)
@@ -106,6 +113,18 @@ object IconStyleHelper {
             }
         }
     }
+
+    private fun glyphColor(
+        context: Context,
+        style: Style,
+        colorMode: ColorMode,
+        seedKey: String?,
+    ): Int =
+        when (style) {
+            Style.STANDARD -> resolveColor(context, R.attr.colorPrimary)
+            Style.OUTLINED -> resolveColor(context, R.attr.colorOnSurfaceVariant)
+            Style.TWO_TONE -> twoToneColors(context, colorMode, seedKey).second
+        }
 
     // The 12dp CardIcon/CardIcon.Droplet style used, so a plain Standard/Outlined vector still
     // renders at its native ~24dp size centered in the 48dp Home card icon slot.
@@ -165,6 +184,12 @@ object IconStyleHelper {
         val padding = if (style == Style.TWO_TONE) 0 else (CARD_ICON_PADDING_DP * context.resources.displayMetrics.density).toInt()
         imageView.setPadding(padding, padding, padding, padding)
         imageView.setImageDrawable(stylize(context, original, style, colorMode, seedKey, insetDp = CARD_ICON_PADDING_DP))
+        // An ImageView whose layout set a tint pushes its (now null) tint onto every new drawable,
+        // which wiped the glyph colour and left the vector's own white. Put it back, on the drawable
+        // the view holds: mutating a LayerDrawable clones its layers, so [original] isn't in it.
+        val shown = imageView.drawable
+        val glyph = if (style == Style.TWO_TONE) (shown as LayerDrawable).getDrawable(1) else shown
+        tinted(glyph, glyphColor(context, style, colorMode, seedKey))
     }
 
     /**
@@ -192,6 +217,7 @@ object IconStyleHelper {
                 resolveColor(context, R.attr.colorSurfaceVariant) to resolveColor(context, R.attr.colorOnSurfaceVariant)
             ColorMode.UNIFORM ->
                 resolveColor(context, R.attr.colorPrimaryContainer) to resolveColor(context, R.attr.colorOnPrimaryContainer)
+            ColorMode.MEANING -> IconMeaning.of(seedKey).colors(context)
             ColorMode.PER_ICON -> {
                 val primary = resolveColor(context, R.attr.colorPrimary)
                 if (primary != cachedPrimary) {

@@ -34,6 +34,8 @@ public class Android17Compat {
 
     private static final String TAG = "ShizukuAndroid17Compat";
     private static final int DEVICE_ID_DEFAULT = 0;
+    // VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT, for signatures that take the id as a String.
+    private static final String PERSISTENT_DEVICE_ID_DEFAULT = "default:0";
 
     private static volatile Object sPackageManager;
     private static volatile Method sGetPackageInfoMethod;
@@ -126,6 +128,10 @@ public class Android17Compat {
                     }
                 }
                 if (sCheckPermissionMethod != null) {
+                    // With a device id (Android 14+) the package name comes first.
+                    if (sCheckPermissionMethod.getParameterTypes().length == 4) {
+                        return (int) invokeMethod(pm, sCheckPermissionMethod, packageName, permissionName, userId);
+                    }
                     return (int) invokeMethod(pm, sCheckPermissionMethod, permissionName, packageName, userId);
                 }
             } catch (Throwable ex) {
@@ -144,17 +150,15 @@ public class Android17Compat {
                 if (sCheckPermissionUidMethod == null) {
                     synchronized (Android17Compat.class) {
                         if (sCheckPermissionUidMethod == null) {
-                            sCheckPermissionUidMethod = findMethod(pm, "checkPermission", String.class, int.class);
+                            sCheckPermissionUidMethod = findMethod(pm, "checkUidPermission", int.class, String.class);
                         }
                     }
                 }
                 if (sCheckPermissionUidMethod != null) {
-                    Class<?>[] paramTypes = sCheckPermissionUidMethod.getParameterTypes();
-                    if (paramTypes.length == 3 && paramTypes[1] == int.class && paramTypes[2] == int.class) {
-
-                        return (int) sCheckPermissionUidMethod.invoke(pm, permissionName, DEVICE_ID_DEFAULT, uid);
+                    if (sCheckPermissionUidMethod.getParameterTypes().length == 3) {
+                        return (int) sCheckPermissionUidMethod.invoke(pm, uid, permissionName, DEVICE_ID_DEFAULT);
                     }
-                    return (int) sCheckPermissionUidMethod.invoke(pm, permissionName, uid);
+                    return (int) sCheckPermissionUidMethod.invoke(pm, uid, permissionName);
                 }
             } catch (Throwable ex) {
                 Log.e(TAG, "Android 17 fallback for checkPermission(String, int) failed", ex);
@@ -176,11 +180,13 @@ public class Android17Compat {
                         }
                     }
                 }
-                if (sGrantRuntimePermissionMethod != null) {
-                    invokeMethod(pm, sGrantRuntimePermissionMethod, packageName, permissionName, userId);
+                if (sGrantRuntimePermissionMethod == null) {
+                    throw new IllegalStateException("no grantRuntimePermission on this Android");
                 }
-            } catch (Throwable ex) {
-                Log.e(TAG, "Android 17 fallback for grantRuntimePermission failed", ex);
+                invokeMethod(pm, sGrantRuntimePermissionMethod, packageName, permissionName, userId);
+            } catch (Exception ex) {
+                // Thrown on, or the caller would report a grant that never happened.
+                throw asCallerException("grantRuntimePermission", ex);
             }
         }
     }
@@ -198,18 +204,28 @@ public class Android17Compat {
                         }
                     }
                 }
-                if (sRevokeRuntimePermissionMethod != null) {
-                    Class<?>[] paramTypes = sRevokeRuntimePermissionMethod.getParameterTypes();
-                    if (paramTypes.length == 5 && paramTypes[4] == String.class) {
-                        sRevokeRuntimePermissionMethod.invoke(pm, packageName, permissionName, DEVICE_ID_DEFAULT, userId, "shizuku");
-                    } else {
-                        invokeMethod(pm, sRevokeRuntimePermissionMethod, packageName, permissionName, userId);
-                    }
+                if (sRevokeRuntimePermissionMethod == null) {
+                    throw new IllegalStateException("no revokeRuntimePermission on this Android");
                 }
-            } catch (Throwable ex) {
-                Log.e(TAG, "Android 17 fallback for revokeRuntimePermission failed", ex);
+                Class<?>[] paramTypes = sRevokeRuntimePermissionMethod.getParameterTypes();
+                if (paramTypes.length == 5 && paramTypes[4] == String.class) {
+                    Object deviceId = paramTypes[2] == String.class ? PERSISTENT_DEVICE_ID_DEFAULT : (Object) DEVICE_ID_DEFAULT;
+                    sRevokeRuntimePermissionMethod.invoke(pm, packageName, permissionName, deviceId, userId, "shizuku");
+                } else {
+                    invokeMethod(pm, sRevokeRuntimePermissionMethod, packageName, permissionName, userId);
+                }
+            } catch (Exception ex) {
+                throw asCallerException("revokeRuntimePermission", ex);
             }
         }
+    }
+
+    private static RuntimeException asCallerException(String method, Exception e) throws RemoteException {
+        Log.e(TAG, "Android 17 fallback for " + method + " failed", e);
+        Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ? e.getCause() : e;
+        if (cause instanceof RemoteException) throw (RemoteException) cause;
+        if (cause instanceof RuntimeException) return (RuntimeException) cause;
+        return new IllegalStateException(method + " failed", cause);
     }
 
     private static Method findMethod(Object obj, String name, Class<?>... prefixTypes) {
@@ -246,7 +262,7 @@ public class Android17Compat {
 
         if (paramTypes.length == prefixArgs.length + 1) {
             System.arraycopy(prefixArgs, 0, args, 0, prefixLen);
-            args[prefixLen] = DEVICE_ID_DEFAULT;
+            args[prefixLen] = paramTypes[prefixLen] == String.class ? PERSISTENT_DEVICE_ID_DEFAULT : (Object) DEVICE_ID_DEFAULT;
             args[prefixLen + 1] = userId;
             for (int i = prefixLen + 2; i < paramTypes.length; i++) {
                 if (paramTypes[i] == int.class) args[i] = 0;

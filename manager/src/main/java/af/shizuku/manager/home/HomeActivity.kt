@@ -124,6 +124,7 @@ open class HomeActivity :
             when (key) {
                 ShizukuSettings.Keys.KEY_ICON_STYLE,
                 ShizukuSettings.Keys.KEY_ICON_COLOR_MODE,
+                ShizukuSettings.Keys.KEY_ICON_COLOR_MEANING,
                 ShizukuSettings.Keys.KEY_SHAPE_STYLE,
                 ShizukuSettings.Keys.KEY_ROUNDED_EDGES,
                 ShizukuSettings.Keys.KEY_EXPRESSIVE_SHAPES,
@@ -270,7 +271,14 @@ open class HomeActivity :
 
     private fun maybeShowVersionSkewSnackbar() {
         if (versionSkewSnackbarShown) return
-        if (!ShizukuStateMachine.isServerVersionSkewed()) return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { ShizukuStateMachine.refreshServerBuild() }
+            if (!isFinishing && !isDestroyed) showVersionSkewSnackbar()
+        }
+    }
+
+    private fun showVersionSkewSnackbar() {
+        if (versionSkewSnackbarShown || !ShizukuStateMachine.isServerVersionSkewed()) return
         versionSkewSnackbarShown = true
         if (ShizukuStateMachine.serverRejectsManager) {
             // A server that doesn't accept this app as its manager refuses exit() too, so there's
@@ -285,7 +293,7 @@ open class HomeActivity :
             )
             return
         }
-        if (ShizukuSettings.isAutoRestartAfterUpdateEnabled()) {
+        if (ShizukuSettings.isAutoRestartAfterUpdateEnabled() && ShizukuStateMachine.mayRestartServerUnasked()) {
             restartStaleServer()
             SnackbarHelper.show(
                 this,
@@ -364,6 +372,9 @@ open class HomeActivity :
                 isExpressiveMotion =
                     af.shizuku.manager.ShizukuSettings
                         .isExpressiveMotionScheme(),
+                motionScheme =
+                    af.shizuku.manager.utils.DesignMotion
+                        .composeScheme(),
                 darkTheme = androidx.compose.foundation.isSystemInDarkTheme(),
                 isBlackNightTheme =
                     af.shizuku.manager.app.ThemeHelper
@@ -392,14 +403,17 @@ open class HomeActivity :
                     },
                     onDoneClick = { HomeEditMode.exit() },
                     onRestoreHomeCards = {
-                        MaterialAlertDialogBuilder(this)
-                            .setTitle(R.string.home_restore_default_dialog_title)
-                            .setMessage(R.string.home_restore_default_dialog_message)
-                            .setPositiveButton(R.string.empty_state_action_restore_home_cards) { _, _ ->
-                                adapter.restoreAllCards()
-                                SnackbarHelper.show(this, findViewById(android.R.id.content), getString(R.string.home_restore_default_success))
-                            }.setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                        // No confirm dialog: restore now, and Undo brings the old layout back.
+                        val before = adapter.snapshotCards()
+                        adapter.restoreAllCards()
+                        SnackbarHelper.show(
+                            this,
+                            findViewById(android.R.id.content),
+                            getString(R.string.home_restore_default_success),
+                            duration = Snackbar.LENGTH_LONG,
+                            actionText = getString(R.string.home_card_moved_undo),
+                            action = { adapter.restoreCards(before) },
+                        )
                     },
                     recyclerViewProvider = { ctx, paddingValues ->
                         val density = ctx.resources.displayMetrics.density
@@ -449,7 +463,7 @@ open class HomeActivity :
                     ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ADB &&
                     checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
                 ) {
-                    val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                    val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                     val discoveredPort = withState(homeModel) { s -> s.discoveredAdbPort }
                     val hasLivePort = sysPropPort in 1..65535 || discoveredPort in 1..65535
                     if (hasLivePort) {
@@ -460,7 +474,13 @@ open class HomeActivity :
 
                 adapter.updateData()
                 if (status.isRunning) {
-                    ShizukuSettings.setLastLaunchMode(if (status.uid == 0) ShizukuSettings.LaunchMethod.ROOT else ShizukuSettings.LaunchMethod.ADB)
+                    // Only fills in a launch mode nobody has recorded yet. An explicit start already
+                    // stored its own, and a server reached another way must not rewrite it.
+                    val stored = ShizukuSettings.getLastLaunchMode()
+                    val inferred =
+                        af.shizuku.manager.home.StartPlanner
+                            .modeAfterObserving(stored, running = true, uid = status.uid)
+                    if (inferred != stored) ShizukuSettings.setLastLaunchMode(inferred)
                 }
 
                 if (status.isRunning && previouslyRunning == false) {
@@ -638,6 +658,16 @@ open class HomeActivity :
             insets
         }
 
+        adapter.onCardVisibilityChanged = { hidden, undo ->
+            SnackbarHelper.show(
+                this,
+                findViewById(android.R.id.content) ?: window.decorView,
+                msg = getString(if (hidden) R.string.home_card_hidden else R.string.home_card_shown),
+                duration = Snackbar.LENGTH_LONG,
+                actionText = getString(R.string.home_card_moved_undo),
+                action = undo,
+            )
+        }
         // Brings back the hidden cards in their current order. Backup stays opt-in.
         adapter.onRestoreAllCards = {
             ShizukuSettings.setHiddenHomeCards(emptySet())
@@ -1156,12 +1186,37 @@ open class HomeActivity :
         }
     }
 
-    // Asked once, after onboarding, never during it: crash reports are only sent after a yes.
+    /** Once, for people who agreed to reports while the reporter was still part of the app. */
+    private fun tellCrashReportingMoved() {
+        com.google.android.material.dialog
+            .MaterialAlertDialogBuilder(this)
+            .setIcon(R.drawable.ic_bug_report_24)
+            .setTitle(R.string.crash_reporting_moved_title)
+            .setMessage(R.string.crash_reporting_moved_message)
+            .setNegativeButton(R.string.crash_reporting_moved_off) { _, _ ->
+                ShizukuSettings.setCrashReportingEnabled(false)
+            }.setPositiveButton(R.string.crash_reporting_moved_install) { _, _ ->
+                af.shizuku.manager.settings.SettingsActivity
+                    .openSentryPlugin(this)
+            }.setOnDismissListener { ShizukuSettings.setCrashReportingMovedTold() }
+            .show()
+    }
+
+    // Crash reporting is now an optional downloadable plugin chosen in onboarding or Modules & Plugins.
     private fun maybeAskCrashReporting(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) return
-        if (af.shizuku.manager.BuildConfig.SENTRY_DSN
-                .isEmpty()
+        // Nothing could be installed after a yes.
+        if (!af.shizuku.manager.plugin.PluginManager
+                .canInstallPlugins()
         ) {
+            return
+        }
+        if (ShizukuSettings.isCrashReportingEnabled() &&
+            !ShizukuSettings.isCrashReportingMovedTold() &&
+            !af.shizuku.manager.plugin.PluginManager
+                .isSentryPluginInstalled(this)
+        ) {
+            tellCrashReportingMoved()
             return
         }
         if (ShizukuSettings.isCrashReportingAsked() || !ShizukuSettings.isOnboardingSeen()) return
@@ -1174,7 +1229,9 @@ open class HomeActivity :
                 ShizukuSettings.setCrashReportingEnabled(false)
             }.setPositiveButton(R.string.crash_reporting_prompt_yes) { _, _ ->
                 ShizukuSettings.setCrashReportingEnabled(true)
-                (application as? af.shizuku.manager.ShizukuApplication)?.initializeSentryEarly()
+                ShizukuSettings.setCrashReportingMovedTold()
+                af.shizuku.manager.settings.SettingsActivity
+                    .openSentryPlugin(this)
             }.setCancelable(false)
             .show()
     }

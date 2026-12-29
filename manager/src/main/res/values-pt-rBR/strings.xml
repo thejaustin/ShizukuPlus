@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">Sem limite</string>
     <string name="server_clients_connected">%1$d aplicativos conectados</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Formas de Ícone Expressivas</string>
     <string name="settings_expressive_shapes_summary">Usar formas assimétricas de folha e gota para os ícones</string>
@@ -96,7 +95,6 @@
     <string name="doctor_check_accessibility">Serviço de acessibilidade para emparelhamento ADB</string>
     <string name="doctor_check_samsung_autoblocker">Bloqueador Automático Samsung</string>
     <string name="doctor_check_samsung_max_restrictions">Restrições máximas (One UI 8+)</string>
-    <string name="doctor_check_secondary_user">Usuário Secundário / Pasta Segura</string>
     <string name="doctor_check_phantom_process">Eliminador de Processos Fantasma</string>
     <string name="doctor_check_su_bridge_a16">SU Bridge (ADB Android 16+)</string>
     <string name="doctor_status_manual_check">Requer Verificação Manual</string>
@@ -106,18 +104,8 @@
     <string name="doctor_status_samsung_max_restrictions_on">Ativado (Deve estar DESATIVADO)</string>
     <string name="doctor_status_su_bridge_path_set">caminho exportado definido</string>
     <string name="doctor_status_su_bridge_no_path">Caminho exportado não configurado</string>
-    <string name="doctor_tip_oneui8_max_restrictions">One UI 8+: \'Restrições máximas\' no Auto Blocker desativa o ADB. Desative-o para usar o Shizuku.</string>
-    <string name="doctor_tip_su_bridge_a16">O Android 16+ restringe gravações em /data/local/tmp pelo shell ADB. Abra o Hub de Compatibilidade Root e toque em \"Exportar\" para definir um caminho do SU Bridge que funcione no seu dispositivo.</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>Bloqueador Automático Samsung</b>: Certifique-se de que esteja <b>DESATIVADO</b> ou que \"Restrições Máximas\" esteja desativado. Ele bloqueia silenciosamente comandos ADB no One UI 7/8+.</string>
     <string name="doctor_tip_oneui_connectivity"><b>Conectividade One UI 7/8</b>: Se o Pareamento sem Fio falhar, tente usar o modo de <b>Tela Dividida</b> com o Shizuku e as Opções do Desenvolvedor abertos simultaneamente.</string>
-    <string name="doctor_tip_s22_ultra"><b>Dica para o S22 Ultra</b>: Para um ADB consistente, disque `*#0808#` e selecione `MTP + ADB` caso ocorram quedas de conexão.</string>
-    <string name="doctor_tip_secure_folder"><b>Pasta Segura Detectada</b>: O Shizuku funciona melhor no Usuário Principal (Proprietário). Executá-lo na Pasta Segura ou em um Perfil de Trabalho pode exigir que o servidor seja iniciado primeiro pelo Usuário Principal.</string>
-    <string name="doctor_tip_phantom_process"><b>Eliminador de Processos Fantasma</b>: O Android 12-15+ pode encerrar o Shizuku se muitos comandos forem executados. O botão \"Corrigir\" tenta desativar esse limite.</string>
-    <string name="doctor_tip_samsung_optimization"><b>Otimização Automática Samsung</b>: Desative \"Reinicialização Automática\" em Cuidados com o Dispositivo para evitar que o Shizuku seja encerrado durante a noite.</string>
     <string name="doctor_tip_samsung_sleeping"><b>Aplicativos Adormecidos Samsung</b>: Certifique-se de que o Shizuku+ esteja na lista de <b>\"Aplicativos nunca adormecidos\"</b> em *Cuidados com o Dispositivo &gt; Bateria &gt; Limites de uso em segundo plano* para evitar o encerramento do serviço em segundo plano.</string>
-    <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra (Exynos)</b>: Se a resposta do serviço estiver lenta, tente desativar o <b>\"RAM Plus\"</b> em Cuidados com o Dispositivo &gt; Memória.</string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: Certifique-se de que o \"Processamento Aprimorado\" esteja ativado nas Configurações Rápidas para o máximo desempenho de comandos.</string>
-    <string name="doctor_system_well_configured">Seu sistema parece bem configurado para o Shizuku+.</string>
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">Outros Aplicativos Root Detectados</string>
     <string name="su_bridge_installed_root_app">Aplicativo Root Instalado</string>
@@ -273,10 +261,8 @@
     <string name="settings_watchdog">Watchdog</string>
     <string name="settings_watchdog_summary">Reiniciar automaticamente o Shizuku se ele travar</string>
     <string name="settings_device_hardening">Proteção do dispositivo e keep-alive</string>
-    <string name="settings_device_hardening_summary">Isentar o Shizuku e clientes de terminal do Doze, conceder automaticamente WRITE_SECURE_SETTINGS e sincronizar binários inicializadores</string>
     <string name="doctor_check_device_hardening">Proteção do dispositivo e isenção do Doze</string>
     <string name="device_hardening_applied">Proteção do dispositivo e otimizações do Doze aplicadas</string>
-    <string name="settings_tcp_mode_summary">"Permite que o Shizuku reinicie sem Wi-Fi. (O Shizuku deve ter sido iniciado pelo menos uma vez desde a reinicialização)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"A porta TCP será fechada imediatamente. Você precisará de Wi-Fi para ativar o modo TCP novamente. Continuar?"</string>
     <string name="settings_tcp_mode_closing_port">Fechando porta TCP...</string>
     <string name="settings_restart_dialog_title">Reinicialização Necessária</string>
@@ -324,17 +310,9 @@
     <string name="settings_themed_icon_summary">Usar uma versão do ícone do Shizuku+ com tonalidade do Material You quando o launcher oferecer suporte a ícones temáticos.</string>
     <string name="settings_themed_icon_open_settings">Abrir configurações do ícone</string>
     <string name="settings_shell_interceptor">Acelerador de Shell</string>
-    <string name="settings_shell_interceptor_summary">Acelerar comandos de shell via APIs nativas. Melhora o desempenho de tarefas do MacroDroid e do Tasker.</string>
-    <string name="settings_avf_manager_summary">Executar VMs isoladas de Microdroid ou Linux. Usado com o Hyperbox e o Termux-VM para gerenciar ambientes virtuais.</string>
     <string name="settings_storage_proxy">Ponte de Armazenamento</string>
-    <string name="settings_continuity_bridge_summary">Sincronizar estados de aplicativos e transferir tarefas privilegiadas entre dispositivos. Funciona com o MacroDroid para automação entre dispositivos.</string>
-    <string name="settings_ai_core_plus_summary">APIs priorizadas de NPU e contexto de tela. Aprimora o Gemini e LLMs locais com reconhecimento privilegiado de tela.</string>
     <string name="settings_window_manager_plus">Ajustador de Janelas</string>
-    <string name="settings_window_manager_plus_summary">Controlar janelas e Barras de Bolhas. Usado pelo Taskbar e pelo MacroDroid para gerenciar janelas flutuantes e sobreposições do sistema.</string>
     <string name="settings_overlay_manager_plus">↳ Ponte de Personalização do Sistema</string>
-    <string name="settings_overlay_manager_plus_summary">Gerenciar overlays RRO do sistema. Necessário para que o Hex Installer e os temas Substratum funcionem sem root.</string>
-    <string name="settings_network_governor_plus_summary">Controle privilegiado de rede. Usado pelo AFWall+ para filtragem robusta em todo o sistema.</string>
-    <string name="settings_activity_manager_plus_summary">Controle nativo de processos. Permite que o MacroDroid, o Tasker e o Naptime encerrem aplicativos profundamente e definam grupos de espera.</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <string name="settings_network_governor_plus_title">DNS Governor</string>
     <string name="settings_continuity_bridge_title">Continuity Bridge</string>
@@ -356,9 +334,7 @@
     <string name="settings_restore_settings_summary">Restaure suas configurações de um backup criptografado.</string>
     <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI Core Master</string>
-    <string name="settings_ai_core_master_summary">Habilitar operações privilegiadas de IA: agendamento de NPU e acesso à hierarquia de janelas</string>
     <string name="settings_npu_acceleration">Aceleração NPU</string>
-    <string name="settings_npu_acceleration_summary">Delegar tarefas de inferência de IA à Unidade de Processamento Neural do dispositivo quando disponível</string>
     <string name="settings_window_crawler">Rastreador de hierarquia de janelas</string>
     <string name="settings_window_crawler_summary">Permitir que a automação de IA leia a hierarquia de janelas ativas sem os Serviços de acessibilidade</string>
     <string name="settings_ai_automation_experimental">Automação IA experimental</string>
@@ -397,25 +373,16 @@ Execute este comando no PC (a depuração USB deve estar ativada):
     <string name="help_dhizuku_title">Sobre o Modo Dhizuku</string>
     <string name="help_dhizuku_detail">O Dhizuku permite que o Shizuku compartilhe seus privilégios de Proprietário do Dispositivo (DevicePolicyManager) com aplicativos de terceiros. Isso é essencial para aplicativos como o Dhizuku Manager ou certas ferramentas em modo quiosque que precisam gerenciar políticas do sistema sem serem o único Proprietário do Dispositivo.</string>
     <string name="help_shell_interceptor_title">Sobre o Acelerador de Shell</string>
-    <string name="help_shell_interceptor_detail">O Acelerador de Shell intercepta comandos de shell padrão (am, pm, settings) e os traduz diretamente em chamadas de API do servidor Shizuku. Isso evita a alta sobrecarga de iniciar um novo processo /system/bin/sh para cada comando, tornando a automação no MacroDroid ou Tasker significativamente mais rápida e eficiente em termos de bateria.</string>
     <string name="help_avf_manager_title">Sobre o Gerenciador AVF</string>
-    <string name="help_avf_manager_detail">O Gerenciador do Android Virtualization Framework (AVF) permite executar máquinas virtuais isoladas de Linux ou Microdroid. Em hardware compatível (Snapdragon 8 Gen 1+, Tensor G2+), isso habilita virtualização acelerada por hardware com suporte a VirtIO-GPU para executar ambientes Linux desktop ou tarefas seguras isoladas.</string>
     <string name="help_storage_proxy_title">Sobre a Ponte de Armazenamento</string>
     <string name="help_continuity_bridge_title">Sobre a Continuidade Multi-Dispositivo</string>
-    <string name="help_continuity_bridge_detail">A Ponte de Continuidade permite que dispositivos com Shizuku+ na mesma rede transfiram tarefas e sincronizem o estado da área de transferência/aplicativos. Isso utiliza as APIs de Handoff do Android 17 (retroportadas quando possível) para permitir transições contínuas de tarefas de automação entre seu telefone e tablet.</string>
     <string name="help_ai_core_plus_title">Sobre a Ponte de Inteligência</string>
-    <string name="help_ai_core_plus_detail">A Ponte de Inteligência concede a assistentes de IA acesso privilegiado ao conteúdo da tela e ao agendamento de NPU. Ela habilita recursos como \"Circundar para Pesquisar\" ou contexto ciente da tela para LLMs locais, fornecendo captura de quadros de alto desempenho e ciente de janelas que ignora as restrições padrão de gravação de tela do Android.</string>
     <string name="help_window_manager_plus_title">Sobre o Ajustador de Janelas</string>
-    <string name="help_window_manager_plus_detail">O Ajustador de Janelas expõe sinalizadores avançados do WindowManager que permitem forçar qualquer aplicativo no modo de janela livre, colocá-lo em uma Barra de Bolhas persistente ou renderizá-lo com sobreposições sempre visíveis. Esta é uma ferramenta poderosa para multitarefa e personalização da experiência desktop no OneUI.</string>
     <string name="help_overlay_manager_plus_title">Sobre a Ponte de Personalização do Sistema</string>
-    <string name="help_overlay_manager_plus_detail">Esta ponte fornece acesso sem root ao OverlayManagerService (OMS). Ela usa OverlayManagerTransactions modernas para registrar Overlays Fabricados, permitindo que aplicativos como o Hex Installer modifiquem cores, fontes e dimensões do sistema no OneUI 6/7/8 sem exigir um dispositivo com root.</string>
     <string name="help_network_governor_plus_title">Sobre o Governador de Rede e DNS</string>
-    <string name="help_network_governor_plus_detail">O Governador de Rede fornece acesso privilegiado ao INetworkPolicyManager e às configurações de DNS Privado. Ele pode aplicar POLICY_REJECT_ALL para aplicativos individuais, oferecendo um firewall robusto em nível de sistema que funciona mesmo em conexões Wi-Fi e 5G sem um túnel VPN ativo.</string>
     <string name="help_activity_manager_plus_title">Sobre o Controle Profundo de Processos</string>
-    <string name="help_activity_manager_plus_detail">O Controle Profundo de Processos permite que o servidor ignore as restrições padrão de hibernação e espera de aplicativos. Ele pode forçar aplicativos ao grupo de espera RESTRICTED ou realizar um verdadeiro deepForceStop (encerrando todos os serviços e tarefas em segundo plano), o que é essencial para ferramentas agressivas de economia de bateria.</string>
     <!-- Plus settings category titles -->
     <string name="settings_root_magisk_mocking">Simulação de Ambiente Magisk</string>
-    <string name="settings_root_magisk_mocking_summary">Simula binários, propriedades e pastas internas do Magisk para enganar aplicativos que detectam root.</string>
     <string name="settings_root_auto_grant">Ponte de Aprovação Automática</string>
     <string name="settings_root_auto_grant_summary">Aprova automaticamente solicitações de \"pm grant\" para permissões sensíveis, como WRITE_SECURE_SETTINGS.</string>
     <string name="settings_root_file_interceptor">Interceptador Inteligente de Arquivos</string>
@@ -423,7 +390,6 @@ Execute este comando no PC (a depuração USB deve estar ativada):
     <string name="settings_root_busybox_mocking">Simulação do BusyBox</string>
     <string name="settings_root_busybox_mocking_summary">Retorna uma string de versão simulada para o comando \"busybox\" a fim de satisfazer requisitos de scripts legados.</string>
     <string name="help_root_magisk_title">Sobre a Simulação do Magisk</string>
-    <string name="help_root_magisk_detail">Muitos aplicativos verificam a presença de root procurando propriedades específicas do Magisk ou a pasta /sbin/.magisk. Este módulo simula esses elementos, permitindo que você use recursos exclusivos para root em aplicativos que se recusam a iniciar sem detectar um ambiente Magisk.</string>
     <string name="help_root_auto_grant_title">Sobre a Aprovação Automática</string>
     <string name="help_root_auto_grant_detail">Aplicativos root legados costumam tentar conceder permissões a si mesmos via shell. Esta ponte escuta essas chamadas de \"pm grant\" e usa os privilégios elevados do Shizuku para aprová-las instantaneamente, evitando o gerenciamento manual de permissões.</string>
     <string name="help_root_file_interceptor_title">Sobre o Interceptador de Arquivos</string>
@@ -445,7 +411,6 @@ Execute este comando no PC (a depuração USB deve estar ativada):
     <string name="settings_force_start_wadb">Ignorar verificação de Wi-Fi para o WADB</string>
     <string name="settings_force_start_wadb_summary">Tentar iniciar o Shizuku via ADB TCP mesmo se o Wi-Fi estiver desconectado. Útil para loopback local ou ADB por dados móveis.</string>
     <string name="settings_fake_su">Ponte SU (wrapper su)</string>
-    <string name="settings_fake_su_summary">Fornecer um binário \"su\" baseado no Shizuku para aplicativos root legados que suportam caminhos personalizados.</string>
     <string name="settings_root_integration_hub">Central de Integração Root</string>
     <string name="settings_root_integration_hub_summary">Configure e gerencie aplicativos root para funcionarem com os privilégios do Shizuku+.</string>
     <string name="su_bridge_title">Ponte SU</string>
@@ -526,7 +491,6 @@ Execute este comando no PC (a depuração USB deve estar ativada):
     <string name="doctor_check_xiaomi_autostart">Inicialização automática Xiaomi/HyperOS</string>
     <string name="doctor_status_xiaomi_autostart_unknown">Conceder inicialização automática para manter o serviço ativo</string>
     <string name="doctor_check_oppo_permission">Monitoramento de permissões ColorOS/OxygenOS</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus: Desative \"Monitoramento de Permissões\" nas Opções do Desenvolvedor para evitar que o serviço seja encerrado em segundo plano.</string>
     <string name="doctor_check_oppo_battery">Inicialização automática ColorOS/OxygenOS</string>
     <string name="doctor_status_oppo_battery_unknown">Ative a inicialização automática para manter o serviço ativo</string>
     <string name="doctor_check_tcl_autostart">Inicialização automática TCL</string>
@@ -543,9 +507,6 @@ Execute este comando no PC (a depuração USB deve estar ativada):
       ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
       NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
     -->
-    <string name="doctor_fix_wallet_success">Concluído. Executando como root — os arquivos de veredicto do Play Integrity foram excluídos diretamente do GMS. Abra o Google Wallet; ele deve funcionar imediatamente.</string>
-    <string name="doctor_fix_wallet_success_adb_mode">Concluído. O Shizuku está no modo shell ADB, por isso o arquivo de veredicto do Play Integrity no disco não pode ser excluído (apenas root pode acessar o diretório de dados do GMS).\n\nO que foi feito:\n• Processo DroidGuard encerrado (limpa o veredicto em memória)\n• GMS parado\n• Substituição de TTL do Play Integrity tentada (força o GMS a reatestá-lo imediatamente)\n• Aquecimento de atestado solicitado (aciona reavaliação do DroidGuard com dispositivo limpo)\n• Dados do Wallet limpos (força nova solicitação de integridade com nonce fresco)\n• Roteamento de pagamento NFC reconfirmado\n\nTente abrir o Wallet agora — deve se recuperar imediatamente. Se ainda estiver bloqueado, toque em \"Limpar dados do Play Services\" abaixo para recuperação imediata garantida (você precisará fazer login no Google novamente).</string>
-    <string name="doctor_fix_wallet_success_no_shizuku">Concluído. O Shizuku não estava em execução, então apenas o próprio Wallet pôde ser parado — o veredicto do Play Integrity em cache do GMS ainda está intacto.\n\nO Wallet deve se recuperar por conta própria em ~1 hora conforme o veredicto expira naturalmente. Para recuperação imediata, toque em \"Limpar dados do Play Services\" abaixo (você precisará fazer login no Google novamente).\n\nPara evitar isso da próxima vez, certifique-se de que o Shizuku esteja em execução antes de desabilitar recursos root — isso permite uma limpeza mais completa.</string>
     <string name="doctor_fix_wallet_failed">Não foi possível remover os binários root automaticamente. Copie o comando ADB abaixo para removê-los manualmente via terminal.</string>
     <string name="doctor_action_clear_gms_cache">Limpar dados do Play Services</string>
     <string name="doctor_action_open_wallet">Abrir Google Wallet</string>
@@ -758,25 +719,16 @@ Impressão digital da chave RSA:
     <string name="settings_custom_su_path_summary">Caminho que o SU Bridge expõe como o binário \'su\'. Deixe em branco para detectar automaticamente de locais comuns.</string>
     <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">Redirecionamento do build.prop</string>
-    <string name="settings_root_build_prop_redirect_summary">Redirecionar modificações de propriedades do sistema build para um arquivo proxy gravável sem root</string>
     <string name="help_root_build_prop_title">Sobre o redirecionamento do build.prop</string>
-    <string name="help_root_build_prop_detail">Este módulo copia automaticamente o build.prop original para um caminho gravável e redireciona todas as gravações para ele, permitindo que os usuários modifiquem com segurança os valores do sistema sem root.</string>
     <string name="settings_root_iptables_mocking">Simulação de sucesso de firewall</string>
-    <string name="settings_root_iptables_mocking_summary">Interceptar e simular sucesso para regras iptables quando as permissões locais do netfilter falham</string>
     <string name="help_root_iptables_title">Sobre a simulação de firewall</string>
-    <string name="help_root_iptables_detail">Simula o sucesso da execução de comandos iptables quando limitações sem root impedem que regras reais sejam definidas, permitindo que apps de firewall continuem funcionando.</string>
     <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">Ghosting do sistema OverlayFS</string>
-    <string name="settings_overlay_fs_proxy_summary">[Desenvolvedor] Montar perfeitamente sistemas de arquivos de overlay virtuais para simular rw /system para apps root. Aviso: Altamente experimental.</string>
     <string name="settings_root_kernel_ghosting">Ghosting de drivers do kernel</string>
-    <string name="settings_root_kernel_ghosting_summary">[Desenvolvedor] Simular silenciosamente o sucesso para comandos insmod/rmmod sem carregar os módulos do kernel.</string>
     <string name="settings_root_partition_ghosting">Ghosting de flash de partição</string>
-    <string name="settings_root_partition_ghosting_summary">[Desenvolvedor] Interceptar e simular operações \'dd\' direcionadas a /dev/block/. Impede que ROM flashers falhem enquanto não faz nada.</string>
     <string name="settings_root_power_ghosting">Ghosting de estado de energia</string>
-    <string name="settings_root_power_ghosting_summary">[Desenvolvedor] Interceptar comandos de reinicialização, recovery e soft-reboot e ignorá-los silenciosamente para evitar reinicializações indesejadas do dispositivo.</string>
     <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">Flash OTA sem sistema</string>
-    <string name="settings_bootloader_flash_ota_summary">Gravar payloads OTA no slot inativo sem root ou recovery personalizado</string>
     <string name="settings_bootloader_fastbootd">Transição para FastbootD</string>
     <string name="settings_bootloader_fastbootd_summary">Reiniciar diretamente no fastbootd user space pelo shell do Shizuku</string>
     <string name="settings_developer_category_debug">Depuração e diagnósticos</string>
@@ -840,13 +792,11 @@ Impressão digital da chave RSA:
     <string name="changelog_all_new_updates">Todas as novidades (%d)</string>
     <string name="changelog_tag_new">Novo</string>
     <string name="aicore_plus_label">Ponte de Automação AICore+</string>
-    <string name="aicore_plus_description">Necessário para os recursos AICore+ do Shizuku+. Fornece despejo privilegiado de hierarquia de UI e simulação de entrada física para automação orientada por IA. Não observa senhas ou dados pessoais.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">Limpar Tudo</string>
     <string name="action_continue">Continuar</string>
     <string name="action_open_github">GitHub</string>
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">Limite de processos fantasma desativado. Reinicie o serviço se necessário.</string>
     <string name="service_doctor_fix_requires_service">O Shizuku precisa estar em execução para aplicar esta correção automaticamente.</string>
     <string name="service_doctor_fix_failed">A correção automática falhou: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">Correção automática bloqueada — as Restrições Máximas da Samsung podem estar ativadas. Desative-as no Bloqueador Automático e tente novamente.</string>
@@ -878,7 +828,6 @@ Impressão digital da chave RSA:
     <string name="settings_binder_firewall">Firewall Binder</string>
     <string name="settings_binder_firewall_summary">Auditar e bloquear transações sensíveis do sistema de aplicativos não autorizados</string>
     <string name="settings_shadow_binder">Binder Sombra</string>
-    <string name="settings_shadow_binder_summary">Interceptar e simular chamadas de serviços do sistema para ocultar informações do dispositivo ou estado do aplicativo</string>
     <string name="settings_shadow_binder_hidden_packages">Pacotes Ocultos</string>
     <!-- Automation Engine (Issue #435) -->
     <string name="settings_automation_trusted_networks">Redes confiáveis</string>
@@ -961,9 +910,6 @@ adb shell pm enable %1$s/af.shizuku.manager.LauncherAlias</string>
     <string name="stealth_mode_enable_button">Ativar</string>
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">Recurso experimental perigoso</string>
-    <string name="ota_flash_danger_message">O Flash OTA sem sistema usa o android.os.UpdateEngine pelo shell do Shizuku para instalar cargas zip no slot inativo.
-
-PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootloop. Tem certeza de que deseja ativar este recurso?</string>
     <string name="ota_flash_danger_confirm">Entendo, ativar</string>
     <!-- SU path preset picker dialog -->
     <string name="su_path_preset_dialog_title">Selecionar predefinição de caminho SU</string>
@@ -1019,7 +965,6 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="help_status_bar_governor_plus_detail">Concede acesso privilegiado à barra de status e ao painel de Configurações rápidas por meio do serviço de barra de status do sistema. Aplicativos e automações podem recolher ou expandir a área de notificações, bloquear a expansão para impedir o acesso do usuário, clicar em blocos individuais das Configurações rápidas e ler ou reescrever a lista completa de blocos — tudo sem exigir que o dispositivo esteja desbloqueado ou gestos do usuário.</string>
     <string name="settings_package_governor_plus_summary">Conceda ou revogue permissões de tempo de execução sem solicitações, instale APKs silenciosamente, remova aplicativos do sistema por usuário e suspenda/restaure aplicativos preservando todos os dados — tudo por meio de acesso privilegiado ao shell.</string>
     <string name="help_package_governor_plus_title">Gerenciador de Pacotes</string>
-    <string name="help_package_governor_plus_detail">Expõe operações privilegiadas de gerenciamento de pacotes disponíveis ao processo ADB/shell: concessão/revogação de permissões de tempo de execução (pm grant/revoke), desinstalação de aplicativos do sistema por usuário (pm uninstall --user 0) e restauração (pm install-existing), suspensão segura de aplicativos preservando dados (pm suspend/unsuspend) e instalação silenciosa de APKs com concessão automática de permissões. Esses recursos são genuinamente de nível root e funcionam em qualquer dispositivo que execute o Shizuku via ADB, sem exigir acesso root real.</string>
     <string name="settings_display_tuner_plus_summary">Substitua a resolução e o DPI da tela — o mesmo que adb shell wm size/density — para que aplicativos e automações possam ajustar o layout da tela sem precisar de acesso ADB próprio.</string>
     <string name="help_display_tuner_plus_title">Ajustador de Tela</string>
     <string name="help_display_tuner_plus_detail">Fornece configuração privilegiada da tela por meio da ferramenta de shell wm: substitua a resolução (wm size) e a densidade (wm density) em tempo real, leia os valores atuais e físicos e redefina as substituições para os padrões do dispositivo. Útil para corrigir problemas de layout de aplicativos, forçar uma proporção específica em gravações de tela, ajustes do modo desktop e escala de acessibilidade — uma capacidade historicamente exclusiva de root, agora disponível pelo processo ADB/shell.</string>
@@ -1027,15 +972,9 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="home_backup_title">Backup de aplicativos</string>
     <string name="home_backup_summary">Faça backup e restaure dados de apps sem root</string>
     <string name="home_backup_summary_with_dir">Salva em %1$s</string>
-    <string name="backup_action_backup">Fazer backup</string>
-    <string name="backup_action_restore">Restaurar</string>
     <string name="backup_restore_complete">Dados externos de %1$s restaurados</string>
     <string name="backup_action_freeze">Congelar</string>
-    <string name="backup_action_unfreeze">Descongelar</string>
     <string name="backup_in_progress">Backup em andamento…</string>
-    <string name="backup_app_complete">Backup de %1$s → %2$s concluído</string>
-    <string name="backup_freeze_success">Aplicativo congelado</string>
-    <string name="backup_unfreeze_success">Aplicativo descongelado</string>
     <string name="dialog_adb_pair_device">Emparelhar este dispositivo agora</string>
     <string name="dialog_adb_autopair_enabled">✓ Emparelhamento automático ativo — o emparelhamento será confirmado automaticamente</string>
     <!-- Mode-contextual settings (#433) -->
@@ -1048,18 +987,9 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">Identidade do pacote</string>
     <string name="package_identity_info_title">Sobre a aleatorização do nome do pacote</string>
-    <string name="package_identity_info_detail">Sistemas de MDM e detecção de root empresariais geralmente procuram nomes de pacotes conhecidos (af.shizuku.manager). A verdadeira aleatorização do nome do pacote — como o Shevery usa — requer a reinstalação do app com um applicationId diferente gravado no APK em tempo de build. O gerenciador não pode renomear a si mesmo enquanto está em execução.\n\nRoteiro: um futuro fluxo de CI \"Crie seu próprio\" permitirá gerar um APK com nome personalizado. Enquanto isso, esta configuração armazena apenas um rótulo de exibição. Para contornar MDM hoje, use o Modo stealth para remover o ícone do launcher.</string>
     <string name="settings_package_identity_current">Pacote atual: %1$s</string>
     <string name="settings_package_identity_roadmap">Renomeação em tempo de execução completa requer uma build personalizada — veja o issue #469</string>
     <!-- Device Control card &amp; screen -->
-    <string name="home_device_control_title">Controle do dispositivo</string>
-    <string name="home_device_control_summary">Conectividade, tela, áudio e energia</string>
-    <string name="device_control_section_connectivity">Conectividade</string>
-    <string name="device_control_airplane_mode">Modo avião</string>
-    <string name="device_control_wifi">Wi-Fi</string>
-    <string name="device_control_bluetooth">Bluetooth</string>
-    <string name="device_control_mobile_data">Dados móveis</string>
-    <string name="device_control_nfc">NFC</string>
     <string name="device_control_private_dns">DNS privado</string>
     <string name="device_control_dns_off">Desativado</string>
     <string name="device_control_dns_auto">Automático</string>
@@ -1067,36 +997,17 @@ PERIGO: Flashear uma carga incompatível RESULTARÁ em brick permanente ou bootl
     <string name="device_control_dns_hostname_label">Servidor DNS</string>
     <string name="device_control_dns_apply">Aplicar</string>
     <string name="device_control_section_display">Tela</string>
-    <string name="device_control_auto_brightness">Brilho automático</string>
-    <string name="device_control_brightness">Brilho: %1$d</string>
-    <string name="device_control_auto_rotate">Rotação automática</string>
-    <string name="device_control_screen_timeout">Tempo limite da tela</string>
     <string name="device_control_section_audio">Áudio</string>
-    <string name="device_control_volume_media">Volume de mídia: %1$d</string>
-    <string name="device_control_volume_ring">Volume de toque: %1$d</string>
-    <string name="device_control_volume_alarm">Volume do alarme: %1$d</string>
     <string name="device_control_section_system">Aparência do sistema</string>
     <string name="device_control_animations">Animações do sistema</string>
     <string name="device_control_font_scale">Escala de fonte: %1$s×</string>
     <string name="device_control_section_power">Energia</string>
-    <string name="device_control_reboot">Reiniciar</string>
-    <string name="device_control_reboot_title">Reiniciar dispositivo</string>
-    <string name="device_control_reboot_confirm">Tem certeza de que deseja reiniciar o dispositivo?</string>
-    <string name="device_control_shutdown">Desligar</string>
-    <string name="device_control_shutdown_title">Desligar dispositivo</string>
-    <string name="device_control_shutdown_confirm">Tem certeza de que deseja desligar o dispositivo?</string>
     <string name="nav_back">Voltar</string>
     <!-- Stealth Mode -->
-    <string name="help_stealth_mode_title">Modo stealth</string>
     <!-- Per-section corner style options (shared by home card and settings card shape prefs) -->
     <string name="corner_style_sharp">Pontudo / Plano</string>
     <!-- Feature Hub experimental category label -->
     <!-- Permission Manager card &amp; screen -->
-    <string name="home_permission_manager_title">Gerenciador de permissões</string>
-    <string name="home_permission_manager_summary">Conceda permissões no nível do shell a qualquer app sem root</string>
-    <string name="permission_manager_search_hint">Pesquisar apps…</string>
-    <string name="permission_manager_no_apps">Nenhum app encontrado</string>
-    <string name="permission_manager_no_permissions">Nenhuma permissão de tempo de execução ou privilegiada declarada</string>
     <string name="permission_manager_section_privileged">Permissões privilegiadas (concedidas pelo shell)</string>
     <string name="permission_manager_section_runtime">Permissões de tempo de execução</string>
     <string name="permission_manager_privileged_note">Essas permissões são normalmente restritas a apps do sistema ou root, mas podem ser concedidas pelo processo shell ADB. Útil para apps de backup (Neo Backup, Swift Backup) que precisam de acesso DUMP, READ_LOGS ou similar.</string>

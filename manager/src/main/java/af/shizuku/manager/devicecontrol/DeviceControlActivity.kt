@@ -21,6 +21,9 @@ class DeviceControlActivity : AppActivity() {
                 isExpressiveMotion =
                     af.shizuku.manager.ShizukuSettings
                         .isExpressiveMotionScheme(),
+                motionScheme =
+                    af.shizuku.manager.utils.DesignMotion
+                        .composeScheme(),
                 darkTheme = isSystemInDarkTheme(),
                 isBlackNightTheme = ThemeHelper.isBlackNightTheme(context),
                 isAmoledPlus = ShizukuSettings.isAmoledPlusEnabled(),

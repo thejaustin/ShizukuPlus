@@ -31,11 +31,11 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="activity_manager_plus_enabled"
             android:title="@string/settings_activity_manager_plus_title"
-            android:summary="@string/settings_activity_manager_plus_summary"
+            android:summary="@string/settings_activity_manager_plus_summary_v2"
             android:icon="@drawable/ic_bolt_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_activity_manager_plus_title"
-            app:infoDetail="@string/help_activity_manager_plus_detail"
+            app:infoDetail="@string/help_activity_manager_plus_detail_v2"
             app:badgeType="plus" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
@@ -61,11 +61,11 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="shell_interceptor_enabled"
             android:title="@string/settings_shell_interceptor"
-            android:summary="@string/settings_shell_interceptor_summary"
+            android:summary="@string/settings_shell_interceptor_summary_v2"
             android:icon="@drawable/ic_terminal_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_shell_interceptor_title"
-            app:infoDetail="@string/help_shell_interceptor_detail"
+            app:infoDetail="@string/help_shell_interceptor_detail_v2"
             app:badgeType="plus" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
@@ -85,17 +85,17 @@
             android:icon="@drawable/ic_install_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_package_governor_plus_title"
-            app:infoDetail="@string/help_package_governor_plus_detail"
+            app:infoDetail="@string/help_package_governor_plus_detail_v2"
             app:badgeType="plus" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="network_governor_plus_enabled"
             android:title="@string/settings_network_governor_plus_title"
-            android:summary="@string/settings_network_governor_plus_summary"
+            android:summary="@string/settings_network_governor_plus_summary_v2"
             android:icon="@drawable/ic_lan_24"
             android:defaultValue="true"
             app:infoTitle="@string/help_network_governor_plus_title"
-            app:infoDetail="@string/help_network_governor_plus_detail"
+            app:infoDetail="@string/help_network_governor_plus_detail_v2"
             app:badgeType="plus" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
@@ -112,13 +112,11 @@
             android:summary="@string/home_service_doctor_summary"
             android:icon="@drawable/ic_medical_services_24" />
 
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="crash_reporting_enabled"
-            android:title="@string/settings_crash_reporting_title"
-            android:summary="@string/settings_crash_reporting_summary"
-            android:icon="@drawable/ic_bug_report_24"
-            android:defaultValue="false"
-            android:persistent="false" />
+        <Preference
+            android:key="moved_crash_reporting_module"
+            android:title="@string/sentry_plugin_title"
+            android:summary="@string/module_moved_summary"
+            android:icon="@drawable/ic_bug_report_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="diagnostics_enabled"

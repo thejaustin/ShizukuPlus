@@ -1,0 +1,124 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace = "af.shizuku.plugin.sentry"
+    defaultConfig {
+        def sentryDsn = project.findProperty('SENTRY_DSN') ?: ''
+        buildConfigField "String", "DEFAULT_SENTRY_DSN", "\"${sentryDsn}\""
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+}
+
+dependencies {
+    compileOnly project(":telemetry-api")
+    compileOnly libs.timber
+    compileOnly libs.kotlinx.coroutines.core
+
+    implementation libs.sentry.android.core
+    implementation libs.sentry.android.timber
+    implementation libs.sentry.android.okhttp
+}
+
+/**
+ * Packages the compiled `:plugin-sentry` module and its Sentry runtime dependencies into a
+ * standalone `.spp` (Shizuku+ Plugin Package) ZIP containing `classes.dex` and `plugin-meta.json`.
+ *
+ * The base `:manager` APK loads this file via `DexClassLoader` from app-private read-only storage,
+ * keeping zero `io.sentry.*` classes in the base APK and zero extra apps in the user's app list.
+ */
+tasks.register("packageSentryPlugin") {
+    dependsOn("assembleRelease")
+    group = "plugin"
+    description = "Packages :plugin-sentry into a standalone .spp DEX bundle"
+
+    doLast {
+        def sdkDir = android.sdkDirectory
+        def buildTools = android.buildToolsVersion
+        def d8 = new File(sdkDir, "build-tools/${buildTools}/d8")
+        if (!d8.exists()) {
+            d8 = new File(sdkDir, "build-tools/${buildTools}/d8.bat")
+        }
+        if (!d8.exists()) {
+            throw new GradleException("d8 not found in ${sdkDir}/build-tools/${buildTools}")
+        }
+
+        def outDir = layout.buildDirectory.dir("outputs/plugin").get().asFile
+        def stagingDir = layout.buildDirectory.dir("tmp/plugin-staging").get().asFile
+        outDir.mkdirs()
+        stagingDir.deleteDir()
+        stagingDir.mkdirs()
+
+        def aarFile = layout.buildDirectory.file("outputs/aar/${project.name}-release.aar").get().asFile
+        if (!aarFile.exists()) {
+            throw new GradleException("Release AAR not found: ${aarFile}")
+        }
+
+        // Extract classes.jar from our AAR
+        def classesJar = new File(stagingDir, "plugin-classes.jar")
+        copy {
+            from zipTree(aarFile)
+            include "classes.jar"
+            into stagingDir
+            rename { "plugin-classes.jar" }
+        }
+
+        // Collect Sentry runtime jars (skip host-provided kotlin-stdlib, annotations, timber, etc.)
+        def runtimeJars = configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts
+            .findAll { artifact ->
+                def group = artifact.moduleVersion.id.group
+                group.startsWith("io.sentry")
+            }
+            .collect { it.file }
+
+        def d8Inputs = [classesJar] + runtimeJars
+        def androidJar = new File(sdkDir, "platforms/android-${android.compileSdk}/android.jar")
+        if (!androidJar.exists()) {
+            // Fallback to highest installed android.jar
+            def platforms = new File(sdkDir, "platforms").listFiles()?.findAll { new File(it, "android.jar").exists() }
+            androidJar = platforms?.sort { it.name }?.last()?.let { new File(it, "android.jar") }
+        }
+
+        def dexOutDir = new File(stagingDir, "dex")
+        dexOutDir.mkdirs()
+
+        def cmd = [
+            d8.absolutePath,
+            "--release",
+            "--min-api", "24",
+            "--output", dexOutDir.absolutePath,
+        ]
+        if (androidJar != null && androidJar.exists()) {
+            cmd.addAll(["--lib", androidJar.absolutePath])
+        }
+        d8Inputs.each { cmd.add(it.absolutePath) }
+
+        def proc = cmd.execute()
+        def err = new StringBuilder()
+        proc.waitForProcessOutput(System.out, err)
+        if (proc.exitValue() != 0) {
+            throw new GradleException("d8 failed (exit ${proc.exitValue()}):\n${err}")
+        }
+
+        def versionCode = rootProject.ext.versionCode
+        def versionName = rootProject.ext.versionName
+        def metaFile = new File(dexOutDir, "plugin-meta.json")
+        metaFile.text = """{
+  "id": "af.shizuku.plugin.sentry",
+  "name": "Sentry Crash Reporting",
+  "runtime": "dex",
+  "versionName": "${versionName}",
+  "versionCode": ${versionCode},
+  "entryClass": "af.shizuku.plugin.sentry.SentryTelemetryPlugin"
+}
+"""
+
+        def sppFile = new File(outDir, "shizuku-sentry.spp")
+        if (sppFile.exists()) sppFile.delete()
+        ant.zip(destfile: sppFile, basedir: dexOutDir)
+        logger.lifecycle("Packaged Sentry plugin bundle: ${sppFile} (${sppFile.length()} bytes)")
+    }
+}

@@ -175,8 +175,6 @@
     <string name="settings_use_system_color">Օգտագործել համակարգի տեսաձեւի գույնը</string>
     <string name="settings_watchdog">Հսկիչ</string>
     <string name="settings_watchdog_summary">Ավտոմատ վերագործարկեք Շիզուկուն, եթե այն խափանվի</string>
-    <string name="settings_tcp_mode_summary">"Թույլ է տալիս Shizuku-ին վերագործարկել առանց Wi-Fi-ի:
-        (Shizuku-ն պետք է որ մեկ անգամ սկսել է վերագործարկումից հետո)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP միացքը անմիջապես կփակվի: TCP ռեժիմը
         կրկին միացնելու համար ձեզ անհրաժեշտ կլինի Wi-Fi: Շարունակե՞լ:"</string>
     <string name="settings_tcp_mode_closing_port">TCP միացքի փակում...</string>

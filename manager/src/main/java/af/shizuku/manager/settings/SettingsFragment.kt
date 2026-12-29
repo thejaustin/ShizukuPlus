@@ -5,6 +5,7 @@ import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.utils.EnvironmentUtils
+import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.content.Intent
 import android.os.Bundle
@@ -101,12 +102,40 @@ class SettingsFragment : BaseSettingsFragment() {
         findPreference<Preference>("nav_behavior")?.setCustomSummary(
             if (behavior.isEmpty()) getString(R.string.settings_summary_manual_start) else behavior.joinToString(SEP),
         )
+
+        findPreference<Preference>("nav_modules_plugins")?.apply {
+            isVisible = ShizukuSettings.isExperimentalModulesPluginsEnabled() && ShizukuSettings.isShowPluginsInSettings()
+            if (isVisible) {
+                val count =
+                    af.shizuku.manager.plugin.PluginManager
+                        .getInstalledPlugins(ctx)
+                        .size
+                setCustomSummary(
+                    if (count > 0) {
+                        getString(R.string.home_plugins_summary_active, count)
+                    } else {
+                        getString(R.string.settings_plugins_summary)
+                    },
+                )
+            }
+        }
     }
 
     private fun updateStatusBanner() {
         val banner = findPreference<Preference>("status_at_a_glance") ?: return
         val context = context ?: return
         val appName = ShizukuSettings.getCustomAppName(context)
+
+        if (ProfileCopies.isThisACopy) {
+            banner.icon = ContextCompat.getDrawable(context, R.drawable.ic_server_error_24)
+            banner.title = getString(R.string.profile_copy_title)
+            banner.setCustomSummary(getString(R.string.profile_copy_summary))
+            banner.setOnPreferenceClickListener {
+                ProfileCopies.askToRemoveThisCopy(it.context)
+                true
+            }
+            return
+        }
 
         if (!ShizukuStateMachine.isRunning()) {
             banner.icon = ContextCompat.getDrawable(context, R.drawable.ic_server_error_24)

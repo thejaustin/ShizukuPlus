@@ -1167,6 +1167,17 @@ class OnboardingActivity : AppActivity() {
             linkRow(binding.rowNetworkGuard, binding.switchNetworkGuard)
             linkRow(binding.rowWatchdog, binding.switchWatchdog)
 
+            binding.btnOnboardingCrashLocal.setOnClickListener { view ->
+                HapticUtils.toggleOff(view)
+                ShizukuSettings.setCrashReportingEnabled(false)
+                Toast.makeText(this@OnboardingActivity, R.string.onboarding_privacy_local_only, Toast.LENGTH_SHORT).show()
+            }
+            binding.btnOnboardingCrashPlugin.setOnClickListener { view ->
+                HapticUtils.tap(view)
+                af.shizuku.manager.settings.SettingsActivity
+                    .openSentryPlugin(this@OnboardingActivity)
+            }
+
             // Four labels side by side don't fit at very large font sizes: stack them.
             if (resources.configuration.fontScale >= 1.6f) {
                 binding.assistantLevelGroup.orientation = LinearLayout.VERTICAL

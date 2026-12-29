@@ -129,13 +129,6 @@
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
         <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="true" />
 
-        <meta-data android:name="io.sentry.dsn" android:value="${sentryDsn}" />
-        <meta-data android:name="io.sentry.auto-init" android:value="false" />
-        <!-- Matches the manual init in ShizukuApplication: no tracing, no screenshots. -->
-        <meta-data android:name="io.sentry.traces-sample-rate" android:value="0.0" />
-        <meta-data android:name="io.sentry.attach-screenshot" android:value="false" />
-        <meta-data android:name="io.sentry.attach-view-hierarchy" android:value="false" />
-
         <!-- Main launcher activity -->
         <activity
             android:name=".MainActivity"
@@ -282,6 +275,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".settings.ModulesPluginsActivity"
+            android:exported="false"
+            android:label="@string/settings_plugins_title"
+            android:theme="@style/Theme" />
 
         <activity
             android:name=".onboarding.OnboardingActivity"
@@ -498,6 +497,36 @@
             <meta-data
                 android:name="android.service.quicksettings.SETTINGS_ACTIVITY"
                 android:value="af.shizuku.manager.service.TileOptionsActivity" />
+        </service>
+
+        <!-- Dhizuku user services: one process per running service, see DhizukuUserServiceHost. -->
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot0"
+            android:exported="false"
+            android:process=":dhizuku_user0" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot1"
+            android:exported="false"
+            android:process=":dhizuku_user1" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot2"
+            android:exported="false"
+            android:process=":dhizuku_user2" />
+
+        <service
+            android:name=".dhizuku.DhizukuUserServiceHost$Slot3"
+            android:exported="false"
+            android:process=":dhizuku_user3" />
+
+        <service
+            android:name=".dhizuku.DhizukuCodeKeepAlive"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs while an app the user allowed is executing code through this app's device owner (Dhizuku) service." />
         </service>
 
         <service

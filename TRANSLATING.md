@@ -31,4 +31,5 @@ If you are a native speaker:
 ## Rules
 - Keep placeholders exactly (`%1$s`, `%d`, `^1`), HTML tags and escaped characters (`\'`, `\n`, `&amp;`).
 - Don't translate brand/technical terms (Shizuku, Shizuku+, ADB, Wi-Fi, TCP, root, rish, Sentry).
+- To list translations whose English has changed since: `python3 scripts/i18n/outdated.py --base <older tag>`.
 - To list what is still untranslated for a locale: `python3 scripts/i18n/missing_keys.py <locale>`.

@@ -9,7 +9,9 @@ import af.shizuku.manager.receiver.NotifCancelReceiver
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
+import af.shizuku.manager.utils.IconMeaning
 import af.shizuku.manager.utils.IconStyleHelper
+import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.ShizukuStateMachine
 import android.content.Context
@@ -35,8 +37,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import rikka.html.text.HtmlCompat
 import rikka.recyclerview.fixEdgeEffect
 import kotlin.coroutines.resume
@@ -44,6 +48,8 @@ import kotlin.coroutines.resume
 abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     companion object {
         private const val KEY_RV_SCROLL_STATE = "rv_scroll_state"
+        private const val ROW_TRIES = 10
+        private const val ROW_RETRY_MS = 100L
     }
 
     protected lateinit var batteryOptimizationListener: ActivityResultLauncher<Intent>
@@ -83,9 +89,21 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
             preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
         }
-        onCreateSettingsPreferences(savedInstanceState, rootKey)
+        isBuilding = true
+        try {
+            onCreateSettingsPreferences(savedInstanceState, rootKey)
+        } finally {
+            isBuilding = false
+        }
+        finishScreen()
+    }
 
+    private var isBuilding = false
+
+    /** Layout edits, icon styling and locks: everything a page's rows need after they were made. */
+    private fun finishScreen() {
         preferenceScreen?.let {
+            IconMeaning.learn(it)
             // Layout edits go in before icons are captured, so a re-icon is styled like any other.
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
                 // A bad saved or imported layout must never keep the page from opening.
@@ -106,12 +124,49 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     }
                 if (layoutEditing) SettingsLayoutEditor.expandAll(it)
             }
+            ExperimentalIcons.applyToTree(it)
             captureOriginalIcons(it)
+            IconMeaning.learn(it) // Rows the layout brought in from other pages.
             IconStyleHelper.applyToTree(requireContext(), it)
             fixDeprecatedListPreferenceSummaries(it)
             if (ShizukuSettings.isSettingDisablingOptional()) {
                 bypassSettingDisabling(it)
             }
+            lockServerSettingsInCopy()
+        }
+    }
+
+    /**
+     * In a copy of the app in another profile, service settings belong to the main copy: show what
+     * the server really has and don't let the rows be changed (#777). Runs again on resume, after
+     * pages have re-enabled rows of their own.
+     */
+    private fun lockServerSettingsInCopy() {
+        if (!ProfileCopies.isThisACopy) return
+        val switches = mutableMapOf<androidx.preference.TwoStatePreference, String>()
+        for ((key, serverName) in ProfileCopies.SERVER_SETTINGS) {
+            val pref = findPreference<Preference>(key) ?: continue
+            pref.isPersistent = false
+            pref.dependency = null
+            pref.isEnabled = false
+            if (pref !is androidx.preference.PreferenceGroup) {
+                pref.summaryProvider = null
+                pref.setCustomSummary(getString(R.string.profile_copy_setting_locked))
+            }
+            if (serverName != null && pref is androidx.preference.TwoStatePreference) switches[pref] = serverName
+        }
+        if (switches.isEmpty()) return
+        lifecycleScope.launch {
+            val values =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val service =
+                            moe.shizuku.server.IShizukuService.Stub
+                                .asInterface(rikka.shizuku.Shizuku.getBinder())
+                        switches.mapValues { service.isPlusFeatureEnabled(it.value) }
+                    }.getOrNull()
+                } ?: return@launch
+            values.forEach { (pref, on) -> pref.isChecked = on }
         }
     }
 
@@ -167,11 +222,30 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 
     /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
-    fun rebuildPreferences() {
+    fun rebuildPreferences() =
+        keepingScroll {
+            originalIcons.clear()
+            buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        }
+
+    /**
+     * Runs [rebuild] (which may clear and re-add every preference) and puts the list back where
+     * it was, so changing a setting never throws the page back to the top.
+     */
+    protected fun keepingScrollPosition(rebuild: () -> Unit) =
+        keepingScroll {
+            rebuild()
+            // Rows made again have plain icons. The first build is finished by buildPreferences.
+            if (!isBuilding) {
+                originalIcons.clear()
+                finishScreen()
+            }
+        }
+
+    private fun keepingScroll(rebuild: () -> Unit) {
         val rv = listView
         val state = rv?.layoutManager?.onSaveInstanceState()
-        originalIcons.clear()
-        buildPreferences(null, arguments?.getString(ARG_PREFERENCE_ROOT))
+        rebuild()
         rv?.post { state?.let { rv.layoutManager?.onRestoreInstanceState(it) } }
     }
 
@@ -210,6 +284,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
         val style = IconStyleHelper.current()
         val colorMode = IconStyleHelper.currentColorMode()
+        IconMeaning.learn(screen)
         reapplyIconStyles(ctx, screen, style, colorMode)
 
         if (firstPos != RecyclerView.NO_POSITION && layoutManager != null) {
@@ -321,8 +396,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         if (ShizukuSettings.isSettingDisablingOptional()) {
             view?.post {
                 preferenceScreen?.let { bypassSettingDisabling(it) }
+                lockServerSettingsInCopy()
             }
         }
+        if (ProfileCopies.isThisACopy) view?.post { if (isAdded) lockServerSettingsInCopy() }
 
         val highlightKey = arguments?.getString("highlight_key")
         if (!highlightKey.isNullOrEmpty()) {
@@ -334,55 +411,69 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 // A link to a whole group (category_app_interactions etc.) opens that group too.
                 (targetPref as? CollapsiblePreferenceCategory)?.expand()
 
-                val adapter = listView?.adapter
-                if (adapter != null) {
-                    var position = -1
-                    for (i in 0 until adapter.itemCount) {
-                        val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(i)
-                        if (pref?.key == highlightKey) {
-                            position = i
-                            break
-                        }
-                    }
-
-                    if (position >= 0) {
-                        listView?.smoothScrollToPosition(position)
-                        listView?.postDelayed({
-                            val holder = listView?.findViewHolderForAdapterPosition(position)
-                            holder?.itemView?.let { itemView ->
-                                val defaultBg = itemView.background
-                                // A wash of the primary colour rather than its container: the row's
-                                // text keeps its own colour, and a container can be light in a dark
-                                // theme (high-contrast schemes), which left white text on it (#687).
-                                val tint =
-                                    com.google.android.material.color.MaterialColors
-                                        .getColor(itemView, androidx.appcompat.R.attr.colorPrimary)
-                                val highlight =
-                                    android.graphics.drawable.ColorDrawable(
-                                        androidx.core.graphics.ColorUtils
-                                            .setAlphaComponent(tint, 0x3D),
-                                    )
-                                itemView.background = highlight
-                                android.animation.ValueAnimator.ofInt(255, 0).apply {
-                                    duration = ShizukuSettings.scaledAnimationDuration(700)
-                                    startDelay = ShizukuSettings.scaledAnimationDuration(350)
-                                    interpolator = android.view.animation.DecelerateInterpolator()
-                                    addUpdateListener { highlight.alpha = it.animatedValue as Int }
-                                    addListener(
-                                        object : android.animation.AnimatorListenerAdapter() {
-                                            override fun onAnimationEnd(animation: android.animation.Animator) {
-                                                itemView.background = defaultBg
-                                            }
-                                        },
-                                    )
-                                    start()
-                                }
-                            }
-                        }, 400)
-                    }
-                }
+                listView?.let { scrollToRow(it, highlightKey) }
             }
             arguments?.remove("highlight_key")
+        }
+    }
+
+    /** Opening a folded group fills the list a moment later, so a row that isn't there yet is looked for again. */
+    private fun scrollToRow(
+        list: RecyclerView,
+        key: String,
+        triesLeft: Int = ROW_TRIES,
+    ) {
+        // The page was rebuilt meanwhile (rotation): the new list has its own scroll position.
+        if (view == null || listView !== list) return
+        // Not list.adapter: that is the wrapper from onCreateAdapter, which has no getItem().
+        val adapter = preferenceAdapter as? androidx.preference.PreferenceGroupAdapter
+        val position = adapter?.let { a -> (0 until a.itemCount).firstOrNull { a.getItem(it)?.key == key } }
+        if (position == null) {
+            if (triesLeft > 0) list.postDelayed({ scrollToRow(list, key, triesLeft - 1) }, ROW_RETRY_MS)
+            return
+        }
+        list.smoothScrollToPosition(position)
+        list.postDelayed({ highlightRow(list, position) }, 400)
+    }
+
+    /** Waits for a long scroll to reach the row, then washes it with colour once. */
+    private fun highlightRow(
+        list: RecyclerView,
+        position: Int,
+        triesLeft: Int = ROW_TRIES,
+    ) {
+        if (view == null || listView !== list) return
+        val itemView = list.findViewHolderForAdapterPosition(position)?.itemView
+        if (itemView == null) {
+            if (triesLeft > 0) list.postDelayed({ highlightRow(list, position, triesLeft - 1) }, ROW_RETRY_MS)
+            return
+        }
+        val defaultBg = itemView.background
+        // A wash of the primary colour rather than its container: the row's
+        // text keeps its own colour, and a container can be light in a dark
+        // theme (high-contrast schemes), which left white text on it (#687).
+        val tint =
+            com.google.android.material.color.MaterialColors
+                .getColor(itemView, androidx.appcompat.R.attr.colorPrimary)
+        val highlight =
+            android.graphics.drawable.ColorDrawable(
+                androidx.core.graphics.ColorUtils
+                    .setAlphaComponent(tint, 0x3D),
+            )
+        itemView.background = highlight
+        android.animation.ValueAnimator.ofInt(255, 0).apply {
+            duration = ShizukuSettings.scaledAnimationDuration(700)
+            startDelay = ShizukuSettings.scaledAnimationDuration(350)
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { highlight.alpha = it.animatedValue as Int }
+            addListener(
+                object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        itemView.background = defaultBg
+                    }
+                },
+            )
+            start()
         }
     }
 
@@ -658,6 +749,16 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 )
             }
 
+            private val rowTitleColors by lazy {
+                if (af.shizuku.manager.ShizukuSettings
+                        .isTintedSettingTitlesEnabled()
+                ) {
+                    tintedTitleColors(requireContext())
+                } else {
+                    null
+                }
+            }
+
             override fun getItemCount(): Int = adapter.itemCount
 
             override fun getItemViewType(position: Int): Int = adapter.getItemViewType(position)
@@ -686,6 +787,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     tv.ellipsize = null
                 }
                 val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(position)
+                // Tinted names (experimental): headings keep the full accent, and rows that can't be
+                // tapped keep their summary colour.
+                if (rowTitleColors != null && pref != null && pref.isSelectable && pref !is androidx.preference.PreferenceGroup && pref !is StatusBannerPreference) {
+                    holder.itemView.findViewById<android.widget.TextView>(android.R.id.title)?.setTextColor(rowTitleColors)
+                }
                 if (pref != null && pref !is PlusFeaturePreference) {
                     // No tooltip: the row's title and summary are already visible (M3 keeps
                     // tooltips for unlabelled controls) and TalkBack read them twice.
@@ -716,6 +822,26 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+    }
+
+    /** The normal text colour with some of the accent in it. Both read well on a card, so the mix does too. */
+    private fun tintedTitleColors(context: android.content.Context): android.content.res.ColorStateList {
+        val text =
+            com.google.android.material.color.MaterialColors
+                .getColor(context, com.google.android.material.R.attr.colorOnSurface, 0)
+        val accent =
+            com.google.android.material.color.MaterialColors
+                .getColor(context, androidx.appcompat.R.attr.colorPrimary, text)
+        val tinted =
+            androidx.core.graphics.ColorUtils
+                .blendARGB(text, accent, 0.4f)
+        val disabled =
+            androidx.core.graphics.ColorUtils
+                .setAlphaComponent(text, 0x61)
+        return android.content.res.ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+            intArrayOf(disabled, tinted),
+        )
     }
 
     protected fun needsRestart(

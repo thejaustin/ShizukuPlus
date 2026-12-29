@@ -48,7 +48,7 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
         }
 
         // Per-surface looks apply to Home and the nav bar, so recreate to show the change.
-        for (key in listOf("switch_match_icon_color", "settings_layout_editor", "style_status_buttons", "style_nav_bar", "corners_nav_bar")) {
+        for (key in listOf("switch_match_icon_color", "icon_color_meaning", "tinted_setting_titles", "experimental_icon_set", "settings_layout_editor", "style_status_buttons", "style_nav_bar", "corners_nav_bar")) {
             findPreference<androidx.preference.Preference>(key)?.setOnPreferenceChangeListener { _, _ ->
                 view?.post { (activity as? af.shizuku.core.ui.AppActivity)?.recreateWithoutTransition() }
                 true
@@ -60,10 +60,18 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
         findPreference<androidx.preference.Preference>("category_experimental")?.isVisible =
             ShizukuSettings.isDevOptionsUnlocked()
 
+        // AI Core moved to Modules & Plugins but is still a developer preview: same gate as there.
+        findPreference<androidx.preference.Preference>("moved_ai_core_module")?.let { row ->
+            val show =
+                af.shizuku.manager.plugin.modules.AiCoreModule
+                    .isAvailable()
+            (row.parent as? CollapsiblePreferenceCategory)?.setChildAvailable(row.key, show) ?: run { row.isVisible = show }
+        }
+
         // Switches that can't do anything yet stay out of sight unless Developer options are
         // unlocked or they are already on.
         hideUnlessUsed(
-            listOf("avf_manager_enabled", "continuity_bridge_enabled", "usb_phone_switch_notify", "software_keystore_fallback_enabled"),
+            listOf("avf_manager_enabled", "usb_phone_switch_notify", "software_keystore_fallback_enabled"),
         )
 
         // Validated by setSpoofTarget; not a Plus row, so sync it here.

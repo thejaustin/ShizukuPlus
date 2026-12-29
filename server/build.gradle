@@ -6,7 +6,11 @@ plugins {
 android {
     namespace = "af.shizuku.server"
     buildFeatures {
-        buildConfig = false
+        buildConfig = true
+    }
+    defaultConfig {
+        // The build this server code shipped in, for getServerBuild (#729).
+        buildConfigField "int", "SERVER_BUILD", "${rootProject.ext.versionCode}"
     }
 }
 
@@ -30,7 +34,7 @@ dependencies {
     testImplementation libs.kotest.runner.junit6
     // Keeps every JUnit Platform artifact (launcher from Kotest, engine from vintage) on one version.
     testImplementation platform(libs.junit.bom)
-    testImplementation "org.jetbrains.kotlin:kotlin-test:2.4.21"
+    testImplementation "org.jetbrains.kotlin:kotlin-test:2.5.0"
     // Pinned below the catalog's mockk on purpose: with 1.14.11 the 67 Kotest suites here are
     // silently skipped (only the 4 JUnit 4 tests run and the build still passes). Re-check the
     // test count in test-results before moving this.

@@ -151,10 +151,14 @@ class StorageProxyImpl(
 
     override fun delete(path: String?): Boolean {
         val path = allowedPath(path, write = true) ?: return false
+        if (isStorageRoot(path)) {
+            Log.w("StorageProxy", "refused to delete $path: a shared storage root")
+            return false
+        }
         val file = File(path)
         if (file.delete()) return true
         if (isExternalAppPath(path)) {
-            return ShellExecutor.execBool("sh", "-c", "rm -rf \"$1\"", "sh", path)
+            return ShellExecutor.execHeavy("sh", "-c", "rm -rf \"$1\"", "sh", path) == 0
         }
         return false
     }
@@ -222,7 +226,7 @@ class StorageProxyImpl(
             true
         } catch (_: Exception) {
             if (isExternalAppPath(srcPath) || isExternalAppPath(destPath)) {
-                return ShellExecutor.execBool("sh", "-c", "cp -rf \"$1\" \"$2\"", "sh", srcPath, destPath)
+                return ShellExecutor.execHeavy("sh", "-c", "cp -rf \"$1\" \"$2\"", "sh", srcPath, destPath) == 0
             }
             // For /data/data/<pkg>/ paths, fall back to run-as cp
             if (serverUid == 2000 && isAppDataPath(srcPath)) {
@@ -234,7 +238,7 @@ class StorageProxyImpl(
     }
 
     override fun openContentUri(contentUri: String?): ParcelFileDescriptor? {
-        if (contentUri.isNullOrBlank() || !contentUri.startsWith("content://")) return null
+        if (contentUri == null || !ProviderUri.staysInUser(contentUri)) return null
         if (!personalData.asBoolean) {
             Log.w("StorageProxy", "denied openContentUri (developer option off)")
             return null
@@ -262,8 +266,9 @@ class StorageProxyImpl(
         } catch (e: Exception) {
             Log.w("StorageProxy", "openContentUri IPC failed, falling back to exec", e)
         }
-        // Fallback: content read exec
-        return openViaShellPipe(arrayOf("content", "read", "--uri", contentUri))
+        // Fallback: content read exec. --user: without it "content" reads the owner's providers.
+        val user = UserHandleCompat.getUserId(Binder.getCallingUid()).toString()
+        return openViaShellPipe(arrayOf("content", "read", "--uri", contentUri, "--user", user))
     }
 
     override fun tarDirectory(dirPath: String?, packageContext: String?): ParcelFileDescriptor? {
@@ -289,8 +294,16 @@ class StorageProxyImpl(
         return VettedArchive.extract(tarPfd, dir, runAs, "StorageProxy")
     }
 
-    private companion object {
-        const val WRITE_MODE_BITS = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
+    internal companion object {
+        // Shared storage, Android, and Android/{data,obb,media}: each holds every app's files.
+        private val STORAGE_ROOT = Regex(
+            "^(/storage/emulated|/data/media|(/storage/emulated/\\d+|/storage/self/primary|/storage/[^/]+|/data/media/\\d+|/sdcard)(/Android(/(data|obb|media))?)?)/?$",
+            RegexOption.IGNORE_CASE
+        )
+
+        fun isStorageRoot(canonicalPath: String): Boolean = STORAGE_ROOT.matches(canonicalPath)
+
+        private const val WRITE_MODE_BITS = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
             ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_APPEND
     }
 }

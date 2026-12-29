@@ -145,45 +145,35 @@ class HomeViewModel(
     }
 
     private fun detectStartMethod(uid: Int): String {
-        if (uid == 0) return "root"
-        if (uid != 2000) return "adb"
+        if (uid == 0) return "Root"
+        if (uid != 2000) return "ADB"
 
-        var tcpPort = ""
-        var tlsPort = ""
-        var usbState = ""
-
-        try {
-            tcpPort = android.os.SystemProperties.get("service.adb.tcp.port", "")
-            tlsPort = android.os.SystemProperties.get("service.adb.tls.port", "")
-            usbState = android.os.SystemProperties.get("sys.usb.state", "")
-        } catch (_: Throwable) {
+        fun readProp(name: String): String {
+            val direct = runCatching { android.os.SystemProperties.get(name, "") }.getOrDefault("")
+            if (direct.isNotEmpty() && direct != "0" && direct != "-1") return direct
+            val shizuku = runCatching { rikka.shizuku.ShizukuSystemProperties.get(name, "") }.getOrDefault("")
+            return if (shizuku != "0" && shizuku != "-1") shizuku else ""
         }
 
-        if (tcpPort.isEmpty() || tcpPort == "0" || tcpPort == "-1") {
-            try {
-                tcpPort = rikka.shizuku.ShizukuSystemProperties.get("service.adb.tcp.port", "")
-            } catch (_: Throwable) {
-            }
-        }
-        if (tlsPort.isEmpty() || tlsPort == "0" || tlsPort == "-1") {
-            try {
-                tlsPort = rikka.shizuku.ShizukuSystemProperties.get("service.adb.tls.port", "")
-            } catch (_: Throwable) {
-            }
-        }
-        if (usbState.isEmpty()) {
-            try {
-                usbState = rikka.shizuku.ShizukuSystemProperties.get("sys.usb.state", "")
-            } catch (_: Throwable) {
-            }
-        }
-
-        return when {
-            tcpPort.isNotEmpty() && tcpPort != "0" && tcpPort != "-1" -> "adb over TCP ($tcpPort)"
-            tlsPort.isNotEmpty() && tlsPort != "0" && tlsPort != "-1" -> "wireless adb ($tlsPort)"
-            usbState.contains("adb") -> "adb (USB)"
-            else -> "adb"
-        }
+        val tlsPort = readProp("service.adb.tls.port")
+        val tcpPort =
+            readProp("service.adb.tcp.port")
+                .ifEmpty { readProp("persist.adb.tcp.port") }
+                .ifEmpty {
+                    val envPort =
+                        af.shizuku.manager.utils.EnvironmentUtils
+                            .getAdbTcpPort()
+                    if (envPort > 0) envPort.toString() else ""
+                }
+        val usbState = readProp("sys.usb.state")
+        return StartMethodResolver.resolve(
+            uid = uid,
+            recordedTransport = ShizukuSettings.getLastStartTransport(),
+            recordedPort = ShizukuSettings.getLastStartPort(),
+            liveTlsPort = tlsPort,
+            liveTcpPort = tcpPort,
+            liveUsbState = usbState,
+        )
     }
 
     /**

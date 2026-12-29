@@ -2,6 +2,7 @@ package af.shizuku.manager.settings
 
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.plugin.modules.AiCoreModule
 import android.content.Context
 import org.xmlpull.v1.XmlPullParser
 import timber.log.Timber
@@ -54,6 +55,9 @@ object SettingsSearchEngine {
             R.xml.settings_experimental to "af.shizuku.manager.settings.ExperimentalSettingsFragment",
             R.xml.settings_root_integration to "af.shizuku.manager.settings.RootIntegrationSettingsFragment",
             R.xml.settings_about to "af.shizuku.manager.settings.AboutSettingsFragment",
+            R.xml.settings_module_ai_core to "af.shizuku.manager.settings.AiCoreModuleFragment",
+            R.xml.settings_module_dhizuku to "af.shizuku.manager.settings.DhizukuModuleFragment",
+            R.xml.settings_module_apk_scan to "af.shizuku.manager.settings.ApkScanModuleFragment",
         )
 
     fun init(context: Context) {
@@ -141,6 +145,22 @@ object SettingsSearchEngine {
         return null
     }
 
+    /** Whether [key] is a setting the user could find by searching right now. */
+    fun isReachable(
+        context: Context,
+        key: String,
+    ): Boolean {
+        val item = findItemByKey(context, key) ?: return false
+        return matches(
+            item,
+            "",
+            ShizukuSettings.isDevOptionsUnlocked(),
+            ShizukuSettings.isExperimentalAppIdentityEnabled(),
+            ShizukuSettings.isExpressiveControlsPreviewEnabled(),
+            layout = null,
+        )
+    }
+
     fun search(
         context: Context,
         query: String,
@@ -195,6 +215,8 @@ object SettingsSearchEngine {
             if (!devUnlocked && item.fragmentClass == "af.shizuku.manager.settings.DeveloperOptionsFragment") return@run false
             // Experimental > Developer previews is hidden until Developer options are unlocked.
             if (!devUnlocked && item.categoryKey == DEV_PREVIEWS_CATEGORY) return@run false
+            // Built-in modules that are hidden right now (AI Core preview) stay out of search too.
+            if (item.fragmentClass == AI_CORE_FRAGMENT && !AiCoreModule.isAvailable()) return@run false
             // Experimental app identity rows stay out of search while the dev toggle is off.
             if (!appIdentityOn && item.key in APP_IDENTITY_KEYS) return@run false
             // Toggle button groups only exists with the expressive controls preview on.
@@ -208,5 +230,6 @@ object SettingsSearchEngine {
 
     private val TOGGLE_GROUP_KEYS = setOf("root_mocking_group", "verify_apk_group")
     private const val DEV_PREVIEWS_CATEGORY = "category_experimental"
+    private const val AI_CORE_FRAGMENT = "af.shizuku.manager.settings.AiCoreModuleFragment"
     private val APP_IDENTITY_KEYS = setOf("category_app_identity", "custom_icon_studio", "app_icon_alias", "custom_app_name")
 }

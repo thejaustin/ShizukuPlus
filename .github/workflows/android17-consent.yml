@@ -25,6 +25,11 @@ concurrency:
   group: android17-consent-${{ github.ref }}
   cancel-in-progress: true
 
+# gradle.properties keeps memory low for building on a phone, but these machines have 16 GB. The plain
+# -Xmx of GRADLE_OPTS only reaches Gradle's launcher; this form reaches the process that builds.
+env:
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -68,7 +73,6 @@ jobs:
       - name: Build the targetSdk ${{ matrix.target }} debug APK
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
           mkdir -p apks
           INIT=""
           [ "${{ matrix.target }}" = 37 ] && INIT="-I scripts/ci/target-sdk-37.init.gradle"

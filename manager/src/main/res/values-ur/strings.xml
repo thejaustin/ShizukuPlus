@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">بغیر حد کے</string>
     <string name="server_clients_connected">%1$d ایپلیکیشنز منسلک ہیں</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">ایکسپریسیو آئیکن کی شکلیں</string>
     <string name="settings_expressive_shapes_summary">آئیکنز کے لیے غیر متناسب پتے اور قطروں جیسی شکلیں استعمال کریں</string>
@@ -90,20 +89,11 @@
     <string name="dialog_adb_pairing_message">براہِ کرم درج ذیل مراحل کے ذریعے جوڑا بنانا شروع کریں:\n- \"Developer Options\" کھولیں\n- \"USB debugging\" اور \"Wireless debugging\" فعال کریں\n- \"Wireless debugging\" کے بائیں حصے پر ٹیپ کریں\n- \"Pair device with pairing code\" پر ٹیپ کریں\n- اطلاع میں جوڑا بنانے کا کوڈ درج کریں</string>
     <!-- Service Doctor -->
     <string name="doctor_check_samsung_autoblocker">Samsung Auto Blocker</string>
-    <string name="doctor_check_secondary_user">ثانوی صارف / Secure Folder</string>
     <string name="doctor_check_phantom_process">Phantom Process Killer</string>
     <string name="doctor_status_manual_check">دستی جانچ درکار ہے</string>
     <string name="doctor_status_detected">پتہ چل گیا</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>Samsung Auto Blocker</b>: یقینی بنائیں کہ یہ <b>OFF</b> ہے یا <b>Maximum Restrictions</b> غیر فعال ہے۔ یہ One UI 7/8+ پر ADB کمانڈز کو خاموشی سے بلاک کرتا ہے۔</string>
     <string name="doctor_tip_oneui_connectivity"><b>One UI 7/8 Connectivity</b>: اگر Wireless Pairing ناکام ہو تو Shizuku اور Developer Options کو بیک وقت کھلا رکھنے کے لیے <b>Split Screen mode</b> آزمائیں۔</string>
-    <string name="doctor_tip_s22_ultra"><b>S22 Ultra Tip</b>: مستحکم ADB کے لیے dial `*#0808#` کریں اور اگر کنکشن بار بار ٹوٹے تو `MTP + ADB` منتخب کریں۔</string>
-    <string name="doctor_tip_secure_folder"><b>Secure Folder Detected</b>: Shizuku Main User (Owner) میں بہترین کام کرتا ہے۔ Secure Folder یا Work Profile کے اندر چلانے کی صورت میں پہلے Main User سے server شروع کرنا ضروری ہو سکتا ہے۔</string>
-    <string name="doctor_tip_phantom_process"><b>Phantom Process Killer</b>: Android 12-15+ بہت زیادہ کمانڈز چلنے پر Shizuku کو بند کر سکتا ہے۔ <b>Fix</b> بٹن اس حد کو غیر فعال کرنے کی کوشش کرتا ہے۔</string>
-    <string name="doctor_tip_samsung_optimization"><b>Samsung Auto-Optimization</b>: Device Care میں <b>Auto Restart</b> کو غیر فعال کریں تاکہ Shizuku رات کے وقت بند نہ ہو۔</string>
     <string name="doctor_tip_samsung_sleeping"><b>Samsung Sleeping Apps</b>: Fix پر ٹیپ کرنے سے <b>\'Never sleeping ایپس\'</b> کی فہرست براہِ راست کھلتی ہے۔ <b>+</b> بٹن دبائیں اور Shizuku+ شامل کریں تاکہ Samsung بیک گراؤنڈ سروس کو منجمد نہ کرے۔</string>
-    <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra (Exynos)</b>: اگر سروس کا ردِعمل سست ہو تو Device Care > Memory میں <b>\'RAM Plus\'</b> غیر فعال کرنے کی کوشش کریں۔</string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: زیادہ سے زیادہ کمانڈ throughput کے لیے Quick Settings میں <b>\'Enhanced Processing\'</b> فعال رکھیں۔</string>
-    <string name="doctor_system_well_configured">آپ کا سسٹم Shizuku+ کے لیے درست طور پر ترتیب دیا ہوا معلوم ہوتا ہے۔</string>
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">دیگر دریافت شدہ Root ایپس</string>
     <string name="su_bridge_installed_root_app">انسٹال شدہ Root ایپ</string>
@@ -300,17 +290,9 @@
     <string name="settings_themed_icon_summary">جب launcher themed icons سپورٹ کرے تو Shizuku+ آئیکن کا Material You tinted ورژن استعمال کریں۔</string>
     <string name="settings_themed_icon_open_settings">آئیکن کی ترتیبات کھولیں</string>
     <string name="settings_shell_interceptor">Shell Accelerator</string>
-    <string name="settings_shell_interceptor_summary">native APIs کے ذریعے shell کمانڈز تیز کریں۔ MacroDroid اور Tasker tasks کی کارکردگی بہتر ہوتی ہے۔</string>
-    <string name="settings_avf_manager_summary">isolated Microdroid یا Linux VMs چلائیں۔ Hyperbox اور Termux-VM کے ساتھ virtual environments کے انتظام کے لیے استعمال ہوتا ہے۔</string>
     <string name="settings_storage_proxy">Storage Bridge</string>
-    <string name="settings_continuity_bridge_summary">ڈیوائسز کے درمیان app states اور privileged tasks کو sync اور hand off کریں۔ MacroDroid کے ساتھ cross-device automation کے لیے کام کرتا ہے۔</string>
-    <string name="settings_ai_core_plus_summary">ترجیحی NPU اور screen context APIs۔ Gemini اور local LLMs کو privileged screen awareness فراہم کرتا ہے۔</string>
     <string name="settings_window_manager_plus">Window Tuner</string>
-    <string name="settings_window_manager_plus_summary">windowing اور Bubble Bars کنٹرول کریں۔ Taskbar اور MacroDroid کے ذریعے free-form windows اور system overlays manage کرنے کے لیے استعمال ہوتا ہے۔</string>
     <string name="settings_overlay_manager_plus">↳ System Theming Bridge</string>
-    <string name="settings_overlay_manager_plus_summary">system RRO overlays manage کریں۔ Hex Installer اور Substratum themes کو root کے بغیر چلنے کے لیے ضروری ہے۔</string>
-    <string name="settings_network_governor_plus_summary">Privileged network control۔ AFWall+ کے ذریعے مضبوط system-wide filtering کے لیے استعمال ہوتا ہے۔</string>
-    <string name="settings_activity_manager_plus_summary">Native process control۔ MacroDroid، Tasker اور Naptime کو ایپس force-stop کرنے اور standby buckets مقرر کرنے کی اجازت دیتا ہے۔</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <!-- Dhizuku admin tools -->
     <!-- Backup / Restore settings -->
@@ -339,25 +321,16 @@
     <string name="help_dhizuku_title">Dhizuku Mode کے بارے میں</string>
     <string name="help_dhizuku_detail">Dhizuku Shizuku کو اپنے Device Owner (DevicePolicyManager) privileges تیسرے فریق کی ایپس کے ساتھ شیئر کرنے کی اجازت دیتا ہے۔ یہ Dhizuku Manager یا بعض kiosk-mode tools جیسی ایپس کے لیے ضروری ہے جو خود واحد Device Owner بنے بغیر system policies manage کرنا چاہتی ہیں۔</string>
     <string name="help_shell_interceptor_title">Shell Accelerator کے بارے میں</string>
-    <string name="help_shell_interceptor_detail">Shell Accelerator معیاری shell کمانڈز (am، pm، ترتیبات) کو intercept کر کے براہِ راست Shizuku server API calls میں تبدیل کرتا ہے۔ اس سے ہر کمانڈ کے لیے نیا /system/bin/sh process شروع کرنے کا اضافی بوجھ ختم ہوتا ہے اور MacroDroid یا Tasker automation زیادہ تیز اور battery-efficient بنتی ہے۔</string>
     <string name="help_avf_manager_title">AVF Manager کے بارے میں</string>
-    <string name="help_avf_manager_detail">Android Virtualization Framework (AVF) Manager isolated Linux یا Microdroid virtual machines چلانے کی اجازت دیتا ہے۔ معاون hardware (Snapdragon 8 Gen 1+، Tensor G2+) پر یہ VirtIO-GPU support کے ساتھ hardware-accelerated virtualization فراہم کرتا ہے۔</string>
     <string name="help_storage_proxy_title">Storage Bridge کے بارے میں</string>
     <string name="help_continuity_bridge_title">Multi-Device Continuity کے بارے میں</string>
-    <string name="help_continuity_bridge_detail">Continuity Bridge ایک ہی نیٹ ورک پر موجود Shizuku+ ڈیوائسز کو tasks hand off کرنے اور clipboard/app state synchronize کرنے کی اجازت دیتا ہے۔ یہ Android 17 Handoff APIs استعمال کرتا ہے (جہاں ممکن ہو backported) تاکہ فون اور tablet کے درمیان automation tasks کی ہموار منتقلی ممکن ہو۔</string>
     <string name="help_ai_core_plus_title">Intelligence Bridge کے بارے میں</string>
-    <string name="help_ai_core_plus_detail">Intelligence Bridge AI assistants کو screen content اور NPU scheduling تک privileged access دیتا ہے۔ یہ \"Circle to Search\" اور local LLMs کے لیے screen-aware context جیسی فیچرز کو high-performance, window-aware frame capture کے ذریعے فعال کرتا ہے۔</string>
     <string name="help_window_manager_plus_title">Window Tuner کے بارے میں</string>
-    <string name="help_window_manager_plus_detail">Window Tuner advanced WindowManager flags فراہم کرتا ہے جن سے کسی بھی ایپ کو free-form mode میں مجبور کیا جا سکتا ہے، persistent Bubble Bar میں رکھا جا سکتا ہے یا always-on-top overlays کے ساتھ دکھایا جا سکتا ہے۔ یہ multitasking اور OneUI desktop experience کو حسبِ ضرورت بنانے کے لیے طاقتور tool ہے۔</string>
     <string name="help_overlay_manager_plus_title">System Theming Bridge کے بارے میں</string>
-    <string name="help_overlay_manager_plus_detail">یہ bridge OverlayManagerService (OMS) تک rootless access فراہم کرتا ہے۔ یہ modern OverlayManagerTransactions کے ذریعے Fabricated Overlays رجسٹر کرتا ہے، جس سے Hex Installer جیسی ایپس root کے بغیر OneUI 6/7/8 پر system colors، fonts اور dimensions تبدیل کر سکتی ہیں۔</string>
     <string name="help_network_governor_plus_title">Network &amp; DNS Governor کے بارے میں</string>
-    <string name="help_network_governor_plus_detail">Network Governor INetworkPolicyManager اور Private DNS ترتیبات تک privileged access فراہم کرتا ہے۔ یہ انفرادی ایپس کے لیے POLICY_REJECT_ALL نافذ کر سکتا ہے، جس سے Wi-Fi اور 5G پر بھی فعال VPN tunnel کے بغیر مضبوط system-level firewall ملتا ہے۔</string>
     <string name="help_activity_manager_plus_title">Deep Process Control کے بارے میں</string>
-    <string name="help_activity_manager_plus_detail">Deep Process Control server کو عام app-hibernation اور standby restrictions سے تجاوز کرنے دیتا ہے۔ یہ ایپس کو RESTRICTED standby bucket میں ڈال سکتا ہے یا true deepForceStop انجام دے سکتا ہے، جس سے تمام services اور background jobs ختم ہو جاتی ہیں۔ یہ aggressive battery-saving tools کے لیے ضروری ہے۔</string>
     <!-- Plus settings category titles -->
     <string name="settings_root_magisk_mocking">Magisk Environment Mocking</string>
-    <string name="settings_root_magisk_mocking_summary">Root detect کرنے والی ایپس کو دھوکا دینے کے لیے Magisk binaries، properties اور internal folders کی نقل کرتا ہے۔</string>
     <string name="settings_root_auto_grant">Auto-Approval Bridge</string>
     <string name="settings_root_auto_grant_summary">WRITE_SECURE_SETTINGS جیسی حساس اجازتیں کے لیے \'pm grant\' requests خودکار طور پر منظور کرتا ہے۔</string>
     <string name="settings_root_file_interceptor">Smart File Interceptor</string>
@@ -365,7 +338,6 @@
     <string name="settings_root_busybox_mocking">BusyBox Simulation</string>
     <string name="settings_root_busybox_mocking_summary">legacy script requirements پوری کرنے کے لیے \'busybox\' کمانڈ کے لیے جعلی version string واپس کرتا ہے۔</string>
     <string name="help_root_magisk_title">Magisk Mocking کے بارے میں</string>
-    <string name="help_root_magisk_detail">بہت سی ایپس Magisk کی مخصوص properties یا /sbin/.magisk folder دیکھ کر root چیک کرتی ہیں۔ یہ module ان عناصر کی نقل بناتا ہے، جس سے ان ایپس میں root-only فیچرز استعمال کیے جا سکتے ہیں جو Magisk environment کے بغیر شروع نہیں ہوتیں۔</string>
     <string name="help_root_auto_grant_title">Auto-Approval کے بارے میں</string>
     <string name="help_root_auto_grant_detail">قدیم root ایپس اکثر shell کے ذریعے خود کو اجازتیں دینے کی کوشش کرتی ہیں۔ یہ bridge ان \'pm grant\' calls کو سنتا ہے اور Shizuku کے elevated privileges سے انہیں فوراً منظور کرتا ہے، جس سے manual اجازت management کی ضرورت کم ہو جاتی ہے۔</string>
     <string name="help_root_file_interceptor_title">File Interceptor کے بارے میں</string>
@@ -387,7 +359,6 @@
     <string name="settings_force_start_wadb">WADB کے لیے Wi-Fi check بائی پاس کریں</string>
     <string name="settings_force_start_wadb_summary">Wi-Fi منقطع ہونے پر بھی ADB TCP کے ذریعے Shizuku شروع کرنے کی کوشش کریں۔ local loopback یا mobile data ADB کے لیے مفید ہے۔</string>
     <string name="settings_fake_su">SU Bridge (su wrapper)</string>
-    <string name="settings_fake_su_summary">legacy root ایپس کے لیے Shizuku-backed \'su\' binary فراہم کریں جو custom paths سپورٹ کرتی ہیں۔</string>
     <string name="settings_root_integration_hub">Root Integration Hub</string>
     <string name="settings_root_integration_hub_summary">Shizuku+ privileges کے ساتھ root ایپس کو کام کرنے کے لیے configure اور manage کریں۔</string>
     <string name="su_bridge_title">SU Bridge</string>
@@ -463,7 +434,6 @@
     <string name="doctor_status_not_enabled">فعال نہیں</string>
     <string name="doctor_status_optimized">Optimized (سروس بند ہو سکتی ہے)</string>
     <string name="doctor_tip_xiaomi">Xiaomi/HyperOS: Developer Options میں \"USB Debugging (Security Settings)\" فعال کریں۔</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus: background service کے بند ہونے سے بچانے کے لیے Developer Options میں \"Permission Monitoring\" غیر فعال کریں۔</string>
     <string name="doctor_tip_tcl_background">TCL: Settings میں Shizuku+ کو \"Auto-start\" اور \"High background power consumption\" allowlists میں شامل کریں۔</string>
     <string name="doctor_tip_battery">Shizuku+ کے لیے battery optimization غیر فعال کریں تاکہ یہ بیک گراؤنڈ میں بند نہ ہو۔</string>
     <string name="doctor_tip_adb">ری بوٹ کے بعد non-root mode میں Shizuku شروع کرنے کے لیے Wireless debugging فعال ہونا ضروری ہے۔</string>
@@ -685,13 +655,11 @@
     <string name="changelog_view_on_github">GitHub پر دیکھیں</string>
     <string name="changelog_fallback_message">اس update کے release notes لوڈ نہیں ہو سکے (ممکن ہے آپ offline ہوں)۔ کیا تبدیل ہوا دیکھنے کے لیے \"View on GitHub\" پر ٹیپ کریں۔</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ فیچرز کے لیے ضروری ہے۔ AI-driven automation کے لیے privileged UI hierarchy dumping اور physical input simulation فراہم کرتا ہے۔ Passwords یا ذاتی data کو observe نہیں کرتا۔</string>
     <!-- Common action labels -->
     <string name="action_clear_all">سب صاف کریں</string>
     <string name="action_continue">جاری رکھیں</string>
     <string name="action_open_github">GitHub</string>
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">Phantom process limit غیر فعال کر دی گئی۔ ضرورت ہو تو service دوبارہ شروع کریں۔</string>
     <string name="service_doctor_fix_requires_service">اس fix کو خودکار طور پر لاگو کرنے کے لیے Shizuku چل رہا ہونا ضروری ہے۔</string>
     <string name="service_doctor_fix_failed">Auto-fix ناکام: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">Auto-fix blocked — Samsung Maximum Restrictions فعال ہو سکتی ہے۔ Auto Blocker میں اسے غیر فعال کریں اور دوبارہ کوشش کریں۔</string>
@@ -723,7 +691,6 @@
     <string name="settings_binder_firewall">Binder Firewall</string>
     <string name="settings_binder_firewall_summary">غیر مجاز ایپس سے حساس system transactions کو audit اور block کریں</string>
     <string name="settings_shadow_binder">Shadow Binder</string>
-    <string name="settings_shadow_binder_summary">Device information یا app state چھپانے کے لیے system service calls کو intercept اور mock کریں</string>
     <string name="settings_shadow_binder_hidden_packages">Hidden Packages</string>
     <!-- Automation Engine (Issue #435) -->
     <plurals name="settings_shadow_binder_hidden_packages_count">
@@ -800,7 +767,6 @@
     <string name="stealth_mode_enable_button">فعال کریں</string>
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">خطرناک Experimental Feature</string>
-    <string name="ota_flash_danger_message">Systemless OTA Flashing Shizuku shell کے ذریعے android.os.UpdateEngine استعمال کر کے inactive slot میں zip payloads انسٹال کرتی ہے۔\n\nخطرہ: incompatible payload flash کرنے سے hard brick یا bootloop ہو سکتا ہے۔ کیا آپ واقعی یہ فیچر فعال کرنا چاہتے ہیں؟</string>
     <string name="ota_flash_danger_confirm">میں سمجھتا ہوں، فعال کریں</string>
     <!-- SU path preset picker dialog -->
     <string name="su_path_preset_dialog_title">SU Path Preset منتخب کریں</string>
@@ -853,7 +819,6 @@
     <string name="help_status_bar_governor_plus_detail">system statusbar service کے ذریعے status bar اور Quick Settings panel تک privileged access فراہم کرتا ہے۔ Apps اور automations notification shade collapse یا expand کر سکتی ہیں، expansion کو lock کر سکتی ہیں، انفرادی QS tiles پر click کر سکتی ہیں اور مکمل tile list پڑھ یا rewrite کر سکتی ہیں — device unlock یا user gestures کے بغیر۔</string>
     <string name="settings_package_governor_plus_summary">runtime اجازتیں بغیر prompts کے grant یا revoke کریں، APKs خاموشی سے انسٹال کریں، per-user system ایپس debloat کریں اور مکمل data preservation کے ساتھ ایپس suspend/restore کریں — سب privileged shell access کے ذریعے۔</string>
     <string name="help_package_governor_plus_title">Package Governor</string>
-    <string name="help_package_governor_plus_detail">ADB/shell process کے لیے دستیاب privileged package management operations فراہم کرتا ہے: runtime اجازت grant/revoke (pm grant/revoke)، user-scoped system app uninstall (pm uninstall --user 0) اور restore (pm install-existing)، data-safe app suspension (pm suspend/unsuspend)، اور automatic اجازت grants کے ساتھ silent APK install۔ یہ حقیقی root-class capabilities ہیں جو actual root کے بغیر Shizuku over ADB چلانے والی کسی بھی ڈیوائس پر کام کرتی ہیں۔</string>
     <string name="settings_display_tuner_plus_summary">Display resolution اور DPI override کریں — بالکل adb shell wm size/density کی طرح — تاکہ ایپس اور automation خود ADB access کے بغیر screen layout ایڈجسٹ کر سکیں۔</string>
     <string name="help_display_tuner_plus_title">Display Tuner</string>
     <string name="help_display_tuner_plus_detail">wm shell tool کے ذریعے privileged display configuration فراہم کرتا ہے: resolution (wm size) اور density (wm density) کو on the fly override کریں، current اور physical values پڑھیں، اور overrides کو device defaults پر reset کریں۔ ایپ layout issues ٹھیک کرنے، screen recording کے لیے مخصوص aspect ratio نافذ کرنے، desktop mode tweaks اور accessibility scaling کے لیے مفید ہے — تاریخی طور پر root-only capability اب ADB shell process کے ذریعے دستیاب ہے۔</string>

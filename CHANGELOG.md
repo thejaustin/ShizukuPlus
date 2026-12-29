@@ -5,13 +5,21 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
-- **What's New, caught up** — Skipped 1 update or 100? You get one list of what changed, no repeats, best stuff first.
-- **Changes you can tap** — Features, security, fixes and UI each get an icon with a count, like app badges. Tap one to open it.
-- **Better update popup** — Shows what you have, what you're getting, and everything that changed in between.
-- **Popup changelog** — Want What's New as a small popup? Settings → Personalization → Changelog style.
-- **Catches a sneaky USB setting** — If your default USB mode is stopping Shizuku+ when the screen locks, Service Doctor tells you and can fix it.
+- **Shorter What's New** — The three biggest changes, an icon for each kind of change, and older releases by month. <!--try: changelog_style-->
+- **Dhizuku apps that run their own code (experimental)** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
+- **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior. <!--try: combined_start_card-->
+- **Try it from What's New** — Tap "Try it" under a change to open its setting.
+- **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone. <!--try: floating_nav_tabs-->
+
+- **Moving settings previews** — the motion and progress previews keep playing in a shared frame with a Pause button; changing the selected style updates the comparison.
+- **Script modules (experimental)** — Modules & Plugins can install script modules made for Shevery, Nightzuku or Shizuku-Next from a .zip, run their action and show its output live. You can read every script before installing, updates show what changed, and nothing runs until you tap Run. Background services and web pages inside modules aren't supported yet ([#675](https://github.com/thejaustin/ShizukuPlus/issues/675)). <!--try: experimental_modules_plugins_enabled-->
+- **Easier add-ons** — Modules & Plugins can install an add-on from a file, so it works offline too. If something goes wrong it now says what (no connection, nothing published for your version, not signed by Shizuku+) and lets you pick a file instead. Built-in modules show whether they're on.
+- **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked. <!--try: experimental_modules_plugins_enabled-->
+- **Catches a sneaky USB setting** — If your default USB mode is stopping Shizuku+ when the screen locks, Service Doctor tells you and can fix it. It only speaks up after seeing that happen on your phone.
+- **Straight answers** — Descriptions and Service Doctor tips now say what really happens. DNS Governor isn't a firewall, faked firewall rules block nothing, and hidden apps are still visible to banking apps. Tips that didn't apply to your phone are gone.
 - **Wireless debugging auto-off** — Its own switch now, separate from USB. It waits until Shizuku+ is up, so a failed start never locks you out. ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761))
 - **Free-form, per app** — Let a single app resize or open in a window. The app sheet also shows which Plus features it could use. ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635))
+- **Icon colours by meaning (experimental)** — Icons in Settings and on Home get a colour for what they're about, like green for status and blue for running the service. Off by default. <!--try: icon_color_meaning-->
 - **Rearrange Settings (experimental)** — Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
 - **Hide settings rows (experimental)** — Never touch a setting? Hide it while editing the layout, and bring it back whenever.
 - **Stop button up top (experimental)** — Put an X in Home's top corner to stop the service. Moving a card now gives you an Undo too.
@@ -51,6 +59,11 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Smoother card dragging** — Grab a card anywhere while editing. Drops land where you expect, and the edges scroll for you.
 
 ### 🔒 Security & Privacy
+- **Pauses end with the app's access** — if you deny an app or reset its access, other apps it had paused through Shizuku+ are resumed right away.
+- **Safer add-on installs and restores** — the Compat Hub, add-ons and restored apps no longer pass through a shared folder where another shell app could swap the file.
+- **Dhizuku calls stay outside Shizuku+** — an app allowed to use Dhizuku can't relay calls to Shizuku+'s own internal services.
+- **Releases you can check** — every release now has a VirusTotal scan in its notes and a signed record of the build it came from.
+- **No crash-reporting SDK in the app** — Crash reporting moved into a separate, signed Sentry plugin you download from Modules & Plugins. Without it, the app sends no crash reports. Session tracking in the plugin is off by default.
 - **Personal data, per app** — Block one app from SMS, contacts, location, screenshots and input through Shizuku+, and leave the rest alone.
 - **Location permission, gone** — It was left over from an old Wi-Fi picker. Nothing used it, so it's out. ([#755](https://github.com/thejaustin/ShizukuPlus/issues/755))
 - **Apps can't share their access** — An allowed app could give Shizuku access to other apps without asking you. Not anymore. ([#739](https://github.com/thejaustin/ShizukuPlus/pull/739), thanks @djbclark)
@@ -86,6 +99,39 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Start after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on. It looks for the real one instead.
+- **Sturdier service** — One app sending a broken or empty command can no longer stop the service for every other app.
+- **Readable light theme** — Setting names and descriptions are dark on light again. ([#775](https://github.com/thejaustin/ShizukuPlus/pull/775), thanks @MusiCode1)
+- **AI Core+ reconnects** — It comes back by itself after the service restarts. ([#774](https://github.com/thejaustin/ShizukuPlus/pull/774), thanks @MusiCode1)
+- **Chinese and Hebrew** — Many more texts are translated. ([#736](https://github.com/thejaustin/ShizukuPlus/pull/736), [#737](https://github.com/thejaustin/ShizukuPlus/pull/737), [#763](https://github.com/thejaustin/ShizukuPlus/pull/763), [#772](https://github.com/thejaustin/ShizukuPlus/pull/772), [#781](https://github.com/thejaustin/ShizukuPlus/pull/781), thanks @Yizutt, @mcytd-trumpet, @YW-noob and @MusiCode1)
+- **Home icon colours** — Two-tone icons on Home cards use their proper colour again instead of plain white, and the tick in colour-matched switches is easy to see.
+- **rish tells the truth** — A command that fails in rish now reports its real exit code instead of always 0, so scripts can react to it. Export rish again to get this.
+- **Closed terminals clean up** — Closing the terminal ends the rish command it was running. Use `nohup` for one that should keep going.
+- **Background commands no longer block a restart** — A command left running from rish could keep Shizuku+ from starting again.
+- **Better with TalkBack** — Device Control, the Permission Manager and the icon studio now say what a control is and whether it is on, and the navigation bar no longer has an extra stop that does nothing. ([#41](https://github.com/thejaustin/ShizukuPlus/issues/41))
+- **Big files get time** — Large installs, copies and deletes made through the Plus API are no longer cut off after a minute.
+- **Device Owner handover** — Shizuku+ now accepts the Device Owner role from an app that can pass it on, such as Dhizuku. ([#718](https://github.com/thejaustin/ShizukuPlus/issues/718))
+- **Plus features work on more phones** — many calls apps make through Shizuku+ failed or hit the wrong profile on some Android versions and work profiles; they now adapt to the version and the profile the app is in.
+- **ADB proxy reports results properly** — computer-style adb clients get exit codes, and input goes to the right command when several run at once. ([#776](https://github.com/thejaustin/ShizukuPlus/pull/776), thanks @MusiCode1)
+- **Fewer crashes at launch** — Shizuku+ no longer crashes on some phones when it opens, or when the ADB dialog closes early.
+- **Floating navigation bar no longer fills the screen** — the animated active pill no longer stretches its wrap-content container to full height. Long tab labels such as Service Doctor also fit against the narrowest tab slot.
+- **Navigation bar labels and tab switching** — Longer tab names such as Service Doctor now shrink slightly to fit instead of being cut off ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700)), and the label row no longer moves when you change tab. The highlight now stretches from one tab to the next as the screen slides across, the tapped icon bounces, and with animations off the next tab just appears.
+- **Fewer crashes on older phones** — on some Android 8.1 and 9 phones, Shizuku+ no longer crashes when an app starts its background service.
+- **Clearer compatibility helper install errors** — if the phone's installer rejects the helper with its own error code, or another Shizuku fork already uses its name, the message says so.
+- **Smoother wireless debugging pairing** — reading the pairing code from Settings no longer freezes Shizuku+ when the Settings app is slow to answer.
+- **Fewer crashes in settings and automation** — opening the changelog and then leaving the screen, turning on automation with no rules set, and "allow all" while another Shizuku app owns the service no longer crash or log errors for every app.
+- **No more blank Settings** — Coming back to Settings after Android closed the app in the background shows your page again, not an empty screen.
+- **Links find their setting** — Opening a setting from search or a link now scrolls to it and highlights it, even inside a folded group.
+- **Settings stay on the page you were on** — changing a look in Experimental (such as the icon set) no longer throws you back to the top of Settings, and the Plugins pages keep their scroll position when you change something.
+- **Start on boot only controls the start** — Turning it off no longer also stops the Watchdog, automations, USB-debugging auto-disable and SU Bridge setup after a reboot. Your current choice is kept.
+- **Device hardening shows its parts** — Four switches now. The two that affect other apps start off on new installs; updates keep your choice. <!--try: device_hardening_enabled-->
+- **Clearer root-compatibility settings** — With Shell accelerator off, the SU Bridge and root-mocking settings are greyed out and say so, with a link to the switch.
+- **Simpler crash reporting page** — Tools for developers only show once Developer options are on.
+- **One crash-reporting switch** — The crash reporting row in Advanced now opens the Sentry plugin screen instead of being a second switch.
+- **Theme apps can apply and undo resource overlays** — with Shizuku+ running as root on Android 12+, apps using the Plus API can now turn their colour and size overlays on, off and remove them. Before, Shizuku+ reported success but the overlay stayed off and couldn't be removed. Each app can only change its own.
+- **Updates no longer add Shizuku+ to cloned or work profiles** — the built-in updater and the Compat Hub and add-on installers now install only for the profile you're using. If a second copy already exists in another profile, it can no longer reset your settings after an update ([#777](https://github.com/thejaustin/ShizukuPlus/issues/777)). <!--app: **Updates stay in your profile** — Updating no longer adds a second copy to cloned or work profiles, and such a copy can't reset your settings. -->
+- **Apps in cloned profiles and Secure Folder can ask for access** — their requests now show in your main profile, as work profile apps' already did. Before, they were refused without asking unless Shizuku+ was installed there too ([#777](https://github.com/thejaustin/ShizukuPlus/issues/777)).
+- **Extra copies say what they are** — Shizuku+ in a second profile now shows the service settings that really apply, locked, and no longer runs its own Watchdog, start on boot or update checks. Service Doctor finds extra copies and can remove them after asking.
 - **Switches tell the truth** — A few showed off while they were on. Fixed.
 - **Fewer slowdowns** — Fixed a memory leak and a pairing freeze. Failed Compat Hub installs also say which app is in the way.
 - **Your debugging switches win** — Choose if starting can turn on USB debugging, and if turning off Wireless debugging pauses auto-restart.
@@ -100,6 +146,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **NPatch apps work** — Patched apps that only list the original Shizuku are accepted now. ([#606](https://github.com/thejaustin/ShizukuPlus/issues/606))
 - **Tall fonts fit** — Nav labels don't get chopped with handwritten or theme fonts. ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700))
 - **Restart button works** — It really stops the old service and starts the new one now. ([#729](https://github.com/thejaustin/ShizukuPlus/issues/729))
+- **No needless restarts** — After an update, Shizuku+ restarts by itself only if the running service is really the old one. ([#729](https://github.com/thejaustin/ShizukuPlus/issues/729))
 - **Android 17 work profiles** — Apps in a work profile or second user reconnect after a restart again.
 - **No old grants sneaking in** — Only access Shizuku+ recognizes carries over when the service starts.
 - **Wireless ADB survives reboots** — It comes back when Wi-Fi does, and a leftover TCP setting can't confuse it. ([#667](https://github.com/thejaustin/ShizukuPlus/issues/667))
@@ -159,7 +206,14 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Tidy Downloads** — No more extra backup copies left in your Downloads folder. ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651))
 
 ### 🎨 Look & Feel
+- **Centred nav bar icons** — With labels set to "Selected only", the other tabs' icons now sit in the middle of the bar.
 - **Cleaner filter chips** — The dark band cutting through chips at the edges is gone.
+- **Colored icons stay colored** — in Modules & Plugins and Crash Reporting, icons no longer turn plain white after the page refreshes.
+- **Tinted setting names (experimental)** — Give setting names a light touch of your accent color. Off by default. <!--try: tinted_setting_titles-->
+- **Home scrolls smoothly again** — the big title and the cards move together. Before, the title could fade away and snap back while the cards stayed still.
+- **Rounded PLUS label** — the PLUS label on the main Settings page has the same rounded shape as every other label.
+- **Smoother release notes** — long lists are grouped by topic; opening one resizes and fades in together, and a "Next" button at its end takes you straight to the next topic.
+- **New icon set to try** — Experimental → Look & motion → New icon set swaps settings rows and the navigation bar to Material Symbols Rounded icons, and the selected tab gets a filled icon. The classic icons stay the default while the new set is reviewed. <!--try: experimental_icon_set-->
 - **One UI 9 look** — Text and corners match Samsung's latest.
 - **Simpler Personalization** — One less row to scroll past.
 - **11 palette styles** — Vibrant, Tonal, Expressive and more. New installs can pick Shizuku or phone colors at setup.
@@ -177,6 +231,11 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Smoother motion** — Better springs for cards, sheets and tabs.
 - **Floating nav, fixed up** — Centered icons, better margins, and messages that sit right above the bar.
 
+### 🛠️ For app developers
+- **Pauses that end by themselves** — `suspendAppWithLease()` pauses an app for a limited time; it comes back when the time is up or your app lets go or is uninstalled, even if your app isn't running. <!--app: **For launchers and focus apps** — Apps they pause come back on their own, even if the launcher is removed. -->
+- **Recents without polling** — register for task changes, remove several tasks at once and open a task in split screen.
+- **Ask before you show it** — window and task features report what this phone really supports, so apps can hide the rest.
+- **More device controls** — location, dark theme, Do Not Disturb, battery saver, extra dim, always-on display, lock and wake the screen, open or block the notification shade, and restart System UI.
 
 ## [v13.7.0-p1 — Major Stable Release] - 2026-10-25
 

@@ -34,6 +34,23 @@ Shizuku+ is built on the shoulders of many excellent open-source projects. Full 
 - **License**: GPL-3.0
 - **Usage**: Terminal and shell automation UX patterns that inspired the Shizuku+ shell feature design.
 
+### Morphe Manager
+- **Author**: MorpheApp
+- **Repository**: https://github.com/MorpheApp/morphe-manager
+- **License**: GPL-3.0
+- **Usage**: Timeline changelog and add-on repository ideas.
+
+### Essentials
+- **Author**: sameerasw
+- **Repository**: https://github.com/sameerasw/essentials
+- **License**: MIT
+- **Usage**: Short, grouped update notes.
+
+### CloudStream and Grayjay
+- **Authors**: recloudstream, FUTO
+- **Repositories**: https://github.com/recloudstream/cloudstream (GPL-3.0), https://github.com/futo-org/grayjay-android
+- **Usage**: Plugin repository ideas.
+
 ---
 
 ## Android Jetpack (AndroidX)

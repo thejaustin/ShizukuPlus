@@ -33,7 +33,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,11 +42,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -531,7 +533,7 @@ private fun PreviewCard(
                     .padding(10.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.18f))
-                    .clickable(role = Role.Switch) {
+                    .toggleable(value = dark, role = Role.Switch) {
                         HapticUtils.tap(view)
                         onDarkChange(!dark)
                     }.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -691,7 +693,7 @@ private fun ShapePage(
                     Modifier
                         .width(68.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable(role = Role.RadioButton) {
+                        .selectable(selected = selected, role = Role.RadioButton) {
                             HapticUtils.tap(view)
                             update { copy(shape = s) }
                         }.padding(vertical = 6.dp),
@@ -738,8 +740,9 @@ private fun ColorsPage(
             description = stringResource(R.string.custom_icon_studio_bg_theme),
             badge = true,
         ) { update { copy(bgColor = 0, transparentBg = false) } }
-        (themeColors + CURATED_COLORS).distinct().forEach { c ->
-            ColorDot(c, selected = !state.transparentBg && state.bgColor == c, description = null) {
+        (themeColors + CURATED_COLORS).distinct().forEachIndexed { i, c ->
+            val name = stringResource(R.string.custom_icon_studio_color_cd, i + 1)
+            ColorDot(c, selected = !state.transparentBg && state.bgColor == c, description = name) {
                 update { copy(bgColor = c, transparentBg = false) }
             }
         }
@@ -760,8 +763,9 @@ private fun ColorsPage(
                 ColorDot(palette.accent, selected = state.bgColor2 == 0, description = stringResource(R.string.custom_icon_studio_bg_theme), badge = true) {
                     update { copy(bgColor2 = 0) }
                 }
-                (themeColors + CURATED_COLORS).distinct().forEach { c ->
-                    ColorDot(c, selected = state.bgColor2 == c, description = null) { update { copy(bgColor2 = c) } }
+                (themeColors + CURATED_COLORS).distinct().forEachIndexed { i, c ->
+                    val name = stringResource(R.string.custom_icon_studio_color_cd, i + 1)
+                    ColorDot(c, selected = state.bgColor2 == c, description = name) { update { copy(bgColor2 = c) } }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -802,8 +806,9 @@ private fun ColorsPage(
     ) { update { copy(borderWidth = if (it < 0.5f) 0f else it) } }
     AnimatedVisibility(visible = state.borderWidth > 0f) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            (listOf(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), palette.accent, 0xFFFFD54F.toInt()) + themeColors).distinct().forEach { c ->
-                ColorDot(c, selected = state.borderColor == c, description = null) { update { copy(borderColor = c) } }
+            (listOf(0xFFFFFFFF.toInt(), 0xFF000000.toInt(), palette.accent, 0xFFFFD54F.toInt()) + themeColors).distinct().forEachIndexed { i, c ->
+                val name = stringResource(R.string.custom_icon_studio_color_cd, i + 1)
+                ColorDot(c, selected = state.borderColor == c, description = name) { update { copy(borderColor = c) } }
             }
         }
     }
@@ -828,7 +833,12 @@ private fun AdjustPage(
         update { copy(offsetY = if (kotlin.math.abs(it) < 1.5f) 0f else it) }
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = state.shadow, role = Role.Switch) { v -> update { copy(shadow = v) } }
+                .padding(top = 4.dp)
+                .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -836,7 +846,7 @@ private fun AdjustPage(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        AppSwitch(checked = state.shadow, onCheckedChange = { v -> update { copy(shadow = v) } })
+        AppSwitch(checked = state.shadow, onCheckedChange = null)
     }
 }
 
@@ -870,7 +880,7 @@ private fun SelectableTile(
                 .clip(RoundedCornerShape(18.dp))
                 .background(bg)
                 .border(ring, scheme.primary, RoundedCornerShape(18.dp))
-                .clickable(role = Role.RadioButton, onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .semantics { contentDescription = description },
     ) { content() }
 }
@@ -907,7 +917,7 @@ private fun ColorDot(
                         )
                     },
                 ).border(ring, ringColor, CircleShape)
-                .clickable(role = Role.RadioButton) {
+                .selectable(selected = selected, role = Role.RadioButton) {
                     HapticUtils.tap(view)
                     onClick()
                 }.then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
@@ -940,8 +950,10 @@ private fun HueSlider(
                 .clip(CircleShape)
                 .background(Brush.horizontalGradient(rainbow)),
         )
+        val sliderName = stringResource(label)
         Slider(
             value = hue,
+            modifier = Modifier.semantics { contentDescription = sliderName },
             onValueChange = {
                 hue = it
                 onColor(Color.hsv(it, 0.75f, 0.85f).toArgb())
@@ -969,7 +981,13 @@ private fun LabeledSlider(
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(valueText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
-    Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range)
+    val sliderName = stringResource(label)
+    Slider(
+        value = value.coerceIn(range),
+        onValueChange = onChange,
+        valueRange = range,
+        modifier = Modifier.semantics { contentDescription = sliderName },
+    )
 }
 
 /** The shared M3E connected button group (it already ticks the haptic on change). */

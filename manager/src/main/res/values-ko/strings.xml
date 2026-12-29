@@ -6,7 +6,6 @@
     <string name="server_memory_uncapped">제한 없음</string>
     <string name="server_clients_connected">연결된 앱 %1$d개</string>
     <!-- To translators: you can leave your here -->
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">익스프레시브 아이콘 모양</string>
     <string name="settings_expressive_shapes_summary">아이콘에 비대칭의 나뭇잎과 물방울 모양을 사용합니다</string>
@@ -88,7 +87,6 @@
     <string name="doctor_check_accessibility">ADB 페어링 접근성 서비스</string>
     <string name="doctor_check_samsung_autoblocker">Samsung Auto Blocker</string>
     <string name="doctor_check_samsung_max_restrictions">최대 제한 (One UI 8+)</string>
-    <string name="doctor_check_secondary_user">보조 사용자 / 보안 폴더</string>
     <string name="doctor_check_phantom_process">팬텀 프로세스 킬러</string>
     <string name="doctor_check_su_bridge_a16">SU Bridge (Android 16+ ADB)</string>
     <string name="doctor_status_manual_check">수동 확인 필요</string>
@@ -98,21 +96,8 @@
     <string name="doctor_status_samsung_max_restrictions_on">활성화됨 (반드시 비활성화)</string>
     <string name="doctor_status_su_bridge_path_set">내보낸 경로 설정됨</string>
     <string name="doctor_status_su_bridge_no_path">내보낸 경로가 구성되지 않음</string>
-    <string name="doctor_tip_oneui8_max_restrictions">One UI 8+: Auto Blocker의 \'Maximum Restrictions\'(최대 제한)이 ADB를 비활성화합니다. Shizuku를 사용하려면 끄세요.</string>
-    <string name="doctor_tip_su_bridge_a16">Android 16+에서는 ADB 셸에서 /data/local/tmp에 쓰는 것이 제한됩니다. Root Compat Hub를 열고 \"내보내기\"를 눌러 기기에서 작동하는 SU Bridge 경로를 설정하세요.</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>Samsung Auto Blocker</b>: <b>끔(OFF)</b>으로 되어 있거나 \'최대 제한\'이 비활성화되어 있는지 확인하세요. One UI 7/8+에서 ADB 명령을 조용히 차단합니다.</string>
     <string name="doctor_tip_oneui_connectivity"><b>One UI 7/8 연결</b>: 무선 페어링이 실패하면 Shizuku+와 개발자 옵션을 동시에 연 상태로 <b>분할 화면 모드</b>를 사용해 보세요.</string>
-    <string name="doctor_tip_s22_ultra"><b>S22 Ultra 팁</b>: 안정적인 ADB 연결을 위해 `*#0808#`을 다이얼하고 연결이 끊기면 `MTP + ADB`를 선택하세요.</string>
-    <string name="doctor_tip_secure_folder"><b>보안 폴더 감지됨</b>: Shizuku+는 기본 사용자(소유자)에서 가장 잘 동작합니다. 보안 폴더나 작업 프로필 안에서 실행하려면 먼저 기본 사용자에서 서버를 시작해야 할 수 있습니다.</string>
-    <string name="doctor_tip_phantom_process"><b>팬텀 프로세스 킬러</b>: Android 12-15+에서는 명령을 너무 많이 실행하면 Shizuku+가 종료될 수 있습니다. \'수정\' 버튼을 누르면 이 제한을 비활성화합니다.</string>
-    <string name="doctor_tip_samsung_optimization"><b>Samsung 자동 최적화</b>: Shizuku+가 밤에 종료되지 않도록 디바이스 케어에서 \'자동 다시 시작\'을 비활성화하세요.</string>
     <string name="doctor_tip_samsung_sleeping"><b>Samsung 절전 앱</b>: 수정을 누르면 <b>\'절전되지 않는 앱\'</b> 목록이 바로 열립니다. <b>+</b> 버튼을 눌러 Shizuku+를 추가하면 Samsung이 백그라운드 서비스를 동결하지 않습니다.</string>
-    <string name="doctor_tip_s22_ultra_exynos">
-        <b>S22 Ultra (Exynos)</b>
-        <b>\'RAM Plus\'</b>
-    </string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra(Snapdragon)</b>: 최대 명령 처리량을 위해 빠른 설정에서 \'향상된 프로세싱\'이 활성화되어 있는지 확인하세요.</string>
-    <string name="doctor_system_well_configured">시스템이 Shizuku+ 사용에 잘 구성되어 있습니다.</string>
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">감지된 다른 루트 앱</string>
     <string name="su_bridge_installed_root_app">설치된 루트 앱</string>
@@ -289,11 +274,8 @@
     <string name="settings_watchdog">지키는 개</string>
     <string name="settings_watchdog_summary">충돌이나 예기치 않은 중지 후 Shizuku+를 자동으로 다시 시작합니다. 기본 네트워크가 끊어지면(RNDIS/USB ADB 사용 중 USB 케이블 분리 등) 다시 연결할 수 없습니다.</string>
     <string name="settings_device_hardening">기기 강화 및 연결 유지</string>
-    <string name="settings_device_hardening_summary">Shizuku와 터미널 클라이언트를 Doze에서 제외하고, WRITE_SECURE_SETTINGS를 자동으로 부여하며, 스타터 바이너리를 동기화합니다</string>
     <string name="doctor_check_device_hardening">기기 강화 및 Doze 제외</string>
     <string name="device_hardening_applied">기기 강화 및 Doze 최적화가 적용되었습니다</string>
-    <string name="settings_tcp_mode_summary">"Shizuku가 Wi-Fi 없이 재시작할 수 있도록 합니다. (Shizuku는 재부팅 후 한 번
-        시작되어야 합니다.)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"TCP 포트가 즉시 닫힙니다. TCP 모드를 다시 켜려면 Wi-Fi에 연결해야
         합니다. 계속하시겠습니까?"</string>
     <string name="settings_tcp_mode_closing_port">TCP 포트를 닫는 중...</string>
@@ -342,17 +324,9 @@
     <string name="settings_themed_icon_summary">런처에서 테마 아이콘을 지원하면 Shizuku+ 아이콘의 Material You 색상 버전을 사용합니다.</string>
     <string name="settings_themed_icon_open_settings">아이콘 설정 열기</string>
     <string name="settings_shell_interceptor">셸 가속기</string>
-    <string name="settings_shell_interceptor_summary">네이티브 API를 통해 셸 명령을 가속합니다. MacroDroid와 Tasker 작업의 성능을 향상시킵니다.</string>
-    <string name="settings_avf_manager_summary">격리된 Microdroid 또는 Linux VM을 실행합니다. 가상 환경을 관리하기 위해 Hyperbox 및 Termux-VM과 함께 사용합니다.</string>
     <string name="settings_storage_proxy">스토리지 브리지</string>
-    <string name="settings_continuity_bridge_summary">기기 간에 앱 상태를 동기화하고 권한 작업을 넘겨줍니다. 기기 간 자동화를 위해 MacroDroid와 함께 작동합니다.</string>
-    <string name="settings_ai_core_plus_summary">우선 NPU 및 화면 컨텍스트 API. 권한 있는 화면 인식을 통해 Gemini와 로컬 LLM을 향상시킵니다.</string>
     <string name="settings_window_manager_plus">창 튜너</string>
-    <string name="settings_window_manager_plus_summary">창 관리와 버블 바를 제어합니다. 자유 형식 창과 시스템 오버레이를 관리하기 위해 Taskbar 및 MacroDroid에서 사용합니다.</string>
     <string name="settings_overlay_manager_plus">↳ 시스템 테마 브리지</string>
-    <string name="settings_overlay_manager_plus_summary">시스템 RRO 오버레이를 관리합니다. Hex Installer와 Substratum 테마가 루트 없이 작동하는 데 필요합니다.</string>
-    <string name="settings_network_governor_plus_summary">권한 있는 네트워크 제어. AFWall+에서 강력한 시스템 전체 필터링에 사용합니다.</string>
-    <string name="settings_activity_manager_plus_summary">네이티브 프로세스 제어. MacroDroid, Tasker, Naptime이 앱을 심층 강제 종료하고 대기 버킷을 설정할 수 있게 합니다.</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <string name="settings_network_governor_plus_title">DNS 거버너</string>
     <string name="settings_continuity_bridge_title">연속성 브리지</string>
@@ -374,9 +348,7 @@
     <string name="settings_restore_settings_summary">암호화된 백업에서 구성을 복원합니다.</string>
     <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI Core Master</string>
-    <string name="settings_ai_core_master_summary">권한 있는 AI 작업을 활성화합니다: NPU 스케줄링 및 창 계층 구조 액세스</string>
     <string name="settings_npu_acceleration">NPU 가속</string>
-    <string name="settings_npu_acceleration_summary">사용 가능한 경우 AI 추론 작업을 기기의 신경망 처리 장치(NPU)에 위임합니다</string>
     <string name="settings_window_crawler">창 계층 구조 크롤러</string>
     <string name="settings_window_crawler_summary">접근성 서비스 없이 AI 자동화가 활성 창 보기 계층 구조를 읽을 수 있게 합니다</string>
     <string name="settings_ai_automation_experimental">실험적 AI 자동화</string>
@@ -411,25 +383,16 @@
     <string name="help_dhizuku_title">Dhizuku 모드 정보</string>
     <string name="help_dhizuku_detail">Dhizuku를 사용하면 Shizuku가 Device Owner(DevicePolicyManager) 권한을 타사 앱과 공유할 수 있습니다. 이는 스스로 유일한 Device Owner가 되지 않고도 시스템 정책을 관리해야 하는 Dhizuku Manager와 같은 앱이나 특정 키오스크 모드 도구에 필수적입니다.</string>
     <string name="help_shell_interceptor_title">Shell Accelerator 정보</string>
-    <string name="help_shell_interceptor_detail">Shell Accelerator는 표준 셸 명령(am, pm, settings)을 가로채 Shizuku 서버 API 호출로 직접 변환합니다. 이를 통해 모든 명령마다 새 /system/bin/sh 프로세스를 생성하는 높은 오버헤드를 피할 수 있어 MacroDroid나 Tasker의 자동화가 훨씬 빠르고 배터리 효율적으로 동작합니다.</string>
     <string name="help_avf_manager_title">AVF Manager 정보</string>
-    <string name="help_avf_manager_detail">Android Virtualization Framework(AVF) Manager를 사용하면 격리된 Linux 또는 Microdroid 가상 머신을 실행할 수 있습니다. 지원되는 하드웨어(Snapdragon 8 Gen 1 이상, Tensor G2 이상)에서는 VirtIO-GPU 지원을 통한 하드웨어 가속 가상화를 통해 데스크톱 Linux 환경이나 격리된 보안 작업을 실행할 수 있습니다.</string>
     <string name="help_storage_proxy_title">Storage Bridge 정보</string>
     <string name="help_continuity_bridge_title">Multi-Device Continuity 정보</string>
-    <string name="help_continuity_bridge_detail">Continuity Bridge를 사용하면 같은 네트워크상의 Shizuku+ 기기 간에 작업을 인계하고 클립보드/앱 상태를 동기화할 수 있습니다. Android 17 Handoff API(가능한 경우 백포트됨)를 활용하여 휴대폰과 태블릿 간에 자동화 작업을 원활하게 전환할 수 있습니다.</string>
     <string name="help_ai_core_plus_title">Intelligence Bridge 정보</string>
-    <string name="help_ai_core_plus_detail">Intelligence Bridge는 AI 어시스턴트에게 화면 콘텐츠 및 NPU 스케줄링에 대한 특권 액세스를 부여합니다. 표준 Android 화면 녹화 제한을 우회하는 고성능의 창 인식 프레임 캡처를 제공하여 \"Circle to Search\"와 같은 기능이나 로컬 LLM을 위한 화면 인식 컨텍스트를 가능하게 합니다.</string>
     <string name="help_window_manager_plus_title">Window Tuner 정보</string>
-    <string name="help_window_manager_plus_detail">Window Tuner는 모든 앱을 자유형 모드로 강제 전환하거나, 지속적인 Bubble Bar에 배치하거나, 항상 위 오버레이로 렌더링할 수 있는 고급 WindowManager 플래그를 노출합니다. 이는 멀티태스킹과 OneUI 데스크톱 경험을 사용자 지정하는 데 유용한 강력한 도구입니다.</string>
     <string name="help_overlay_manager_plus_title">System Theming Bridge 정보</string>
-    <string name="help_overlay_manager_plus_detail">이 브릿지는 OverlayManagerService(OMS)에 대한 루트 없는 액세스를 제공합니다. 최신 OverlayManagerTransactions를 사용하여 Fabricated Overlays를 등록하므로, Hex Installer와 같은 앱이 루트된 기기 없이도 OneUI 6/7/8에서 시스템 색상, 글꼴 및 치수를 수정할 수 있습니다.</string>
     <string name="help_network_governor_plus_title">Network &amp; DNS Governor 정보</string>
-    <string name="help_network_governor_plus_detail">Network Governor는 INetworkPolicyManager 및 Private DNS 설정에 대한 특권 액세스를 제공합니다. 개별 앱에 대해 POLICY_REJECT_ALL을 적용할 수 있어, 활성 VPN 터널 없이도 Wi-Fi 및 5G 연결에서 동작하는 견고한 시스템 수준 방화벽을 제공합니다.</string>
     <string name="help_activity_manager_plus_title">Deep Process Control 정보</string>
-    <string name="help_activity_manager_plus_detail">Deep Process Control을 사용하면 서버가 표준 앱 최대 절전 및 대기 제한을 우회할 수 있습니다. 앱을 RESTRICTED 대기 버킷으로 강제 전환하거나 진정한 deepForceStop(모든 서비스 및 백그라운드 작업 종료)을 수행할 수 있어, 공격적인 배터리 절약 도구에 필수적입니다.</string>
     <!-- Plus settings category titles -->
     <string name="settings_root_magisk_mocking">Magisk 환경 모킹</string>
-    <string name="settings_root_magisk_mocking_summary">루트를 감지하는 앱을 속이기 위해 Magisk 바이너리, 속성 및 내부 폴더를 위장합니다.</string>
     <string name="settings_root_auto_grant">자동 승인 브릿지</string>
     <string name="settings_root_auto_grant_summary">WRITE_SECURE_SETTINGS와 같은 민감한 권한에 대한 \'pm grant\' 요청을 자동으로 승인합니다.</string>
     <string name="settings_root_file_interceptor">스마트 파일 인터셉터</string>
@@ -437,7 +400,6 @@
     <string name="settings_root_busybox_mocking">BusyBox 시뮬레이션</string>
     <string name="settings_root_busybox_mocking_summary">레거시 스크립트 요구 사항을 충족하기 위해 \'busybox\' 명령에 대한 가짜 버전 문자열을 반환합니다.</string>
     <string name="help_root_magisk_title">Magisk 모킹 정보</string>
-    <string name="help_root_magisk_detail">많은 앱이 Magisk 고유 속성이나 /sbin/.magisk 폴더를 확인하여 루트를 감지합니다. 이 모듈은 이러한 요소를 시뮬레이션하므로, Magisk 환경이 감지되지 않으면 시작을 거부하는 앱에서도 루트 전용 기능을 사용할 수 있습니다.</string>
     <string name="help_root_auto_grant_title">자동 승인 정보</string>
     <string name="help_root_auto_grant_detail">레거시 루트 앱은 종종 셸을 통해 스스로 권한을 부여하려고 시도합니다. 이 브릿지는 이러한 \'pm grant\' 호출을 감지하고 Shizuku의 상승된 권한을 사용해 즉시 승인하므로 수동 권한 관리가 필요 없습니다.</string>
     <string name="help_root_file_interceptor_title">파일 인터셉터 정보</string>
@@ -459,7 +421,6 @@
     <string name="settings_force_start_wadb">WADB의 Wi-Fi 검사 우회</string>
     <string name="settings_force_start_wadb_summary">Wi-Fi가 연결되지 않은 경우에도 ADB TCP를 통해 Shizuku를 시작하려고 시도합니다. 로컬 루프백 또는 모바일 데이터 ADB에 유용합니다.</string>
     <string name="settings_fake_su">SU 브릿지 (su 래퍼)</string>
-    <string name="settings_fake_su_summary">사용자 지정 경로를 지원하는 레거시 루트 앱용 Shizuku 기반 \'su\' 바이너리를 제공합니다.</string>
     <string name="settings_root_integration_hub">루트 통합 허브</string>
     <string name="settings_root_integration_hub_summary">Shizuku+ 권한으로 동작하도록 루트 앱을 구성하고 관리합니다.</string>
     <string name="su_bridge_title">SU 브릿지</string>
@@ -539,9 +500,7 @@
     <string name="doctor_tip_xiaomi">Xiaomi/HyperOS: 개발자 옵션에서 \"USB Debugging (Security Settings)\"을 활성화하세요.</string>
     <string name="doctor_check_xiaomi_autostart">Xiaomi/HyperOS 자동 시작</string>
     <string name="doctor_status_xiaomi_autostart_unknown">서비스 유지를 위해 자동 시작 허용</string>
-    <string name="doctor_tip_xiaomi_battery"><b>HyperOS 배터리</b>: 배터리 설정을 열어 Shizuku+를 <b>제한 없음</b>으로 설정하세요. 이렇게 하지 않으면 HyperOS가 Doze 주기(약 30분)마다 백그라운드 프로세스를 종료합니다.</string>
     <string name="doctor_check_oppo_permission">ColorOS/OxygenOS 권한 모니터링</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus: 백그라운드 서비스 종료를 방지하기 위해 개발자 옵션에서 \"Permission Monitoring\"을 비활성화하세요.</string>
     <string name="doctor_check_oppo_battery">ColorOS/OxygenOS 자동 실행</string>
     <string name="doctor_status_oppo_battery_unknown">서비스 유지를 위해 자동 실행 활성화</string>
     <string name="doctor_tip_oppo_battery"><b>ColorOS 자동 실행</b>: 수정을 눌러 배터리 설정을 여세요. <b>자동 실행</b>을 활성화하고 Shizuku+를 <b>제한 없음</b>으로 설정하면 ColorOS가 백그라운드 서비스를 종료하지 않습니다.</string>
@@ -552,7 +511,6 @@
     <string name="doctor_tip_background_restricted"><b>백그라운드 제한됨</b>: Android가 Shizuku+를 백그라운드 제한 모드로 설정했습니다. 앱 정보 → 배터리로 이동하여 제한 없음으로 설정하면 서비스 안정성이 복원됩니다.</string>
     <string name="doctor_tip_adb">재부팅 후 Shizuku+가 루트가 아닌 모드에서 시작되려면 무선 디버깅이 활성화되어 있어야 합니다.</string>
     <string name="doctor_check_local_network">로컬 네트워크 액세스</string>
-    <string name="doctor_tip_local_network"><b>로컬 네트워크 액세스(%1$s)</b>: Android 16/17에서는 무선 디버깅 서비스를 검색하고 연결하기 위해 이 권한이 필요합니다. 이 권한이 없으면 Shizuku+가 ADB 모드에서 조용히 시작하지 못합니다. 수정을 눌러 권한을 부여하세요.</string>
     <string name="doctor_button_fix">수정</string>
     <string name="doctor_wallet_risk_tmp_su">보안 위험 (su 바이너리 감지됨)</string>
     <!--
@@ -561,9 +519,6 @@
       ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
       NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
     -->
-    <string name="doctor_fix_wallet_success">완료되었습니다. 루트로 실행 중 — GMS에서 Play Integrity 판정 파일이 직접 삭제되었습니다. Google Wallet을 열면 즉시 동작합니다.</string>
-    <string name="doctor_fix_wallet_success_adb_mode">완료되었습니다. Shizuku가 ADB 셸 모드에서 실행 중이므로 디스크의 Play Integrity 판정 파일을 삭제할 수 없습니다(GMS의 데이터 디렉토리는 루트만 접근할 수 있습니다).\n\n대신 수행된 작업:\n• DroidGuard 프로세스 종료 (메모리 내 판정 삭제)\n• GMS 중지\n• Play Integrity TTL 재정의 시도 (GMS가 즉시 다시 인증하도록 유도)\n• 새로운 인증 워밍업 요청 (깨끗한 기기로 DroidGuard 재평가 트리거)\n• Wallet 데이터 삭제 (새 nonce로 새 무결성 요청 강제)\n• NFC 결제 라우팅 재확인\n\n지금 Wallet을 열어 보세요 — 즉시 복구될 것입니다. 여전히 차단된 경우 아래 \"Play 서비스 데이터 지우기\"를 탭하면 즉시 복구가 보장됩니다(그 후 Google에 다시 로그인해야 합니다).</string>
-    <string name="doctor_fix_wallet_success_no_shizuku">완료되었습니다. Shizuku가 실행 중이 아니었으므로 Wallet 자체만 중지할 수 있었습니다 — GMS에 캐시된 Play Integrity 판정은 그대로 남아 있습니다.\n\n판정이 자연스럽게 만료되면 Wallet은 약 1시간 이내에 자동으로 복구됩니다. 즉시 복구하려면 아래 \"Play 서비스 데이터 지우기\"를 탭하세요(그 후 Google에 다시 로그인해야 합니다).\n\n다음부터 이를 방지하려면 루트 기능을 비활성화하기 전에 Shizuku가 실행 중인지 확인하세요 — 더 철저한 정리가 가능해집니다.</string>
     <string name="doctor_fix_wallet_failed">루트 바이너리를 자동으로 삭제할 수 없습니다. 아래 ADB 명령을 복사하여 터미널에서 수동으로 제거할 수 있습니다.</string>
     <string name="doctor_action_clear_gms_cache">Play 서비스 데이터 지우기</string>
     <string name="doctor_action_open_wallet">Google Wallet 열기</string>
@@ -775,25 +730,16 @@
     <string name="settings_custom_su_path_summary">SU 브리지가 \'su\' 바이너리로 노출하는 경로입니다. 일반적인 위치에서 자동 감지하려면 비워 두세요.</string>
     <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">build.prop 리디렉션</string>
-    <string name="settings_root_build_prop_redirect_summary">시스템 빌드 속성 수정을 쓰기 가능한 프록시 파일로 루트리스로 리디렉션합니다</string>
     <string name="help_root_build_prop_title">build.prop 리디렉션 정보</string>
-    <string name="help_root_build_prop_detail">이 모듈은 원본 build.prop을 사용자가 쓸 수 있는 경로에 자동으로 섀도 복사하고 모든 쓰기를 해당 파일로 리디렉션하여, 트위커가 루트리스로 시스템 값을 안전하게 수정할 수 있도록 합니다.</string>
     <string name="settings_root_iptables_mocking">방화벽 성공 모킹</string>
-    <string name="settings_root_iptables_mocking_summary">로컬 netfilter 권한이 실패할 때 iptables 규칙을 가로채 성공으로 위장합니다</string>
     <string name="help_root_iptables_title">방화벽 모킹 정보</string>
-    <string name="help_root_iptables_detail">루트리스 제한으로 실제 규칙을 설정할 수 없을 때 iptables 명령의 실행 성공을 위장하여 방화벽 앱이 계속 동작하도록 합니다.</string>
     <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">OverlayFS 시스템 고스팅</string>
-    <string name="settings_overlay_fs_proxy_summary">[개발자] 루트 앱용으로 가상 오버레이 파일시스템을 원활하게 마운트하여 rw /system을 시뮬레이션합니다. 경고: 실험적 기능입니다.</string>
     <string name="settings_root_kernel_ghosting">커널 드라이버 고스팅</string>
-    <string name="settings_root_kernel_ghosting_summary">[개발자] 커널 모듈을 실제로 로드하지 않고 insmod/rmmod 커널 명령의 성공을 조용히 시뮬레이션합니다.</string>
     <string name="settings_root_partition_ghosting">파티션 플래시 고스팅</string>
-    <string name="settings_root_partition_ghosting_summary">[개발자] /dev/block/을 대상으로 하는 \'dd\' 작업을 가로채 위장합니다. ROM 플래셔가 아무 작업도 하지 않으면서 충돌하는 것을 방지합니다.</string>
     <string name="settings_root_power_ghosting">전원 상태 고스팅</string>
-    <string name="settings_root_power_ghosting_summary">[개발자] reboot, recovery, soft-reboot 명령을 가로채 조용히 무시하여 원치 않는 기기 재시작을 방지합니다.</string>
     <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">시스템리스 OTA 플래싱</string>
-    <string name="settings_bootloader_flash_ota_summary">루트나 사용자 지정 리커버리 없이 비활성 슬롯에 OTA 페이로드를 플래시합니다</string>
     <string name="settings_bootloader_fastbootd">FastbootD 전환</string>
     <string name="settings_bootloader_fastbootd_summary">Shizuku 셸에서 fastbootd 사용자 공간으로 직접 다시 시작합니다</string>
     <string name="settings_developer_category_debug">디버그 및 진단</string>
@@ -857,13 +803,11 @@
     <string name="changelog_all_new_updates">모든 새 업데이트 (%d)</string>
     <string name="changelog_tag_new">새로운</string>
     <string name="aicore_plus_label">AICore+ 자동화 브리지</string>
-    <string name="aicore_plus_description">Shizuku+ AICore+ 기능에 필요합니다. AI 기반 자동화를 위한 권한 있는 UI 계층 덤프와 실제 입력 시뮬레이션을 제공합니다. 비밀번호나 개인 데이터를 관찰하지 않습니다.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">모두 지우기</string>
     <string name="action_continue">계속</string>
     <string name="action_open_github">GitHub</string>
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">팬텀 프로세스 제한이 비활성화되었습니다. 필요하면 서비스를 다시 시작하세요.</string>
     <string name="service_doctor_fix_requires_service">이 수정사항을 자동으로 적용하려면 Shizuku가 실행 중이어야 합니다.</string>
     <string name="service_doctor_fix_failed">자동 수정 실패: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">자동 수정이 차단되었습니다 — Samsung 최대 제한(Maximum Restrictions)이 활성화되어 있을 수 있습니다. 자동 차단(Auto Blocker)에서 해당 기능을 비활성화한 후 다시 시도하세요.</string>
@@ -895,7 +839,6 @@
     <string name="settings_binder_firewall">Binder 방화벽</string>
     <string name="settings_binder_firewall_summary">인증되지 않은 앱의 민감한 시스템 트랜잭션을 감사하고 차단합니다</string>
     <string name="settings_shadow_binder">섀도우 Binder</string>
-    <string name="settings_shadow_binder_summary">시스템 서비스 호출을 가로채고 모의하여 기기 정보나 앱 상태를 숨깁니다</string>
     <string name="settings_shadow_binder_hidden_packages">숨긴 패키지</string>
     <!-- Automation Engine (Issue #435) -->
     <string name="settings_automation_trusted_networks">신뢰할 수 있는 네트워크</string>
@@ -973,7 +916,6 @@
     <string name="stealth_mode_enable_button">활성화</string>
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">위험한 실험적 기능</string>
-    <string name="ota_flash_danger_message">시스템리스 OTA 플래싱은 Shizuku 셸을 통해 android.os.UpdateEngine을 사용하여 zip 페이로드를 비활성 슬롯에 설치합니다.\n\n위험: 호환되지 않는 페이로드를 플래싱하면 하드 브릭 또는 부트루프가 발생합니다. 이 기능을 활성화하시겠습니까?</string>
     <string name="ota_flash_danger_confirm">이해했습니다, 활성화</string>
     <!-- SU path preset picker dialog -->
     <string name="su_path_preset_dialog_title">SU 경로 프리셋 선택</string>
@@ -1029,7 +971,6 @@
     <string name="help_status_bar_governor_plus_detail">시스템 statusbar 서비스를 통해 상태 표시줄과 빠른 설정 패널에 대한 권한 있는 접근을 제공합니다. 앱과 자동화는 알림창을 접거나 펼치고, 사용자 접근을 막기 위해 확장을 잠그며, 개별 QS 타일을 클릭하고, 전체 타일 목록을 읽거나 다시 쓸 수 있습니다 — 기기 잠금을 해제하거나 사용자 제스처가 필요하지 않습니다.</string>
     <string name="settings_package_governor_plus_summary">프롬프트 없이 런타임 권한을 부여하거나 취소하고, APK를 자동으로 설치하며, 사용자별로 시스템 앱을 디블로트하고, 데이터 보존과 함께 앱을 일시중지/복원합니다 — 모두 권한 있는 셸 접근을 통해 수행됩니다.</string>
     <string name="help_package_governor_plus_title">패키지 거버너</string>
-    <string name="help_package_governor_plus_detail">ADB/셸 프로세스에서 사용할 수 있는 권한 있는 패키지 관리 작업을 제공합니다: 런타임 권한 부여/취소(pm grant/revoke), 사용자 범위 시스템 앱 제거(pm uninstall --user 0) 및 복원(pm install-existing), 데이터 보존 앱 일시중지(pm suspend/unsuspend), 자동 권한 부여가 포함된 자동 APK 설치. 이는 실제 루트 액세스 없이 ADB를 통해 Shizuku를 실행하는 모든 기기에서 동작하는 진정한 루트급 기능입니다.</string>
     <string name="settings_display_tuner_plus_summary">adb shell wm size/density와 동일하게 디스플레이 해상도와 DPI를 재정의합니다 — 앱과 자동화가 스스로 ADB 접근 없이 화면 레이아웃을 조정할 수 있습니다.</string>
     <string name="help_display_tuner_plus_title">디스플레이 튜너</string>
     <string name="help_display_tuner_plus_detail">wm 셸 도구를 통해 권한 있는 디스플레이 구성을 제공합니다: 해상도(wm size)와 밀도(wm density)를 실시간으로 재정의하고, 현재값과 물리적 값을 읽으며, 재정의값을 기기 기본값으로 초기화합니다. 앱 레이아웃 문제 수정, 화면 녹화용 특정 종횡비 강제, 데스크톱 모드 조정, 접근성 배율 조정에 유용합니다 — 과거에는 루트 전용 기능이었으나 이제 ADB 셸 프로세스를 통해 사용할 수 있습니다.</string>
@@ -1058,7 +999,6 @@
     <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">패키지 식별 정보</string>
     <string name="package_identity_info_title">패키지 이름 무작위화에 대하여</string>
-    <string name="package_identity_info_detail">MDM 및 기업 루트 감지 시스템은 알려진 패키지 이름(af.shizuku.manager)을 스캔하는 경우가 많습니다. Shevery처럼 진정한 패키지 이름 무작위화를 하려면 빌드 시 APK에 다른 applicationId를 포함해 앱을 다시 설치해야 합니다. 실행 중인 관리자는 스스로 이름을 바꿀 수 없습니다.\n\n로드맵: 향후 \"Build-Your-Own\" CI 워크플로를 통해 사용자 지정 이름의 APK를 생성할 수 있게 될 예정입니다. 그때까지 이 설정은 표시 라벨만 저장합니다. 지금 당장 MDM 우회를 원하면 스텔스 모드를 사용하여 런처 아이콘을 제거하세요.</string>
     <string name="settings_package_identity_current">현재 패키지: %1$s</string>
     <string name="settings_package_identity_roadmap">전체 런타임 이름 변경에는 사용자 지정 빌드가 필요합니다 — issue #469 참조</string>
     <!-- Device Control card &amp; screen -->

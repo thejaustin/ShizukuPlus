@@ -41,7 +41,13 @@ object AppContextManager {
         "shell_interceptor",
         "storage_proxy",
         "overlay_manager_plus",
-        "network_governor_plus"
+        "network_governor_plus",
+        "package_governor_plus",
+        "activity_manager_plus",
+        "task_manager_plus",
+        "display_tuner_plus",
+        "window_manager_plus",
+        "status_bar_governor_plus"
     )
 
     @Serializable

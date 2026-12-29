@@ -1,9 +1,11 @@
 package af.shizuku.manager.home
 
+import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.manager.R
 import af.shizuku.manager.databinding.HomeItemContainerBinding
 import af.shizuku.manager.databinding.HomeShizukuCompanionBinding
 import af.shizuku.manager.migration.MigrationHelper
+import af.shizuku.manager.utils.BundledApkInstaller
 import af.shizuku.manager.utils.IconStyleHelper
 import af.shizuku.manager.utils.StockShizukuCompat
 import android.content.Context
@@ -32,6 +34,9 @@ class ShizukuCompanionViewHolder(
     private val homeModel: HomeViewModel,
 ) : BaseViewHolder<Pair<Boolean, Boolean>>(containerBinding.root) {
     companion object {
+        /** `Failure [-99]` with no INSTALL_FAILED name: a vendor-specific installer code. */
+        private val OEM_INSTALL_CODE = Regex("""Failure \[(-\d+)]""")
+
         fun creator(
             scope: CoroutineScope,
             homeModel: HomeViewModel,
@@ -211,21 +216,17 @@ class ShizukuCompanionViewHolder(
                         updateProgress(v.context.getString(R.string.compat_hub_progress_preparing), 60)
                     }
 
-                    // rm -f first: a previous failed install may have left a chmod 000 file that
-                    // would block the cat redirect. /data/local/tmp is world-writable so rm works
-                    // even on a 000-permission file owned by shell UID 2000.
-                    val installScript = "rm -f /data/local/tmp/compat.apk; cat > /data/local/tmp/compat.apk && chmod 644 /data/local/tmp/compat.apk && pm install -r /data/local/tmp/compat.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/compat.apk"
+                    // pm reads the APK from stdin; no copy in /data/local/tmp to swap.
+                    val installScript = BundledApkInstaller.installCommand(apkBytes.size.toLong())
                     val installOutput =
                         withContext(Dispatchers.IO) {
                             if (Shizuku.pingBinder()) {
                                 withContext(Dispatchers.Main) {
                                     updateProgress(v.context.getString(R.string.compat_hub_installing), 85)
                                 }
-                                // Pipe APK bytes directly to the shell's stdin — cat writes to
-                                // /data/local/tmp (world-accessible by shell UID 2000) without
-                                // ever touching app-private storage the privileged process can't read.
-                                // cat finishes when we close stdin, then && runs pm install; no
-                                // concurrent stdout/stdin needed so no deadlock risk.
+                                // Pipe APK bytes directly to pm's stdin, without ever touching
+                                // app-private storage the privileged process can't read. pm prints
+                                // only after reading all of it, so there is no deadlock risk.
                                 val process =
                                     try {
                                         Shizuku.newProcess(arrayOf("sh", "-c", installScript), null, null)
@@ -263,7 +264,7 @@ class ShizukuCompanionViewHolder(
                                 try {
                                     tmpApk.writeBytes(apkBytes)
                                     Shell
-                                        .cmd("pm install -r '${tmpApk.absolutePath}' 2>&1; echo EXIT:\$?")
+                                        .cmd("pm install --user ${UserHandleCompat.myUserId()} -r '${tmpApk.absolutePath}' 2>&1; echo EXIT:\$?")
                                         .exec()
                                         .out
                                         .joinToString("\n")
@@ -311,6 +312,11 @@ class ShizukuCompanionViewHolder(
                         val expected =
                             installOutput.isBlank() ||
                                 installOutput.contains("no privileged access") ||
+                                // Shizuku+ died or the shell was killed mid-install.
+                                installOutput.contains("DeadObjectException") ||
+                                installOutput.contains("EXIT:137") ||
+                                // A bare negative code is an OEM installer refusal (ColorOS -99).
+                                OEM_INSTALL_CODE.containsMatchIn(installOutput) ||
                                 listOf(
                                     "INSTALL_FAILED_USER_RESTRICTED",
                                     "INSTALL_FAILED_ABORTED",
@@ -325,6 +331,7 @@ class ShizukuCompanionViewHolder(
                                     "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
                                     "INSTALL_FAILED_VERSION_DOWNGRADE",
                                     "INSTALL_FAILED_DUPLICATE_PERMISSION",
+                                    "INSTALL_FAILED_CONFLICTING_PROVIDER",
                                     "redeclare permission",
                                 ).any { installOutput.contains(it) }
                         if (expected) {
@@ -364,11 +371,19 @@ class ShizukuCompanionViewHolder(
                             installOutput.contains("INSTALL_FAILED_VERSION_DOWNGRADE") ->
                                 Toast.makeText(v.context, R.string.compat_hub_install_fail_downgrade, Toast.LENGTH_LONG).show()
                             installOutput.contains("INSTALL_FAILED_DUPLICATE_PERMISSION") ||
+                                installOutput.contains("INSTALL_FAILED_CONFLICTING_PROVIDER") ||
                                 installOutput.contains("redeclare permission") -> {
                                 val owner =
-                                    Regex("already owned by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
+                                    Regex("already (?:owned|used) by ([A-Za-z0-9_.]+)").find(installOutput)?.groupValues?.get(1)
                                         ?: v.context.getString(R.string.compat_hub_install_fail_permission_owner_unknown)
                                 Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_permission_conflict, owner), Toast.LENGTH_LONG).show()
+                            }
+                            installOutput.contains("DeadObjectException") ||
+                                installOutput.contains("EXIT:137") ->
+                                Toast.makeText(v.context, R.string.compat_hub_install_fail, Toast.LENGTH_SHORT).show()
+                            OEM_INSTALL_CODE.containsMatchIn(installOutput) -> {
+                                val code = OEM_INSTALL_CODE.find(installOutput)!!.groupValues[1]
+                                Toast.makeText(v.context, v.context.getString(R.string.compat_hub_install_fail_oem, code), Toast.LENGTH_LONG).show()
                             }
                             installOutput.contains("INSTALL_FAILED_USER_RESTRICTED") ||
                                 installOutput.contains("INSTALL_FAILED_VERIFICATION_FAILURE") ||

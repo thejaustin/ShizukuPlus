@@ -17,6 +17,7 @@ import rikka.shizuku.Shizuku
 object DhizukuGrants {
     private const val FILE = "dhizuku_grants"
     private const val KEY = "granted"
+    private const val KEY_CODE = "run_code"
 
     private val prefs: SharedPreferences
         get() =
@@ -87,9 +88,37 @@ object DhizukuGrants {
         packageName: String,
         uid: Int,
     ) {
+        setCanRunCode(packageName, uid, false)
         // Every entry for this uid and package, whatever install it was made for.
         val prefix = "$uid:$packageName:"
         val set = prefs.getStringSet(KEY, emptySet()).orEmpty().toMutableSet()
         if (set.removeAll { it.startsWith(prefix) }) prefs.edit().putStringSet(KEY, set).commit()
+    }
+
+    /**
+     * Whether the user also let this app run code as Shizuku+ (user services, new processes).
+     * Separate from the grant and off until chosen: such code has this app's own uid, so it gets
+     * everything Shizuku+ has, not only device owner rights.
+     */
+    fun canRunCode(
+        packageName: String,
+        uid: Int,
+    ): Boolean = packageName.isNotEmpty() && entry(packageName, uid) in prefs.getStringSet(KEY_CODE, emptySet()).orEmpty()
+
+    @Synchronized
+    fun setCanRunCode(
+        packageName: String,
+        uid: Int,
+        allowed: Boolean,
+    ) {
+        val set = prefs.getStringSet(KEY_CODE, emptySet()).orEmpty().toMutableSet()
+        val prefix = "$uid:$packageName:"
+        var changed = set.removeAll { it.startsWith(prefix) }
+        if (allowed) changed = set.add(entry(packageName, uid)) || changed
+        if (changed) prefs.edit().putStringSet(KEY_CODE, set).commit()
+        if (!allowed) {
+            af.shizuku.manager.dhizuku.DhizukuCodeSessions
+                .stopUid(uid)
+        }
     }
 }

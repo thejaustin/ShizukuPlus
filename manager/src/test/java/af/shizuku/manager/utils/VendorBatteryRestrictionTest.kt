@@ -138,6 +138,15 @@ class VendorBatteryRestrictionTest {
     private fun logLines(action: String): Int =
         ActivityLogManager.logs.value.count { it.action == action }
 
+    /**
+     * For a line that must be there: setUp's clear() reaches the database late, and its "now empty"
+     * update can hide a new line until that line is saved too.
+     */
+    private fun settledLogLines(action: String): Int {
+        waitUntil({ "the log line $action" }) { logLines(action) > 0 }
+        return logLines(action)
+    }
+
     private fun contentIntentOf(id: Int): android.content.Intent {
         val notification = checkNotNull(getActiveNotification(id)) { "no notification $id" }
         return shadowOf(checkNotNull(notification.contentIntent)).savedIntent
@@ -166,7 +175,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "the undo is recorded once",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_BACKGROUND_ACTIVITY),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_BACKGROUND_ACTIVITY),
         )
         assertEquals("nothing reported", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY))
         assertNull("no notification", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))
@@ -195,7 +204,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "the undo is recorded once",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_STANDBY_BUCKET),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_STANDBY_BUCKET),
         )
         assertEquals("nothing reported", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_STANDBY_BUCKET))
         assertNull("no notification", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))
@@ -219,7 +228,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "the still-restricted finding is recorded",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
         )
         val saved = contentIntentOf(VendorBatteryRestrictions.NOTIFICATION_ID)
         assertEquals("app-details action", Settings.ACTION_APPLICATION_DETAILS_SETTINGS, saved.action)
@@ -245,7 +254,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "the restriction is logged",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
         )
         assertNotNull("notification posted", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))
         assertTrue(
@@ -321,7 +330,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "the undo is recorded once",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_SAMSUNG_DEEP_SLEEP),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_SAMSUNG_DEEP_SLEEP),
         )
         assertNull("no notification", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))
     }
@@ -384,12 +393,12 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "autostart undone once",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_XIAOMI_AUTOSTART),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_XIAOMI_AUTOSTART),
         )
         assertEquals(
             "millet reported once",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_XIAOMI_NO_RESTRICT),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_XIAOMI_NO_RESTRICT),
         )
         assertTrue(
             "MILLET is only read, never written",
@@ -453,7 +462,7 @@ class VendorBatteryRestrictionTest {
         assertEquals(
             "an unchanged restriction is logged once, not at every start",
             1,
-            logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
+            settledLogLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY),
         )
     }
 

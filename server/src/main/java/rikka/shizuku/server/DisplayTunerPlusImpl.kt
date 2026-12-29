@@ -19,6 +19,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
     companion object {
         private const val TAG = "DisplayTunerPlus"
         private const val DISPLAY_ID = 0
+        private const val USER_CURRENT = -2
 
         private fun windowManagerService(): Any? = try {
             val binder = ServiceManager.getService("window") ?: return null
@@ -60,12 +61,15 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
 
     override fun setDisplayDensity(dpi: Int): Boolean {
         if (dpi <= 0) return resetDisplayDensity()
+        // Android keeps whatever it is given across reboots, and far outside this the phone can't
+        // be used to undo it. 72 is the lowest the wm command accepts.
+        if (dpi !in 72..1200) return false
         // Primary: IWindowManager.setForcedDisplayDensityForUser (API 24+) or setForcedDisplayDensity
         try {
             val wm = windowManagerService() ?: error("no window service")
             val densityMethod = wm.javaClass.methods.firstOrNull { it.name == "setForcedDisplayDensityForUser" }
             if (densityMethod != null) {
-                densityMethod.invoke(wm, DISPLAY_ID, dpi, 0)
+                densityMethod.invoke(wm, DISPLAY_ID, dpi, USER_CURRENT)
             } else {
                 wm.javaClass.getMethod("setForcedDisplayDensity", Int::class.java, Int::class.java)
                     .invoke(wm, DISPLAY_ID, dpi)
@@ -83,7 +87,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
             val wm = windowManagerService() ?: error("no window service")
             val clearMethod = wm.javaClass.methods.firstOrNull { it.name == "clearForcedDisplayDensityForUser" }
             if (clearMethod != null) {
-                clearMethod.invoke(wm, DISPLAY_ID, 0)
+                clearMethod.invoke(wm, DISPLAY_ID, USER_CURRENT)
             } else {
                 wm.javaClass.getMethod("clearForcedDisplayDensity", Int::class.java)
                     .invoke(wm, DISPLAY_ID)

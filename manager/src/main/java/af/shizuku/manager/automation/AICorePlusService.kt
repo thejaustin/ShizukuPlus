@@ -65,6 +65,10 @@ class AICorePlusService : AccessibilityService() {
         val instance: AICorePlusService? get() = _instance?.get()
     }
 
+    // The system can bind this service before the Shizuku+ server is up (after a boot or an app
+    // update), and a restarted server starts without a bridge; register on every binder arrival.
+    private val binderReceivedListener = Shizuku.OnBinderReceivedListener { registerBridge() }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         _instance = java.lang.ref.WeakReference(this)
@@ -77,7 +81,10 @@ class AICorePlusService : AccessibilityService() {
             af.shizuku.manager.ShizukuSettings
                 .markAICoreAccessibilityUserEnabled()
         }
-        registerBridge()
+        // Sticky: runs right away when the server is already connected. Removed first because the
+        // system may call onServiceConnected again on the same instance.
+        Shizuku.removeBinderReceivedListener(binderReceivedListener)
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
     }
 
     private fun registerBridge() {
@@ -104,6 +111,7 @@ class AICorePlusService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        Shizuku.removeBinderReceivedListener(binderReceivedListener)
         super.onDestroy()
         _instance = null
         // Destroyed while the process lives = the service was turned off.

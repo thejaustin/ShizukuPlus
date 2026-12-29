@@ -280,6 +280,7 @@ fun AppTheme(
     isRoundedEdges: Boolean = true,
     themeVersion: Int = 0,
     isExpressiveMotion: Boolean = true,
+    motionScheme: androidx.compose.material3.MotionScheme? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -312,12 +313,13 @@ fun AppTheme(
     val typography = if (isOneUi) oneUiTypography(baseTypography, isBoldTypography) else baseTypography
 
     // M3 Expressive motion: springy, physics-based specs for every M3 component (switch thumbs,
-    // sliders, tabs, segmented buttons, sheets). Standard scheme when the user turned it off.
+    // sliders, tabs, segmented buttons, sheets). Standard scheme when the user turned it off; a
+    // design theme (Expressive Plus, One UI) or Feel passes its own [motionScheme].
     @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
     MaterialTheme(
         colorScheme = colorScheme,
         motionScheme =
-            if (isExpressiveMotion) {
+            motionScheme ?: if (isExpressiveMotion) {
                 androidx.compose.material3.MotionScheme.expressive()
             } else {
                 androidx.compose.material3.MotionScheme.standard()

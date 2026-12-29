@@ -182,8 +182,6 @@
     <string name="settings_watchdog">Άγρυπνος φρουρός</string>
     <string name="settings_watchdog_summary">Αυτόματη επανεκκίνηση του Shizuku σε περίπτωση διακοπής
         λειτουργίας</string>
-    <string name="settings_tcp_mode_summary">"Επιτρέπει στο Shizuku να επανεκκινήσει χωρίς Wi-Fi.
-        (Το Shizuku πρέπει να ξεκίνησε μία φορά από την επανεκκίνηση)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Η θύρα TCP θα κλείσει αμέσως. Θα χρειαστείτε
         Wi-Fi για να ενεργοποιήσετε ξανά τη λειτουργία TCP. Θέλετε να συνεχίσετε;"</string>
     <string name="settings_tcp_mode_closing_port">Κλείσιμο θύρας TCP...</string>

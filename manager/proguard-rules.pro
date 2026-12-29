@@ -205,9 +205,8 @@
 
 
 
-# Sentry compose instrumentation references compose-ui which isn't in the classpath
-# (project uses Glance only). Suppress missing-class R8 errors for these packages.
--dontwarn io.sentry.compose.**
+# Keep telemetry plugin contract intact so dynamically loaded .spp plugins can bind to it.
+-keep class af.shizuku.telemetry.** { *; }
 -dontwarn androidx.compose.**
 
 # android.hardware.fingerprint.FingerprintManager and its inner classes were removed from

@@ -73,14 +73,14 @@ Alternatively, install the **Drop-In** build, which registers as `moe.shizuku.pr
 
 ## 🔒 Privacy & Backups
 
-Nothing leaves your device except update checks, a public app-compatibility list from this repo and, only if you opt in, crash reports (with addresses and other apps' commands stripped) and the safety check's VirusTotal or Pithus hash lookups. Backups never carry your ADB key or the list of apps you allowed, your scanner API keys and trusted Wi-Fi names stay out of cloud backups, plain exports and the reinstall copy (only the encrypted export and the on-device sync with the Drop-In carry them), and the risky APIs for other apps are off until you turn them on. The details, with links to the code, are in [docs/PRIVACY.md](docs/PRIVACY.md).
+Nothing leaves your device except update checks, a public app-compatibility list from this repo and, only if you opt in, crash reports (with addresses and other apps' commands stripped). The app itself has no crash-reporting or tracking SDK: crash reports need the optional, signed Sentry plugin from Modules & Plugins. The other opt-in traffic is the safety check's VirusTotal or Pithus hash lookups. Backups never carry your ADB key or the list of apps you allowed, your scanner API keys and trusted Wi-Fi names stay out of cloud backups, plain exports and the reinstall copy (only the encrypted export and the on-device sync with the Drop-In carry them), and the risky APIs for other apps are off until you turn them on. The details, with links to the code, are in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## ✨ What Shizuku+ Adds
 
 Not sure how finished something is? [Feature status](docs/feature-status.md) lists each feature's maturity and known gaps, and [How Shizuku+ compares](docs/compare.md) sets it next to other managers and forks.
 
 ### Help when something goes wrong
-*   **Service Doctor**: Finds out why the service won't start or keeps stopping (wireless debugging and port discovery, battery optimization, Samsung Auto Blocker and Maximum Restrictions, Xiaomi/HyperOS, ColorOS/OxygenOS and TCL autostart, the phantom process killer and more) and offers a fix. During first-run setup you pick how much it does on its own: **Off** (security warnings only), **Quiet** (tells you, never acts), **Balanced** (tips and safe auto-fixes) or **Active** (also notifies for every problem). You can change it later in Settings → Startup & behavior → Service Doctor assistance.
+*   **Service Doctor**: Finds out why the service won't start or keeps stopping (wireless debugging and port discovery, battery optimization, Samsung Auto Blocker and Maximum Restrictions, Xiaomi/HyperOS, ColorOS/OxygenOS and TCL autostart, the background command limit and more) and offers a fix. During first-run setup you pick how much it does on its own: **Off** (security warnings only), **Quiet** (tells you, never acts), **Balanced** (tips and safe auto-fixes) or **Active** (also notifies for every problem). You can change it later in Settings → Startup & behavior → Service Doctor assistance.
 *   **Watchdog**: Restarts the service when it stops unexpectedly, including when an OEM "sleeping apps" feature freezes the whole app. New installs turn it on the first time the service starts; an update keeps whatever you had before.
 *   **Helper notifications**: Problems show up in one place. With the Watchdog on, its notification says whether Shizuku+ is running and offers a fix button when something's wrong; without it, one quiet notification updates in place. You pick how much you hear (off, only when it stops or needs you, or every problem), and nothing pops up over the app you're using.
 *   **Quick Settings tile**: Check and toggle the service from your notification panel.
@@ -88,7 +88,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 ### Managing apps
 *   **Per-app API scopes**: Limit what each authorized app can do (shell, package manager, activity manager, app ops, system settings). Turning off any scope also blocks shell commands, the interactive shell and the app's own background services for that app, and the choices are kept when Shizuku+ restarts.
 *   **Safe by default for other apps**: Shizuku+'s riskier APIs for other apps (other apps' private data, SMS, contacts, location, screenshots, input, reboot) stay off until you turn them on in **Developer options → Unrestricted access** (unlock Developer options by tapping the version 7 times in Settings → About).
-*   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up.
+*   **Quick safety check** (optional, off by default): When an app asks for access, see where it was installed from, when, and its signing certificate. Add your own VirusTotal or Pithus key to also see whether scanners flag that exact APK; only its hash is looked up. Its settings are in **Modules & Plugins → Virus scanning**.
 *   **Bulk management**: Select several apps to grant, revoke or hide them at once.
 *   **Sorting**: A sort chip leads the filter row: name, last installed, last updated or granted first, and tap again to reverse.
 *   **Swipe actions**: Pick what swiping left, swiping right and the long-press menu do in the app list. They're also in the TalkBack actions menu.
@@ -96,7 +96,7 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **App backup & restore**: Back up and restore apps, including split APKs and their data, to a folder you choose, and freeze or unfreeze them.
 
 ### Root, Dhizuku and theming
-*   **Dhizuku Mode**: Shizuku+ can act as the Device Owner and share that with Dhizuku apps (Hail, OwnDroid and others), without root. "Activate now" sets it up through the running service, so no computer is needed. While it's active, Android blocks new Secure Folder, work profiles and similar, and the setup tells you that first. An experimental limited mode uses Profile Owner instead, for when Secure Folder or another profile is already there.
+*   **Dhizuku Mode**: Shizuku+ can act as the Device Owner and share that with Dhizuku apps (Hail, OwnDroid and others), without root. "Activate now" sets it up through the running service, so no computer is needed. While it's active, Android blocks new Secure Folder, work profiles and similar, and the setup tells you that first. An experimental limited mode uses Profile Owner instead, for when Secure Folder or another profile is already there. Its settings and the device-owner tools are in **Modules & Plugins → Dhizuku** (Root integration links there too).
 *   **Root Compatibility Hub & SU Bridge**: Lets apps that expect root run common `su` commands through Shizuku+ instead (details under Backporting & Optimizations below). Magic Setup points installed root apps at the SU Bridge in one tap.
 *   **Theming on One UI 8+**: The System theming bridge lets Hex Installer and Substratum apply overlays without root on Android 16/17 and One UI 8+. It's still being built, so it's off by default in Settings → Experimental features.
 
@@ -106,6 +106,8 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 *   **AMOLED+**: A true black dark mode.
 *   **Per-surface looks (experimental)**: Settings → Experimental features → Look & motion lets the Home status buttons and the navigation bar each follow your theme or be Material, AMOLED or Glass, with their own corner rounding.
 *   **Show unavailable settings**: Settings that only matter when a parent switch is on are hidden by default; Developer options can grey them out instead so you can see everything that exists.
+*   **New icon set (experimental)**: Turn on Experimental → Look & motion → New icon set to try Material Symbols Rounded icons on settings rows and the navigation bar, where the selected tab uses the filled version. The classic icons stay the default for now.
+*   **One UI style**: Matches One UI 9's type sizes, weights and corners, for a Samsung phone that looks like the rest of its settings.
 *   **Expressive morphing icons**: Setting icons morph from an "off" shape into your chosen shape when you switch them on, with Spin, Morph, Pop, Sweep or Liquid motion. There are Material's shapes plus the original hand-built "classic" ones, and experimental switch designs where the icon itself is the switch.
 *   **Built-in help**: Offline guides with copyable commands and buttons that take you to the right place. Long-press any setting to see what it does and jump to its guide.
 *   **Activity log**: A timeline of what the service and apps did, with search, filters, date groups, repeated events grouped together, and export.
@@ -116,15 +118,15 @@ Not sure how finished something is? [Feature status](docs/feature-status.md) lis
 Shizuku+ offers extra system interfaces to other apps. None of these exist in stock Shizuku. The ones marked *experimental* are still being built: they're off by default and live in Settings → Experimental features.
 
 *   **AICore+ Automation Bridge** (*experimental*): Privileged UI automation (hierarchy dumps, tap/swipe) for AI-driven tools — no root needed. ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
-*   **VM Manager** (*experimental*): Create, start and stop AVF virtual machines, on devices whose firmware supports AVF. ([added](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6))
+*   **VM Manager** (*experimental*): Create, start and stop AVF virtual machines, on devices whose firmware supports AVF. Not working yet. ([added](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6))
 *   **Privileged Storage Proxy**: Fast access to shared storage and read-only access to installed APKs for backup and file tools. Other apps' private data (`/data/data/`, `/Android/data/`, `/Android/obb/`) is off by default; turn on **Developer options → Unrestricted app data access** for tools like Neo Backup. `/data/data/` also needs root. ([added](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6))
 *   **Device Spoofing** (*Spoof Device Identity*, *experimental*): Present a different device identity to get past device-specific restrictions. ([added](https://github.com/thejaustin/ShizukuPlus/commit/11867f44))
-*   **Intelligence Bridge** (*AI Core Plus*, *experimental*): Screen context for AI tools (pixel colors, layer captures, system context). NPU scheduling isn't offered: there's no public API for it, so the call says "not supported" instead of pretending ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)). ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
+*   **Intelligence Bridge** (*AI Core Plus*, *experimental*): Screen context for AI tools (pixel colors, layer captures, system context). Its settings are in **Modules & Plugins → AI Core**, which shows once Developer options are unlocked or if you already had AI Core on. NPU scheduling isn't offered: Android decides NPU priority from which app you're using, and has no setting for a single app, so the call says "not supported" instead of pretending ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)). ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
 *   **Window tuner** (*Window Manager Plus*, *experimental*): Force free-form resizing, manage the Bubble Bar, and keep overlays alive. ([added](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187))
 *   **System Theming Bridge** (*Overlay Manager Plus*, *experimental*): Privileged overlay management for rootless theming (e.g. Hex Installer). ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
-*   **Network & DNS Governor**: Manage Private DNS and firewall routing for rootless ad-blockers. ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
+*   **Network & DNS Governor**: Set Private DNS and limit an app's background data on metered networks. It isn't a firewall. ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
 *   **Deep Process Control** (*Activity Manager Plus*): Lets process managers kill apps and set standby buckets more aggressively. ([added](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7))
-*   **Continuity Bridge** (*experimental*): State and task handoff between Shizuku+ devices. ([added](https://github.com/thejaustin/ShizukuPlus/commit/20cf14f7))
+*   **Continuity Bridge** (*experimental*): State and task handoff between Shizuku+ devices. Not working yet. ([added](https://github.com/thejaustin/ShizukuPlus/commit/20cf14f7))
 
 See the [Shizuku+-API](https://github.com/thejaustin/ShizukuPlus-API) repository for full documentation and client bindings.
 
@@ -146,6 +148,7 @@ Shizuku+ makes regular Shizuku apps faster and more compatible without any code 
 ## ⚙️ Modular Control
 
 Everything Shizuku+ adds can be switched off:
+*   **Modules & Plugins** (*experimental*, turn it on in Settings → Experimental features): one place for the optional plugins (for now the signed Sentry crash-reporting plugin, which is kept outside the app) and the built-in modules (AI Core, Dhizuku and Virus scanning). You choose whether it shows in Settings, the navigation bar or on Home. The module screens also open from their old places in Settings, even with the hub off.
 *   **Settings → Advanced & diagnostics → Plus APIs**: the shell interceptor and the Plus APIs that are ready (storage, network, process control)
 *   **Settings → Experimental features**: the Plus APIs and features still being built, plus optional look-and-feel choices (Look & motion, greyscale icons, compact cards), all off by default
 *   **Home**: hide or rearrange cards in edit mode
@@ -172,7 +175,7 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 - **[thedjchi](https://github.com/thedjchi)** — For the intermediate fork and quality-of-life improvements, and for carrying the **Android 17 (SDK 37) compatibility** work that Shizuku+'s A17 support is adapted from.
 - **[kerneldroid / Nightzuku](https://github.com/kerneldroid/Nightzuku)** — Origin of the Android 17 hidden-API `deviceId` compatibility approach (the `Android17Compat` / `InstalledPackagesCompat` reflection layer) and Local Network Protection handling that this fork's A17 support descends from.
 - **[rushiranpise / Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next)** — For high-reliability fork improvements: watchdog auto-recovery, persistent TCP handling, Google TV remote pairing optimization, and APK observer re-arming across manager updates.
-- **[HmnDev-Tech / Shevery](https://github.com/HmnDev-Tech/shevery)** — For inspiring modern Jetpack Compose M3 Expressive layouts, side-by-side namespace isolation concepts, biometric authorization gates, and modular extensions.
+- **[HmnDev-Tech / Shevery](https://github.com/HmnDev-Tech/shevery)** — For inspiring modern Jetpack Compose M3 Expressive layouts, side-by-side namespace isolation concepts, biometric authorization gates, and modular extensions, and for documenting the ADB module format our script modules follow.
 - **[roro2239 / Stellar](https://github.com/roro2239/Stellar)** — For architectural concepts in multi-dimensional granular permissions and companion lifecycle startup bindings.
 - **[LandonMoran](https://github.com/LandonMoran)** — For porting Nightzuku's Android 17 support into the thedjchi fork and **verifying it end-to-end on a physical Android 17 device** (pairing, service start, and the authorized-apps list), which is the field validation Shizuku+'s port builds on.
 - **[Muntashir Akon](https://github.com/MuntashirAkon)** & **[DP-Hridayan](https://github.com/DP-Hridayan)** — For the aShell You codebase, which inspired the terminal, snippet, and shell automation features.
@@ -180,6 +183,9 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 - **[pascua28](https://github.com/pascua28)** — For native Samsung System UID 1000 escalation integration.
 - **[ShizukuExt-SystemUID](https://github.com/ShizukuExt)** — For conceptualizing systemic UID 1000 privilege escalation beyond standard limits.
 - **[XiaoTong6666 / Sui](https://github.com/XiaoTong6666/Sui)** & **[RikkaApps / Sui](https://github.com/RikkaApps/Sui)** — For system-level superuser interface architecture and root bridging concepts.
+- **[MorpheApp / Morphe Manager](https://github.com/MorpheApp/morphe-manager)** — For the timeline changelog that inspired our release notes and Activity log, and for the way add-ons load from repositories. No code reused.
+- **[sameerasw / Essentials](https://github.com/sameerasw/essentials)** — For short, grouped update notes, which inspired the topics in our release notes. No code reused.
+- **[CloudStream](https://github.com/recloudstream/cloudstream)** & **[Grayjay](https://github.com/futo-org/grayjay-android)** — For the plugin repository ideas behind Modules & Plugins. No code reused.
 - **[timschneeb / awesome-shizuku](https://github.com/timschneeb/awesome-shizuku)** — For ecosystem cataloging and curation of Shizuku-compatible applications.
 
 ### Upstream & Sister Projects
@@ -190,7 +196,7 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [Shizuku (fork)](https://github.com/thedjchi/Shizuku) | thedjchi | Apache 2.0 | Intermediate fork with QoL improvements; carried the Android 17 compat work Shizuku+ adapted |
 | [Nightzuku](https://github.com/kerneldroid/Nightzuku) | kerneldroid | Apache 2.0 | Origin of the Android 17 hidden-API `deviceId` + Local Network Protection compatibility approach |
 | [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next) | rushiranpise | Apache 2.0 | High-reliability fork: watchdog auto-recovery, TCP persistence, and APK re-arm updates |
-| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | Managed Drop-In work (being merged, #722) and CI hardening for release signing |
+| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | Security hardening of the server, installs and restores; managed Drop-In work (being merged, #722); CI hardening for release signing |
 | [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | Apache 2.0 | Modernized Compose UI, biometric gates, and modular extensibility inspiration |
 | [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
 | [Shizuku (fork)](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | Samsung UID 1000 system execution exploit |
@@ -199,6 +205,8 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | Standalone high-privileged Java process wrapper |
 | [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | Privileged shell execution and script snippet terminal inspiration |
 | [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | Apache 2.0 | Superuser interface architecture and root bridge concepts |
+| [Morphe Manager](https://github.com/MorpheApp/morphe-manager) | MorpheApp | GPL-3.0 | Timeline changelog and add-on repository inspiration, no code reused |
+| [Essentials](https://github.com/sameerasw/essentials) | sameerasw | MIT | Grouped update notes inspiration, no code reused |
 | [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC0-1.0 | Ecosystem curation and community application directory |
 
 ### Open Source Libraries
@@ -250,6 +258,8 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 | [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation; bottom navigation clearance fix (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | Legacy `rish` support for clients such as MT Manager; Chinese translation completion (#612) |
 | [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds/package/editable attributes (#759) |
+| [MusiCode1](https://github.com/MusiCode1) | ADB proxy exit codes, readable light theme, AI Core+ bridge reconnect (#774, #775, #776) |
+| [mcytd-trumpet](https://github.com/mcytd-trumpet) | Uptime format, readable settings header, Home edit mode leak fix (#738); Chinese translation (#737, #781) |
 
 **Translation Contributors**
 
@@ -257,8 +267,11 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 |----------|-------------|
 | Azerbaijani | [Figim](https://github.com/Figim) |
 | Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes) |
-| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty) |
+| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty), [YW-noob](https://github.com/YW-noob) (AI-assisted, reviewed by a native speaker), [mcytd-trumpet](https://github.com/mcytd-trumpet) |
 | Ukrainian | [insabon](https://github.com/insabon), [AmakerGame](https://github.com/AmakerGame) |
+| Korean | [lightcorejs777](https://github.com/lightcorejs777) |
+| Traditional Chinese | [Yizutt](https://github.com/Yizutt) (AI-assisted) |
+| Hebrew | [MusiCode1](https://github.com/MusiCode1) (AI-assisted) |
 | Urdu | [hamzaharoon1314](https://github.com/hamzaharoon1314) |
 | French | [Ryfter](https://github.com/Ryfter), [T. Clement](https://github.com/thibaultclement) |
 | Vietnamese | [ThePrimalPea](https://github.com/ThePrimalPea) |

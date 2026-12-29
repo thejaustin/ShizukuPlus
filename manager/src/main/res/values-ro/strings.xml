@@ -172,8 +172,6 @@
     <string name="settings_use_system_color">Utilizează culoarea temei de sistem</string>
     <string name="settings_watchdog">Câine de pază</string>
     <string name="settings_watchdog_summary">Repornește automat Shizuku dacă se blochează</string>
-    <string name="settings_tcp_mode_summary">"Permite repornirea sistemului Shizuku fără Wi-Fi.
-        (Shizuku trebuie să fi pornit o dată de la repornire)"</string>
     <string name="settings_tcp_mode_dialog_close_port">"Portul TCP va fi închis imediat. Veți avea
         nevoie de Wi-Fi pentru a reactiva modul TCP. Continuați?"</string>
     <string name="settings_tcp_mode_closing_port">Se închide portul TCP...</string>

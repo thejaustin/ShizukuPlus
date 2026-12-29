@@ -167,18 +167,10 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_advanced, rootKey)
         val context = requireContext()
 
-        findPreference<androidx.preference.TwoStatePreference>(ShizukuSettings.Keys.KEY_CRASH_REPORTING)?.apply {
-            isChecked = ShizukuSettings.isCrashReportingEnabled()
-            setOnPreferenceChangeListener { _, newValue ->
-                val on = newValue == true
-                ShizukuSettings.setCrashReportingEnabled(on)
-                if (on) {
-                    (requireActivity().application as? af.shizuku.manager.ShizukuApplication)?.initializeSentryEarly()
-                } else {
-                    io.sentry.Sentry.close()
-                }
-                true
-            }
+        // Crash reporting lives on the Sentry plugin screen; the stored key is unchanged.
+        findPreference<Preference>("moved_crash_reporting_module")?.setOnPreferenceClickListener {
+            SettingsActivity.openSentryPlugin(it.context)
+            true
         }
 
         findPreference<Preference>("service_doctor")?.setOnPreferenceClickListener {
@@ -260,7 +252,7 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             setOnPreferenceClickListener {
                 MaterialAlertDialogBuilder(context)
                     .setTitle(R.string.package_identity_info_title)
-                    .setMessage(R.string.package_identity_info_detail)
+                    .setMessage(R.string.package_identity_info_detail_v2)
                     .setPositiveButton(android.R.string.ok, null)
                     .setNeutralButton(R.string.toast_copied_to_clipboard) { _, _ ->
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager

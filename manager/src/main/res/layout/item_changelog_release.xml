@@ -19,7 +19,7 @@
         android:layout_weight="1"
         android:layout_marginStart="10dp"
         android:orientation="vertical"
-        android:paddingBottom="20dp">
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:id="@+id/header"
@@ -65,6 +65,7 @@
             android:id="@+id/summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="6dp"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="3 days ago · 2 features · 4 fixes" />

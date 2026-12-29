@@ -279,6 +279,11 @@ The optional "Timeline" changelog style is inspired by the changelog design of
 Morphe Manager — https://github.com/MorpheApp/morphe-manager (GPL-3.0). It is an
 independent implementation; no Morphe source code, strings or assets are included.
 
+Grouped release notes are inspired by Essentials — https://github.com/sameerasw/essentials
+(MIT). Plugin repositories follow ideas from Morphe Manager, CloudStream —
+https://github.com/recloudstream/cloudstream (GPL-3.0) and Grayjay —
+https://github.com/futo-org/grayjay-android. No code, strings or assets are included.
+
 ================================================================================
 APACHE LICENSE, VERSION 2.0
 ================================================================================

@@ -2,6 +2,7 @@ package af.shizuku.manager.home.changelog
 
 import af.shizuku.manager.R
 import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
+import af.shizuku.manager.settings.SettingsActivity
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.utils.CustomTabsHelper
 import af.shizuku.manager.utils.HapticUtils
@@ -46,6 +47,7 @@ class TimelineChangelogController(
         ChangelogTimelineAdapter(
             onLink = { url -> runCatching { CustomTabsHelper.launchUrlOrCopy(ctx, url) } },
             onRetryOlder = { loadOlder() },
+            onTry = { key -> SettingsActivity.openAt(ctx, key, backToCaller = true) },
         )
     private val list = root.findViewById<RecyclerView>(R.id.timeline_list)
     private val empty = root.findViewById<TextView>(R.id.empty_text)
@@ -166,16 +168,33 @@ class TimelineChangelogController(
                     } else if (selectedKinds.isEmpty()) {
                         r
                     } else {
-                        r.copy(sections = r.sections.filter { it.kind in selectedKinds }).takeIf { it.sections.isNotEmpty() }
+                        r
+                            .copy(
+                                sections =
+                                    r.sections.mapNotNull { s ->
+                                        // A security fix shows under Fixes and under Security, whichever is picked.
+                                        val items = s.items.filter { c -> c.kinds.any { it in selectedKinds } }
+                                        s.copy(items = items).takeIf { items.isNotEmpty() }
+                                    },
+                            ).takeIf { it.sections.isNotEmpty() }
                     }
                 }
 
         val rows = mutableListOf<TimelineRow>()
-        summaryRow()?.let { rows.add(it) }
+        val summary = summaryRow()?.also { rows.add(it) }
+        // A summary of one release already holds all its changes; don't list that release again. The
+        // line then starts at the summary card, which stands for that release.
+        val summed = summary?.takeIf { it.digest.releaseCount == 1 && selectedKinds.isEmpty() }?.toLabel
+        val listed = filtered.filter { it.tag.removePrefix("v") != summed }
         val showFooter = olderState != OlderState.IDLE
-        filtered.forEachIndexed { i, r ->
-            rows.add(TimelineRow.Release(r, isFirst = i == 0, isLast = i == filtered.lastIndex && !showFooter))
-        }
+        rows.addAll(
+            ChangelogTimelineAdapter.releaseRows(
+                listed,
+                lineStartsAbove = summed != null,
+                lineGoesOn = showFooter,
+                showMonths = sort != ChangelogSort.MOST_CHANGES,
+            ),
+        )
         when (olderState) {
             OlderState.LOADING -> rows.add(TimelineRow.Loading)
             OlderState.FAILED -> rows.add(TimelineRow.Failed)
@@ -215,7 +234,7 @@ class TimelineChangelogController(
                 !latest.isInstalled && !installedAhead -> installedTag
                 else -> null
             }
-        return TimelineRow.Summary(from, latest.tag.removePrefix("v"), headline, tally, digest)
+        return TimelineRow.Summary(from, latest.tag.removePrefix("v"), "$headline · $tally", digest)
     }
 
     private fun loadOlder() {

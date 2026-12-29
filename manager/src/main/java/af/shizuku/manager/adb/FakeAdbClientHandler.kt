@@ -24,6 +24,10 @@ class FakeAdbClientHandler(
         private const val AUTH_READ_TIMEOUT_MS = 30_000
         private const val MAX_SIGNATURE_ATTEMPTS = 10
 
+        // Without shell_v2 an adb client can't learn a command's exit code and reports success.
+        // Raw bytes: the String constructor's trailing NUL would become part of the feature name.
+        private val DEVICE_BANNER = "device::features=shell_v2".toByteArray()
+
         // Multiplexing
         private val localIdCounter = AtomicInteger(1)
     }
@@ -35,6 +39,9 @@ class FakeAdbClientHandler(
 
     // We only support one active session per connection, but could support multiple
     private val activeProcesses = ConcurrentHashMap<Int, ShizukuRemoteProcess>()
+
+    // Present only for streams that speak the v2 shell protocol.
+    private val stdinDecoders = ConcurrentHashMap<Int, ShellV2.Decoder>()
 
     fun loop() {
         socket.soTimeout = AUTH_READ_TIMEOUT_MS
@@ -67,7 +74,7 @@ class FakeAdbClientHandler(
                     }
                     if (verifySignature(token, signature)) {
                         authenticated = true
-                        writeMessage(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "device::"))
+                        writeMessage(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, DEVICE_BANNER))
                     } else {
                         // Send another token, prompt client to try next key or send public key
                         java.security.SecureRandom().nextBytes(token)
@@ -88,7 +95,7 @@ class FakeAdbClientHandler(
                     if (allowed) {
                         authorizeKey(pubKeyStr)
                         authenticated = true
-                        writeMessage(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "device::"))
+                        writeMessage(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, DEVICE_BANNER))
                     } else {
                         Timber.tag(TAG).w("User denied pairing for key ${FakeAdbPairingActivity.fingerprint(pubKeyStr)}")
                         return
@@ -115,9 +122,9 @@ class FakeAdbClientHandler(
                         writeMessage(AdbMessage(AdbProtocol.A_CLSE, 0, remoteId, ByteArray(0)))
                     } else {
                         val destination = String(rawData).trimEnd('\u0000')
-                        if (destination.startsWith("shell:")) {
-                            val cmd = destination.substring(6)
-                            startShellProcess(remoteId, cmd)
+                        val request = ShellRequest.parse(destination)
+                        if (request != null) {
+                            startShellProcess(remoteId, request)
                         } else {
                             Timber.tag(TAG).w("Unsupported destination: $destination")
                             writeMessage(AdbMessage(AdbProtocol.A_CLSE, 0, remoteId, ByteArray(0)))
@@ -125,14 +132,14 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_WRTE -> {
-                    val localId = msg.arg0
-                    val remoteId = msg.arg1
+                    // The sender's id comes first: arg0 is the client's, arg1 is ours.
+                    val localId = msg.arg1
+                    val remoteId = msg.arg0
                     val writeData = msg.data
                     val process = activeProcesses[localId]
                     if (process != null && writeData != null) {
                         try {
-                            process.outputStream.write(writeData)
-                            process.outputStream.flush()
+                            writeStdin(process, stdinDecoders[localId], writeData)
                             writeMessage(AdbMessage(AdbProtocol.A_OKAY, localId, remoteId, ByteArray(0)))
                         } catch (e: Exception) {
                             Timber.tag(TAG).e(e, "Error writing to process stdin")
@@ -140,7 +147,8 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_CLSE -> {
-                    val localId = msg.arg0
+                    val localId = msg.arg1
+                    stdinDecoders.remove(localId)
                     val process = activeProcesses.remove(localId)
                     process?.destroy()
                 }
@@ -148,59 +156,116 @@ class FakeAdbClientHandler(
         }
     }
 
+    private fun writeStdin(
+        process: ShizukuRemoteProcess,
+        decoder: ShellV2.Decoder?,
+        data: ByteArray,
+    ) {
+        if (decoder == null) {
+            process.outputStream.write(data)
+            process.outputStream.flush()
+            return
+        }
+        decoder.feed(data) { id, payload ->
+            when (id) {
+                ShellV2.ID_STDIN -> {
+                    process.outputStream.write(payload)
+                    process.outputStream.flush()
+                }
+
+                ShellV2.ID_CLOSE_STDIN -> {
+                    process.outputStream.close()
+                }
+            }
+        }
+    }
+
     private fun startShellProcess(
         remoteId: Int,
-        cmd: String,
+        request: ShellRequest,
     ) {
         val localId = localIdCounter.getAndIncrement()
+        // A client can open a shell while Shizuku itself isn't running yet; newProcess() would
+        // throw "binder haven't been received" (SHIZUKUPLUS-CQ). Refuse the channel quietly.
+        if (!Shizuku.pingBinder()) {
+            Timber.tag(TAG).w("Shell open refused: Shizuku is not running")
+            writeMessage(AdbMessage(AdbProtocol.A_CLSE, 0, remoteId, ByteArray(0)))
+            return
+        }
         try {
             // Acknowledge the OPEN
             writeMessage(AdbMessage(AdbProtocol.A_OKAY, localId, remoteId, ByteArray(0)))
 
-            val commandArray = if (cmd.isEmpty()) arrayOf("sh") else arrayOf("sh", "-c", cmd)
+            val commandArray = if (request.command.isEmpty()) arrayOf("sh") else arrayOf("sh", "-c", request.command)
             // newProcess() is a Java platform type: null on some chipsets (e.g. MT6833) when the
             // binder is alive but process spawn fails. Treat null the same as an exception.
             val process =
                 Shizuku.newProcess(commandArray, null, null)
                     ?: throw IllegalStateException("Shizuku.newProcess returned null")
+            if (request.v2) stdinDecoders[localId] = ShellV2.Decoder()
             activeProcesses[localId] = process
 
-            // Read stdout
+            // Both streams are drained at once: a command that fills the stderr pipe would
+            // otherwise block forever while we wait for the end of its stdout.
+            val stderr = pump(process, process.errorStream, localId, remoteId, ShellV2.ID_STDERR.takeIf { request.v2 })
+            val stdout = pump(process, process.inputStream, localId, remoteId, ShellV2.ID_STDOUT.takeIf { request.v2 })
             Thread {
-                val buf = ByteArray(AdbProtocol.A_MAXDATA)
                 try {
-                    while (true) {
-                        val r = process.inputStream.read(buf)
-                        if (r <= 0) break
-                        writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, buf.copyOf(r)))
-                        // Wait for OKAY from client (we ignore it for simplicity, but strictly we should wait)
-                        // readMessage() is blocking on main loop, so we can't read OKAY here!
-                        // Actually, ADB requires us to wait for OKAY before sending another WRTE.
-                        // We will just blast WRTEs for now (fake adb clients might not care).
+                    stdout.join()
+                    stderr.join()
+                    val exitCode = process.waitFor()
+                    if (request.v2) {
+                        writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, ShellV2.exitPacket(exitCode)))
                     }
-                } catch (_: Exception) {
+                    process.destroy()
+                    writeMessage(AdbMessage(AdbProtocol.A_CLSE, localId, remoteId, ByteArray(0)))
+                } catch (e: Exception) {
+                    // The client hung up, or the service died under the command.
+                    Timber.tag(TAG).w("Shell stream ended early: %s", e.message)
+                    runCatching { writeMessage(AdbMessage(AdbProtocol.A_CLSE, localId, remoteId, ByteArray(0))) }
+                } finally {
+                    activeProcesses.remove(localId)
+                    stdinDecoders.remove(localId)
                 }
-
-                // Read stderr (optional, usually multiplexed in ADB but we can just blast it)
-                try {
-                    while (true) {
-                        val r = process.errorStream.read(buf)
-                        if (r <= 0) break
-                        writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, buf.copyOf(r)))
-                    }
-                } catch (_: Exception) {
-                }
-
-                process.waitFor()
-                process.destroy()
-                activeProcesses.remove(localId)
-                writeMessage(AdbMessage(AdbProtocol.A_CLSE, localId, remoteId, ByteArray(0)))
             }.also { it.isDaemon = true }.start()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to start shell process")
+            if (request.v2) {
+                val message = "Shizuku+: could not start the command\n".toByteArray()
+                writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, ShellV2.packet(ShellV2.ID_STDERR, message)))
+                writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, ShellV2.exitPacket(1)))
+            }
             writeMessage(AdbMessage(AdbProtocol.A_CLSE, localId, remoteId, ByteArray(0)))
         }
     }
+
+    /** Copies [input] to the client; [packetId] wraps it for the v2 protocol, null sends it as is. */
+    private fun pump(
+        process: ShizukuRemoteProcess,
+        input: java.io.InputStream,
+        localId: Int,
+        remoteId: Int,
+        packetId: Int?,
+    ): Thread =
+        Thread {
+            // We don't wait for the client's OKAY between writes; real adb clients accept that.
+            val buf = ByteArray(AdbProtocol.A_MAXDATA - ShellV2.HEADER_LENGTH)
+            try {
+                while (true) {
+                    val r = input.read(buf)
+                    if (r <= 0) break
+                    val payload = if (packetId == null) buf.copyOf(r) else ShellV2.packet(packetId, buf, r)
+                    writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, payload))
+                }
+            } catch (_: Exception) {
+                // The process or the client is gone. Nobody drains the pipe any more, so end the
+                // command rather than leave it blocked on a full one.
+                runCatching { process.destroy() }
+            }
+        }.also {
+            it.isDaemon = true
+            it.start()
+        }
 
     private fun verifySignature(
         token: ByteArray,

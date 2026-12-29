@@ -11,6 +11,25 @@ Built 2026-10-24 from the device / screenshot checklists scattered through `AI_D
 (2026-10-22 → 2026-10-24) plus the release mechanics. Tick items as they're verified; anything
 that fails becomes an issue or a fix before the stable dispatch.
 
+## Before any feature release (prereleases too)
+
+A release with new features waits until these are checked. A known crash, leak or data loss is fixed
+first, or that feature stays out or goes behind an Experimental switch (off by default).
+
+- [ ] **Crashes:** new and rising Sentry issues, plus open GitHub bug reports, since the last release.
+- [ ] **Regressions:** compare with the last published release: defaults, moved settings, screens,
+      connected apps staying connected through an update.
+- [ ] **Leaks on the device:** memory (LeakCanary in a debug build), battery (wakelocks, alarms, jobs,
+      polling), processes or services left running, connections and files left open.
+- [ ] **Privacy leaks:** nothing personal in logs, crash reports, backups or exported components.
+- [ ] **Changes to other apps or the system:** permissions, app standby, overlays and settings are put
+      back when the feature is turned off.
+- [ ] **New looks and layouts** that replace what people know start behind an Experimental switch.
+- [ ] **Nothing left out of the notes:** `scripts/notes/check_coverage.py <last release tag>` read, and every
+      setting that left Experimental has its own entry.
+- [ ] **Backed up:** unpushed branches bundled (`scripts/dev/backup-local.sh`) or pushed.
+- [ ] Known problems that ship anyway are listed for the maintainer, who decides.
+
 ## 0. Blockers (all must be done)
 
 - [ ] **Unit tests green in CI.** New `unit-tests` job in `app.yml`. First run includes the 4

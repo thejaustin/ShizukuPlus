@@ -8,7 +8,6 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
-import java.util.UUID
 import java.util.zip.GZIPInputStream
 
 /**
@@ -53,7 +52,7 @@ object VettedArchive {
         var staged: FileChannel? = null
         return try {
             source.use { input ->
-                staged = openUnlinked(File(stagingDir, "splus-restore-${UUID.randomUUID()}.archive"))
+                staged = openUnlinked(File(stagingDir, "splus-restore-${System.nanoTime()}.archive"))
                 if (!copyCapped(input, staged!!, maxStagedBytes)) {
                     Log.e(tag, "restore refused: archive is larger than $maxStagedBytes bytes")
                     return false
@@ -80,6 +79,26 @@ object VettedArchive {
         } finally {
             runCatching { staged?.close() }
         }
+    }
+
+    /**
+     * Copies [source] into an already unlinked file in the shared staging directory, so nothing
+     * can swap it between writing and reading it back. Returned open, positioned at the start.
+     */
+    fun stageUnlinked(
+        source: InputStream,
+        stagingDir: File = STAGING_DIR,
+        maxBytes: Long = MAX_STAGED_BYTES,
+    ): FileChannel {
+        val channel = openUnlinked(File(stagingDir, "splus-apk-${System.nanoTime()}.apk"))
+        try {
+            if (!copyCapped(source, channel, maxBytes)) throw java.io.IOException("more than $maxBytes bytes")
+            channel.position(0)
+        } catch (e: Exception) {
+            runCatching { channel.close() }
+            throw e
+        }
+        return channel
     }
 
     /**

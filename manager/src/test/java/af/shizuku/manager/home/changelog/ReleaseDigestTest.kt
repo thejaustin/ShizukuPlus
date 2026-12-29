@@ -14,7 +14,12 @@ class ReleaseDigestTest {
         isNew: Boolean = true,
     ) = TimelineRelease.from(ReleaseItem(tag, "", "## What's new\n\n" + body.trimIndent(), isNew))
 
-    private fun ReleaseDigest.items(kind: ChangeKind) = groups.firstOrNull { it.kind == kind }?.items.orEmpty()
+    private fun ReleaseDigest.items(kind: ChangeKind) =
+        sections
+            .firstOrNull { it.kind == kind }
+            ?.items
+            .orEmpty()
+            .map { it.text }
 
     @Test
     fun mergesReleasesAndKeepsNewestWordingOfARepeatedChange() {
@@ -43,6 +48,24 @@ class ReleaseDigestTest {
     }
 
     @Test
+    fun aFixThatIsAlsoASecurityChangeKeepsASlotNextToFeatures() {
+        val features = (1..3).joinToString("\n") { "- **Feature $it** — x." }
+        val digest =
+            ReleaseDigest.of(
+                listOf(release("13.7.0.r20", "### ✨ Features\n$features\n\n### 🛠 Fixes\n- **Closed gap** — y. <!--labels: fix, security-->")),
+            )
+        assertEquals(1, digest.highlights.count { it.headline == "Closed gap" })
+        assertEquals(3, digest.highlights.size)
+    }
+
+    @Test
+    fun highlightsFromTheReleaseTableKeepTheirExperimentalLabel() {
+        val body = "## 📦 Recent Releases\n| Release | Highlight |\n|---|---|\n| [13.7.0.r9](https://x.y) | feat: new thing (experimental) |"
+        val changes = ChangelogParser.parse(body).flatMap { it.items }
+        assertTrue(changes.toString(), changes.single().isExperimental)
+    }
+
+    @Test
     fun bareCommitsMoveToOtherWhenThereAreWrittenNotes() {
         val written = release("13.7.0.r20", "### ✨ Features\n- **Stop button** — x.")
         val bare = TimelineRelease.from(ReleaseItem("13.7.0.r19", "", "### Added\n- feat: wavy progress (1234567a)", true))
@@ -67,11 +90,7 @@ class ReleaseDigestTest {
                     ),
                 ),
             )
-        assertEquals(8, digest.highlights.size)
-        assertEquals("Feature 1", digest.highlights.first().headline)
-        assertEquals(listOf(ChangeKind.SECURITY, ChangeKind.UI), digest.highlights.takeLast(2).map { it.kind })
-        assertEquals(7, digest.moreHighlights.size)
-        assertEquals("Lab toy (experimental)", digest.moreHighlights.last().headline)
+        assertEquals(listOf("Feature 1", "Feature 2", "Scopes"), digest.highlights.map { it.headline })
     }
 
     @Test
@@ -110,7 +129,7 @@ class ReleaseDigestTest {
         val upkeep = release("13.7.0.r19", "### 🛠 Fixes & Improvements\n- **Maintenance build** — Behind-the-scenes upkeep.")
         val written = release("13.7.0.r20", "### 🛠 Fixes & Improvements\n- **Better translations** — x.")
         val digest = ReleaseDigest.of(listOf(written, upkeep))
-        assertEquals(listOf("**Better translations** — x."), digest.groups.flatMap { it.items })
+        assertEquals(listOf("**Better translations** — x."), digest.sections.flatMap { s -> s.items.map { it.text } })
     }
 
     @Test
@@ -118,5 +137,17 @@ class ReleaseDigestTest {
         val entry = "- **Safer restores** — Checked first. ([#741](https://example.com/741), thanks @some-one and @other)"
         val digest = ReleaseDigest.of(listOf(release("13.7.0.r20", "### 🔒 Security\n$entry")))
         assertEquals(listOf("**Safer restores** — Checked first."), digest.items(ChangeKind.SECURITY))
+    }
+
+    @Test
+    fun aChangeWithTwoLabelsIsCountedOnceButFoundUnderBoth() {
+        val digest =
+            ReleaseDigest.of(
+                listOf(release("13.7.0.r20", "### 🛠 Fixes\n- **Safer updates** — x. <!--labels: fix, security-->\n- **Pairing** — y.")),
+            )
+        assertEquals(2, digest.changeCount)
+        assertEquals(listOf(ChangeKind.SECURITY to 1, ChangeKind.FIX to 2), digest.groups.map { it.kind to it.items.size })
+        // The Classic style lists every change, so it must not repeat one.
+        assertEquals(1, Regex("Safer updates").findAll(digest.toMarkdown { it.name }).count())
     }
 }

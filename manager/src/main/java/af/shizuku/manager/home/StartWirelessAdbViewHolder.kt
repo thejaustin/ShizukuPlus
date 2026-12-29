@@ -61,7 +61,7 @@ class StartWirelessAdbViewHolder(
             discoveredPort: Int = -1,
         ) {
             scope.launch {
-                val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                 val activeLoopbackPort =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         af.shizuku.manager.adb.AdbPortProber
@@ -104,16 +104,17 @@ class StartWirelessAdbViewHolder(
                 }
             }
         }
-    }
 
-    private val originalIcon = binding.icon.drawable
-
-    init {
-        HomeEditMode.bindCardGestures(containerBinding, this)
-        binding.button1.setOnClickListener { _: View ->
+        /** The Start tap: all checks, dialogs and the connect flow. [iconView] is the transition source. */
+        fun runStart(
+            context: Context,
+            scope: CoroutineScope,
+            homeModel: HomeViewModel,
+            iconView: View,
+        ) {
             if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
                 Toast.makeText(context, context.getString(R.string.toast_shizuku_already_starting), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                return
             }
 
             context.sendBroadcast(Intent(context, NotifCancelReceiver::class.java))
@@ -126,7 +127,7 @@ class StartWirelessAdbViewHolder(
                             .putGlobalSafely(context, "adb_allowed_connection_time", 0L)
                     }
                 }
-                val sysPropPort = EnvironmentUtils.getAdbTcpPort()
+                val sysPropPort = EnvironmentUtils.getLiveAdbTcpPort()
                 val discoveredPort = withState(homeModel) { it.discoveredAdbPort }
                 val tcpMode = ShizukuSettings.getTcpMode()
                 val lastPort = ShizukuSettings.getLastPort()
@@ -208,7 +209,7 @@ class StartWirelessAdbViewHolder(
                         }
                     val activity = context.asActivity<android.app.Activity>()
                     if (activity != null) {
-                        activity.startWithSceneTransition(intent, binding.icon, "icon_wireless_adb")
+                        activity.startWithSceneTransition(intent, iconView, "icon_wireless_adb")
                     } else {
                         context.startActivity(intent)
                     }
@@ -227,12 +228,80 @@ class StartWirelessAdbViewHolder(
             }
         }
 
+        /** Pairing flow, shared with the adaptive start card. */
+        fun pair(
+            context: Context,
+            iconView: View,
+        ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) onPairClicked(context, iconView)
+        }
+
+        @RequiresApi(Build.VERSION_CODES.R)
+        private fun onPairClicked(
+            context: Context,
+            iconView: View,
+        ) {
+            if (EnvironmentUtils.isTelevision()) {
+                context.showAccessibilityDialog()
+                return
+            }
+            val activity = context.asActivity<FragmentActivity>() ?: return
+            if (!af.shizuku.manager.adb.AdbPairingClient
+                    .isNativeAvailable()
+            ) {
+                val detail =
+                    af.shizuku.manager.adb.AdbPairingClient.nativeLoadError
+                        ?.let { "\n\n($it)" }
+                        .orEmpty()
+                runCatching {
+                    af.shizuku.manager.database.ActivityLogManager.log(
+                        "Shizuku",
+                        activity.packageName,
+                        "Native pairing unavailable: " + (af.shizuku.manager.adb.AdbPairingClient.nativeLoadError ?: "libadb.so loaded but available() is false"),
+                    )
+                }
+                com.google.android.material.dialog
+                    .MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.adb_pairing_fallback_title)
+                    .setMessage(activity.getString(R.string.adb_pairing_fallback_message) + detail)
+                    .setPositiveButton(R.string.adb_pairing_fallback_enable_tcp) { _, _ ->
+                        ShizukuSettings.setTcpMode(true)
+                        ShizukuSettings.setTcpPort(5555)
+                        Toast
+                            .makeText(
+                                activity,
+                                activity.getString(R.string.adb_pairing_fallback_tcp_toast),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        AdbDialogFragment.forUserGesture().show(activity.supportFragmentManager)
+                    }.setNeutralButton(R.string.home_adb_button_view_command) { _, _ ->
+                        StartAdbViewHolder.showViewCommandDialog(activity)
+                    }.setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return
+            }
+            // AdbPairingTutorialActivity provides a dedicated pairing flow: it starts the pairing
+            // service, shows step-by-step instructions, handles notification permission, and
+            // auto-dismisses once Shizuku is running.
+            val intent = Intent(context, AdbPairingTutorialActivity::class.java)
+            activity.startWithSceneTransition(intent, iconView, "icon_wireless_adb")
+        }
+    }
+
+    private val originalIcon = binding.icon.drawable
+
+    init {
+        HomeEditMode.bindCardGestures(containerBinding, this)
+        binding.button1.setOnClickListener { _: View ->
+            runStart(context, scope, homeModel, binding.icon)
+        }
+
         if (EnvironmentUtils.isTlsSupported()) {
             binding.button3.setOnClickListener { v: View ->
                 CustomTabsHelper.launchUrlOrCopy(v.context, Helps.ADB_ANDROID11.get())
             }
             binding.button2.setOnClickListener { v: View ->
-                onPairClicked(v.context)
+                pair(v.context, binding.icon)
             }
             binding.text1.movementMethod = LinkMovementMethod.getInstance()
             binding.text1.text =
@@ -290,53 +359,5 @@ class StartWirelessAdbViewHolder(
         binding.splitStart.isVisible = split
         binding.splitStartRun.text = binding.button1.text
         binding.splitStartMenu.isChecked = false
-    }
-
-    @RequiresApi(Build.VERSION_CODES.R)
-    private fun onPairClicked(context: Context) {
-        if (EnvironmentUtils.isTelevision()) {
-            context.showAccessibilityDialog()
-            return
-        }
-        val activity = context.asActivity<FragmentActivity>() ?: return
-        if (!af.shizuku.manager.adb.AdbPairingClient
-                .isNativeAvailable()
-        ) {
-            val detail =
-                af.shizuku.manager.adb.AdbPairingClient.nativeLoadError
-                    ?.let { "\n\n($it)" }
-                    .orEmpty()
-            runCatching {
-                af.shizuku.manager.database.ActivityLogManager.log(
-                    "Shizuku",
-                    activity.packageName,
-                    "Native pairing unavailable: " + (af.shizuku.manager.adb.AdbPairingClient.nativeLoadError ?: "libadb.so loaded but available() is false"),
-                )
-            }
-            com.google.android.material.dialog
-                .MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.adb_pairing_fallback_title)
-                .setMessage(activity.getString(R.string.adb_pairing_fallback_message) + detail)
-                .setPositiveButton(R.string.adb_pairing_fallback_enable_tcp) { _, _ ->
-                    ShizukuSettings.setTcpMode(true)
-                    ShizukuSettings.setTcpPort(5555)
-                    Toast
-                        .makeText(
-                            activity,
-                            activity.getString(R.string.adb_pairing_fallback_tcp_toast),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    AdbDialogFragment.forUserGesture().show(activity.supportFragmentManager)
-                }.setNeutralButton(R.string.home_adb_button_view_command) { _, _ ->
-                    StartAdbViewHolder.showViewCommandDialog(activity)
-                }.setNegativeButton(android.R.string.cancel, null)
-                .show()
-            return
-        }
-        // AdbPairingTutorialActivity provides a dedicated pairing flow: it starts the pairing
-        // service, shows step-by-step instructions, handles notification permission, and
-        // auto-dismisses once Shizuku is running.
-        val intent = Intent(context, AdbPairingTutorialActivity::class.java)
-        activity.startWithSceneTransition(intent, binding.icon, "icon_wireless_adb")
     }
 }

@@ -1,0 +1,9 @@
+shizuku-plugin-v1
+id=af.shizuku.plugin.sentry
+version=1.2.3
+versionCode=7
+runtime=dex
+entryClass=af.shizuku.plugin.sentry.SentryTelemetryPlugin
+minAppVersionCode=42
+sha256=1baa8588b3341dc55f1ebc2f12b9f085054c9dc7d59fef459ae2538468a4cd61
+permissions=device_info,network

@@ -321,9 +321,24 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private final Lazy<OverlayManagerPlusImpl> overlayManagerPlus = new Lazy<>(() -> new OverlayManagerPlusImpl(() -> isSubBinderAllowed(RULE_OVERLAY_MANAGER)));
     private final Lazy<NetworkGovernorPlusImpl> networkGovernorPlus = new Lazy<>(() -> new NetworkGovernorPlusImpl(() -> isSubBinderAllowed(RULE_NETWORK_GOVERNOR)));
     private final Lazy<ActivityManagerPlusImpl> activityManagerPlus = new Lazy<>(() -> new ActivityManagerPlusImpl(() -> isSubBinderAllowed(RULE_ACTIVITY_MANAGER)));
-    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(() -> isSubBinderAllowed(RULE_TASK_MANAGER)));
+    private final Lazy<TaskManagerPlusImpl> taskManagerPlus = new Lazy<>(() -> new TaskManagerPlusImpl(
+            () -> isSubBinderAllowed(RULE_TASK_MANAGER),
+            (uid, pid) -> isSubBinderAllowed(RULE_TASK_MANAGER, uid, pid)));
     private final Lazy<StatusBarGovernorPlusImpl> statusBarGovernorPlus = new Lazy<>(() -> new StatusBarGovernorPlusImpl(() -> isSubBinderAllowed(RULE_STATUS_BAR_GOVERNOR)));
-    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR)));
+    private SuspensionLeases suspensionLeases;
+
+    /** Also read at start-up, so leases end after a reboot even if no app asks for them again. */
+    private synchronized SuspensionLeases suspensionLeases() {
+        if (suspensionLeases == null) {
+            Handler handler = rikka.shizuku.server.ktx.HandlerKt.getWorkerHandler();
+            suspensionLeases = new SuspensionLeases(
+                    new SuspensionLeases.FileStore(ShizukuConfigManager.siblingFile("shizuku_suspension_leases.json")),
+                    new LeaseSystem(handler, () -> suspensionLeases().checkNow()));
+        }
+        return suspensionLeases;
+    }
+
+    private final Lazy<PackageGovernorPlusImpl> packageGovernorPlus = new Lazy<>(() -> new PackageGovernorPlusImpl(() -> isSubBinderAllowed(RULE_PACKAGE_GOVERNOR), this::suspensionLeases));
     private final Lazy<DisplayTunerPlusImpl> displayTunerPlus = new Lazy<>(() -> new DisplayTunerPlusImpl(() -> isSubBinderAllowed(RULE_DISPLAY_TUNER)));
     private final Lazy<AppInspectorImpl> appInspector = new Lazy<>(() -> new AppInspectorImpl(() -> isSubBinderAllowed(RULE_APP_INSPECTOR)));
     private final Lazy<PrivilegedDataSourceImpl> privilegedDataSource = new Lazy<>(() -> new PrivilegedDataSourceImpl(() -> isSubBinderAllowed(RULE_PRIVILEGED_DATA_SOURCE)));
@@ -602,6 +617,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         watchManagerApk(ai.sourceDir);
 
         BinderSender.register(this);
+        rikka.shizuku.server.ktx.HandlerKt.getWorkerHandler().post(() -> suspensionLeases().checkNow());
 
         ((Logger) LOGGER).setEventDispatcher((priority, tag, message, throwable) -> {
             List<ClientRecord> records = new java.util.ArrayList<>(clientManager.findClients(managerAppId));
@@ -746,7 +762,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @SuppressWarnings("deprecation")
     private static Signature[] currentSigners(String packageName) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Precaution for SHIZUKUPLUS-C2: on some Pie builds Conscrypt's native library can't load in
+        // app_process, and GET_SIGNING_CERTIFICATES parcels the signers' public keys as Conscrypt
+        // objects. GET_SIGNATURES leaves signingInfo null there and carries no key objects.
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
             PackageInfo pi = Android17Compat.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES, 0);
             if (pi == null || pi.signingInfo == null) return null;
             return pi.signingInfo.hasMultipleSigners()
@@ -1816,9 +1835,30 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
+    /**
+     * The manager pushes all of its settings each time it gets the binder, and every user's copy
+     * gets it. A copy in a clone or work profile has its own preferences, so its push replaced what
+     * the user had set, per-app scopes and the firewall included (#777). The server only starts when
+     * the manager is installed in user 0, so that copy is the one that counts.
+     *
+     * With a headless system user nobody uses user 0's copy, so every copy still counts there.
+     */
+    private boolean isSettingsPushFromOtherUser(int callingUid) {
+        int userId = UserHandleCompat.getUserId(callingUid);
+        if (userId == 0 || "true".equals(android.os.SystemProperties.get("ro.fw.mu.headless_system_user"))) return false;
+        if (ignoredSettingsUsers.add(userId)) {
+            LOGGER.w("Ignoring settings from the manager in user %d: user 0's copy decides", userId);
+        }
+        return true;
+    }
+
+    /** Users already logged by isSettingsPushFromOtherUser: one sync is about 60 calls. */
+    private static final java.util.Set<Integer> ignoredSettingsUsers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Override
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
         if ("binder_firewall_persistent".equals(key)) {
             binderFirewallPersistentManaged = true;
@@ -1844,6 +1884,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (isSettingsPushFromOtherUser(Binder.getCallingUid())) return;
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous;
         if (SHELL_ACCESS_SETTINGS.contains(key)) {
@@ -1918,11 +1959,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final java.util.regex.Pattern WIPE_PARTITION = java.util.regex.Pattern.compile(
             "(?:^|\\s)(?:\\S*/)?rm\\s+(?:-\\S+\\s+)*(?:/(?:data|system|storage|vendor|sdcard)|/)(?:/\\*)?(?=\\s|$)");
 
-    private boolean isCatastrophicCommand(String[] cmd) {
+    /** The program itself, not its letters inside other text: base64 data often contains "mkfs". */
+    private static final java.util.regex.Pattern MAKE_FILESYSTEM = java.util.regex.Pattern.compile(
+            "(?:^|[\\s;&|(/'\"`])(?:mkfs(?:\\.\\w+)?|mke2fs)(?=[\\s;&|)'\"`]|$)");
+
+    static boolean isCatastrophicCommand(String[] cmd) {
         if (cmd == null || cmd.length == 0) return false;
         String fullCmd = String.join(" ", cmd);
         // Block formatting block devices
-        if (fullCmd.contains("mkfs") || fullCmd.contains("mke2fs")) return true;
+        if (MAKE_FILESYSTEM.matcher(fullCmd).find()) return true;
         // Block wiping an entire partition (but not legitimate deletes of a subpath under it)
         if (WIPE_PARTITION.matcher(fullCmd).find()) return true;
         // Block dd to raw block devices (unless inside a magisk module context, but we want to prompt)
@@ -1978,6 +2023,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // having a live binder reference, with the permission check only gating the *return value*.
         // Enforce here, first, so no caller-supplied cmd is ever inspected/executed pre-authorization.
         enforceCallingPermission("newProcess");
+        if (cmd == null || cmd.length == 0) throw new IllegalArgumentException("cmd is empty");
 
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
@@ -1996,7 +2042,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         // Catastrophic Command Interceptor (Storage Safety)
         if (isCatastrophicCommand(cmd)) {
-            LOGGER.e("Catastrophic command blocked from execution by %s: %s", callingPkg, String.join(" ", cmd));
+            // Errors can reach crash reports, and a command may hold someone's data: name the program only.
+            LOGGER.e("Catastrophic command blocked from execution by %s: %s", callingPkg, cmd[0]);
             // In a full implementation, we would broadcast an intent to ShizukuManager to show an AppOps prompt
             // and wait on a CountDownLatch for the user's Binder response. 
             // For now, we instantly block to guarantee safety.
@@ -2196,7 +2243,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             // even when root mocking or experimental features are disabled.
             if (String.join(" ", cmd).contains("MASTER_CLEAR") || String.join(" ", cmd).contains("wipe_data")
                     || (baseCmd.equals("sm") && cmd.length > 1 && cmd[1].equals("format"))) {
-                LOGGER.e("SUBridge: Blocked destructive factory-reset command: %s", String.join(" ", cmd));
+                LOGGER.e("SUBridge: Blocked destructive factory-reset command: %s", cmd[0]);
                 return newProcessInternal(new String[]{"true"}, env, dir);
             }
 
@@ -2707,7 +2754,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         LOGGER.i("SUBridge: executing dumpsys " + cmd[1] + " natively under Shizuku DUMP permission");
                         return newProcessInternal(cmd, env, dir);
                     } else if (String.join(" ", cmd).contains("MASTER_CLEAR") || String.join(" ", cmd).contains("wipe_data") || (baseCmd.equals("sm") && cmd.length > 1 && cmd[1].equals("format"))) {
-                        LOGGER.e("SUBridge: Intercepted highly destructive command! Ghosting success to prevent data wipe: " + String.join(" ", cmd));
+                        LOGGER.e("SUBridge: Intercepted highly destructive command! Ghosting success to prevent data wipe: " + cmd[0]);
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     } else if (baseCmd.equals("chattr")) {
                         LOGGER.i("SUBridge: mocking chattr immutability applied");
@@ -3145,12 +3192,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             targetManagerPkg = MANAGER_APPLICATION_ID;
             pi = Android17Compat.getPackageInfo(targetManagerPkg, 0, userId);
         }
-        UserInfo userInfo = UserManagerApis.getUserInfo(userId);
-        boolean isWorkProfileUser = BuildUtils.INSTANCE.getAtLeast30() ?
-                "android.os.usertype.profile.MANAGED".equals(userInfo.userType) :
-                (userInfo.flags & UserInfo.FLAG_MANAGED_PROFILE) != 0;
-        if (pi == null && !isWorkProfileUser) {
-            LOGGER.w("Manager not found in non work profile user %d. Revoke permission", userId);
+        // Any profile, not just a work one: apps in a clone profile or Secure Folder were refused
+        // without a prompt unless the manager had a copy there (#777).
+        boolean isProfile = ProfileUsers.isProfile(UserManagerApis.getUserInfo(userId));
+        if (pi == null && !isProfile) {
+            LOGGER.w("Manager not found in separate user %d. Revoke permission", userId);
             clientRecord.dispatchRequestPermissionResult(requestCode, false);
             return;
         }
@@ -3165,7 +3211,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (ai != null) {
             intent.putExtra("applicationInfo", ai);
         }
-        ActivityManagerApis.startActivityNoThrow(intent, null, isWorkProfileUser ? 0 : userId);
+        ActivityManagerApis.startActivityNoThrow(intent, null, isProfile ? 0 : userId);
     }
 
     @Override
@@ -3374,6 +3420,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // authorized-apps list on the very next refresh, or get pruned outright the next time
         // the server restarted, even though nothing about the app had actually changed.
         configManager.update(uid, packagesForUid, mask, value);
+
+        // Access taken away: the apps it paused must not stay paused until their leases run out.
+        if ((mask & ConfigManager.MASK_PERMISSION) != 0 && (value & ConfigManager.FLAG_ALLOWED) == 0) {
+            try {
+                suspensionLeases().releaseAll(uid);
+            } catch (Throwable e) {
+                LOGGER.w(e, "couldn't end the suspension leases of uid %d", uid);
+            }
+        }
     }
 
     private void onPermissionRevoked(String packageName) {
@@ -3467,6 +3522,40 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+        try {
+            return handleTransact(code, data, reply, flags);
+        } catch (SecurityException e) {
+            // Permission denials are already logged by enforceCallingPermission().
+            throw e;
+        } catch (RuntimeException e) {
+            // Binder writes the exception into the reply for the caller and logs nothing on this
+            // side, so the client sees e.g. IllegalStateException with no server-side trace.
+            LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
+            if (isReplyable(e)) throw e;
+            // Parcel.writeException rethrows any other type on the binder thread, and the uncaught
+            // exception handler then stops the server for every app. Answer this one call instead.
+            replyWithIllegalState(e, reply, flags);
+            return true;
+        }
+    }
+
+    /** The exception types Parcel.writeException can carry to the caller instead of rethrowing. */
+    static boolean isReplyable(RuntimeException e) {
+        return e instanceof SecurityException
+                || e instanceof IllegalArgumentException
+                || e instanceof NullPointerException
+                || e instanceof IllegalStateException
+                || e instanceof UnsupportedOperationException;
+    }
+
+    static void replyWithIllegalState(RuntimeException e, Parcel reply, int flags) {
+        if (reply == null || (flags & IBinder.FLAG_ONEWAY) != 0) return;
+        reply.setDataSize(0);
+        reply.setDataPosition(0);
+        reply.writeException(new IllegalStateException(e.getClass().getSimpleName()));
+    }
+
+    private boolean handleTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (isFeatureEnabled("binder_logging")) {
             // Resolve the method name from the AIDL-generated TRANSACTION_* constant via reflection.
             rikka.shizuku.server.util.BinderCallLogger.log(
@@ -3512,6 +3601,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             enforceCallingPermission("getServerPatchVersion");
             reply.writeNoException();
             reply.writeInt(ShizukuApiConstants.SERVER_PATCH_VERSION);
+            return true;
+        } else if (code == ServerConstants.BINDER_TRANSACTION_getServerBuild) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            enforceCallingPermission("getServerBuild");
+            reply.writeNoException();
+            reply.writeInt(af.shizuku.server.BuildConfig.SERVER_BUILD);
             return true;
         } else if (code == ServerConstants.BINDER_TRANSACTION_grantRuntimePermission) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
@@ -3585,17 +3680,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             reply.writeNoException();
             return true;
         }
-        try {
-            return super.onTransact(code, data, reply, flags);
-        } catch (SecurityException e) {
-            // Permission denials are already logged by enforceCallingPermission().
-            throw e;
-        } catch (RuntimeException e) {
-            // Binder writes the exception into the reply for the caller and logs nothing on this
-            // side, so the client sees e.g. IllegalStateException with no server-side trace.
-            LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
-            throw e;
-        }
+        return super.onTransact(code, data, reply, flags);
     }
 
     void sendBinderToClient() {

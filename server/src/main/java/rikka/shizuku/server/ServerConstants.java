@@ -48,4 +48,9 @@ public class ServerConstants {
     // Both require the calling app to hold the Shizuku+ API permission.
     public static final int BINDER_TRANSACTION_grantRuntimePermission = 10005;
     public static final int BINDER_TRANSACTION_revokeRuntimePermission = 10006;
+
+    // The build (versionCode) of the running server's own code. The server outlives an app update
+    // and can be started from outside the app, so only it knows this (#729). Servers older than this
+    // query return false from transact().
+    public static final int BINDER_TRANSACTION_getServerBuild = 10007;
 }

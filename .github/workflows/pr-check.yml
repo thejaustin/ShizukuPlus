@@ -20,47 +20,62 @@ concurrency:
   group: pr-check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# gradle.properties keeps memory low for building on a phone, but these machines have 16 GB. The plain
+# -Xmx of GRADLE_OPTS only reaches Gradle's launcher; this form reaches the process that builds.
+env:
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"'
+
+# The jobs run side by side, so a PR waits for the slowest one instead of for all of them. The
+# Android SDK is part of the runner image; caching it again took 1.4 GB per PR and pushed the Gradle
+# caches out of the repository's 10 GB.
 jobs:
-  lint-and-build:
+  static-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
-      - name: Cache Android SDK
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/platform-tools
-          key: android-sdk-${{ runner.os }}-${{ hashFiles('manager/build.gradle', 'gradle/libs.versions.toml') }}
-          restore-keys: |
-            android-sdk-${{ runner.os }}-
-
-      - name: Pre-Push Guard
-        run: |
-          chmod +x pre-push-guard/scripts/pre_push_check.sh
-          bash pre-push-guard/scripts/pre_push_check.sh
+      - name: Pre-Push Guard (static checks only, no Gradle)
+        env:
+          SKIP_GRADLE_CHECK: '1'
+        run: bash pre-push-guard/scripts/pre_push_check.sh
 
       # Informational: earlier issue fixes this PR touches, listed in the run summary.
       - name: Regression watch
+        env:
+          BASE_REF: ${{ github.base_ref }}
         continue-on-error: true
-        run: bash scripts/dev/regression-watch.sh origin/${{ github.base_ref }} >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/dev/regression-watch.sh "origin/$BASE_REF" >> "$GITHUB_STEP_SUMMARY"
+
+      # Informational: fixes and settings this PR's changelog entries leave out.
+      - name: Changelog coverage
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        continue-on-error: true
+        run: python3 -I scripts/notes/check_coverage.py "origin/$BASE_REF" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check translations
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           python3 scripts/i18n/check_translations.py
           python3 scripts/i18n/check_arrays.py
-          python3 scripts/i18n/check_shrink.py --base origin/${{ github.base_ref }}
+          python3 scripts/i18n/check_shrink.py --base "origin/$BASE_REF"
+
+      # Informational: translations of texts whose English has changed since.
+      - name: List outdated translations
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        continue-on-error: true
+        run: python3 scripts/i18n/outdated.py --base "origin/$BASE_REF" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Java
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -74,8 +89,54 @@ jobs:
       - name: Verify Code Formatting
         run: ./gradlew spotlessCheck
 
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
       - name: Run Lint
         run: ./gradlew :manager:lint
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       # Same unit tests as app.yml, so a regression shows on the PR instead of after the merge.
       - name: Run unit tests
@@ -102,5 +163,47 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
       - name: Build Debug APK
         run: ./gradlew :manager:assembleDebug
+
+  # The one check that master's branch protection requires, so jobs above can be added, renamed or
+  # split without touching the repository settings. A new job must be listed under needs.
+  # always(): a skipped required check counts as passed, so a failed job has to turn this one red.
+  lint-and-build:
+    if: always()
+    needs: [static-checks, lint, unit-tests, debug-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every PR check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done

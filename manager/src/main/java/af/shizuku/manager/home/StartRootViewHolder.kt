@@ -25,6 +25,29 @@ class StartRootViewHolder(
     private val containerBinding: HomeItemContainerBinding,
 ) : BaseViewHolder<Boolean>(containerBinding.root) {
     companion object {
+        /** Starts through root, or the Samsung system-uid path when there is no root. */
+        fun startRoot(
+            activity: android.app.Activity,
+            iconView: View,
+        ) {
+            val isRooted =
+                af.shizuku.manager.utils.EnvironmentUtils
+                    .isRooted()
+            val isSystem =
+                af.shizuku.manager.ShizukuSettings
+                    .isSamsungSystemUidEscalationEnabled() &&
+                    !isRooted
+            val intent =
+                Intent(activity, StarterActivity::class.java).apply {
+                    if (isSystem) {
+                        putExtra(StarterActivity.EXTRA_IS_SYSTEM, true)
+                    } else {
+                        putExtra(StarterActivity.EXTRA_IS_ROOT, true)
+                    }
+                }
+            activity.startWithSceneTransition(intent, iconView, "icon_root")
+        }
+
         val CREATOR =
             Creator<Boolean> { inflater: LayoutInflater, parent: ViewGroup? ->
                 val outer = HomeItemContainerBinding.inflate(inflater, parent, false)
@@ -50,22 +73,7 @@ class StartRootViewHolder(
     private fun onStartClicked(v: View) {
         HapticUtils.tap(v)
         val activity = v.context.asActivity<android.app.Activity>() ?: return
-        val isRooted =
-            af.shizuku.manager.utils.EnvironmentUtils
-                .isRooted()
-        val isSystem =
-            af.shizuku.manager.ShizukuSettings
-                .isSamsungSystemUidEscalationEnabled() &&
-                !isRooted
-        val intent =
-            Intent(activity, StarterActivity::class.java).apply {
-                if (isSystem) {
-                    putExtra(StarterActivity.EXTRA_IS_SYSTEM, true)
-                } else {
-                    putExtra(StarterActivity.EXTRA_IS_ROOT, true)
-                }
-            }
-        activity.startWithSceneTransition(intent, binding.icon, "icon_root")
+        startRoot(activity, binding.icon)
     }
 
     override fun onBind() {

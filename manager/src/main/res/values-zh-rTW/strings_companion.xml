@@ -1,24 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="companion_conflict_title">偵測到原版 Shizuku</string>
     <string name="companion_conflict_description">同時安裝原版 Shizuku 與 Shizuku+ 可能導致權限衝突和應用程式當機。為確保 Shizuku+ 正常運作，請解除安裝或停用原版 Shizuku 應用程式。\n\n您可以透過以下方式操作：\n1. 設定 -&gt; 應用程式 -&gt; Shizuku -&gt; 停用/解除安裝\n2. 下方按鈕（若 Shizuku+ 服務正在執行）\n3. ADB：adb shell pm disable-user --user 0 moe.shizuku.privileged.api</string>
-    <string name="companion_action_disable">停用原版</string>
-    <string name="companion_action_uninstall">解除安裝原版</string>
-    <string name="companion_disable_success">已成功停用原版 Shizuku。</string>
-    <string name="companion_disable_failure">停用原版 Shizuku 失敗。請確保 Shizuku+ 正在執行，或手動使用 ADB。</string>
-    <string name="companion_action_disabling">正在停用…</string>
-    <string name="compat_hub_installed_title">已安裝相容中心</string>
-    <string name="compat_hub_installed_desc">第三方應用程式（如 SwiftBackup）現在可以無縫偵測到 Shizuku+。</string>
-    <string name="compat_hub_missing_title">需要相容中心</string>
-    <string name="compat_hub_missing_desc">明確檢查原版 Shizuku 的第三方應用程式將無法偵測到 Shizuku+。請安裝輕量化的相容中心，以便應用程式能偵測到 Shizuku+。</string>
-    <string name="compat_hub_install_btn">安裝相容中心</string>
-    <string name="compat_hub_installing">正在安裝…</string>
-    <string name="compat_hub_install_success">相容中心安裝成功！</string>
-    <string name="compat_hub_install_fail">安裝失敗。請確保 Shizuku+ 或 Root 處於作用中狀態。</string>
-    <string name="compat_hub_install_fail_detail">安裝失敗：%1$s</string>
-    <string name="compat_hub_install_fail_restricted">無法安裝：受到裝置限制封鎖（例如三星自動封鎖程式）。請在「設定 → 安全性 → 自動封鎖程式」中關閉後重試。</string>
-    <string name="compat_hub_install_signature_conflict">無法安裝：已有其他應用程式（例如原版 Shizuku）以 moe.shizuku.privileged.api 為套件名稱安裝，且簽章不相容。請先解除安裝它。</string>
-    <string name="compat_hub_install_fail_storage">無法安裝：裝置可用儲存空間不足。</string>
-    <string name="compat_hub_install_fail_abi">無法安裝：相容中心不支援此裝置的 CPU 架構。</string>
-    <string name="compat_hub_install_fail_newprocess">您的裝置限制了 Shizuku 的處理程序產生 API。改為開啟系統安裝程式——出現提示時輕觸「安裝」。</string>
 </resources>

@@ -1,0 +1,18 @@
+{
+  "id": "af.shizuku.plugin.sentry",
+  "name": "TEST Sentry plugin",
+  "version": "1.2.3",
+  "versionCode": 7,
+  "minAppVersionCode": 42,
+  "runtime": "dex",
+  "trustTier": "official",
+  "artifactUrl": "https://example.invalid/test.spp",
+  "permissions": [
+    "network",
+    "device_info"
+  ],
+  "entryClass": "",
+  "sha256": "1baa8588b3341dc55f1ebc2f12b9f085054c9dc7d59fef459ae2538468a4cd61",
+  "signature": "rQy6BYYbsnQMpvVdu5XA+OxkTe4Tzu75/gQHD72X49dITE3vA4TZzJS/kjH4r4paaH9eSa7Y5n20V5S1+Bf4CA==",
+  "sizeBytes": 59
+}

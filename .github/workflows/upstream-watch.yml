@@ -1,0 +1,48 @@
+name: Upstream watch
+
+# Every Monday: what's new in Shizuku, Dhizuku and our sister apps, in one issue that is rewritten
+# each time. Close the issue to stop it being updated until the next run opens a new one.
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Days to look back'
+        default: '7'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+
+jobs:
+  watch:
+    if: github.repository == 'thejaustin/ShizukuPlus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DAYS: ${{ inputs.days || '7' }}
+      TITLE: "What's new upstream and in sister projects"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Collect
+        run: |
+          python3 -I scripts/ci/upstream_watch.py "$DAYS" > news.md
+          cat news.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issue
+        run: |
+          N=$(gh issue list --state open --author 'app/github-actions' --search "in:title \"$TITLE\"" --json number -q '.[0].number // empty')
+          if [ -n "$N" ]; then
+            gh issue edit "$N" --body-file news.md
+          else
+            gh issue create --title "$TITLE" --body-file news.md --label dependencies
+          fi

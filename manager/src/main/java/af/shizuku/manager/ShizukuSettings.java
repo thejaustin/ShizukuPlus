@@ -32,6 +32,7 @@ public class ShizukuSettings {
     public static class Keys {
         public static final String KEY_START_ON_BOOT = "start_on_boot";
         public static final String KEY_SYNCED_START_ON_BOOT_DEFAULT = "synced_start_on_boot_default";
+        public static final String KEY_START_ON_BOOT_DECOUPLED = "start_on_boot_decoupled";
         public static final String KEY_WATCHDOG = "watchdog";
         public static final String KEY_WATCHDOG_DEFAULT = "watchdog_default";
         public static final String KEY_WATCHDOG_EXEMPTION_PENDING = "watchdog_exemption_pending";
@@ -163,6 +164,26 @@ public class ShizukuSettings {
 
         public static final String KEY_EXPRESSIVE_SHAPES = "expressive_shapes";
         public static final String KEY_SENTRY_LIMIT_REACHED = "sentry_limit_reached";
+        // Granular Sentry plugin privacy & diagnostics toggles
+        public static final String KEY_SENTRY_NON_FATAL_ENABLED = "sentry_non_fatal_enabled";
+        public static final String KEY_SENTRY_SESSION_TRACKING_ENABLED = "sentry_session_tracking_enabled";
+        public static final String KEY_SENTRY_BREADCRUMBS_ENABLED = "sentry_breadcrumbs_enabled";
+        public static final String KEY_SENTRY_ANR_ENABLED = "sentry_anr_enabled";
+        public static final String KEY_SENTRY_DEVICE_TAGS_ENABLED = "sentry_device_tags_enabled";
+        public static final String KEY_SENTRY_WIFI_ONLY_ENABLED = "sentry_wifi_only_enabled";
+        public static final String KEY_SENTRY_CUSTOM_DSN = "sentry_custom_dsn";
+        // Modules & Plugins hub placement toggles
+        public static final String KEY_EXPERIMENTAL_MODULES_PLUGINS = "experimental_modules_plugins_enabled";
+        public static final String KEY_PLUGIN_INTRO_DISMISSED = "plugin_system_intro_dismissed";
+        public static final String KEY_SHOW_PLUGINS_IN_SETTINGS = "show_plugins_in_settings";
+        public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
+        // Starting Shizuku+: pinned method (auto/root/wadb/adb) and the Home start card options
+        public static final String KEY_PREFERRED_START_METHOD = "preferred_start_method";
+        public static final String KEY_COMBINED_START_CARD = "combined_start_card";
+        public static final String KEY_SHOW_UNAVAILABLE_START_METHODS = "show_unavailable_start_methods";
+        // Recorded transport used for the most recent server start (root / wireless_adb / adb_tcp / adb_usb / device_owner)
+        public static final String KEY_LAST_START_TRANSPORT = "last_start_transport";
+        public static final String KEY_LAST_START_PORT = "last_start_port";
         public static final String KEY_EXPRESSIVE_ANIMATIONS = "expressive_animations";
         public static final String KEY_CHANGELOG_STYLE = "changelog_style";
         public static final String KEY_HAPTIC_FEEDBACK = "haptic_feedback";
@@ -222,6 +243,7 @@ public class ShizukuSettings {
         public static final String KEY_LP_FREEFORM_RESIZE = "lp_freeform_resize";
         public static final String KEY_CRASH_REPORTING = "crash_reporting_enabled";
         public static final String KEY_CRASH_REPORTING_ASKED = "crash_reporting_asked";
+        public static final String KEY_CRASH_REPORTING_MOVED_TOLD = "crash_reporting_moved_told";
         public static final String KEY_EXPERIMENTAL_APP_IDENTITY = "experimental_app_identity";
         /** Experimental: generated accent schemes + Medium/High contrast schemes (off = released accents). */
         public static final String KEY_EXPERIMENTAL_COLOR_SCHEMES = "experimental_color_schemes";
@@ -230,6 +252,16 @@ public class ShizukuSettings {
         public static final String KEY_EXPRESSIVE_CONTROLS_PREVIEW = "expressive_controls_preview";
         /** Personalization: Material 3 Expressive (springy) vs Standard motion scheme. Default on. */
         public static final String KEY_EXPRESSIVE_MOTION_SCHEME = "expressive_motion_scheme";
+        /** Experimental: shows the design theme, Feel and one-handed motion rows in Appearance. */
+        public static final String KEY_EXPERIMENTAL_DESIGN_THEMES = "experimental_design_themes";
+        /** Appearance: standard / expressive / expressive_plus / oneui. Unset reads the old switch above. */
+        public static final String KEY_DESIGN_THEME = "design_theme";
+        /** Appearance: default / softer / snappier / bouncy tuning on top of the design theme. */
+        public static final String KEY_MOTION_FEEL = "motion_feel";
+        /** Appearance: "follow" the design theme, or a design theme of its own for one-handed mode. */
+        public static final String KEY_ONE_HANDED_MOTION = "one_handed_motion";
+        /** Appearance: one-handed big title area as a percentage of the screen height, "25".."50". */
+        public static final String KEY_ONE_HANDED_HEADER_HEIGHT = "one_handed_header_height";
         /** Personalization: wavy vs flat progress indicators. Default off (flat). */
         public static final String KEY_WAVY_PROGRESS = "wavy_progress";
         /** Experimental: dropping a Home card you moved by holding it leaves edit mode again. */
@@ -239,10 +271,15 @@ public class ShizukuSettings {
         /** Experimental: smaller titles, tighter padding and buttons on Home cards. */
         public static final String KEY_HOME_COMPACT_CARDS = "home_compact_cards";
         public static final String KEY_DHIZUKU_LIMITED_MODE = "dhizuku_limited_mode";
+        /** Experimental: setting names carry some of the accent colour. */
+        public static final String KEY_TINTED_SETTING_TITLES = "tinted_setting_titles";
         /** Experimental: icons of switches that are off (and apps without access) turn greyscale. */
         public static final String KEY_GRAYSCALE_OFF_ICONS = "grayscale_off_icons";
         /** Experimental: switches take the colour of the row icon's container. */
         public static final String KEY_SWITCH_MATCH_ICON_COLOR = "switch_match_icon_color";
+        /** Experimental: icon colours say what a row is about, instead of the picked colour mode. */
+        public static final String KEY_ICON_COLOR_MEANING = "icon_color_meaning";
+        public static final String KEY_EXPERIMENTAL_ICON_SET = "experimental_icon_set";
         public static final String KEY_SETTINGS_LAYOUT_EDITOR = "settings_layout_editor";
         public static final String KEY_FLOATING_NAV_LABEL_MODE = "floating_nav_label_mode";
         public static final String KEY_FLOATING_NAV_AUTOHIDE = "floating_nav_autohide";
@@ -286,6 +323,10 @@ public class ShizukuSettings {
         public static final String KEY_AUTO_RECONNECT_MDNS = "auto_reconnect_mdns";
         public static final String KEY_STEALTH_MODE = "stealth_mode";
         public static final String KEY_DEVICE_HARDENING_ENABLED = "device_hardening_enabled";
+        public static final String KEY_DEVICE_HARDENING_OWN_BATTERY = "device_hardening_own_battery";
+        public static final String KEY_DEVICE_HARDENING_PHANTOM_LIMIT = "device_hardening_phantom_limit";
+        public static final String KEY_DEVICE_HARDENING_ALLOW_OTHERS = "device_hardening_allow_others";
+        public static final String KEY_DEVICE_HARDENING_STAGE_BINARY = "device_hardening_stage_binary";
         public static final String KEY_WATCHDOG_CRASH_ALERTS = "watchdog_crash_alerts";
         public static final String KEY_HELPER_NOTIFICATIONS = "helper_notifications";
         public static final String KEY_NOTIFICATION_SYSTEM_ENABLED = "notification_system_enabled";
@@ -337,11 +378,10 @@ public class ShizukuSettings {
         getPreferences().edit().putInt(Keys.KEY_LAST_SEEN_ONBOARDING_VERSION, versionCode).apply();
     }
 
-    /** versionCode of the app build that started the currently-running privileged server (0 = unknown). */
-    public static int getServerStartedBuild() {
-        return getPreferences().getInt(Keys.KEY_SERVER_STARTED_BUILD, 0);
-    }
-
+    /**
+     * Records that this app has started a server; EARLIER_BUILD_KEYS reads it as "not a new install".
+     * It isn't the running server's build: ask the server for that (ServerBuild, #729).
+     */
     public static void setServerStartedBuild(int versionCode) {
         getPreferences().edit().putInt(Keys.KEY_SERVER_STARTED_BUILD, versionCode).apply();
     }
@@ -481,8 +521,61 @@ public class ShizukuSettings {
      * Off (and animator scale 0, via getAnimationDurationScale) still wins, and Off falls back to Standard.
      */
     public static boolean isExpressiveMotionScheme() {
-        return isExpressiveAnimationsEnabled()
-                && getPreferences().getBoolean(Keys.KEY_EXPRESSIVE_MOTION_SCHEME, true);
+        return !"standard".equals(getDesignTheme());
+    }
+
+    public static boolean isExperimentalDesignThemesEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_DESIGN_THEMES, false);
+    }
+
+    /**
+     * The motion design theme: standard, expressive, expressive_plus or oneui. Only read while the
+     * Experimental "Design themes" row is on; otherwise (and for backups from before it existed)
+     * the old Expressive motion switch decides between expressive and standard. Animations Off
+     * always gives standard.
+     */
+    public static String getDesignTheme() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "expressive";
+        if (!isExpressiveAnimationsEnabled()) return "standard";
+        if (isExperimentalDesignThemesEnabled()) {
+            String v = p.getString(Keys.KEY_DESIGN_THEME, null);
+            if ("standard".equals(v) || "expressive".equals(v) || "expressive_plus".equals(v) || "oneui".equals(v)) {
+                return v;
+            }
+        }
+        return p.getBoolean(Keys.KEY_EXPRESSIVE_MOTION_SCHEME, true) ? "expressive" : "standard";
+    }
+
+    public static String getMotionFeel() {
+        SharedPreferences p = getPreferences();
+        if (p == null || !isExperimentalDesignThemesEnabled()) return "default";
+        String v = p.getString(Keys.KEY_MOTION_FEEL, "default");
+        return v == null ? "default" : v;
+    }
+
+    /** One-handed mode's own design theme, or the app's when it follows (or the row is hidden). */
+    public static String getOneHandedDesignTheme() {
+        SharedPreferences p = getPreferences();
+        String app = getDesignTheme();
+        if (p == null || !isExperimentalDesignThemesEnabled() || !isExpressiveAnimationsEnabled()) {
+            return app;
+        }
+        String v = p.getString(Keys.KEY_ONE_HANDED_MOTION, "follow");
+        return v == null || "follow".equals(v) ? app : v;
+    }
+
+    /** One-handed big title share of the screen height; 0.38 (the old fixed value) while the row is hidden. */
+    public static float getOneHandedHeaderFraction() {
+        SharedPreferences p = getPreferences();
+        if (p == null || !isExperimentalDesignThemesEnabled()) return 0.38f;
+        try {
+            int pct = Integer.parseInt(p.getString(Keys.KEY_ONE_HANDED_HEADER_HEIGHT, "36"));
+            return Math.max(25, Math.min(50, pct)) / 100f;
+        } catch (NumberFormatException e) {
+            return 0.36f;
+        }
     }
 
     public static boolean isHapticFeedbackEnabled() {
@@ -841,59 +934,56 @@ public class ShizukuSettings {
         return p != null && p.getBoolean(Keys.KEY_BOOTLOADER_FASTBOOTD_REBOOT_ENABLED, false);
     }
 
+    /**
+     * Whether Shizuku starts itself after a reboot. Stored as a preference; the boot receiver stays
+     * enabled either way, because it also carries the watchdog re-arm, the automation restart, the
+     * ADB TCP reapply, the USB-debugging auto-disable and the SU bridge redeploy, none of which
+     * belong to this switch. Absent reads as on, the earlier default.
+     */
     public static boolean getStartOnBoot(Context context) {
-        ComponentName bootCompleteReceiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
-        int state = context.getPackageManager().getComponentEnabledSetting(bootCompleteReceiver);
-        // COMPONENT_ENABLED_STATE_DEFAULT (nobody has ever called setComponentEnabledSetting on
-        // this component) must fall back to the manifest's own android:enabled="true" declaration,
-        // not read as "off" - otherwise this reports false while BootCompleteReceiver is actually
-        // live and auto-starting on every boot regardless, same bug syncStartOnBootDefaultIfNeeded()
-        // migrates existing installs past. Kept as a real fallback (not just relying on that
-        // one-time migration having run) in case a backup/restore or partial data clear ever loses
-        // the migration flag without also losing the component-enabled-state override.
-        if (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) {
-            return true;
-        }
-        return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return false;
+        SharedPreferences prefs = getPreferences();
+        return prefs == null || prefs.getBoolean(Keys.KEY_START_ON_BOOT, true);
     }
 
     public static void setStartOnBoot(Context context, boolean enable) {
+        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
+        setBootReceiverEnabled(context);
+    }
+
+    private static void setBootReceiverEnabled(Context context) {
         ComponentName bootCompleteReceiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
-        context.getPackageManager().setComponentEnabledSetting(
+        PackageManager pm = context.getPackageManager();
+        if (pm.getComponentEnabledSetting(bootCompleteReceiver) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return;
+        pm.setComponentEnabledSetting(
             bootCompleteReceiver,
-            enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP
         );
-        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
     }
 
     /**
-     * getStartOnBoot() reads getComponentEnabledSetting(), which returns COMPONENT_ENABLED_STATE_DEFAULT
-     * (not COMPONENT_ENABLED_STATE_ENABLED) for anyone who has never explicitly touched the "Start on
-     * boot" toggle - even though BootCompleteReceiver's manifest declaration is android:enabled="true",
-     * so it's actually live and DOES auto-start on every boot for those users. That made the Settings
-     * toggle silently report "off" while the boot-triggered start (and its notification) still fired
-     * regardless - the toggle didn't reflect, let alone control, the real behavior. Call once, on first
-     * launch, to make the explicit component-enabled-state match the manifest's declared default so the
-     * toggle is accurate from the first time anyone looks at it; not a behavior change for anyone who
-     * already relies on boot auto-start, since it stays enabled either way.
-     *
-     * This migration guard must NEVER overwrite an explicit DISABLED state - if the user has
-     * already turned off "Start on boot", don't re-enable it even if the migration flag was lost
-     * (e.g. partial backup restore, data clear). Bug #516: the unconditional setStartOnBoot(true)
-     * call was re-enabling boot start after Samsung One UI backup/restore ops reset device-protected
-     * storage, silently undoing the user's preference on the next app launch.
+     * Earlier builds turned "Start on boot" off by disabling the whole BootCompleteReceiver, which
+     * also stopped the watchdog re-arm, the automation restart, the ADB TCP reapply, the boot-time
+     * USB-debugging disable and the SU bridge redeploy after an update. The switch is now a plain
+     * preference and the receiver stays enabled. Once: read what the old state meant (a disabled
+     * receiver is an explicit off, anything else is on unless a stored preference says off), store
+     * it as the preference FIRST, then re-enable the receiver, so nobody who turned it off is turned
+     * back on. Called from Application.onCreate, which also runs for a MY_PACKAGE_REPLACED that the
+     * disabled receiver would otherwise never see.
      */
-    public static void syncStartOnBootDefaultIfNeeded(Context context) {
+    public static void migrateStartOnBootToPreferenceIfNeeded(Context context) {
         SharedPreferences prefs = getPreferences();
-        if (prefs == null || prefs.getBoolean(Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT, false)) return;
-        // Only promote DEFAULT → ENABLED; never touch an explicitly DISABLED component.
+        if (prefs == null || prefs.getBoolean(Keys.KEY_START_ON_BOOT_DECOUPLED, false)) return;
         ComponentName receiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
         int state = context.getPackageManager().getComponentEnabledSetting(receiver);
-        if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
-            setStartOnBoot(context, true);
-        }
-        prefs.edit().putBoolean(Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT, true).apply();
+        boolean effective = state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                && prefs.getBoolean(Keys.KEY_START_ON_BOOT, true);
+        prefs.edit()
+                .putBoolean(Keys.KEY_START_ON_BOOT, effective)
+                .putBoolean(Keys.KEY_START_ON_BOOT_DECOUPLED, true)
+                .commit();
+        setBootReceiverEnabled(context);
     }
 
     /**
@@ -902,7 +992,7 @@ public class ShizukuSettings {
      * settings_behavior.xml has no android:defaultValue and is not persistent, so it agrees.
      */
     public static boolean getWatchdog() {
-        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
+        return !af.shizuku.manager.utils.ProfileCopies.isThisACopy() && getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
     }
 
     /** {@link Keys#KEY_WATCHDOG_DEFAULT}: a new install; the Watchdog turns on with its first server. */
@@ -960,12 +1050,190 @@ public class ShizukuSettings {
         return p == null || p.getBoolean(Keys.KEY_CRASH_REPORTING_ASKED, false);
     }
 
+    public static boolean isCrashReportingMovedTold() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_CRASH_REPORTING_MOVED_TOLD, false);
+    }
+
+    public static void setCrashReportingMovedTold() {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_CRASH_REPORTING_MOVED_TOLD, true).apply();
+    }
+
     public static void setCrashReportingEnabled(boolean enabled) {
         SharedPreferences p = getPreferences();
         if (p != null) {
             p.edit()
                     .putBoolean(Keys.KEY_CRASH_REPORTING, enabled)
                     .putBoolean(Keys.KEY_CRASH_REPORTING_ASKED, true)
+                    .apply();
+        }
+    }
+
+    public static boolean isSentryNonFatalEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_NON_FATAL_ENABLED, true);
+    }
+
+    public static void setSentryNonFatalEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_NON_FATAL_ENABLED, enabled).apply();
+    }
+
+    /** Off by default so enabling crash reporting never beacons on launch unless opted in. */
+    public static boolean isSentrySessionTrackingEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SENTRY_SESSION_TRACKING_ENABLED, false);
+    }
+
+    public static void setSentrySessionTrackingEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_SESSION_TRACKING_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryBreadcrumbsEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_BREADCRUMBS_ENABLED, true);
+    }
+
+    public static void setSentryBreadcrumbsEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_BREADCRUMBS_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryAnrEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_ANR_ENABLED, true);
+    }
+
+    public static void setSentryAnrEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_ANR_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryDeviceTagsEnabled() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SENTRY_DEVICE_TAGS_ENABLED, true);
+    }
+
+    public static void setSentryDeviceTagsEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_DEVICE_TAGS_ENABLED, enabled).apply();
+    }
+
+    public static boolean isSentryWifiOnlyEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SENTRY_WIFI_ONLY_ENABLED, false);
+    }
+
+    public static void setSentryWifiOnlyEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SENTRY_WIFI_ONLY_ENABLED, enabled).apply();
+    }
+
+    @NonNull
+    public static String getSentryCustomDsn() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "";
+        String v = p.getString(Keys.KEY_SENTRY_CUSTOM_DSN, "");
+        return v != null ? v : "";
+    }
+
+    public static void setSentryCustomDsn(@NonNull String dsn) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putString(Keys.KEY_SENTRY_CUSTOM_DSN, dsn.trim()).apply();
+    }
+
+    /** Material Symbols Rounded icons on settings rows and the nav bar, instead of the classic set. */
+    public static boolean isExperimentalIconSetEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_ICON_SET, false);
+    }
+
+    public static boolean isExperimentalModulesPluginsEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_EXPERIMENTAL_MODULES_PLUGINS, false);
+    }
+
+    public static void setExperimentalModulesPluginsEnabled(boolean enabled) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_EXPERIMENTAL_MODULES_PLUGINS, enabled).apply();
+    }
+
+    public static boolean isPluginIntroDismissed() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_PLUGIN_INTRO_DISMISSED, false);
+    }
+
+    public static void setPluginIntroDismissed(boolean dismissed) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_PLUGIN_INTRO_DISMISSED, dismissed).apply();
+    }
+
+    public static boolean isShowPluginsInSettings() {
+        SharedPreferences p = getPreferences();
+        return p == null || p.getBoolean(Keys.KEY_SHOW_PLUGINS_IN_SETTINGS, true);
+    }
+
+    public static void setShowPluginsInSettings(boolean show) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_IN_SETTINGS, show).apply();
+    }
+
+    public static boolean isShowPluginsHomeCard() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, false);
+    }
+
+    public static void setShowPluginsHomeCard(boolean show) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putBoolean(Keys.KEY_SHOW_PLUGINS_HOME_CARD, show).apply();
+    }
+
+    /** The pinned start method: "auto" (default), "root", "wadb" or "adb". */
+    @NonNull
+    public static String getPreferredStartMethod() {
+        SharedPreferences p = getPreferences();
+        String v = p != null ? p.getString(Keys.KEY_PREFERRED_START_METHOD, "auto") : null;
+        return v != null ? v : "auto";
+    }
+
+    public static void setPreferredStartMethod(@NonNull String method) {
+        SharedPreferences p = getPreferences();
+        if (p != null) p.edit().putString(Keys.KEY_PREFERRED_START_METHOD, method).apply();
+    }
+
+    /** Experimental: one adaptive start card on Home instead of the three separate ones. */
+    public static boolean isCombinedStartCardEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_COMBINED_START_CARD, false);
+    }
+
+    /** Developer option: list start methods this device cannot use, greyed out, in the card menu. */
+    public static boolean isShowUnavailableStartMethods() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_SHOW_UNAVAILABLE_START_METHODS, false);
+    }
+
+    @NonNull
+    public static String getLastStartTransport() {
+        SharedPreferences p = getPreferences();
+        if (p == null) return "";
+        String v = p.getString(Keys.KEY_LAST_START_TRANSPORT, "");
+        return v != null ? v : "";
+    }
+
+    public static int getLastStartPort() {
+        SharedPreferences p = getPreferences();
+        return p != null ? p.getInt(Keys.KEY_LAST_START_PORT, 0) : 0;
+    }
+
+    public static void recordStartTransport(@NonNull String transport, int port) {
+        SharedPreferences p = getPreferences();
+        if (p != null) {
+            p.edit()
+                    .putString(Keys.KEY_LAST_START_TRANSPORT, transport)
+                    .putInt(Keys.KEY_LAST_START_PORT, port)
                     .apply();
         }
     }
@@ -1014,7 +1282,7 @@ public class ShizukuSettings {
         editor.apply();
     }
 
-    private static boolean hasEarlierBuildSettings(SharedPreferences prefs) {
+    public static boolean hasEarlierBuildSettings(SharedPreferences prefs) {
         for (String key : EARLIER_BUILD_KEYS) {
             if (prefs.contains(key)) return true;
         }
@@ -1542,6 +1810,7 @@ public class ShizukuSettings {
     public static void setDhizukuModeEnabled(boolean enable) {
         SharedPreferences p = getPreferences();
         if (p != null) p.edit().putBoolean(Keys.KEY_DHIZUKU_MODE, enable).apply();
+        if (!enable) af.shizuku.manager.dhizuku.DhizukuCodeSessions.stopAll();
     }
 
     /** User's stated preference for themed (Material You) icons — we can't read or set the
@@ -1897,6 +2166,7 @@ public class ShizukuSettings {
      *  AutomationService (and its notification/polling) should run at all. Mirrors the same
      *  check as hasAnyAutomationRulesConfigured() to cover all three automation types. */
     public static boolean isAnyAutomationConfigured() {
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return false;
         if (!getTrustedNetworksSet().isEmpty() || !getAutoHidePackagesSet().isEmpty()) return true;
         SharedPreferences p = getPreferences();
         if (p == null) return false;
@@ -2204,13 +2474,14 @@ public class ShizukuSettings {
     }
 
     private static void syncAllPlusFeaturesNow() {
+        // The server ignores a copy's settings; don't send them.
+        if (af.shizuku.manager.utils.ProfileCopies.isThisACopy()) return;
         if (!rikka.shizuku.Shizuku.pingBinder()) return;
         {
             try {
                 android.os.IBinder binder = (android.os.IBinder) rikka.shizuku.Shizuku.getBinder();
                 if (binder == null) return;
                 moe.shizuku.server.IShizukuService service = moe.shizuku.server.IShizukuService.Stub.asInterface(binder);
-                service.updatePlusFeatureEnabled("custom_api", isCustomApiEnabled());
                 service.updatePlusFeatureEnabled("shell_interceptor", isShellInterceptorEnabled());
                 service.updatePlusFeatureEnabled("avf_manager", isAvfManagerEnabled());
                 service.updatePlusFeatureEnabled("storage_proxy", isStorageProxyEnabled());
@@ -2267,7 +2538,6 @@ public class ShizukuSettings {
                     } catch (Throwable ignored) {
                     }
                 }
-                service.updatePlusFeatureEnabled("samsung_system_uid_escalation", isSamsungSystemUidEscalationEnabled());
                 service.updatePlusFeatureEnabled("software_keystore_fallback", isSoftwareKeystoreFallbackEnabled());
                 service.updatePlusFeatureEnabled("overlay_fs_proxy", isOverlayFsProxyEnabled());
                 service.updatePlusFeatureEnabled("root_kernel_ghosting", isRootKernelGhostingEnabled());
@@ -2410,6 +2680,36 @@ public class ShizukuSettings {
     public static boolean isDeviceHardeningEnabled() {
         SharedPreferences p = getPreferences();
         return p == null || p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true);
+    }
+
+    /** A hardening part is on when the master switch and its own switch are. Absent children read as their XML default. */
+    private static boolean hardeningChild(String key, boolean def) {
+        SharedPreferences p = getPreferences();
+        return p == null || (p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true) && p.getBoolean(key, def));
+    }
+
+    /** Doze whitelist, standby bucket and app-ops for this app only. */
+    public static boolean isHardeningOwnBatteryEnabled() {
+        return hardeningChild(Keys.KEY_DEVICE_HARDENING_OWN_BATTERY, true);
+    }
+
+    /** The phantom-process limit, a system-wide device_config change. */
+    public static boolean isHardeningPhantomLimitEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true)
+                && p.getBoolean(Keys.KEY_DEVICE_HARDENING_PHANTOM_LIMIT, false);
+    }
+
+    /** Doze-exempting other apps (Termux and companions). */
+    public static boolean isHardeningAllowOthersEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ENABLED, true)
+                && p.getBoolean(Keys.KEY_DEVICE_HARDENING_ALLOW_OTHERS, false);
+    }
+
+    /** Copying the starter binary to /data/local/tmp. */
+    public static boolean isHardeningStageBinaryEnabled() {
+        return hardeningChild(Keys.KEY_DEVICE_HARDENING_STAGE_BINARY, true);
     }
 
     public static void setDeviceHardeningEnabled(boolean enabled) {
@@ -2587,6 +2887,11 @@ public class ShizukuSettings {
         return p != null && p.getBoolean(Keys.KEY_SETTINGS_LAYOUT_EDITOR, false);
     }
 
+    public static boolean isIconColorMeaningEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_ICON_COLOR_MEANING, false);
+    }
+
     public static boolean isSwitchMatchIconColorEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_SWITCH_MATCH_ICON_COLOR, false);
@@ -2596,6 +2901,12 @@ public class ShizukuSettings {
     public static boolean isDhizukuLimitedModeEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_DHIZUKU_LIMITED_MODE, false);
+    }
+
+    /** Experimental: setting names carry some of the accent colour. */
+    public static boolean isTintedSettingTitlesEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_TINTED_SETTING_TITLES, false);
     }
 
     public static boolean isHomeCompactCardsEnabled() {

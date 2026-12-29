@@ -2,17 +2,16 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
-        mavenLocal()
         maven {
             url = "https://plugins.gradle.org/m2/"
         }
     }
     plugins {
-        id "com.android.application" version "9.5.3"
-        id "com.android.library" version "9.5.3"
-        id "com.google.devtools.ksp" version "2.3.14"
-        id "org.jetbrains.kotlin.plugin.compose" version "2.4.21"
-        id "org.jetbrains.kotlin.plugin.serialization" version "2.4.21"
+        id "com.android.application" version "9.7.0-alpha01"
+        id "com.android.library" version "9.7.0-alpha01"
+        id "com.google.devtools.ksp" version "2.3.16"
+        id "org.jetbrains.kotlin.plugin.compose" version "2.5.0"
+        id "org.jetbrains.kotlin.plugin.serialization" version "2.5.0"
         id "dev.rikka.tools.autoresconfig" version "1.2.2"
         id "dev.rikka.tools.materialthemebuilder" version "1.6.0"
         id "dev.rikka.tools.refine" version "4.4.0"
@@ -26,7 +25,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        mavenLocal()
+        // ~/.m2 only when building against a local API: anything found there would otherwise be
+        // used instead of the JitPack artifacts below.
+        def local = new Properties()
+        def localFile = new File(settingsDir, "local.properties")
+        if (localFile.canRead()) localFile.withInputStream { local.load(it) }
+        if (local["api.useLocal"] == "true") {
+            mavenLocal()
+        }
         maven {
             url = "https://jitpack.io"
             content {
@@ -37,7 +43,7 @@ dependencyResolutionManagement {
     }
 }
 
-include ":server", ":starter", ":shell", ":manager", ":common", ":database", ":compat", ":dhizuku-compat", ":app-process"
+include ":server", ":starter", ":shell", ":manager", ":common", ":database", ":compat", ":dhizuku-compat", ":app-process", ":telemetry-api", ":plugin-sentry"
 include ":core:ui"
 project(":core:ui").projectDir = file("core/ui")
 

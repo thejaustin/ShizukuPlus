@@ -125,7 +125,7 @@ class ChangelogFormatAndParseTest {
             - **Long one** — Plain first sentence here. Then a lot of technical detail about the AIDL stub and the binder cache that goes on well past the limit so it must be trimmed ([#12](https://github.com/x/y/issues/12)).
             """.trimIndent()
 
-        val items = ChangelogParser.parse(raw).flatMap { it.items }
+        val items = ChangelogParser.parse(raw).flatMap { s -> s.items.map { it.text } }
         assertTrue(items.any { it == "**Choose what each app can do** — Limit an app to what it needs." })
         assertTrue(items.any { it == "**Long one** — Plain first sentence here." })
     }

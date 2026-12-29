@@ -2,56 +2,42 @@ package af.shizuku.manager.settings
 
 import af.shizuku.manager.R
 import android.content.Context
-import android.graphics.Typeface
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.BackgroundColorSpan
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import com.google.android.material.color.MaterialColors
 
+/** A row that opens a page of Plus features, labelled PLUS, or EXP with `app:badgeType="experimental"`. */
 class PlusNavPreference(
     context: Context,
     attrs: AttributeSet?,
 ) : Preference(context, attrs) {
+    private val experimental: Boolean
+
+    init {
+        val a = context.obtainStyledAttributes(attrs, R.styleable.PlusFeaturePreference)
+        experimental = a.getInt(R.styleable.PlusFeaturePreference_badgeType, 0) == BADGE_EXPERIMENTAL
+        a.recycle()
+    }
+
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         val titleView = holder.findViewById(android.R.id.title) as? TextView ?: return
         titleView.isSingleLine = false
-        applyPlusBadge(titleView)
+        if (experimental) {
+            val bg = MaterialColors.getColor(context, com.google.android.material.R.attr.colorTertiaryContainer, 0xFFFFD8E4.toInt())
+            val fg = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnTertiaryContainer, 0xFF31111D.toInt())
+            titleView.appendBadges(listOf(Triple("EXP", bg, fg)))
+            return
+        }
+        val background = MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimaryContainer, 0xFFE8DEF8.toInt())
+        val foreground = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimaryContainer, 0xFF21005D.toInt())
+        titleView.appendBadges(listOf(Triple("PLUS", background, foreground)))
     }
 
-    private fun applyPlusBadge(titleView: TextView) {
-        val tv = TypedValue()
-        val bgColor =
-            if (context.theme.resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, tv, true)) {
-                tv.data
-            } else {
-                0xFFE8DEF8.toInt()
-            }
-        val fgColor =
-            if (context.theme.resolveAttribute(com.google.android.material.R.attr.colorOnPrimaryContainer, tv, true)) {
-                tv.data
-            } else {
-                0xFF21005D.toInt()
-            }
-        val original = titleView.text
-        val spannable =
-            SpannableStringBuilder(original).apply {
-                append("  ")
-                val start = length
-                append(" PLUS ")
-                val end = length
-                setSpan(BackgroundColorSpan(bgColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(ForegroundColorSpan(fgColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(RelativeSizeSpan(0.65f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        titleView.text = spannable
+    private companion object {
+        /** The "experimental" value of badgeType in attrs.xml. */
+        const val BADGE_EXPERIMENTAL = 3
     }
 }

@@ -171,8 +171,6 @@
     <string name="settings_watchdog">Nadzorowanie</string>
     <string name="settings_watchdog_summary">Automatycznie uruchom ponownie Shizuku, jeśli ulegnie
         awarii</string>
-    <string name="settings_tcp_mode_summary">"Pozwala zrestartować Shizuku bez Wi-Fi (Shizuku musi
-        zostać uruchomione przynajmniej raz po restarcie urządzenia)."</string>
     <string name="settings_tcp_mode_dialog_close_port">"Port TCP zostanie natychmiast zamknięty. Aby
         ponownie włączyć tryb TCP, będziesz potrzebować połączenia Wi-Fi. Kontynuować?"</string>
     <string name="settings_tcp_mode_closing_port">Zamykanie portu TCP...</string>

@@ -2,6 +2,7 @@ package rikka.shizuku.server
 
 import android.content.ComponentName
 import android.os.Binder
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.ServiceManager
@@ -22,6 +23,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
 
     companion object {
         private const val TAG = "StatusBarGovernorPlus"
+        private const val DISABLE_EXPAND = 0x10000 // StatusBarManager.DISABLE_EXPAND
         private const val TILES_KEY = "sysui_qs_tiles"
 
         private fun statusBarService(): Any? = try {
@@ -43,7 +45,8 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
             val provider = ActivityManagerApis.getContentProviderExternal(
                 "settings", userId, null, "com.android.shell"
             ) ?: return false
-            val extras = Bundle().apply { putString("value", value) }
+            // Without _user the provider goes by the server, which is always the main user.
+            val extras = Bundle().apply { putString("value", value); putInt("_user", userId) }
             IContentProviderUtils.callCompat(provider, null, "settings", "PUT_secure", key, extras)
             true
         } catch (e: Exception) {
@@ -59,7 +62,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
                 "settings", userId, null, "com.android.shell"
             ) ?: return ""
             val result = IContentProviderUtils.callCompat(
-                provider, null, "settings", "GET_secure", key, null
+                provider, null, "settings", "GET_secure", key, Bundle().apply { putInt("_user", userId) }
             )
             result?.getString("value") ?: ""
         } catch (e: Exception) {
@@ -68,35 +71,39 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
         }
     }
 
-    override fun disableExpansion(): Boolean {
-        // Primary: IStatusBarService.disable(int what, IBinder token, String pkg)
-        // DISABLE_EXPAND = 0x10000 (StatusBarManager.DISABLE_EXPAND)
-        try {
-            val sb = statusBarService() ?: error("no statusbar service")
-            val method = sb.javaClass.methods.firstOrNull { it.name == "disable" && it.parameterCount == 3 }
-            if (method != null) {
-                method.invoke(sb, 0x10000, null as IBinder?, "com.android.shell")
-                return true
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "disableExpansion IPC failed, falling back to exec", e)
-        }
-        return ShellExecutor.execBool("cmd", "statusbar", "send-disable-flag", "statusbar-expansion")
-    }
+    // Android undoes a disable when the process owning its token dies, and needs the same token to
+    // undo it earlier. This one lives as long as the server; setExpansionDisabled takes the app's.
+    private val serverToken = Binder()
 
-    override fun enableExpansion(): Boolean {
-        // Primary: IStatusBarService.disable() with what=0 clears all disable flags
+    private fun disable(what: Int, token: IBinder): Boolean =
         try {
             val sb = statusBarService() ?: error("no statusbar service")
-            val method = sb.javaClass.methods.firstOrNull { it.name == "disable" && it.parameterCount == 3 }
-            if (method != null) {
-                method.invoke(sb, 0, null as IBinder?, "com.android.shell")
-                return true
-            }
+            sb.javaClass
+                .getMethod("disable", Int::class.java, IBinder::class.java, String::class.java)
+                .invoke(sb, what, token, "com.android.shell")
+            true
         } catch (e: Exception) {
-            Log.w(TAG, "enableExpansion IPC failed, falling back to exec", e)
+            Log.w(TAG, "disable($what) failed", e)
+            false
         }
-        return ShellExecutor.execBool("cmd", "statusbar", "send-disable-flag", "none")
+
+    override fun disableExpansion(): Boolean =
+        disable(DISABLE_EXPAND, serverToken) || ShellExecutor.execBool("cmd", "statusbar", "send-disable-flag", "statusbar-expansion")
+
+    override fun enableExpansion(): Boolean = disable(0, serverToken) || ShellExecutor.execBool("cmd", "statusbar", "send-disable-flag", "none")
+
+    override fun setExpansionDisabled(disabled: Boolean, token: IBinder?): Boolean =
+        token != null && disable(if (disabled) DISABLE_EXPAND else 0, token)
+
+    override fun expandNotifications(): Boolean {
+        try {
+            val sb = statusBarService() ?: error("no statusbar service")
+            sb.javaClass.getMethod("expandNotificationsPanel").invoke(sb)
+            return true
+        } catch (e: Exception) {
+            Log.w(TAG, "expandNotifications IPC failed, falling back to exec", e)
+        }
+        return ShellExecutor.execBool("cmd", "statusbar", "expand-notifications")
     }
 
     override fun clickTile(component: String?): Boolean {
@@ -121,15 +128,14 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
         val result = getSecureSetting(TILES_KEY)
         if (result.isNotEmpty()) return result
         // Fallback: settings get exec
-        return ShellExecutor.exec("settings", "get", "secure", TILES_KEY)
+        return ShellExecutor.exec("settings", "get", "secure", TILES_KEY).takeIf { it != "null" }.orEmpty()
     }
 
     override fun setTiles(tileList: String?): Boolean {
         if (tileList.isNullOrBlank()) return false
-        // Primary: secure settings ContentProvider PUT — no exec needed
-        if (putSecureSetting(TILES_KEY, tileList)) return true
-        // Fallback: cmd statusbar set-tiles exec
-        return ShellExecutor.execBool("cmd", "statusbar", "set-tiles", tileList)
+        // System UI itself first: One UI puts its own list back when only the setting changes.
+        if (Build.VERSION.SDK_INT >= 33 && ShellExecutor.execBool("cmd", "statusbar", "set-tiles", tileList)) return true
+        return putSecureSetting(TILES_KEY, tileList)
     }
 
     override fun collapse(): Boolean {
@@ -150,14 +156,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
         // Primary: IStatusBarService.expandSettingsPanel — direct Binder IPC
         try {
             val sb = statusBarService() ?: error("no statusbar service")
-            val method = sb.javaClass.methods.firstOrNull {
-                it.name == "expandSettingsPanel" || it.name == "expandNotificationsPanel"
-            } ?: error("expandSettingsPanel not found")
-            if (method.name == "expandSettingsPanel") {
-                method.invoke(sb, null as String?)
-            } else {
-                method.invoke(sb)
-            }
+            sb.javaClass.getMethod("expandSettingsPanel", String::class.java).invoke(sb, null as String?)
             return true
         } catch (e: Exception) {
             Log.w(TAG, "expandSettings IPC failed, falling back to exec", e)
@@ -168,7 +167,9 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     override fun addTile(tileSpec: String?): Boolean {
         if (tileSpec.isNullOrBlank()) return false
         val current = getCurrentTiles()
-        val tiles = if (current.isBlank()) mutableListOf() else current.split(",").map { it.trim() }.toMutableList()
+        // The phone still uses its default tiles; writing a list of one would remove them all.
+        if (current.isBlank()) return false
+        val tiles = current.split(",").map { it.trim() }.toMutableList()
         if (tiles.contains(tileSpec)) return true
         tiles.add(tileSpec)
         return setTiles(tiles.joinToString(","))
@@ -185,7 +186,9 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     override fun moveTileToPosition(tileSpec: String?, position: Int): Boolean {
         if (tileSpec.isNullOrBlank()) return false
         val current = getCurrentTiles()
-        val tiles = if (current.isBlank()) mutableListOf() else current.split(",").map { it.trim() }.toMutableList()
+        // The phone still uses its default tiles; writing a list of one would remove them all.
+        if (current.isBlank()) return false
+        val tiles = current.split(",").map { it.trim() }.toMutableList()
         tiles.remove(tileSpec)
         val clampedPos = position.coerceIn(0, tiles.size)
         tiles.add(clampedPos, tileSpec)

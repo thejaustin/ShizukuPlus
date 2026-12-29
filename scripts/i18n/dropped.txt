@@ -1,0 +1,9 @@
+# Translations removed on purpose because they described behaviour that has changed since, in a way
+# that matters for safety. English shows until they are translated again. check_shrink.py skips these.
+# One text name per line.
+aicore_plus_description
+settings_tcp_mode_summary
+settings_device_hardening_summary
+settings_storage_proxy_summary
+help_storage_proxy_detail
+api_scopes_dialog_note

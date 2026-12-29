@@ -263,8 +263,17 @@ class ViewModel(
     private val handler =
         CoroutineExceptionHandler { _, throwable ->
             // No root on a root start is the user's device, not a bug; the screen already says so.
-            if (throwable !is CancellationException && throwable !is NotRootedException) {
-                io.sentry.Sentry.captureException(throwable)
+            // A start that never bound within 20 s (Starter.waitForBinder) is a device/ADB condition
+            // the error dialog already explains with a retry; filing it made 3 Sentry groups of
+            // 34 reports with no stack to act on (SHIZUKUPLUS-AM/B5/D2). Starter.kt records the
+            // binder state as a breadcrumb and the log below keeps the detail.
+            if (throwable is TimeoutException) {
+                timber.log.Timber
+                    .tag("StarterActivity")
+                    .w(throwable, "Service did not connect in time")
+            } else if (throwable !is CancellationException && throwable !is NotRootedException) {
+                af.shizuku.telemetry.Telemetry
+                    .captureException(throwable)
             }
             // Reset STARTING → STOPPED before update() so a failed start doesn't
             // leave the state machine stuck (update() preserves STARTING when binder is dead).
@@ -348,6 +357,14 @@ class ViewModel(
                     }
                 }
                 Starter.waitForBinder({ log(it) })
+                // Remember how this start worked, once it has: a failed attempt must not change it.
+                if (root) {
+                    af.shizuku.manager.ShizukuSettings
+                        .setLastLaunchMode(af.shizuku.manager.ShizukuSettings.LaunchMethod.ROOT)
+                } else if (!isSystem) {
+                    af.shizuku.manager.ShizukuSettings
+                        .setLastLaunchMode(af.shizuku.manager.ShizukuSettings.LaunchMethod.ADB)
+                }
             }
         }
     }
@@ -423,6 +440,7 @@ class ViewModel(
 
     private suspend fun startRoot() {
         log("Starting with root...\n")
+        ShizukuSettings.recordStartTransport("root", 0)
 
         return withContext(Dispatchers.IO) {
             if (!Shell.getShell().isRoot) {

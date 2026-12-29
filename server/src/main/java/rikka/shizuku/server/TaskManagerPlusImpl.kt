@@ -11,6 +11,7 @@ import android.os.ServiceManager
 import android.util.Log
 import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.server.ITaskManagerPlus
+import af.shizuku.server.ITaskStackCallback
 
 /**
  * Recent-tasks access (list, thumbnail, start from recents, remove) through hidden framework
@@ -20,7 +21,11 @@ import af.shizuku.server.ITaskManagerPlus
  * The Bundle keys mirror rikka.shizuku.ShizukuPlusAPI.Tasks (the server does not depend on
  * the client API module, so the literals are duplicated here; keep them in sync).
  */
-class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : ITaskManagerPlus.Stub() {
+class TaskManagerPlusImpl(
+    private val allowed: java.util.function.BooleanSupplier,
+    /** The same check for an app that isn't calling right now (uid, pid): events go out later. */
+    private val clientAllowed: (Int, Int) -> Boolean,
+) : ITaskManagerPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
         rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "TaskManagerPlus")
@@ -30,9 +35,13 @@ class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplie
     companion object {
         private const val TAG = "TaskManagerPlus"
         private const val RESOLUTION_HIGH = 1
+        private const val MAX_REMOVE = 200
 
         const val KEY_TASK_IDS = "taskIds"
         const val KEY_COMPONENTS = "components"
+        const val KEY_WINDOWING_MODES = "windowingModes"
+        const val KEY_LAST_ACTIVE_TIMES = "lastActiveTimes"
+        const val KEY_TASK_LABELS = "taskLabels"
         const val KEY_BUFFER = "buffer"
     }
 
@@ -65,12 +74,31 @@ class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplie
                     recent.map { (it.topActivity ?: it.baseIntent?.component)?.flattenToString().orEmpty() }
                         .toTypedArray(),
                 )
+                putIntArray(KEY_WINDOWING_MODES, recent.map { windowingMode(it) }.toIntArray())
+                putLongArray(KEY_LAST_ACTIVE_TIMES, recent.map { lastActiveTime(it) }.toLongArray())
+                putStringArray(KEY_TASK_LABELS, recent.map { it.taskDescription?.label.orEmpty() }.toTypedArray())
             }
         } catch (e: Exception) {
             Log.e(TAG, "Couldn't read recent tasks", e)
             Bundle()
         }
     }
+
+    /**
+     * TaskInfo.getWindowingMode() is a direct method on recent SDKs; older ones only expose it
+     * through the nested WindowConfiguration. WINDOWING_MODE_UNDEFINED (0) if neither works, so a
+     * caller can tell "fullscreen" from "couldn't read it" apart from everything else.
+     */
+    private fun windowingMode(task: ActivityManager.RecentTaskInfo): Int = runCatching {
+        task.javaClass.getMethod("getWindowingMode").invoke(task) as Int
+    }.recoverCatching {
+        val windowConfiguration = task.javaClass.getField("configuration").get(task)
+            .let { it!!.javaClass.getField("windowConfiguration").get(it) }
+        windowConfiguration!!.javaClass.getMethod("getWindowingMode").invoke(windowConfiguration) as Int
+    }.getOrDefault(0)
+
+    private fun lastActiveTime(task: ActivityManager.RecentTaskInfo): Long =
+        runCatching { task.javaClass.getField("lastActiveTime").getLong(task) }.getOrDefault(0L)
 
     override fun getTaskThumbnail(taskId: Int): Bundle {
         return try {
@@ -145,4 +173,20 @@ class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplie
             snapshot.javaClass.getMethod("getHardwareBuffer").invoke(snapshot) as HardwareBuffer?
         }.getOrNull()
     }
+
+    private val events = TaskEvents({ activityTaskManager }, clientAllowed)
+
+    override fun removeTasks(taskIds: IntArray?): Int = taskIds?.distinct()?.take(MAX_REMOVE)?.count { removeTask(it) } ?: 0
+
+    override fun registerTaskStackCallback(callback: ITaskStackCallback?): Boolean = callback != null && events.register(callback)
+
+    override fun unregisterTaskStackCallback(callback: ITaskStackCallback?): Boolean = callback != null && events.unregister(callback)
+
+    override fun startTaskInSplitScreen(taskId: Int, side: Int): Boolean = side in 0..1 && SplitScreen.open(taskId, side)
+
+    override fun getSupportedFeatures(): List<String> =
+        buildList {
+            if (SplitScreen.supported) add("split_screen")
+            if (events.supported) add("task_events")
+        }
 }

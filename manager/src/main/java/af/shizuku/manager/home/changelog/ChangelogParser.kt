@@ -56,12 +56,14 @@ object ChangelogParser {
 
         val unwrapped =
             effectiveBody
-                .replace(Regex("""<details>\s*<summary>(.*?)</summary>""", RegexOption.IGNORE_CASE), "\n\n#### $1\n\n")
+                .replace(Regex("""<details>\s*<summary>(.*?)</summary>""", RegexOption.IGNORE_CASE), "\n\n### $1\n\n")
                 .replace(Regex("""</details>""", RegexOption.IGNORE_CASE), "")
 
         val cleaned = unwrapped.substringBefore("## 📦 Recent Releases").lines()
-        val classified = mutableListOf<Pair<ChangeKind, String>>()
+        val classified = mutableListOf<Change>()
         var title = ""
+        // "#### Server" under "### Bug Fixes" is still a list of fixes.
+        var parentKind: ChangeKind? = null
         var items = mutableListOf<String>()
         var pending: StringBuilder? = null
 
@@ -76,16 +78,16 @@ object ChangelogParser {
 
         fun flushSection() {
             flushPending()
-            val headingKind = kindOfHeading(title)
+            val headingKind = parentKind ?: kindOfHeading(title)
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
                     if (piece.startsWith(MAINTENANCE_ENTRY)) {
-                        classified.add(ChangeKind.OTHER to FILLER)
+                        classified.add(Change(FILLER, ChangeKind.OTHER))
                         continue
                     }
                     // Filter out README and bot housekeeping; written entries ("**Title**") are for users.
                     if (!piece.startsWith("**") && NOISE_WORDS.containsMatchIn(piece)) continue
-                    classified.add(classify(piece, headingKind) to clean(piece))
+                    classified.add(ChangeLabels.label(piece, clean(piece), classify(piece, headingKind)))
                 }
             }
             items = mutableListOf()
@@ -95,6 +97,12 @@ object ChangelogParser {
             val h = HEADING.matchEntire(line)
             if (h != null) {
                 flushSection()
+                parentKind =
+                    if (line.startsWith("####")) {
+                        (parentKind ?: kindOfHeading(title)).takeIf { it == ChangeKind.FIX || it == ChangeKind.SECURITY }
+                    } else {
+                        null
+                    }
                 title = h.groupValues[1]
                 continue
             }
@@ -122,19 +130,19 @@ object ChangelogParser {
                 val subj = match.groupValues[2].trim()
                 if (subj.isBlank() || subj.equals("Highlight", ignoreCase = true) || NOISE_WORDS.containsMatchIn(subj)) continue
                 val desc = "$tag: $subj"
-                val kind = classify(subj, null)
-                classified.add(kind to clean(desc))
+                classified.add(ChangeLabels.label(desc, clean(desc), classify(subj, null)))
             }
         }
 
         if (classified.isEmpty()) {
-            classified.add(ChangeKind.OTHER to FILLER)
+            classified.add(Change(FILLER, ChangeKind.OTHER))
         }
 
         val order = ChangeKind.values()
         return classified
-            .groupBy({ it.first }, { it.second })
-            .map { (kind, list) -> ChangeSection(kind, "", list.distinct()) }
+            .groupBy { it.kind }
+            // Things anyone can use come before the ones hidden behind Experimental.
+            .map { (kind, list) -> ChangeSection(kind, "", list.distinctBy { it.text }.sortedBy { it.isExperimental }) }
             .sortedBy { order.indexOf(it.kind) }
     }
 
@@ -185,6 +193,7 @@ object ChangelogParser {
         if (heading.isBlank()) return null
         val h = heading.lowercase()
         return when {
+            "developer" in h -> ChangeKind.DEVELOPER
             "security" in h || "privacy" in h || "🔒" in h -> ChangeKind.SECURITY
             "fix" in h || "bug" in h || "crash" in h || "performance" in h -> ChangeKind.FIX
             "feat" in h || "added" in h || "new" in h || "enhanc" in h || "highlight" in h || "✨" in h -> ChangeKind.FEATURE

@@ -8,12 +8,20 @@
         android:icon="@drawable/ic_power_settings_new_24"
         android:defaultValue="true">
 
+        <af.shizuku.manager.settings.ConnectedButtonGroupPreference
+            android:key="preferred_start_method"
+            android:title="@string/settings_start_method_title"
+            android:icon="@drawable/ic_server_start_24"
+            android:entries="@array/start_method_entries"
+            android:entryValues="@array/start_method_values"
+            android:defaultValue="auto" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="start_on_boot"
             android:title="@string/settings_start_on_boot"
             android:summary="@string/settings_start_on_boot_summary"
-            android:icon="@drawable/ic_power_settings_new_24" />
+            android:icon="@drawable/ic_power_settings_new_24"
+            android:defaultValue="true" />
 
         <!-- Not persistent: the fragment sets the switch from the service's state, and a persisted
              switch wrote that state back as the setting, an off that cancelled a new install's
@@ -63,6 +71,38 @@
             android:icon="@drawable/ic_shield_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_own_battery"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_own_battery"
+            android:summary="@string/settings_hardening_own_battery_summary"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_speed_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_stage_binary"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_stage_binary"
+            android:summary="@string/settings_hardening_stage_binary_summary"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_folder_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_phantom_limit"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_phantom_limit"
+            android:summary="@string/settings_hardening_phantom_limit_summary"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_memory_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="device_hardening_allow_others"
+            android:dependency="device_hardening_enabled"
+            android:title="@string/settings_hardening_allow_others"
+            android:summary="@string/settings_hardening_allow_others_summary"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_nav_apps_24" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="root_to_adb_fallback_enabled"
             android:title="@string/settings_root_to_adb_fallback_title"
             android:summary="@string/settings_root_to_adb_fallback_summary"
@@ -76,7 +116,6 @@
         android:title="@string/settings_behavior_category_wireless_adb"
         android:icon="@drawable/ic_adb_24"
         android:defaultValue="true">
-
 
         <af.shizuku.manager.settings.WirelessAdbPreference
             android:key="wireless_adb_card"
@@ -139,13 +178,13 @@
             android:title="@string/settings_auto_enable_usb_debugging"
             android:summary="@string/settings_auto_enable_usb_debugging_summary"
             android:defaultValue="true"
-            android:icon="@drawable/ic_warning_24" />
+            android:icon="@drawable/ic_usb_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="auto_disable_usb_debugging"
             android:title="@string/settings_auto_disable_usb_debugging"
             android:summary="@string/settings_auto_disable_usb_debugging_summary"
-            android:icon="@drawable/ic_warning_24" />
+            android:icon="@drawable/ic_usb_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="auto_disable_wireless_debugging"
@@ -167,7 +206,6 @@
         android:title="@string/settings_behavior_category_network_security"
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
-
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="binder_firewall_enabled"
@@ -197,56 +235,20 @@
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
-        <!-- Opt-in checks shown under each access request (RequestPermissionActivity). The online
-             ones need an API key: VerifiedInstallPrefs asks for it before they turn on. -->
-        <!-- Expressive controls preview: the three checks below as one button group. -->
-        <af.shizuku.manager.settings.ConnectedToggleGroupPreference
-            android:key="verify_apk_group"
-            android:title="@string/settings_verify_group_title"
-            android:summary="@string/settings_verify_group_summary"
-            android:icon="@drawable/ic_shield_24"
-            app:isPreferenceVisible="false" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_local"
-            android:title="@string/settings_verify_apk_local_title"
-            android:summary="@string/settings_verify_apk_local_badge"
-            android:icon="@drawable/ic_shield_24"
-            android:defaultValue="false" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_virustotal"
-            android:title="@string/settings_verify_apk_virustotal_title"
-            android:summary="@string/settings_verify_apk_virustotal_badge"
-            android:icon="@drawable/ic_update_24"
-            android:defaultValue="false" />
-
         <Preference
-            android:key="virustotal_api_key_manage"
-            android:title="@string/settings_verify_virustotal_key_row"
-            android:icon="@drawable/ic_edit_24" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="verify_apk_pithus"
-            android:title="@string/settings_verify_apk_pithus_title"
-            android:summary="@string/settings_verify_apk_pithus_badge"
-            android:icon="@drawable/ic_admin_panel_settings_24"
-            android:defaultValue="false" />
-
-        <Preference
-            android:key="pithus_api_key_manage"
-            android:title="@string/settings_verify_pithus_key_row"
-            android:icon="@drawable/ic_edit_24" />
+            android:key="moved_apk_scan_module"
+            android:title="@string/module_apk_scan_title"
+            android:summary="@string/module_moved_summary"
+            android:icon="@drawable/ic_verified_user_24"
+            android:fragment="af.shizuku.manager.settings.ApkScanModuleFragment" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
-
 
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_behavior_notifications"
         android:title="@string/settings_behavior_category_notifications"
         android:icon="@drawable/ic_notifications_24"
         android:defaultValue="false">
-
 
         <!-- A preset over the switches below; shows Custom when they've been set one by one. -->
         <rikka.preference.SimpleMenuPreference
@@ -294,7 +296,6 @@
         android:title="@string/settings_behavior_category_compat"
         android:icon="@drawable/ic_devices_24"
         android:defaultValue="false">
-
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="legacy_rish_keepalive"

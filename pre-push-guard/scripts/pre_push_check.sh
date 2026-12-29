@@ -298,13 +298,14 @@ else
     echo -e "${COLOR_GREEN}PASS${COLOR_RESET}"
 fi
 
-# 21. Sentry manual-init guard - removing this meta-data reintroduces the
-# double-init crash (Sentry auto-init + manual init in ShizukuApplication).
-step "Checking Sentry auto-init stays disabled"
-if grep -q 'android:name="io.sentry.auto-init" android:value="false"' manager/src/main/AndroidManifest.xml; then
+# 21. No Sentry in the base app - it lives in the plugin-sentry add-on, and the
+# release build fails on any io/sentry class in the APK. Catch it before pushing.
+step "Checking the base app has no Sentry"
+SENTRY_HITS=$(grep -rlE 'io\.sentry' manager/src/main/AndroidManifest.xml manager/build.gradle manager/src/main/java 2>/dev/null || true)
+if [ -z "$SENTRY_HITS" ]; then
     echo -e "${COLOR_GREEN}PASS${COLOR_RESET}"
 else
-    echo -e "${COLOR_RED}FAIL${COLOR_RESET} (io.sentry.auto-init=false meta-data missing from manager manifest)"
+    echo -e "${COLOR_RED}FAIL${COLOR_RESET} (io.sentry found in: $SENTRY_HITS)"
     ERRORS=$((ERRORS + 1))
 fi
 

@@ -59,17 +59,26 @@ object SwitchDesign {
         if (switch.getTag(R.id.tag_switch_default_track_tint) == null) {
             switch.setTag(R.id.tag_switch_default_track_tint, switch.trackTintList ?: NoDrawable)
             switch.setTag(R.id.tag_switch_default_thumb_tint, switch.thumbTintList ?: NoDrawable)
+            switch.setTag(R.id.tag_switch_default_thumb_icon_tint, switch.thumbIconTintList ?: NoDrawable)
         }
         if (ShizukuSettings.isSwitchMatchIconColorEnabled()) {
-            val (container, glyph) =
-                IconStyleHelper.twoToneColors(switch.context, IconStyleHelper.currentColorMode(), colorKey)
+            val mode =
+                IconStyleHelper.currentColorMode().let {
+                    // The app list has no key: without a meaning, an on switch would look grey (off).
+                    if (it == IconStyleHelper.ColorMode.MEANING && colorKey == null) IconStyleHelper.ColorMode.UNIFORM else it
+                }
+            val (container, glyph) = IconStyleHelper.twoToneColors(switch.context, mode, colorKey)
             val defaultTrack = switch.getTag(R.id.tag_switch_default_track_tint) as? ColorStateList
             val defaultThumb = switch.getTag(R.id.tag_switch_default_thumb_tint) as? ColorStateList
             switch.trackTintList = defaultTrack?.let { mergeChecked(it, container) }
             switch.thumbTintList = defaultThumb?.let { mergeChecked(it, glyph) }
+            // The tick sits on the glyph-coloured thumb, so it takes the container colour.
+            val defaultIcon = switch.getTag(R.id.tag_switch_default_thumb_icon_tint) as? ColorStateList
+            switch.thumbIconTintList = defaultIcon?.let { mergeChecked(it, container) }
         } else {
             (switch.getTag(R.id.tag_switch_default_track_tint) as? ColorStateList)?.let { switch.trackTintList = it }
             (switch.getTag(R.id.tag_switch_default_thumb_tint) as? ColorStateList)?.let { switch.thumbTintList = it }
+            (switch.getTag(R.id.tag_switch_default_thumb_icon_tint) as? ColorStateList)?.let { switch.thumbIconTintList = it }
         }
     }
 

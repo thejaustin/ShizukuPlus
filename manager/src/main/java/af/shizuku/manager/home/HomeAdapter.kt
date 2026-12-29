@@ -9,8 +9,10 @@ import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.MotionUtils.cancelAllSprings
 import af.shizuku.manager.utils.MotionUtils.isSpringing
+import af.shizuku.manager.utils.MotionUtils.springTo
 import android.os.Build
 import androidx.core.view.isVisible
+import androidx.dynamicanimation.animation.SpringAnimation
 import com.airbnb.mvrx.withState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,15 +43,19 @@ class HomeAdapter(
         const val ID_DEVICE_CONTROL = 12L
         const val ID_PERMISSION_MANAGER = 13L
         const val ID_ALL_HIDDEN = 14L
+        const val ID_PLUGINS = 15L
+        const val ID_START = StartCardMigration.ID_START
 
         private val DEFAULT_ORDER =
             listOf(
                 ID_TERMINAL,
+                ID_START,
                 ID_START_ROOT,
                 ID_START_WADB,
                 ID_START_ADB,
                 ID_AUTOMATION,
                 ID_BACKUP,
+                ID_PLUGINS,
                 ID_DEVICE_CONTROL,
                 ID_PERMISSION_MANAGER,
                 ID_LEARN_MORE,
@@ -57,19 +63,15 @@ class HomeAdapter(
             )
     }
 
-    private val cardOrder: MutableList<Long> =
-        run {
-            val saved = ShizukuSettings.getCardOrder()
-            if (saved.isNullOrEmpty()) {
-                DEFAULT_ORDER.toMutableList()
-            } else {
-                val parsed = saved.split(",").mapNotNull { it.trim().toLongOrNull() }
-                val merged = parsed.toMutableList()
-                DEFAULT_ORDER.forEach { if (it !in merged) merged.add(it) }
-                merged
-            }
-        }
+    /** Saved orders from before the adaptive card gain it in place of the first old start card. */
+    private fun loadCardOrder(): MutableList<Long> {
+        val saved = ShizukuSettings.getCardOrder()?.split(",")?.mapNotNull { it.trim().toLongOrNull() }
+        return StartCardMigration.mergeOrder(saved, DEFAULT_ORDER).toMutableList()
+    }
 
+    private val cardOrder: MutableList<Long> = loadCardOrder()
+
+    private val startAdaptiveCreator = StartAdaptiveViewHolder.creator(scope, homeModel)
     private val startWadbCreator = StartWirelessAdbViewHolder.creator(scope, homeModel)
     private val companionCreator = ShizukuCompanionViewHolder.creator(scope, homeModel)
     private val startStockCreator = StartStockShizukuViewHolder.creator(scope)
@@ -97,6 +99,12 @@ class HomeAdapter(
     /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
+    /**
+     * Run after a card was hidden or shown with its eye button, with a way to take it back. The
+     * activity turns it into an Undo snackbar.
+     */
+    var onCardVisibilityChanged: ((hidden: Boolean, undo: () -> Unit) -> Unit)? = null
+
     // HomeEditMode is a static object: the listener is removed in release(), or it keeps the
     // adapter (and through it the destroyed activity) alive.
     private val editModeListener: () -> Unit = { updateData() }
@@ -110,21 +118,51 @@ class HomeAdapter(
         setHasStableIds(true)
         HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
+            val before = snapshotCards()
+            val wasHidden =
+                when (cardId) {
+                    ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
+                    ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
+                    else -> StartCardMigration.isHidden(cardId, ShizukuSettings.getHiddenHomeCards())
+                }
             if (cardId == ID_BACKUP) {
                 // Backup uses its own opt-in flag rather than the generic hidden set, so that
                 // it starts hidden by default without polluting the hidden set for all users.
                 ShizukuSettings.setBackupCardVisible(!ShizukuSettings.isBackupCardVisible())
+            } else if (cardId == ID_PLUGINS) {
+                ShizukuSettings.setShowPluginsHomeCard(!ShizukuSettings.isShowPluginsHomeCard())
             } else {
-                val hiddenSet = ShizukuSettings.getHiddenHomeCards().toMutableSet()
-                if (cardId.toString() in hiddenSet) {
-                    hiddenSet.remove(cardId.toString())
-                } else {
-                    hiddenSet.add(cardId.toString())
-                }
-                ShizukuSettings.setHiddenHomeCards(hiddenSet)
+                ShizukuSettings.setHiddenHomeCards(StartCardMigration.toggled(cardId, ShizukuSettings.getHiddenHomeCards()))
             }
             updateData()
+            onCardVisibilityChanged?.invoke(!wasHidden) { restoreCards(before) }
         }
+    }
+
+    /** Everything "Restore to default" and the eye buttons can change, so either can be undone. */
+    class CardsSnapshot(
+        val order: List<Long>,
+        val hidden: Set<String>,
+        val backupVisible: Boolean,
+        val pluginsVisible: Boolean,
+    )
+
+    fun snapshotCards() =
+        CardsSnapshot(
+            order = cardOrder.toList(),
+            hidden = ShizukuSettings.getHiddenHomeCards().toSet(),
+            backupVisible = ShizukuSettings.isBackupCardVisible(),
+            pluginsVisible = ShizukuSettings.isShowPluginsHomeCard(),
+        )
+
+    fun restoreCards(snapshot: CardsSnapshot) {
+        ShizukuSettings.setHiddenHomeCards(snapshot.hidden)
+        ShizukuSettings.setBackupCardVisible(snapshot.backupVisible)
+        ShizukuSettings.setShowPluginsHomeCard(snapshot.pluginsVisible)
+        cardOrder.clear()
+        cardOrder.addAll(snapshot.order)
+        persistCardOrder()
+        updateData()
     }
 
     /**
@@ -279,11 +317,18 @@ class HomeAdapter(
 
         // Draggable cards
         val beforeDraggable = itemCount
+        val combinedStart = ShizukuSettings.isCombinedStartCardEnabled()
         cardOrder.forEach { id ->
-            val isHidden = id.toString() in hidden
+            val isHidden = StartCardMigration.isHidden(id, hidden)
             if (isHidden && !isEditMode) return@forEach
+            // The three separate start cards, or one adaptive card (experimental); never both.
+            if (!StartCardMigration.isRendered(id, combinedStart)) return@forEach
             when (id) {
                 ID_TERMINAL -> addItem(TerminalViewHolder.CREATOR, status, id)
+                ID_START ->
+                    if (isEditMode || isPrimaryUser) {
+                        addItem(startAdaptiveCreator, status, id)
+                    }
                 ID_START_ROOT ->
                     if (isEditMode || (isPrimaryUser && (EnvironmentUtils.isRooted() || ShizukuSettings.isSamsungSystemUidEscalationEnabled()))) {
                         addItem(StartRootViewHolder.CREATOR, rootRestart, id)
@@ -300,6 +345,10 @@ class HomeAdapter(
                 ID_BACKUP ->
                     if (isEditMode || ShizukuSettings.isBackupCardVisible()) {
                         addItem(AppBackupViewHolder.CREATOR, status, id)
+                    }
+                ID_PLUGINS ->
+                    if (ShizukuSettings.isExperimentalModulesPluginsEnabled() && (isEditMode || ShizukuSettings.isShowPluginsHomeCard())) {
+                        addItem(PluginsHomeViewHolder.CREATOR, null, id)
                     }
                 ID_DEVICE_CONTROL ->
                     if (ShizukuSettings.isDeviceControlHomeEnabled()) {
@@ -334,7 +383,8 @@ class HomeAdapter(
         holder.itemView.tag =
             when (id) {
                 ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
-                else -> id.toString() in hidden
+                ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
+                else -> StartCardMigration.isHidden(id, hidden)
             }
 
         val removeBtn = holder.itemView.findViewById<android.widget.ImageButton>(R.id.remove_btn)
@@ -342,7 +392,8 @@ class HomeAdapter(
             val isHidden =
                 when (id) {
                     ID_BACKUP -> !ShizukuSettings.isBackupCardVisible()
-                    else -> id.toString() in hidden
+                    ID_PLUGINS -> !ShizukuSettings.isShowPluginsHomeCard()
+                    else -> StartCardMigration.isHidden(id, hidden)
                 }
             val iconRes = if (isHidden) R.drawable.ic_visibility_off_24 else R.drawable.ic_visibility_24
             removeBtn.setImageResource(iconRes)
@@ -417,25 +468,43 @@ class HomeAdapter(
 
         if (animationsEnabled) {
             val density = view.resources.displayMetrics.density
+            view.cancelAllSprings()
             view.alpha = 0f
-            view.translationY = 24f * density
-            view.scaleX = 0.96f
-            view.scaleY = 0.96f
-            view
-                .animate()
-                ?.alpha(1f)
-                ?.translationY(0f)
-                ?.scaleX(1f)
-                ?.scaleY(1f)
-                ?.setDuration(
-                    af.shizuku.manager.ShizukuSettings
-                        .scaledAnimationDuration(380),
-                )?.setStartDelay(
-                    af.shizuku.manager.ShizukuSettings
-                        // Capped: a card first shown by scrolling shouldn't wait for every one above it.
-                        .scaledAnimationDuration(minOf(position, 5) * 45L),
-                )?.setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
-                ?.start()
+            view.translationY = 26f * density
+            view.scaleX = 0.95f
+            view.scaleY = 0.95f
+            val delayMs =
+                af.shizuku.manager.ShizukuSettings
+                    // Capped: a card first shown by scrolling shouldn't wait for every one above it.
+                    .scaledAnimationDuration(minOf(position, 5) * 38L)
+            val startSprings =
+                Runnable {
+                    view.springTo(
+                        SpringAnimation.TRANSLATION_Y,
+                        0f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.SCALE_X,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.SCALE_Y,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                    )
+                    view.springTo(
+                        SpringAnimation.ALPHA,
+                        1f,
+                        com.google.android.material.R.attr.motionSpringDefaultEffects,
+                    )
+                }
+            if (delayMs > 0L) {
+                view.postDelayed(startSprings, delayMs)
+            } else {
+                startSprings.run()
+            }
         } else {
             view.alpha = 1f
             view.translationY = 0f

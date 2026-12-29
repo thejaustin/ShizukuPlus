@@ -301,6 +301,25 @@ class VettedArchiveTest {
     }
 
     @Test
+    fun `a staged APK has no name in the shared folder and reads back whole`(@TempDir tmp: File) {
+        val apk = ByteArray(200_000) { (it % 251).toByte() }
+        VettedArchive.stageUnlinked(ByteArrayInputStream(apk), tmp).use { staged ->
+            assertEquals(0, tmp.list()!!.size)
+            assertEquals(apk.size.toLong(), staged.size())
+            assertTrue(apk.contentEquals(java.nio.channels.Channels.newInputStream(staged).readBytes()))
+        }
+    }
+
+    @Test
+    fun `a staged APK that never ends is refused`(@TempDir tmp: File) {
+        val endless = object : java.io.InputStream() {
+            override fun read() = 0
+        }
+        assertTrue(runCatching { VettedArchive.stageUnlinked(endless, tmp, maxBytes = 100_000) }.isFailure)
+        assertEquals(0, tmp.list()!!.size)
+    }
+
+    @Test
     fun `the client's stream is closed whether or not the archive is accepted`(@TempDir tmp: File) {
         val staging = File(tmp, "staging").apply { mkdirs() }
         var closed = 0
