@@ -6,7 +6,16 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-29 07:20 (centred nav icons, #762 going out)
+## Where we left off: 2026-12-29 16:30 (USB notice quieter; nav editor to be redone in place)
+
+- #784 (nav bar editor sheet) is open. **Hold the merge:** the user proposed a better design the same afternoon, below. Its devlog entry is on that branch; expect a conflict at the top of this file.
+- `fix/usb-notice-once` (from master, committed, NOT pushed): Home shows the USB mode notice once, with "Don't show again" (same as "Keep it" in Service Doctor). With the Watchdog restarting, Service Doctor lists the row without counting it. Turning the Watchdog or "Restart automatically" off on such a phone shows a snackbar.
+- Checked on the SM-S948U: the notice appears after a real drop, its text and chip. "Only once" is proven by unit tests; on the phone the "Shizuku crashed recently" notice was on top at the second look. Not tried on the phone: tapping "Don't show again", the snackbar, the Service Doctor row.
+- The USB check runs only when the service starts, not when the app does. To test: `kill -9` the server from adb (a plain kill is ignored); the Watchdog waits 20 s between restarts.
+- Open question for the user: "Shizuku crashed recently" still shows for drops the USB mode caused, and may name Battery Saver as the cause.
+- **Next, the user's design for the nav editor:** no copy of the bar in a sheet. The real bar is the editor; tabs that can be added float above it as small bubbles. `FloatingNavBar` already has drag to reorder (`TabDrag`) and an edit-mode look (`updateEditModeVisuals`); missing are drag off the bar, swap on a full bar, the bubbles, a place for Labels, Style, Undo and Reset, and holding autohide off while editing. `NavEditState` and its tests can be reused. Then the NPU status page plan.
+
+## Earlier: 2026-12-29 07:20 (centred nav icons, #762 going out)
 
 - "Selected only" labels: unselected icons are now centred in the bar (`FloatingNavBar.placeIcon`, translation only, so bar height, label row and pill stay put). The raised row was our own #700 side effect; nobody asked for it, so there's no option for it.
 - r3800 on the SM-S948U: icons centred on Home and Settings, badge moves along. Empty and null `newProcess` commands from a real client get IllegalArgumentException and the server PID stays the same (`921f9d930`). 393 manager tests pass. Not tested: a reboot with a leftover port.

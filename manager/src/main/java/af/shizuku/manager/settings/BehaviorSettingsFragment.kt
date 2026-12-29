@@ -15,6 +15,7 @@ import af.shizuku.manager.utils.LiveActivityNotificationManager
 import af.shizuku.manager.utils.NetworkTrust
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.TcpNetworkGuard
+import af.shizuku.manager.utils.UsbModeGuard
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
@@ -112,11 +113,17 @@ class BehaviorSettingsFragment :
                         if (result) {
                             ShizukuSettings.setWatchdog(context, newValue)
                             syncWatchdogPreference()
+                            if (!newValue) warnIfUsbModeStopsService()
                         }
                     }
                 }
                 false
             }
+        }
+
+        findPreference<TwoStatePreference>(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART)?.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == false) warnIfUsbModeStopsService()
+            true
         }
 
         findPreference<Preference>("startup_scripts")?.setOnPreferenceClickListener {
@@ -471,6 +478,12 @@ class BehaviorSettingsFragment :
                 )
             else -> context.getString(R.string.settings_start_method_summary_auto, name(plan.method))
         }
+    }
+
+    /** On a phone whose USB mode stops the service, the restart just turned off was what hid it. */
+    private fun warnIfUsbModeStopsService() {
+        if (UsbModeGuard.knownConflict() == null) return
+        SnackbarHelper.show(requireContext(), requireView(), getString(R.string.watchdog_off_usb_mode))
     }
 
     private fun syncWatchdogPreference() {

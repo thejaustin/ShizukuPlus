@@ -210,6 +210,62 @@ class UsbModeGuardTest {
     }
 
     @Test
+    fun homeShowsTheNoticeOnlyOnce() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        UsbModeGuard.check(app)
+        UsbModeGuard.check(app)
+        assertNotNull("not seen yet, so it stays", reported())
+
+        reported()!!.onShownOnHome!!()
+        UsbModeGuard.check(app)
+        assertNull(reported())
+        assertEquals("Service Doctor still knows", "MTP", UsbModeGuard.conflict())
+
+        phoneMode = "MIDI"
+        UsbModeGuard.check(app)
+        assertNotNull("another mode is news", reported())
+    }
+
+    @Test
+    fun dontShowAgainKeepsTheMode() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        UsbModeGuard.check(app)
+        reported()!!.onDontShowAgain!!()
+        assertNull(reported())
+        assertTrue(UsbModeGuard.isKept())
+    }
+
+    @Test
+    fun withTheWatchdogOnItIsNotCountedAsAProblem() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertNull(UsbModeGuard.knownConflict())
+        UsbModeGuard.check(app)
+        val withoutWatchdog = reported()!!.text
+        assertEquals("MTP", UsbModeGuard.knownConflict())
+
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG, true)
+            .commit()
+        UsbModeGuard.check(app)
+        assertFalse(reported()!!.text == withoutWatchdog)
+
+        fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.single { it.id == UsbModeGuard.ID }
+        assertTrue(row().optional)
+
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, false)
+            .commit()
+        assertFalse(row().optional)
+    }
+
+    @Test
     fun serviceDoctorListsItEvenWhileTheServiceIsDown() {
         phoneMode = "MTP"
         DeactivationAdvisor.recordUnexpectedDrop()

@@ -561,22 +561,27 @@ object ServiceDoctor {
             // Last, because the fix restarts the service the other fixes need.
             UsbModeGuard.conflict()?.let { mode ->
                 val kept = UsbModeGuard.isKept()
+                val comesBack = UsbModeGuard.comesBackByItself()
                 val tip = "• " + context.getString(R.string.doctor_tip_usb_mode, UsbModeGuard.label(context, mode))
                 checks.add(
                     CheckItem(
                         id = UsbModeGuard.ID,
                         title = context.getString(R.string.doctor_check_usb_mode),
-                        status = context.getString(R.string.doctor_status_usb_mode, UsbModeGuard.label(context, mode)),
+                        status =
+                            context.getString(
+                                if (comesBack) R.string.doctor_status_usb_mode_restarts else R.string.doctor_status_usb_mode,
+                                UsbModeGuard.label(context, mode),
+                            ),
                         ok = false,
                         canAutoFix = DeviceOptimizer.hasPrivilegedShell(),
                         autoFix = { ctx -> UsbModeGuard.fix(ctx) },
                         // The user picked this mode, and the fix restarts the service: only when tapped.
                         autoHeal = false,
-                        optional = kept,
+                        optional = kept || comesBack,
                         tip = tip,
                     ),
                 )
-                if (!kept) tips.add(tip)
+                if (!kept && !comesBack) tips.add(tip)
             }
 
             val issues = checks.count { !it.ok && !it.optional }

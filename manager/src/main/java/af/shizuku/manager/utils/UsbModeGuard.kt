@@ -31,6 +31,9 @@ object UsbModeGuard {
     /** The mode that was seen stopping the service on this device. Not part of settings backups. */
     const val KEY_PROVEN_MODE = "usb_default_mode_proven"
 
+    /** The mode Home has already told the user about. Not part of settings backups. */
+    const val KEY_NOTICE_SHOWN = "usb_default_mode_notice_shown"
+
     private const val READ = "dumpsys usb"
 
     /** How long adbd has been running, then the latest locks and unlocks (Android 9+). */
@@ -81,6 +84,16 @@ object UsbModeGuard {
         return mode
     }
 
+    /** The mode already known to stop the service here. Reads only what was stored, so any thread may ask. */
+    fun knownConflict(): String? {
+        if (ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ROOT) return null
+        val mode = lastRead()?.takeIf { it != NONE } ?: return null
+        return mode.takeIf { ShizukuSettings.getPreferences()?.getString(KEY_PROVEN_MODE, null) == it }
+    }
+
+    /** Whether the Watchdog is set to start the service again after a drop. */
+    fun comesBackByItself(): Boolean = ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled()
+
     /**
      * Whether one of [drops] came with a lock or unlock and adbd restarted then or later. An adbd
      * older than the drop survived it, so the USB mode can't be the cause.
@@ -113,7 +126,8 @@ object UsbModeGuard {
 
     /**
      * At every start: tell the user when this setting is known to stop the service and it has
-     * dropped lately. A setting that never caused a stop isn't mentioned anywhere.
+     * dropped lately. A setting that never caused a stop isn't mentioned anywhere, and once Home
+     * has shown the notice only Service Doctor still lists it.
      */
     fun check(context: Context) {
         publish(context, conflict())
@@ -125,7 +139,9 @@ object UsbModeGuard {
         context: Context,
         mode: String?,
     ) {
-        if (mode == null || isKept() || DeactivationAdvisor.getRecentDropCount() == 0) {
+        val prefs = ShizukuSettings.getPreferences()
+        val shown = prefs?.getString(KEY_NOTICE_SHOWN, null)
+        if (mode == null || mode == shown || isKept() || DeactivationAdvisor.getRecentDropCount() == 0) {
             ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
             return
         }
@@ -135,10 +151,15 @@ object UsbModeGuard {
             ShizukuIssues.Issue(
                 ShizukuIssues.KEY_USB_MODE,
                 ShizukuIssues.Severity.PROBLEM,
-                context.getString(R.string.issue_usb_mode_title),
-                context.getString(R.string.issue_usb_mode_text, label(context, mode)),
+                context.getString(R.string.issue_usb_mode_title_v2),
+                context.getString(
+                    if (comesBackByItself()) R.string.issue_usb_mode_text_restarts else R.string.issue_usb_mode_text_stays_off,
+                    label(context, mode),
+                ),
                 listOf(doctor),
                 doctor.intent,
+                onShownOnHome = { prefs?.edit()?.putString(KEY_NOTICE_SHOWN, mode)?.apply() },
+                onDontShowAgain = { keep(context.applicationContext) },
             ),
         )
     }

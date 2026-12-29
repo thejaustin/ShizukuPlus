@@ -40,6 +40,7 @@ object SettingsBackupManager {
             ShizukuSettings.Keys.KEY_CHANGELOG_BASELINE,
             UsbModeGuard.KEY_LAST_MODE,
             UsbModeGuard.KEY_PROVEN_MODE,
+            UsbModeGuard.KEY_NOTICE_SHOWN,
             ShizukuSettings.Keys.KEY_SYNCED_START_ON_BOOT_DEFAULT,
             ShizukuSettings.Keys.KEY_START_ON_BOOT_DECOUPLED,
             ShizukuSettings.Keys.KEY_WATCHDOG_DEFAULT,
