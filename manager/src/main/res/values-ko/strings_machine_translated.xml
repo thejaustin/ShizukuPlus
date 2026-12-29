@@ -219,7 +219,6 @@
     <string name="doctor_tips_title">문제 해결 &amp; 수정</string>
     <string name="doctor_action_rerun">다시 실행</string>
     <string name="doctor_summary_healthy_title">모든 시스템 정상</string>
-    <string name="doctor_summary_healthy_subtitle">모든 진단 검사를 통과했습니다. 서비스 환경이 최적입니다.</string>
     <string name="doctor_summary_issues_title">%1$d개 문제 감지됨</string>
     <string name="doctor_summary_issues_subtitle">완전한 서비스 안정성을 복원하려면 아래의 권장 수정 사항을 검토하세요.</string>
     <string name="settings_about_category_updates">업데이트</string>
@@ -347,7 +346,6 @@
     <string name="stability_tips_dialog_title">Shizuku 활성 상태 유지</string>
     <string name="stability_tips_dialog_message">Shizuku가 실행 중이지 않습니다. 백그라운드 안정성 및 자동 복구를 위해 권장 설정을 선택하여 활성화하세요:</string>
     <string name="stability_tips_apply_selected">선택 항목 활성화</string>
-    <string name="stability_tips_all_enabled_message">권장되는 모든 백그라운드 유지 설정이 이미 활성화되어 있습니다. Shizuku가 여전히 비활성화되는 경우 OEM별 배터리 제한 또는 유령 프로세스 킬러 제한에 대해 Service Doctor를 확인하세요.</string>
     <string name="home_status_diagnostics_tips">유지 팁</string>
     <string name="diagnostics_warning_watchdog_disabled">Watchdog이 비활성화되었습니다. Shizuku 서비스가 중지될 때 자동 재시작을 활성화하려면 탭하세요.</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">무선 자동 재연결이 비활성화되었습니다. Wi-Fi에서 자동으로 다시 연결하려면 탭하세요.</string>

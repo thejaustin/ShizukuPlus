@@ -68,13 +68,13 @@ Experimental items are off by default and live in Settings, Experimental feature
 | Feature | Level | What works | What doesn't / gaps | Links |
 |---|---|---|---|---|
 | Privileged storage proxy | Works with known gaps | Fast shared-storage access and read-only APK access. | Private app data is off by default; package names are validated before any `run-as` path. | |
-| Network and DNS governor | Works with known gaps | Private DNS and firewall routing for rootless blockers. | No per-app firewall UI yet; it's only a request. | [#660](https://github.com/thejaustin/ShizukuPlus/issues/660) |
+| Network and DNS governor | Works with known gaps | Private DNS, and limiting an app's background data on metered networks. | Not a firewall: it can't block an app on Wi-Fi or in the foreground. A per-app firewall is only a request. | [#660](https://github.com/thejaustin/ShizukuPlus/issues/660) |
 | Deep process control | Works with known gaps | Kill apps, set standby buckets. | Core system apps and setup state are protected and refused. | |
 | Transparent shell interceptor | Works with known gaps | Routes common `pm`, `am`, `settings` commands through framework calls. | Only common commands are covered. | |
 | Local ADB proxy (port 15555) | Unverified | Off by default, in Startup & behavior (not Experimental). It emulates an ADB server on port 15555. | Not re-tested for this page. | |
 | `plus` CLI helper | Works with known gaps | Runs inside rish; `plus log` has privacy controls. | | |
 | AICore+ automation bridge | Experimental (off by default) | Hierarchy dumps, taps and swipes through a privileged accessibility proxy. | Still being built. | |
-| Intelligence Bridge (AI Core Plus) | Experimental (off by default) | Screen context for AI tools. On the development branch its settings are in Modules & Plugins → AI Core, shown once Developer options are unlocked. | **NPU scheduling is not supported.** There is no public API. An earlier stub reported success without doing anything, and it was removed. | [#633](https://github.com/thejaustin/ShizukuPlus/issues/633) |
+| Intelligence Bridge (AI Core Plus) | Experimental (off by default) | Screen context for AI tools. On the development branch its settings are in Modules & Plugins → AI Core, shown once Developer options are unlocked. | **NPU scheduling is not supported.** Android 17 sets NPU priority from how important an app is right now, with no per-app setting. An earlier stub reported success without doing anything, and it was removed. | [#633](https://github.com/thejaustin/ShizukuPlus/issues/633) |
 | Modules & Plugins hub, Sentry plugin | Experimental (off by default), development branch only | One screen for the optional plugins and the built-in modules (AI Core, Dhizuku, Virus scanning), shown in Settings, the navigation bar or on Home as you choose. Crash reporting moved out of the app into a signed Sentry plugin. | Only the official Sentry plugin can load for now. Not yet tested on a device end to end. | |
 | VM Manager | Experimental (off by default) | AVF virtual machines on devices whose firmware supports AVF. | Needs AVF in the firmware. Per-app isolated VMs were removed. | [#634](https://github.com/thejaustin/ShizukuPlus/issues/634) |
 | Window tuner | Experimental (off by default) | Free-form resizing, Bubble Bar, keeping overlays alive. | Per-app control was removed and may come back. | [#635](https://github.com/thejaustin/ShizukuPlus/issues/635) |
@@ -114,7 +114,7 @@ This is a direction, not a promise. Features are postponed during the stable-foc
 - New Plus APIs, module and plugin support, per-app firewall, more themes, and anything else that is a feature rather than a fix.
 
 **Won't do**
-- NPU scheduling, until Android has a public API for it ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)).
+- Per-app NPU priority, until Android has a setting for it. Showing NPU use on Android 17 looks possible and is only an idea so far ([#633](https://github.com/thejaustin/ShizukuPlus/issues/633)).
 - AdAway integration (removed).
 
 ## Things I could not verify

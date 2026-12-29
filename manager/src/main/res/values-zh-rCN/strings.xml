@@ -106,7 +106,6 @@
     <string name="doctor_check_accessibility">ADB 配对无障碍服务</string>
     <string name="doctor_check_samsung_autoblocker">三星自动拦截器</string>
     <string name="doctor_check_samsung_max_restrictions">最高限制（One UI 8+）</string>
-    <string name="doctor_check_secondary_user">次要用户 / 安全文件夹</string>
     <string name="doctor_check_phantom_process">幽灵进程杀手</string>
     <string name="doctor_check_su_bridge_a16">SU 桥接（Android 16+ ADB）</string>
     <string name="doctor_status_manual_check">需手动检查</string>
@@ -116,18 +115,8 @@
     <string name="doctor_status_samsung_max_restrictions_on">已启用（必须关闭）</string>
     <string name="doctor_status_su_bridge_path_set">已设置导出路径</string>
     <string name="doctor_status_su_bridge_no_path">未配置导出路径</string>
-    <string name="doctor_tip_oneui8_max_restrictions">One UI 8+：自动拦截器中的「最高限制」会禁用 ADB。请关闭后再使用 Shizuku。</string>
-    <string name="doctor_tip_su_bridge_a16">Android 16+ 限制了 ADB shell 对 /data/local/tmp 的写入。请打开 Root 兼容中心并点按「导出」，以设置适用于你设备的 SU 桥接路径。</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>三星自动拦截器</b>：请确保它处于<b>关闭</b>状态，或「最高限制」已禁用。它会在 One UI 7/8+ 上静默阻止 ADB 命令。</string>
     <string name="doctor_tip_oneui_connectivity"><b>One UI 7/8 连接性</b>：如果无线配对失败，请尝试用<b>分屏模式</b>同时打开 Shizuku+ 与开发者选项。</string>
-    <string name="doctor_tip_s22_ultra"><b>S22 Ultra 提示</b>：如果连接频繁断开，请拨号 `*#0808#` 并选择 `MTP + ADB`，以获得稳定的 ADB 连接。</string>
-    <string name="doctor_tip_secure_folder"><b>检测到安全文件夹</b>：Shizuku+ 在主用户（所有者）下运行效果最佳。在安全文件夹或工作资料中运行，可能需要先从主用户启动服务。</string>
-    <string name="doctor_tip_phantom_process"><b>幽灵进程杀手</b>：如果执行过多命令，Android 12-15+ 可能会终止 Shizuku+。「修复」按钮会尝试关闭该限制。</string>
-    <string name="doctor_tip_samsung_optimization"><b>三星自动优化</b>：请在设备维护中关闭「自动重启」，以免 Shizuku+ 在夜间被终止。</string>
     <string name="doctor_tip_samsung_sleeping"><b>三星休眠应用</b>：点按修复会直接打开<b>「永不休眠的应用」</b>列表。点按 <b>+</b> 按钮并添加 Shizuku+，以免三星冻结后台服务。</string>
-    <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra（Exynos）</b>：如果服务响应迟缓，请尝试在设备维护 &gt; 内存中关闭<b>「RAM Plus」</b>。</string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra（骁龙）</b>：请确保在快捷设置中启用「增强处理」，以获得最大的命令吞吐量。</string>
-    <string name="doctor_system_well_configured">你的系统似乎已为 Shizuku+ 配置良好。</string>
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">其他检测到的 Root 应用</string>
     <string name="su_bridge_installed_root_app">已安装的 Root 应用</string>
@@ -359,17 +348,9 @@
     <string name="settings_themed_icon_summary">当启动器支持主题化图标时，使用 Material You 着色的 Shizuku+ 图标。</string>
     <string name="settings_themed_icon_open_settings">打开图标设置</string>
     <string name="settings_shell_interceptor">Shell 加速器</string>
-    <string name="settings_shell_interceptor_summary">通过原生 API 加速 shell 命令。可提升 MacroDroid 与 Tasker 任务的性能。</string>
-    <string name="settings_avf_manager_summary">运行隔离的 Microdroid 或 Linux 虚拟机。配合 Hyperbox 与 Termux-VM 管理虚拟环境。</string>
     <string name="settings_storage_proxy">存储桥接</string>
-    <string name="settings_continuity_bridge_summary">在设备之间同步应用状态并移交特权任务。可与 MacroDroid 配合实现跨设备自动化。</string>
-    <string name="settings_ai_core_plus_summary">优先的 NPU 与屏幕上下文 API。为 Gemini 和本地大模型提供特权屏幕感知能力。</string>
     <string name="settings_window_manager_plus">窗口调校器</string>
-    <string name="settings_window_manager_plus_summary">控制窗口管理与气泡栏。Taskbar 与 MacroDroid 用它管理自由窗口和系统悬浮层。</string>
     <string name="settings_overlay_manager_plus">↳ 系统主题桥接</string>
-    <string name="settings_overlay_manager_plus_summary">管理系统 RRO 叠加层。Hex Installer 和 Substratum 主题需要它才能在无 root 下工作。</string>
-    <string name="settings_network_governor_plus_summary">特权网络控制。AFWall+ 用它实现可靠的系统级过滤。</string>
-    <string name="settings_activity_manager_plus_summary">原生进程控制。让 MacroDroid、Tasker 和 Naptime 能够深度强制停止应用并设置待机分组。</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <string name="settings_network_governor_plus_title">DNS 调控</string>
     <string name="settings_continuity_bridge_title">连续性桥接</string>
@@ -391,9 +372,7 @@
     <string name="settings_restore_settings_summary">从加密备份中恢复你的配置。</string>
     <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI 核心总开关</string>
-    <string name="settings_ai_core_master_summary">启用高权限 AI 操作：NPU 调度与窗口层级访问</string>
     <string name="settings_npu_acceleration">NPU 加速</string>
-    <string name="settings_npu_acceleration_summary">在设备具备神经网络处理单元时，将 AI 推理任务交由它执行</string>
     <string name="settings_window_crawler">窗口层级抓取</string>
     <string name="settings_window_crawler_summary">允许 AI 自动化在无需无障碍服务的情况下读取当前窗口视图层级</string>
     <string name="settings_ai_automation_experimental">实验性 AI 自动化</string>
@@ -428,26 +407,17 @@
     <string name="help_dhizuku_title">关于 Dhizuku 模式</string>
     <string name="help_dhizuku_detail">Dhizuku 允许 Shizuku 将其设备所有者（DevicePolicyManager）权限共享给第三方应用。这对 Dhizuku Manager 或某些需要在非唯一设备所有者的情况下管理系统策略的 kiosk 模式工具来说至关重要。</string>
     <string name="help_shell_interceptor_title">关于 Shell 加速器</string>
-    <string name="help_shell_interceptor_detail">Shell 加速器会拦截标准 shell 命令（am、pm、settings），并将其直接转换为 Shizuku 服务器 API 调用。这样可避免为每条命令启动新的 /system/bin/sh 进程所带来的高开销，让 MacroDroid 或 Tasker 中的自动化显著更快、更省电。</string>
     <string name="help_avf_manager_title">关于 AVF 管理器</string>
-    <string name="help_avf_manager_detail">Android 虚拟化框架（AVF）管理器允许你运行隔离的 Linux 或 Microdroid 虚拟机。在受支持的硬件（骁龙 8 Gen 1+、Tensor G2+）上，可启用支持 VirtIO-GPU 的硬件加速虚拟化，用于运行桌面 Linux 环境或隔离的安全任务。</string>
     <string name="help_storage_proxy_title">关于存储桥接</string>
     <string name="help_continuity_bridge_title">关于多设备连续性</string>
-    <string name="help_continuity_bridge_detail">连续性桥接允许同一网络中的 Shizuku+ 设备移交任务并同步剪贴板/应用状态。它利用 Android 17 的 Handoff API（在可能的情况下向下移植），让自动化任务能在手机与平板之间无缝切换。</string>
     <string name="help_ai_core_plus_title">关于智能桥接</string>
-    <string name="help_ai_core_plus_detail">智能桥接授予 AI 助手对屏幕内容和 NPU 调度的特权访问。它通过提供高性能、感知窗口的帧捕获（绕过 Android 标准的录屏限制），实现「圈选搜索」或本地大模型的屏幕感知上下文等功能。</string>
     <string name="help_window_manager_plus_title">关于窗口调校器</string>
-    <string name="help_window_manager_plus_detail">窗口调校器开放了进阶的 WindowManager 标志，可强制任何应用进入自由窗口模式、放入常驻气泡栏，或以始终置顶的悬浮层渲染。这是多任务处理与定制 One UI 桌面体验的强大工具。</string>
     <string name="help_overlay_manager_plus_title">关于系统主题桥接</string>
-    <string name="help_overlay_manager_plus_detail">此桥接提供对 OverlayManagerService（OMS）的无 root 访问。它使用现代的 OverlayManagerTransactions 注册 Fabricated Overlays，让 Hex Installer 等应用无需 root 即可在 One UI 6/7/8 上修改系统颜色、字体与尺寸。</string>
     <string name="help_network_governor_plus_title">关于网络与 DNS 管理</string>
-    <string name="help_network_governor_plus_detail">网络管理器提供对 INetworkPolicyManager 与私人 DNS 设置的特权访问。它能为单个应用强制执行 POLICY_REJECT_ALL，即使在使用 Wi-Fi 和 5G 连接、没有活动 VPN 隧道的情况下，也能提供可靠的系统级防火墙。</string>
     <string name="help_activity_manager_plus_title">关于深度进程控制</string>
-    <string name="help_activity_manager_plus_detail">深度进程控制允许服务器绕过标准的应用休眠与待机限制。它可以把应用强制放入 RESTRICTED 待机分组，或执行真正的 deepForceStop（终止所有服务与后台任务），这对激进的省电工具来说不可或缺。</string>
     <!-- Plus settings category titles -->
     <string name="settings_plus_category_core">核心</string>
     <string name="settings_root_magisk_mocking">Magisk 环境模拟</string>
-    <string name="settings_root_magisk_mocking_summary">伪造 Magisk 二进制文件、属性和内部文件夹，以蒙骗检测 root 的应用。</string>
     <string name="settings_root_auto_grant">自动批准桥接</string>
     <string name="settings_root_auto_grant_summary">自动批准针对 WRITE_SECURE_SETTINGS 等敏感权限的「pm grant」请求。</string>
     <string name="settings_root_file_interceptor">智能文件拦截器</string>
@@ -455,7 +425,6 @@
     <string name="settings_root_busybox_mocking">BusyBox 模拟</string>
     <string name="settings_root_busybox_mocking_summary">为「busybox」命令返回伪造的版本字符串，以满足旧脚本的需求。</string>
     <string name="help_root_magisk_title">关于 Magisk 模拟</string>
-    <string name="help_root_magisk_detail">许多应用通过查找 Magisk 专有属性或 /sbin/.magisk 文件夹来检测 root。本模块会模拟这些特征，让你能在那些检测不到 Magisk 环境就拒绝启动的应用中使用仅供 root 使用的功能。</string>
     <string name="help_root_auto_grant_title">关于自动批准</string>
     <string name="help_root_auto_grant_detail">传统 root 应用常会尝试通过 shell 为自己授予权限。此桥接会监听这些「pm grant」调用，并利用 Shizuku 的提权能力立即批准它们，免去手动管理权限的麻烦。</string>
     <string name="help_root_file_interceptor_title">关于文件拦截器</string>
@@ -478,7 +447,6 @@
     <string name="settings_force_start_wadb_summary">即使 Wi-Fi 断开也尝试启动 Shizuku。</string>
     <string name="settings_usb_phone_switch_notify">USB 连接与切换通知</string>
     <string name="settings_fake_su">SU 桥接（su 包装器）</string>
-    <string name="settings_fake_su_summary">为支持自定义路径的传统 root 应用提供一个由 Shizuku 支持的「su」二进制文件。</string>
     <string name="settings_root_integration_hub">Root 集成中心</string>
     <string name="settings_root_integration_hub_summary">配置和管理使用 Shizuku+ 权限的 root 应用。</string>
     <string name="su_bridge_title">SU 桥接</string>
@@ -549,7 +517,6 @@
     <string name="doctor_tips_title">故障排除与修复</string>
     <string name="doctor_action_rerun">重新运行</string>
     <string name="doctor_summary_healthy_title">所有系统运行正常</string>
-    <string name="doctor_summary_healthy_subtitle">所有诊断检查均已通过，服务环境处于最佳状态。</string>
     <string name="doctor_summary_issues_title">检测到 %1$d 个问题</string>
     <string name="doctor_summary_issues_subtitle">请查看下方建议的修复方案，以恢复服务的完整可靠性。</string>
     <string name="doctor_status_ok">正常</string>
@@ -562,9 +529,7 @@
     <string name="doctor_tip_xiaomi">小米/HyperOS：请在开发者选项中启用「USB 调试（安全设置）」。</string>
     <string name="doctor_check_xiaomi_autostart">小米/HyperOS 自启动</string>
     <string name="doctor_status_xiaomi_autostart_unknown">授予自启动以保持服务存活</string>
-    <string name="doctor_tip_xiaomi_battery"><b>HyperOS 电池</b>：打开电池设置，将 Shizuku+ 设为<b>无限制</b>。否则 HyperOS 会在其 Doze 周期（约 30 分钟）终止后台进程。</string>
     <string name="doctor_check_oppo_permission">ColorOS/OxygenOS 权限监控</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus：请在开发者选项中关闭「权限监控」，以免后台服务被终止。</string>
     <string name="doctor_check_oppo_battery">ColorOS/OxygenOS 自启动</string>
     <string name="doctor_status_oppo_battery_unknown">启用自启动以保持服务存活</string>
     <string name="doctor_tip_oppo_battery"><b>ColorOS 自启动</b>：点按修复以打开电池设置。启用<b>自启动</b>并将 Shizuku+ 设为<b>无限制</b>，以免 ColorOS 终止后台服务。</string>
@@ -575,7 +540,6 @@
     <string name="doctor_tip_background_restricted"><b>后台受限</b>：Android 已将 Shizuku+ 置于后台受限模式。请前往应用信息 → 电池 → 设为「不受限制」，以恢复服务稳定性。</string>
     <string name="doctor_tip_adb">重启后如需 Shizuku+ 在非 root 模式下启动，必须保持无线调试开启。</string>
     <string name="doctor_check_local_network">本地网络访问</string>
-    <string name="doctor_tip_local_network"><b>本地网络访问（%1$s）</b>：Android 16/17 需要此权限才能发现并连接无线调试服务。缺少它时，Shizuku+ 会在 ADB 模式下静默启动失败。点按修复以授予权限。</string>
     <string name="doctor_button_fix">修复</string>
     <string name="doctor_wallet_risk_tmp_su">安全风险（检测到 su 二进制文件）</string>
     <!--
@@ -584,9 +548,6 @@
       ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
       NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
     -->
-    <string name="doctor_fix_wallet_success">完成。当前以 root 运行——Play Integrity 判定文件已直接从 GMS 中删除。打开 Google 钱包即可立即恢复。</string>
-    <string name="doctor_fix_wallet_success_adb_mode">完成。Shizuku 运行在 ADB shell 模式，因此无法删除磁盘上的 Play Integrity 判定文件（只有 root 才能访问 GMS 的数据目录）。\n\n已改为执行以下操作：\n• 终止 DroidGuard 进程（清除内存中的判定结果）\n• 停止 GMS\n• 尝试覆盖 Play Integrity TTL（促使 GMS 立即重新验证）\n• 请求全新的验证预热（触发 DroidGuard 以干净的设备状态重新评估）\n• 清除钱包数据（强制以新随机数发起完整性请求）\n• 重新确认 NFC 支付路由\n\n现在试试打开钱包——它应该会立即恢复。如果仍被阻止，请点按下方的「清除 Play 服务数据」以确保立即恢复（之后你需要重新登录 Google 账号）。</string>
-    <string name="doctor_fix_wallet_success_no_shizuku">完成。由于 Shizuku 未运行，只能停止钱包自身——GMS 缓存的 Play Integrity 判定结果仍然有效。\n\n随着判定结果自然过期，钱包应在约 1 小时内自行恢复。如需立即恢复，请点按下方的「清除 Play 服务数据」（之后你需要重新登录 Google 账号）。\n\n为避免再次出现此问题，下次关闭 root 相关功能前请确保 Shizuku 正在运行——这样才能执行更彻底的清理。</string>
     <string name="doctor_fix_wallet_failed">无法自动删除 root 二进制文件。你可以复制下方的 ADB 命令，通过终端手动删除。</string>
     <string name="doctor_action_clear_gms_cache">清除 Play 服务数据</string>
     <string name="doctor_action_open_wallet">打开 Google 钱包</string>
@@ -829,25 +790,16 @@
     <string name="settings_custom_su_path_summary">SU 桥接以 su 二进制形式暴露的路径。留空则从常见位置自动探测。</string>
     <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">build.prop 重定向</string>
-    <string name="settings_root_build_prop_redirect_summary">免 Root 将系统构建属性修改重定向到可写代理文件</string>
     <string name="help_root_build_prop_title">关于 build.prop 重定向</string>
-    <string name="help_root_build_prop_detail">此模块会自动把原始 build.prop 影子复制到用户可写路径，并将所有写入重定向到该副本，让玩机用户可在免 Root 的情况下安全修改系统参数。</string>
     <string name="settings_root_iptables_mocking">防火墙成功伪装</string>
-    <string name="settings_root_iptables_mocking_summary">本地 netfilter 权限不足时，拦截 iptables 规则并伪装为执行成功</string>
     <string name="help_root_iptables_title">关于防火墙伪装</string>
-    <string name="help_root_iptables_detail">当免 Root 限制导致无法真正下发规则时，将 iptables 命令伪装为执行成功，让防火墙类应用得以继续正常工作。</string>
     <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">OverlayFS 系统幻影</string>
-    <string name="settings_overlay_fs_proxy_summary">［开发者］无缝挂载虚拟 overlay 文件系统，为需要 Root 的应用模拟可读写的 /system。警告：极度实验性。</string>
     <string name="settings_root_kernel_ghosting">内核驱动幻影</string>
-    <string name="settings_root_kernel_ghosting_summary">［开发者］对 insmod/rmmod 内核命令静默伪装为成功，而不实际加载内核模块。</string>
     <string name="settings_root_partition_ghosting">分区刷写幻影</string>
-    <string name="settings_root_partition_ghosting_summary">［开发者］拦截并伪装针对 /dev/block/ 的 dd 操作。避免刷机工具在无实际操作时崩溃。</string>
     <string name="settings_root_power_ghosting">电源状态幻影</string>
-    <string name="settings_root_power_ghosting_summary">［开发者］拦截 reboot、recovery 与 soft-reboot 命令并静默忽略，避免设备意外重启。</string>
     <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">免系统 OTA 刷写</string>
-    <string name="settings_bootloader_flash_ota_summary">无需 Root 或第三方恢复模式，将 OTA 载荷刷入非活动槽位</string>
     <string name="settings_bootloader_fastbootd">FastbootD 切换</string>
     <string name="settings_bootloader_fastbootd_summary">从 Shizuku shell 直接重启进入 fastbootd 用户空间</string>
     <string name="settings_developer_category_debug">调试与诊断</string>
@@ -943,7 +895,6 @@
     <string name="action_continue">继续</string>
     <string name="action_open_github">GitHub</string>
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">已关闭幽灵进程限制。如有需要请重启服务。</string>
     <string name="service_doctor_fix_requires_service">需要 Shizuku 正在运行才能自动应用此修复。</string>
     <string name="service_doctor_fix_failed">自动修复失败：%1$s</string>
     <string name="service_doctor_fix_blocked_samsung">自动修复被阻止——可能启用了三星「最高限制」。请在自动拦截器中关闭后重试。</string>
@@ -975,7 +926,6 @@
     <string name="settings_binder_firewall">Binder 防火墙</string>
     <string name="settings_binder_firewall_summary">审计并阻止未授权应用发起敏感系统调用</string>
     <string name="settings_shadow_binder">影子 Binder</string>
-    <string name="settings_shadow_binder_summary">拦截并模拟系统服务调用，以隐藏设备信息或应用状态</string>
     <string name="settings_shadow_binder_hidden_packages">隐藏的软件包</string>
     <!-- Automation Engine (Issue #435) -->
     <string name="settings_automation_trusted_networks">受信任网络</string>
@@ -1054,7 +1004,6 @@
     <string name="stealth_mode_enable_button">启用</string>
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">危险的实验性功能</string>
-    <string name="ota_flash_danger_message">无系统分区 OTA 刷写通过 Shizuku shell 调用 android.os.UpdateEngine，把 zip 载荷安装到非活动槽位。\n\n危险：刷入不兼容的载荷必定导致手机变砖或无法开机。确定要启用此功能吗？</string>
     <string name="ota_flash_danger_confirm">我已了解，启用</string>
     <!-- SU path preset picker dialog -->
     <string name="su_path_preset_dialog_title">选择 SU 路径预设</string>
@@ -1122,7 +1071,6 @@
     <string name="help_status_bar_governor_plus_detail">通过系统 statusbar 服务授予对状态栏与快捷设置面板的特权访问。应用与自动化脚本可以折叠或展开通知栏、锁定展开以防止用户访问、点击单个快捷设置磁贴、读取或重写完整磁贴列表——全程无需解锁设备或用户手势。</string>
     <string name="settings_package_governor_plus_summary">无需弹窗即可授予或撤销运行时权限、静默安装 APK、按用户精简系统应用、在完整保留数据的前提下停用/恢复应用——全部通过特权 shell 访问实现。</string>
     <string name="help_package_governor_plus_title">软件包管理</string>
-    <string name="help_package_governor_plus_detail">开放 ADB/shell 进程可用的特权软件包管理操作：授予/撤销运行时权限（pm grant/revoke）、按用户卸载系统应用（pm uninstall --user 0）与恢复（pm install-existing）、数据安全的停用（pm suspend/unsuspend），以及自动授予权限的静默 APK 安装。这些是真正的 root 级能力，在通过 ADB 运行 Shizuku 的任何设备上都可用，且无需实际 root 权限。</string>
     <string name="settings_display_tuner_plus_summary">覆盖显示分辨率与 DPI——与 adb shell wm size/density 相同——让应用和自动化脚本无需自身具备 ADB 权限即可调整屏幕布局。</string>
     <string name="help_display_tuner_plus_title">显示调校</string>
     <string name="help_display_tuner_plus_detail">通过 wm shell 工具提供特权显示配置：即时覆盖分辨率（wm size）与密度（wm density）、读取当前值与物理值，并将覆盖重置为设备默认值。适用于修复应用布局问题、为录屏强制指定宽高比、桌面模式微调以及无障碍缩放——这些历史上仅限 root 的能力如今可通过 ADB shell 进程使用。</string>
@@ -1155,7 +1103,6 @@
     <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">软件包标识</string>
     <string name="package_identity_info_title">关于包名随机化</string>
-    <string name="package_identity_info_detail">MDM 与企业 root 检测系统常会扫描已知包名（af.shizuku.manager）。真正的包名随机化——如 Shevery 所采用的方案——需要在构建时把不同的 applicationId 写入 APK 并重新安装应用。管理器在运行中无法重命名自身。\n\n规划：未来的「自制构建」CI 工作流将允许你生成自定义名称的 APK。在此之前，此设置仅保存一个显示标签。如需立即绕过 MDM，请使用隐身模式移除启动器图标。</string>
     <string name="settings_package_identity_current">当前包名：%1$s</string>
     <string name="settings_package_identity_roadmap">运行时完全重命名需要自定义构建——参见 issue #469</string>
     <!-- Device Control card &amp; screen -->
@@ -1260,7 +1207,6 @@
     <string name="stability_tips_dialog_title">保持 Shizuku 活跃</string>
     <string name="stability_tips_dialog_message">Shizuku 未运行。请选择要为后台稳定性和自动恢复启用的推荐设置：</string>
     <string name="stability_tips_apply_selected">启用所选</string>
-    <string name="stability_tips_all_enabled_message">所有推荐的保活设置均已启用。如果 Shizuku 仍会停止，请在服务医生中检查厂商特定的电池限制或幽灵进程限制。</string>
     <string name="home_status_diagnostics_tips">保活技巧</string>
     <string name="diagnostics_warning_watchdog_disabled">看门狗已关闭。点按启用，以便 Shizuku 服务停止时自动重启。</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">无线自动重连已关闭。点按以在 Wi-Fi 下自动重连。</string>
@@ -1770,9 +1716,7 @@
     <string name="recommendation_usb_tcp_enable">启用 TCP 模式（端口 5555）</string>
     <string name="home_adb_dialog_tcp_toggle">拔掉 USB 后保持运行（启用 TCP 模式）</string>
     <string name="tip_tcp_mode_desc">让 ADB 持续监听端口 5555，使 Shizuku+ 无需 Wi-Fi 或 mDNS 发现即可重连和启动</string>
-    <string name="tip_device_hardening_desc">应用特权级系统优化，防止幽灵进程查杀和后台冻结</string>
     <string name="diagnostics_warning_tcp_mode_disabled">TCP 模式（端口 5555）已关闭。点按即可启用无需 Wi-Fi 的无线 ADB 即时重连。</string>
-    <string name="diagnostics_warning_device_hardening_disabled">设备加固已关闭。点按以保护 Shizuku+ 免受后台进程查杀。</string>
     <string name="diagnostics_tcp_mode_enabled_toast">TCP 模式（端口 5555）已启用。将在 Shizuku+ 下次启动时生效。</string>
     <string name="settings_reset_recommendations_title">重置已忽略的推荐</string>
     <string name="settings_reset_recommendations_summary">恢复所有已忽略的自适应提示和诊断警告</string>

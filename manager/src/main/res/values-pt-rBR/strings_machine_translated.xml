@@ -219,7 +219,6 @@
     <string name="doctor_tips_title">Resolução de Problemas &amp; Correções</string>
     <string name="doctor_action_rerun">Executar Novamente</string>
     <string name="doctor_summary_healthy_title">Todos os Sistemas Saudáveis</string>
-    <string name="doctor_summary_healthy_subtitle">Todos os testes de diagnóstico passaram. O ambiente de serviço é ideal.</string>
     <string name="doctor_summary_issues_title">%1$d Problema(s) Detectado(s)</string>
     <string name="doctor_summary_issues_subtitle">Examine as correções recomendadas abaixo para restaurar a confiabilidade total do serviço.</string>
     <string name="settings_about_category_updates">Atualizações</string>
@@ -347,7 +346,6 @@
     <string name="stability_tips_dialog_title">Manter Shizuku Ativo</string>
     <string name="stability_tips_dialog_message">Shizuku não está em execução. Selecione configurações recomendadas para ativar para estabilidade e recuperação automática em plano de fundo:</string>
     <string name="stability_tips_apply_selected">Ativar Selecionados</string>
-    <string name="stability_tips_all_enabled_message">Todas as configurações recomendadas de permanência em plano de fundo já estão ativadas. Se Shizuku ainda se desativar, verifique o Service Doctor para restrições de bateria específicas do OEM ou limites de phantom process killer.</string>
     <string name="home_status_diagnostics_tips">Dicas de Permanência</string>
     <string name="diagnostics_warning_watchdog_disabled">Watchdog está desativado. Toque para ativar reinício automático quando o serviço Shizuku parar.</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">Reconexão automática wireless está desativada. Toque para reconectar automaticamente em Wi-Fi.</string>

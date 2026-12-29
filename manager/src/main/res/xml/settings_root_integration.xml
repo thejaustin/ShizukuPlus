@@ -38,7 +38,7 @@
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="su_bridge_enabled"
             android:title="@string/settings_fake_su"
-            android:summary="@string/settings_fake_su_summary"
+            android:summary="@string/settings_fake_su_summary_v2"
             android:icon="@drawable/ic_root_24"
             android:defaultValue="false" />
 
@@ -69,11 +69,11 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="root_build_prop_redirect_enabled"
             android:title="@string/settings_root_build_prop_redirect"
-            android:summary="@string/settings_root_build_prop_redirect_summary"
+            android:summary="@string/settings_root_build_prop_redirect_summary_v2"
             android:icon="@drawable/ic_settings_suggest_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_root_build_prop_title"
-            app:infoDetail="@string/help_root_build_prop_detail"
+            app:infoDetail="@string/help_root_build_prop_detail_v2"
             app:badgeType="root" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
@@ -130,20 +130,20 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="root_iptables_mocking_enabled"
             android:title="@string/settings_root_iptables_mocking"
-            android:summary="@string/settings_root_iptables_mocking_summary"
+            android:summary="@string/settings_root_iptables_mocking_summary_v2"
             android:icon="@drawable/ic_shield_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_root_iptables_title"
-            app:infoDetail="@string/help_root_iptables_detail" />
+            app:infoDetail="@string/help_root_iptables_detail_v2" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="root_magisk_mocking_enabled"
             android:title="@string/settings_root_magisk_mocking"
-            android:summary="@string/settings_root_magisk_mocking_summary"
+            android:summary="@string/settings_root_magisk_mocking_summary_v2"
             android:icon="@drawable/ic_settings_suggest_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_root_magisk_title"
-            app:infoDetail="@string/help_root_magisk_detail" />
+            app:infoDetail="@string/help_root_magisk_detail_v2" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="root_busybox_mocking_enabled"
@@ -193,7 +193,7 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="bootloader_flash_ota_enabled"
             android:title="@string/settings_bootloader_flash_ota"
-            android:summary="@string/settings_bootloader_flash_ota_summary"
+            android:summary="@string/settings_bootloader_flash_ota_summary_v2"
             android:icon="@drawable/ic_update_24"
             android:defaultValue="false" />
 
@@ -222,7 +222,7 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="shadow_binder_enabled"
             android:title="@string/settings_shadow_binder"
-            android:summary="@string/settings_shadow_binder_summary"
+            android:summary="@string/settings_shadow_binder_summary_v2"
             android:icon="@drawable/ic_science_24"
             android:defaultValue="false"
             app:badgeType="plus" />

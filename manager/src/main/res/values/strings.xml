@@ -190,7 +190,6 @@
     <string name="doctor_check_accessibility">ADB Pairing Accessibility Service</string>
     <string name="doctor_check_samsung_autoblocker">Samsung Auto Blocker</string>
     <string name="doctor_check_samsung_max_restrictions">Maximum Restrictions (One UI 8+)</string>
-    <string name="doctor_check_secondary_user">Secondary User / Secure Folder</string>
     <string name="doctor_check_phantom_process">Phantom Process Killer</string>
     <string name="doctor_check_su_bridge_a16">SU Bridge (Android 16+ ADB)</string>
     <string name="doctor_status_manual_check">Needs Manual Check</string>
@@ -200,18 +199,8 @@
     <string name="doctor_status_samsung_max_restrictions_on">Enabled (Must be OFF)</string>
     <string name="doctor_status_su_bridge_path_set">exported path set</string>
     <string name="doctor_status_su_bridge_no_path">Exported path not configured</string>
-    <string name="doctor_tip_oneui8_max_restrictions">One UI 8+: \'Maximum Restrictions\' in Auto Blocker disables ADB. Turn it off to use Shizuku.</string>
-    <string name="doctor_tip_su_bridge_a16">Android 16+ restricts /data/local/tmp writes from the ADB shell. Open the Root Compat Hub and tap \"Export\" to set a SU Bridge path that works on your device.</string>
-    <string name="doctor_tip_samsung_autoblocker"><b>Samsung Auto Blocker</b>: Ensure it is turned <b>OFF</b> or that \'Maximum Restrictions\' is disabled. It silently blocks ADB commands on One UI 7/8+.</string>
     <string name="doctor_tip_oneui_connectivity"><b>One UI 7/8 Connectivity</b>: If Wireless Pairing fails, try using <b>Split Screen mode</b> with Shizuku+ and Developer Options open simultaneously.</string>
-    <string name="doctor_tip_s22_ultra"><b>S22 Ultra Tip</b>: For consistent ADB, dial `*#0808#` and select `MTP + ADB` if you encounter connection drops.</string>
-    <string name="doctor_tip_secure_folder"><b>Secure Folder Detected</b>: Shizuku+ works best in the Main User (Owner). Running inside Secure Folder or a Work Profile may require starting the server from the Main User first.</string>
-    <string name="doctor_tip_phantom_process"><b>Phantom Process Killer</b>: Android 12-15+ may kill Shizuku+ if too many commands are run. The \'Fix\' button attempts to disable this limit.</string>
-    <string name="doctor_tip_samsung_optimization"><b>Samsung Auto-Optimization</b>: Disable \'Auto Restart\' in Device Care to prevent Shizuku+ from being killed at night.</string>
     <string name="doctor_tip_samsung_sleeping"><b>Samsung Sleeping Apps</b>: Tapping Fix opens the <b>\'Never sleeping apps\'</b> list directly. Tap the <b>+</b> button and add Shizuku+ to prevent Samsung from freezing the background service.</string>
-    <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra (Exynos)</b>: If service response is sluggish, try disabling <b>\'RAM Plus\'</b> in Device Care > Memory.</string>
-    <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: Ensure \'Enhanced Processing\' is enabled in Quick Settings for maximum command throughput.</string>
-    <string name="doctor_system_well_configured">Your system seems well-configured for Shizuku+.</string>
 
     <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">Other Detected Root Apps</string>
@@ -694,18 +683,10 @@
     <string name="settings_needs_interceptor_title">Shell accelerator is off</string>
     <string name="settings_needs_interceptor_summary">The options below need it. Tap to open Shell accelerator in Advanced</string>
     <string name="settings_needs_interceptor_row_summary">Needs Shell accelerator (Advanced) to be on</string>
-    <string name="settings_shell_interceptor_summary">Accelerate shell commands via native APIs. Improves performance for MacroDroid and Tasker tasks.</string>
-    <string name="settings_avf_manager_summary">Run isolated Microdroid or Linux VMs. Used with Hyperbox and Termux-VM to manage virtual environments.</string>
     <string name="settings_storage_proxy">Storage bridge</string>
     <string name="settings_storage_proxy_summary">Fast file access for backup and cleaner apps. Other apps\' private data needs the Unrestricted app data access developer option.</string>
-    <string name="settings_continuity_bridge_summary">Sync app states and hand off privileged tasks between devices. Works with MacroDroid for cross-device automation.</string>
-    <string name="settings_ai_core_plus_summary">Prioritized NPU and screen context APIs. Enhances Gemini and local LLMs with privileged screen awareness.</string>
     <string name="settings_window_manager_plus">Window tuner</string>
-    <string name="settings_window_manager_plus_summary">Control windowing and Bubble Bars. Used by Taskbar and MacroDroid to manage free-form windows and system overlays.</string>
     <string name="settings_overlay_manager_plus">System theming bridge</string>
-    <string name="settings_overlay_manager_plus_summary">Manage system RRO overlays. Required for Hex Installer and Substratum themes to function without root.</string>
-    <string name="settings_network_governor_plus_summary">Privileged network control. Used by AFWall+ for robust system-wide filtering.</string>
-    <string name="settings_activity_manager_plus_summary">Native process control. Allows MacroDroid, Tasker, and Naptime to deeply force-stop apps and set standby buckets.</string>
     <!-- Plus feature short titles (used in settings preference titles) -->
     <string name="settings_network_governor_plus_title">DNS Governor</string>
     <string name="settings_continuity_bridge_title">Continuity bridge</string>
@@ -732,9 +713,7 @@
 
     <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI Core Master</string>
-    <string name="settings_ai_core_master_summary">Enable privileged AI operations: NPU scheduling and window hierarchy access</string>
     <string name="settings_npu_acceleration">NPU Acceleration</string>
-    <string name="settings_npu_acceleration_summary">Delegate AI inference tasks to the device Neural Processing Unit when available</string>
     <string name="settings_window_crawler">Window hierarchy crawler</string>
     <string name="settings_window_crawler_summary">Allow AI automation to read the active window view hierarchy without Accessibility Services</string>
     <string name="settings_ai_automation_experimental">Experimental AI Automation</string>
@@ -772,38 +751,29 @@
     <string name="help_dhizuku_detail">Dhizuku allows Shizuku to share its Device Owner (DevicePolicyManager) privileges with third-party apps. This is essential for apps like Dhizuku Manager or certain kiosk-mode tools that need to manage system policies without being the sole Device Owner themselves.\n\nWhen an app asks for Dhizuku access, Shizuku+ shows an Allow/Deny prompt. Apps built with an older Dhizuku library (for example, Amarok 0.10.1) only look for the official Dhizuku app. For those, install the optional Shizuku+ Dhizuku Compat APK from the GitHub release. It can\'t be installed alongside the real Dhizuku app.</string>
 
     <string name="help_shell_interceptor_title">About Shell Accelerator</string>
-    <string name="help_shell_interceptor_detail">The Shell Accelerator intercepts standard shell commands (am, pm, settings) and translates them directly into Shizuku server API calls. This avoids the high overhead of spawning a new /system/bin/sh process for every command, making automation in MacroDroid or Tasker significantly faster and more battery-efficient.</string>
 
     <string name="help_avf_manager_title">About AVF Manager</string>
-    <string name="help_avf_manager_detail">Android Virtualization Framework (AVF) Manager allows you to run isolated Linux or Microdroid virtual machines. On supported hardware (Snapdragon 8 Gen 1+, Tensor G2+), this enables hardware-accelerated virtualization with VirtIO-GPU support for running desktop Linux environments or isolated secure tasks.</string>
 
     <string name="help_storage_proxy_title">About Storage Bridge</string>
     <string name="help_storage_proxy_detail">The Storage Bridge gives authorized apps fast access to shared storage and read-only access to installed APKs (/data/app/). Other apps\' private data (/data/data/, Android/data and Android/obb) stays locked unless you turn on Unrestricted app data access in Developer options. Neo Backup and SD Maid need it for app data.</string>
 
     <string name="help_continuity_bridge_title">About Multi-Device Continuity</string>
-    <string name="help_continuity_bridge_detail">Continuity Bridge allows Shizuku+ devices on the same network to hand off tasks and synchronize clipboard/app state. This utilizes the Android 17 Handoff APIs (backported where possible) to allow seamless transitions of automation tasks between your phone and tablet.</string>
 
     <string name="help_ai_core_plus_title">About Intelligence Bridge</string>
-    <string name="help_ai_core_plus_detail">The Intelligence Bridge grants AI assistants privileged access to screen content and NPU scheduling. It enables features like "Circle to Search" or screen-aware context for local LLMs by providing high-performance, window-aware frame capture that bypasses standard Android screen recording restrictions.</string>
 
     <string name="help_window_manager_plus_title">About Window Tuner</string>
-    <string name="help_window_manager_plus_detail">Window Tuner exposes advanced WindowManager flags that allow any app to be forced into free-form mode, placed in a persistent Bubble Bar, or rendered with always-on-top overlays. This is a powerful tool for multitasking and customizing the OneUI desktop experience.</string>
 
     <string name="help_overlay_manager_plus_title">About System Theming Bridge</string>
-    <string name="help_overlay_manager_plus_detail">This bridge provides rootless access to the OverlayManagerService (OMS). It uses modern OverlayManagerTransactions to register Fabricated Overlays, allowing apps like Hex Installer to modify system colors, fonts, and dimensions on OneUI 6/7/8 without requiring a rooted device.</string>
 
     <string name="help_network_governor_plus_title">About Network &amp; DNS Governor</string>
-    <string name="help_network_governor_plus_detail">The Network Governor provides privileged access to the INetworkPolicyManager and Private DNS settings. It can enforce POLICY_REJECT_ALL for individual apps, providing a robust, system-level firewall that works even on Wi-Fi and 5G connections without an active VPN tunnel.</string>
 
     <string name="help_task_manager_plus_title">About Recent Tasks access</string>
     <string name="help_task_manager_plus_detail">Recent Tasks access lets apps you have allowed show your recent apps with thumbnails, bring one back to the front, or swipe one away. It only reads what the system recents screen already shows and never touches accounts or profiles.</string>
     <string name="help_activity_manager_plus_title">About Deep Process Control</string>
-    <string name="help_activity_manager_plus_detail">Deep Process Control allows the server to bypass standard app-hibernation and standby restrictions. It can force apps into the RESTRICTED standby bucket or perform a true deepForceStop (killing all services and background jobs), which is essential for aggressive battery-saving tools.</string>
 
     <!-- Plus settings category titles -->
     <string name="settings_plus_category_core">Core</string>
     <string name="settings_root_magisk_mocking">Magisk Environment Mocking</string>
-    <string name="settings_root_magisk_mocking_summary">Fakes Magisk binaries, properties, and internal folders to fool root-detecting applications.</string>
     <string name="settings_root_auto_grant">Auto-Approval Bridge</string>
     <string name="settings_crash_reporting_title">Send crash reports</string>
     <string name="settings_crash_reporting_summary">When Shizuku+ crashes, send the error, device model, Android version and recent app log lines (with IP addresses and network names removed) to the developer. No screenshots, no personal data.</string>
@@ -828,7 +798,6 @@
     <string name="settings_root_busybox_mocking">BusyBox Simulation</string>
     <string name="settings_root_busybox_mocking_summary">Returns a fake version string for the \'busybox\' command to satisfy legacy script requirements.</string>
     <string name="help_root_magisk_title">About Magisk Mocking</string>
-    <string name="help_root_magisk_detail">Many apps check for root by looking for Magisk-specific properties or the /sbin/.magisk folder. This module simulates these elements, allowing you to use root-only features in apps that refuse to start without detecting a Magisk environment.</string>
 
     <string name="help_root_auto_grant_title">About Auto-Approval</string>
     <string name="help_root_auto_grant_detail">Legacy root apps often try to grant themselves permissions via shell. This bridge listens for these \'pm grant\' calls and uses Shizuku\'s elevated privileges to approve them instantly, avoiding manual permission management.</string>
@@ -866,7 +835,6 @@
     <string name="settings_force_start_wadb_summary">Attempt to start Shizuku via ADB TCP even if Wi-Fi is disconnected. Useful for local loopback or mobile data ADB.</string>
     <string name="settings_usb_phone_switch_notify">USB connection &amp; switch notification</string>
     <string name="settings_fake_su">Root App Translator (SU Bridge)</string>
-    <string name="settings_fake_su_summary">Allow standard root-only apps (like NeoBackup, AdAway, and Swift Backup) to work through Shizuku+ without permanently rooting your phone.</string>
     <string name="settings_root_integration_hub">Root compatibility hub</string>
     <string name="settings_root_integration_hub_summary">Configure and manage root apps to work with Shizuku+ privileges.</string>
     <string name="su_bridge_title">SU Bridge</string>
@@ -973,7 +941,6 @@
     <string name="doctor_adaptive_self_heal_title">Adaptive Background Self-Healing</string>
     <string name="doctor_adaptive_self_heal_desc">Automatically run health checks and repair service drops or permission issues in background</string>
     <string name="doctor_summary_healthy_title">All Systems Healthy</string>
-    <string name="doctor_summary_healthy_subtitle">All diagnostic checks passed. Service environment is optimal.</string>
     <string name="doctor_summary_issues_title">%1$d Issue(s) Detected</string>
     <string name="doctor_summary_issues_subtitle">Review recommended fixes below to restore full service reliability.</string>
     <string name="doctor_check_battery">Battery optimization</string>
@@ -1015,9 +982,7 @@
     <string name="doctor_tip_xiaomi">Xiaomi/HyperOS: Enable "USB Debugging (Security Settings)" in Developer Options.</string>
     <string name="doctor_check_xiaomi_autostart">Xiaomi/HyperOS Autostart</string>
     <string name="doctor_status_xiaomi_autostart_unknown">Grant Autostart to keep service alive</string>
-    <string name="doctor_tip_xiaomi_battery"><b>HyperOS Battery</b>: Open Battery settings and set Shizuku+ to <b>No restrictions</b>. HyperOS kills background processes at its Doze interval (~30 min) unless this is set.</string>
     <string name="doctor_check_oppo_permission">ColorOS/OxygenOS Permission Monitoring</string>
-    <string name="doctor_tip_oppo_permission">Oppo/Realme/OnePlus: Disable "Permission Monitoring" in Developer Options to prevent background service kills.</string>
     <string name="doctor_check_oppo_battery">ColorOS/OxygenOS Auto-Launch</string>
     <string name="doctor_status_oppo_battery_unknown">Enable Auto-Launch to keep service alive</string>
     <string name="doctor_tip_oppo_battery"><b>ColorOS Auto-Launch</b>: Tap Fix to open battery settings. Enable <b>Auto-Launch</b> and set Shizuku+ to <b>No restrictions</b> to prevent ColorOS from killing the background service.</string>
@@ -1028,7 +993,6 @@
     <string name="doctor_tip_background_restricted"><b>Background Restricted</b>: Android has placed Shizuku+ in background-restricted mode. Go to App Info → Battery → and set to Unrestricted to restore service reliability.</string>
     <string name="doctor_tip_adb">Wireless debugging must be active for Shizuku+ to start in non-root mode after a reboot.</string>
     <string name="doctor_check_local_network">Local Network Access</string>
-    <string name="doctor_tip_local_network"><b>Local Network Access (%1$s)</b>: Android 16/17 requires this permission to discover and connect to the wireless-debugging service. Without it Shizuku+ silently fails to start in ADB mode. Tap Fix to grant it.</string>
     <string name="doctor_button_fix">Fix</string>
     <string name="doctor_check_wallet_integrity">Google Wallet &amp; Messages (RCS)</string>
     <string name="doctor_wallet_risk_root_compat">Extended root features are on</string>
@@ -1083,9 +1047,6 @@
       ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
       NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
     -->
-    <string name="doctor_fix_wallet_success">Done. Running as root — the Play Integrity verdict files were deleted directly from GMS. Open Google Wallet; it should work immediately.</string>
-    <string name="doctor_fix_wallet_success_adb_mode">Done. Shizuku is running in ADB shell mode, so the Play Integrity verdict file on disk can\'t be deleted (only root can touch GMS\'s data directory).\n\nWhat was done instead:\n• DroidGuard process killed (clears in-memory verdict)\n• GMS stopped\n• Play Integrity TTL override attempted (prompts GMS to re-attest immediately)\n• Fresh attestation warmup requested (triggers DroidGuard re-evaluation with clean device)\n• Wallet data cleared (forces a new integrity request with a fresh nonce)\n• NFC payment routing re-confirmed\n\nTry opening Wallet now — it should recover immediately. If still blocked, tap \"Clear Play Services Data\" below for guaranteed immediate recovery (you\'ll need to sign back into Google afterward).</string>
-    <string name="doctor_fix_wallet_success_no_shizuku">Done. Shizuku wasn\'t running, so only Wallet itself could be stopped — GMS\'s cached Play Integrity verdict is still intact.\n\nWallet should recover on its own within ~1 hour as the verdict expires naturally. For immediate recovery, tap \"Clear Play Services Data\" below (you\'ll need to sign back into Google afterward).\n\nTo avoid this next time, make sure Shizuku is running before disabling root features — it enables a more thorough cleanup.</string>
     <string name="doctor_fix_wallet_failed">Unable to delete root binaries automatically. You can copy the ADB command below to remove them manually via terminal.</string>
     <string name="doctor_action_clear_gms_cache">Clear Play Services Data</string>
     <string name="doctor_action_open_wallet">Open Google Wallet</string>
@@ -1518,27 +1479,18 @@
 
     <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">build.prop Redirection</string>
-    <string name="settings_root_build_prop_redirect_summary">Redirect system build property modifications to a writable proxy file rootless</string>
     <string name="help_root_build_prop_title">About build.prop Redirection</string>
-    <string name="help_root_build_prop_detail">This module automatically shadow-copies the original build.prop to a user-writable path and redirects all writes to it, allowing tweakers to safely modify system values rootless.</string>
     <string name="settings_root_iptables_mocking">Firewall Success Mocking</string>
-    <string name="settings_root_iptables_mocking_summary">Intercept and fake success for iptables rules when local netfilter permissions fail</string>
     <string name="help_root_iptables_title">About Firewall Mocking</string>
-    <string name="help_root_iptables_detail">Fakes execution success for iptables commands when rootless limitations prevent real rules from being set, letting firewall apps continue functioning.</string>
 
     <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">OverlayFS System Ghosting</string>
-    <string name="settings_overlay_fs_proxy_summary">[Developer] Seamlessly mount virtual overlay filesystems to simulate rw /system for root apps. Warning: Highly experimental.</string>
     <string name="settings_root_kernel_ghosting">Kernel Driver Ghosting</string>
-    <string name="settings_root_kernel_ghosting_summary">[Developer] Silently simulate success for insmod/rmmod kernel commands without loading the kernel modules.</string>
     <string name="settings_root_partition_ghosting">Partition Flash Ghosting</string>
-    <string name="settings_root_partition_ghosting_summary">[Developer] Intercept and fake \'dd\' operations targeting /dev/block/. Prevents ROM flashers from crashing while doing nothing.</string>
     <string name="settings_root_power_ghosting">Power State Ghosting</string>
-    <string name="settings_root_power_ghosting_summary">[Developer] Intercept reboot, recovery, and soft-reboot commands and silently ignore them to prevent unwanted device restarts.</string>
 
     <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">Systemless OTA Flashing</string>
-    <string name="settings_bootloader_flash_ota_summary">Flash OTA payloads to inactive slot without root or custom recovery</string>
     <string name="settings_bootloader_fastbootd">FastbootD Transition</string>
     <string name="settings_bootloader_fastbootd_summary">Restart directly into fastbootd user space from Shizuku shell</string>
 
@@ -1721,7 +1673,6 @@
     <string name="action_open_github">GitHub</string>
 
     <!-- Service Doctor auto-fix -->
-    <string name="service_doctor_fix_phantom_attempted">Phantom process limit disabled. Restart the service if needed.</string>
     <string name="service_doctor_fix_requires_service">Shizuku must be running to apply this fix automatically.</string>
     <string name="service_doctor_fix_failed">Auto-fix failed: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">Auto-fix blocked — Samsung Maximum Restrictions may be enabled. Disable it in Auto Blocker and try again.</string>
@@ -1810,7 +1761,6 @@
     <string name="settings_scopes_block_shell">Scopes also block shell</string>
     <string name="settings_scopes_block_shell_summary">When you turn off an app\'s Package Manager, Activity &amp; Process Manager, AppOps or System Settings scope, also block its shell commands. A command can\'t be checked against a single scope, so with this off those scopes only cover the matching Shizuku+ APIs. Turning off an app\'s Shell scope always blocks it.</string>
     <string name="settings_shadow_binder">App Cloaking &amp; Stealth Shield</string>
-    <string name="settings_shadow_binder_summary">Hide Shizuku+ and selected sensitive apps from being detected by root-checkers, banking apps, and game scanners</string>
     <string name="settings_shadow_binder_hidden_packages">Hidden Packages</string>
     <string name="settings_shadow_binder_hidden_packages_summary">Packages to hide from apps that use Shizuku+. It doesn\'t hide them from apps that ask Android directly, such as banking apps. If you have both stock Shizuku and Shizuku+ installed, add both (moe.shizuku.privileged.api, af.shizuku.plus.api) to prevent conflicts.</string>
 
@@ -1909,7 +1859,6 @@
 
     <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">Dangerous Experimental Feature</string>
-    <string name="ota_flash_danger_message">Systemless OTA Flashing uses android.os.UpdateEngine via the Shizuku shell to install zip payloads to your inactive slot.\n\nDANGER: Flashing an incompatible payload WILL result in a hard brick or bootloop. Are you sure you want to enable this feature?</string>
     <string name="ota_flash_danger_confirm">I Understand, Enable</string>
 
     <!-- SU path preset picker dialog -->
@@ -1991,7 +1940,6 @@
     <string name="help_status_bar_governor_plus_detail">Grants privileged access to the status bar and Quick Settings panel via the system statusbar service. Apps and automations can collapse or expand the notification shade, lock expansion to prevent user access, click individual QS tiles, and read or rewrite the full tile list — all without requiring the device to be unlocked or user gestures.</string>
     <string name="settings_package_governor_plus_summary">Grant or revoke runtime permissions without prompts, silently install APKs, debloat system apps per-user, and suspend/restore apps with full data preservation — all via privileged shell access.</string>
     <string name="help_package_governor_plus_title">Package Governor</string>
-    <string name="help_package_governor_plus_detail">Exposes privileged package management operations available to the ADB/shell process: runtime permission grant/revoke (pm grant/revoke), user-scoped system app uninstall (pm uninstall --user 0) and restore (pm install-existing), data-safe app suspension (pm suspend/unsuspend), and silent APK install with automatic permission grants. These are genuine root-class capabilities that work on any device running Shizuku over ADB without needing actual root access.</string>
     <string name="settings_display_tuner_plus_summary">Override display resolution and DPI — the same as adb shell wm size/density — so apps and automation can adjust screen layout without requiring ADB access themselves.</string>
     <string name="help_display_tuner_plus_title">Display Tuner</string>
     <string name="help_display_tuner_plus_detail">Provides privileged display configuration via the wm shell tool: override resolution (wm size) and density (wm density) on the fly, read current and physical values, and reset overrides to device defaults. Useful for fixing app layout issues, forcing a specific aspect ratio for screen recording, desktop mode tweaks, and accessibility scaling — historically a root-only capability now available through the ADB shell process.</string>
@@ -2031,7 +1979,6 @@
     <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">Package Identity</string>
     <string name="package_identity_info_title">About Package Name Randomization</string>
-    <string name="package_identity_info_detail">MDM and enterprise root-detection systems often scan for known package names (af.shizuku.manager). True package name randomization — like Shevery uses — requires reinstalling the app with a different applicationId baked into the APK at build time. The manager cannot rename itself while it is running.\n\nRoadmap: a future \"Build-Your-Own\" CI workflow will let you generate a custom-named APK. Until then, this setting only stores a display label. For MDM bypass today, use Stealth Mode to remove the launcher icon.</string>
     <string name="settings_package_identity_current">Current package: %1$s</string>
     <string name="settings_package_identity_roadmap">Full runtime rename requires a custom build — see issue #469</string>
 
@@ -2170,7 +2117,6 @@
     <string name="stability_tips_dialog_title">Keep Shizuku Active</string>
     <string name="stability_tips_dialog_message">Shizuku is not running. Select recommended settings to enable for background stability and auto-recovery:</string>
     <string name="stability_tips_apply_selected">Enable Selected</string>
-    <string name="stability_tips_all_enabled_message">All recommended background keep-alive settings are already enabled. If Shizuku still deactivates, check Service Doctor for OEM-specific battery restrictions or phantom process killer limits.</string>
     <string name="home_status_diagnostics_tips">Keep-Alive Tips</string>
     <string name="diagnostics_warning_watchdog_disabled">Watchdog is disabled. Tap to enable auto-restart when Shizuku service stops.</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">Wireless auto-reconnect is disabled. Tap to reconnect automatically on Wi-Fi.</string>
@@ -2289,9 +2235,7 @@
     <string name="recommendation_usb_tcp_enable">Enable TCP Mode (Port 5555)</string>
     <string name="home_adb_dialog_tcp_toggle">Keep alive after unplugging USB (enable TCP mode)</string>
     <string name="tip_tcp_mode_desc">Keep ADB listening on port 5555 so Shizuku+ can reconnect and start without Wi-Fi or mDNS discovery</string>
-    <string name="tip_device_hardening_desc">Apply privileged OS optimizations to prevent phantom process kills and background freezes</string>
     <string name="diagnostics_warning_tcp_mode_disabled">TCP Mode (port 5555) is disabled. Tap to enable instant Wireless ADB reconnection without Wi-Fi.</string>
-    <string name="diagnostics_warning_device_hardening_disabled">Device Hardening is disabled. Tap to protect Shizuku+ from background process kills.</string>
     <string name="diagnostics_tcp_mode_enabled_toast">TCP Mode (port 5555) enabled. It applies the next time Shizuku+ starts.</string>
     <string name="settings_reset_recommendations_title">Reset dismissed recommendations</string>
     <string name="settings_reset_recommendations_summary">Restore all dismissed adaptive tips and diagnostic warnings</string>

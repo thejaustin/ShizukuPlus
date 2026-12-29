@@ -219,7 +219,6 @@
     <string name="doctor_tips_title">Усунення неполадок та виправлення</string>
     <string name="doctor_action_rerun">Повторити</string>
     <string name="doctor_summary_healthy_title">Все системи здорові</string>
-    <string name="doctor_summary_healthy_subtitle">Усі діагностичні перевірки пройдені. Середовище служби оптимальне.</string>
     <string name="doctor_summary_issues_title">Виявлено %1$d проблему(и)</string>
     <string name="doctor_summary_issues_subtitle">Перегляньте рекомендовані виправлення нижче, щоб відновити повну надійність служби.</string>
     <string name="settings_about_category_updates">Оновлення</string>
@@ -347,7 +346,6 @@
     <string name="stability_tips_dialog_title">Утримувати Shizuku активною</string>
     <string name="stability_tips_dialog_message">Shizuku не працює. Виберіть рекомендовані параметри для ввімкнення для стабільності фону та автоматичного відновлення:</string>
     <string name="stability_tips_apply_selected">Увімкнути вибране</string>
-    <string name="stability_tips_all_enabled_message">Усі рекомендовані параметри збереження активності фону вже ввімкнені. Якщо Shizuku все ще деактивується, перевірте Service Doctor на предмет специфічних для OEM обмежень батареї або обмежень убивача фантомних процесів.</string>
     <string name="home_status_diagnostics_tips">Поради щодо збереження активності</string>
     <string name="diagnostics_warning_watchdog_disabled">Сторож відключена. Натисніть, щоб ввімкнути автоматичний перезапуск, коли служба Shizuku зупиниться.</string>
     <string name="diagnostics_warning_auto_reconnect_disabled">Автоматичне бездротове повторне підключення відключене. Натисніть, щоб автоматично повторно підключитися до Wi-Fi.</string>

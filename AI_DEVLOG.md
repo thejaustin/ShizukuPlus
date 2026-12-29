@@ -6,7 +6,24 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-29 01:30 (API and app pushed; small fixes committed, push approved)
+## Where we left off: 2026-12-29 02:00 (truth audit, committed, not pushed)
+
+**Done**
+- #762 pushed (`e77eb444f`): all checks pass except GitGuardian (test key, step below).
+- #747, #754, #756, #761, #705, #688 answered and closed. Review file with the unposted #755 draft: `~/.local/share/shizukuplus-dev/reports/issues-closed-2026-12-29.md`.
+- USB mode warning was false for File transfer: adbd outlived two lock cycles, and the "drop" was the app update at 01:19:33. `UsbModeGuard` now needs a drop at a lock or unlock AND an adbd no older than the drop; otherwise no notice and no Service Doctor row. MIDI on the S24 was the real case.
+- Truth audit of texts against code, phone and sources: 43 texts replaced with `_v2` keys (old keys and their translations deleted). Worst: Network Governor called itself a firewall (it only limits metered background data), faked iptables, "hides from banking apps", Wallet repair listing steps it hadn't done.
+- Service Doctor: S22 tips (shown on every Samsung) removed; phantom limit is read and reported as Termux-only; Auto Blocker tips only when it isn't off; settings that can't be read (Xiaomi, Oppo, TCL) are reminders, not counted issues; local network check from Android 17 only.
+- NPU: findings in memory `shizukuplus-npu-android17.md`.
+
+**Not done, in order**
+1. Done 02:45: 387 manager tests, lint, spotless pass; r3793 installed. Service Doctor on SM-S948U (File transfer set, adbd 5 h old) shows no USB row, also after a forced server kill; phantom limit and Auto Blocker read OK. Committed, NOT pushed (ask first). Not tested on the phone: "Fix" for the phantom limit (it was already lifted; putting the cap back could kill Termux), the Xiaomi/Oppo/TCL rows, a server-stopped Service Doctor.
+   `VendorBatteryRestrictionTest` failed once in 24 tests, then passed 4 reruns: a late database update from `clear()` hides a new log line. The tests now wait for the line.
+2. GitGuardian: step 1e of the entry below.
+3. User approved on 2026-12-29: #755 reply (posted, issue left open for the reporter), "Meaningful" icon colours (build it behind a switch in Settings → Experimental, off by default), and planning an NPU status page. Icon colours are started: `utils/IconMeaning.kt` (untracked) maps rows to meanings; no switch, no colouring code and no caller yet.
+4. Not audited: onboarding, home cards, the bundled help pages, wiki, app database descriptions, `strings_*.xml` other than the main file.
+
+## Earlier: 2026-12-29 01:30 (API and app pushed; small fixes committed, push approved)
 
 **Do next, in this order**
 1. **Approved by the user on 2026-12-29, not done yet (they cleared the chat first):**

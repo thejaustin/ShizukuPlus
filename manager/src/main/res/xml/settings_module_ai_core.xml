@@ -11,17 +11,17 @@
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="ai_core_plus_enabled"
             android:title="@string/settings_ai_bridge_title"
-            android:summary="@string/settings_ai_core_plus_summary"
+            android:summary="@string/settings_ai_core_plus_summary_v2"
             android:icon="@drawable/ic_integration_instructions_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_ai_core_plus_title"
-            app:infoDetail="@string/help_ai_core_plus_detail"
+            app:infoDetail="@string/help_ai_core_plus_detail_v2"
             app:badgeType="experimental" />
 
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="ai_core_master_enabled"
             android:title="@string/settings_ai_core_master"
-            android:summary="@string/settings_ai_core_master_summary"
+            android:summary="@string/settings_ai_core_master_summary_v2"
             android:icon="@drawable/ic_integration_instructions_24"
             android:defaultValue="false"
             android:dependency="ai_core_plus_enabled"
@@ -61,7 +61,7 @@
             android:icon="@drawable/ic_devices_24"
             android:defaultValue="false"
             app:infoTitle="@string/help_continuity_bridge_title"
-            app:infoDetail="@string/help_continuity_bridge_detail"
+            app:infoDetail="@string/help_continuity_bridge_detail_v2"
             app:badgeType="experimental" />
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>

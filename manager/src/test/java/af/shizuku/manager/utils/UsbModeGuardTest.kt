@@ -22,6 +22,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 
 /**
@@ -37,6 +39,10 @@ class UsbModeGuardTest {
     /** The phone's default USB function; null is "No data transfer". */
     private var phoneMode: String? = null
     private var shellAnswers = true
+
+    /** Seconds since adbd started, and since the phone was last locked; the defaults fit a drop right now. */
+    private var adbdAge = 2L
+    private var lockAge = 2L
 
     @Before
     fun setUp() {
@@ -60,6 +66,7 @@ class UsbModeGuardTest {
             when {
                 !shellAnswers -> null
                 cmd == "dumpsys usb" -> dump(phoneMode)
+                cmd == UsbModeGuard.READ_EVIDENCE -> evidence()
                 cmd.startsWith("svc usb setScreenUnlockedFunctions") -> {
                     phoneMode = null
                     ""
@@ -88,6 +95,13 @@ class UsbModeGuardTest {
               screen_locked=false
               connected=false
         """.trimIndent()
+
+    /** As `ps` and `dumpsys usagestats` print it on Android 16. */
+    private fun evidence(): String {
+        val age = "%02d:%02d:%02d".format(adbdAge / 3600, adbdAge / 60 % 60, adbdAge % 60)
+        val lock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(System.currentTimeMillis() - lockAge * 1000)
+        return "   $age adbd\n    time=\"$lock\" type=KEYGUARD_SHOWN package=android flags=0x0 \n"
+    }
 
     private fun serverStarted() {
         val latch = CountDownLatch(1)
@@ -133,6 +147,41 @@ class UsbModeGuardTest {
         assertNull(reported())
     }
 
+    private fun assertNotBlamed() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        serverStarted()
+        assertNull(reported())
+        val checks = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks
+        assertTrue(checks.none { it.id == UsbModeGuard.ID })
+    }
+
+    @Test
+    fun adbdThatSurvivedTheDropClearsTheMode() {
+        adbdAge = 4 * 3600 + 16 * 60 + 39
+        assertNotBlamed()
+    }
+
+    @Test
+    fun aDropAwayFromAnyLockIsNotBlamedOnTheMode() {
+        lockAge = 600
+        assertNotBlamed()
+    }
+
+    @Test
+    fun readsEveryAgeFormat() {
+        val now = 1_800_000_000_000L
+        val lock = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now - 120_000)
+
+        fun proves(age: String) =
+            UsbModeGuard.provesSwitch("$age adbd\ntime=\"$lock\" type=KEYGUARD_HIDDEN", listOf(now - 120_000), now)
+        assertTrue(proves("      02:00"))
+        assertFalse(proves("      02:30"))
+        assertFalse(proves("   01:02:00"))
+        assertFalse(proves(" 1-00:02:00"))
+        assertFalse(UsbModeGuard.provesSwitch("", listOf(now), now))
+    }
+
     @Test
     fun aChargingOnlyPhoneIsNeverBlamed() {
         DeactivationAdvisor.recordUnexpectedDrop()
@@ -163,7 +212,8 @@ class UsbModeGuardTest {
     @Test
     fun serviceDoctorListsItEvenWhileTheServiceIsDown() {
         phoneMode = "MTP"
-        UsbModeGuard.read()
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertEquals("MTP", UsbModeGuard.conflict())
         shellAnswers = false
 
         fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.single { it.id == UsbModeGuard.ID }

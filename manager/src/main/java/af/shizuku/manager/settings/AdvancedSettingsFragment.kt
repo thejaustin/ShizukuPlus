@@ -252,7 +252,7 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             setOnPreferenceClickListener {
                 MaterialAlertDialogBuilder(context)
                     .setTitle(R.string.package_identity_info_title)
-                    .setMessage(R.string.package_identity_info_detail)
+                    .setMessage(R.string.package_identity_info_detail_v2)
                     .setPositiveButton(android.R.string.ok, null)
                     .setNeutralButton(R.string.toast_copied_to_clipboard) { _, _ ->
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager

@@ -36,14 +36,17 @@ object DeactivationAdvisor {
     }
 
     /** Count of unexpected deactivations in the last 24 hours. */
-    fun getRecentDropCount(): Int {
-        val sp = ShizukuSettings.getPreferences() ?: return 0
+    fun getRecentDropCount(): Int = getRecentDrops().size
+
+    /** When they happened, oldest first. */
+    fun getRecentDrops(): List<Long> {
+        val sp = ShizukuSettings.getPreferences() ?: return emptyList()
         val now = System.currentTimeMillis()
         val raw = sp.getString(PREF_KEY_DEACTIVATION_TIMESTAMPS, "") ?: ""
         return raw
             .split(",")
             .mapNotNull { it.trim().toLongOrNull() }
-            .count { now - it < WINDOW_MS }
+            .filter { now - it < WINDOW_MS }
     }
 
     data class Tip(
@@ -114,7 +117,7 @@ object DeactivationAdvisor {
             Tip(
                 id = "device_hardening",
                 title = context.getString(R.string.settings_device_hardening),
-                summary = context.getString(R.string.tip_device_hardening_desc),
+                summary = context.getString(R.string.tip_device_hardening_desc_v2),
                 isEnabled = hardeningOn,
                 onEnable = { ShizukuSettings.setDeviceHardeningEnabled(true) },
             ),
@@ -168,7 +171,7 @@ object DeactivationAdvisor {
         if (disabledTips.isEmpty()) {
             if (isAutomaticPrompt) return
             builder
-                .setMessage(R.string.stability_tips_all_enabled_message)
+                .setMessage(R.string.stability_tips_all_enabled_message_v2)
                 .setPositiveButton(R.string.home_service_doctor_title) { _, _ ->
                     context.startActivity(Intent(context, ServiceDoctorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.setNegativeButton(android.R.string.ok, null)

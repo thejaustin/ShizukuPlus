@@ -158,10 +158,10 @@ object ServiceDoctor {
             )
             if (!adbOk && !EnvironmentUtils.isRooted()) tips.add("• " + context.getString(R.string.doctor_tip_adb))
 
-            // 2b. Local Network Permission (Android 16+ / 17+)
-            if (Build.VERSION.SDK_INT >= 36) {
+            // 2b. Local Network Permission: enforced from Android 17; on 16 it was only an opt-in test.
+            if (Build.VERSION.SDK_INT >= 37) {
                 val lnpGranted = LocalNetworkPermission.granted(context)
-                val lnpPermName = if (Build.VERSION.SDK_INT >= 37) "ACCESS_LOCAL_NETWORK" else "NEARBY_WIFI_DEVICES"
+                val lnpPermName = "ACCESS_LOCAL_NETWORK"
                 val canAutoGrantLnp = !lnpGranted && DeviceOptimizer.hasPrivilegedShell()
                 checks.add(
                     CheckItem(
@@ -174,10 +174,10 @@ object ServiceDoctor {
                             val perm = LocalNetworkPermission.required()
                             if (perm != null) DeviceOptimizer.grantSelf(ctx, perm) else false
                         },
-                        tip = if (!lnpGranted) "• " + context.getString(R.string.doctor_tip_local_network, lnpPermName) else null,
+                        tip = if (!lnpGranted) "• " + context.getString(R.string.doctor_tip_local_network_v2, lnpPermName) else null,
                     ),
                 )
-                if (!lnpGranted) tips.add("• " + context.getString(R.string.doctor_tip_local_network, lnpPermName))
+                if (!lnpGranted) tips.add("• " + context.getString(R.string.doctor_tip_local_network_v2, lnpPermName))
             }
 
             // 3. Root Access: information, never a problem. Most devices can't be rooted, and ADB
@@ -326,6 +326,8 @@ object ServiceDoctor {
                         title = context.getString(R.string.doctor_check_xiaomi_adb),
                         status = context.getString(R.string.doctor_status_xiaomi_adb_unknown),
                         ok = false,
+                        // Can't be read, so a reminder rather than a detected problem.
+                        optional = true,
                         canAutoFix = false,
                         tip = "• " + context.getString(R.string.doctor_tip_xiaomi),
                     ),
@@ -338,11 +340,13 @@ object ServiceDoctor {
                         title = context.getString(R.string.doctor_check_xiaomi_autostart),
                         status = context.getString(R.string.doctor_status_xiaomi_autostart_unknown),
                         ok = false,
+                        // Can't be read, so a reminder rather than a detected problem.
+                        optional = true,
                         canAutoFix = false,
-                        tip = "• " + context.getString(R.string.doctor_tip_xiaomi_battery),
+                        tip = "• " + context.getString(R.string.doctor_tip_xiaomi_battery_v2),
                     ),
                 )
-                tips.add("• " + context.getString(R.string.doctor_tip_xiaomi_battery))
+                tips.add("• " + context.getString(R.string.doctor_tip_xiaomi_battery_v2))
             }
 
             // 6b. Oppo/OnePlus Restricted ADB (ColorOS/OxygenOS)
@@ -353,11 +357,13 @@ object ServiceDoctor {
                         title = context.getString(R.string.doctor_check_oppo_permission),
                         status = context.getString(R.string.doctor_status_manual_check),
                         ok = false,
+                        // Can't be read, so a reminder rather than a detected problem.
+                        optional = true,
                         canAutoFix = false,
-                        tip = "• " + context.getString(R.string.doctor_tip_oppo_permission),
+                        tip = "• " + context.getString(R.string.doctor_tip_oppo_permission_v2),
                     ),
                 )
-                tips.add("• " + context.getString(R.string.doctor_tip_oppo_permission))
+                tips.add("• " + context.getString(R.string.doctor_tip_oppo_permission_v2))
 
                 checks.add(
                     CheckItem(
@@ -365,6 +371,8 @@ object ServiceDoctor {
                         title = context.getString(R.string.doctor_check_oppo_battery),
                         status = context.getString(R.string.doctor_status_oppo_battery_unknown),
                         ok = false,
+                        // Can't be read, so a reminder rather than a detected problem.
+                        optional = true,
                         canAutoFix = false,
                         tip = "• " + context.getString(R.string.doctor_tip_oppo_battery),
                     ),
@@ -380,6 +388,8 @@ object ServiceDoctor {
                         title = context.getString(R.string.doctor_check_tcl_autostart),
                         status = context.getString(R.string.doctor_status_tcl_autostart_unknown),
                         ok = false,
+                        // Can't be read, so a reminder rather than a detected problem.
+                        optional = true,
                         canAutoFix = false,
                         tip = "• " + context.getString(R.string.doctor_tip_tcl_background),
                     ),
@@ -427,10 +437,11 @@ object ServiceDoctor {
                 }
 
                 if (oneUi >= 6) {
-                    tips.add("• " + context.getString(R.string.doctor_tip_samsung_autoblocker))
-                    if (oneUi >= 8) tips.add("• " + context.getString(R.string.doctor_tip_oneui8_max_restrictions))
+                    if (autoBlocker != SamsungAutoBlocker.State.OFF) {
+                        tips.add("• " + context.getString(R.string.doctor_tip_samsung_autoblocker_v2))
+                        if (oneUi >= 8) tips.add("• " + context.getString(R.string.doctor_tip_oneui8_max_restrictions_v2))
+                    }
                     tips.add("• " + context.getString(R.string.doctor_tip_oneui_connectivity))
-                    tips.add("• " + context.getString(R.string.doctor_tip_s22_ultra))
                 }
             }
 
@@ -514,46 +525,36 @@ object ServiceDoctor {
                 if (isRestricted) tips.add("• " + context.getString(R.string.doctor_tip_background_restricted))
             }
 
-            // 10. Phantom Process Killer (Android 12+)
+            // 10. Phantom process limit (Android 12+): information, never a problem. It covers what
+            // apps start themselves (Termux); the server is adbd's child, so it is never counted.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val lifted = DeviceOptimizer.phantomLimitLifted()
+                val tip = "• " + context.getString(R.string.doctor_tip_phantom_process_v2)
                 checks.add(
                     CheckItem(
                         id = "phantom_process",
                         title = context.getString(R.string.doctor_check_phantom_process),
-                        status = context.getString(R.string.doctor_status_manual_check),
+                        status =
+                            context.getString(
+                                when (lifted) {
+                                    true -> R.string.doctor_status_ok
+                                    false -> R.string.doctor_status_phantom_limited
+                                    null -> R.string.doctor_status_manual_check
+                                },
+                            ),
                         ok = true,
-                        canAutoFix = ShizukuStateMachine.isRunning(),
-                        autoFix = {
-                            try {
-                                if (Shizuku.pingBinder()) {
-                                    val p = Shizuku.newProcess(arrayOf("device_config", "put", "activity_manager", "max_phantom_processes", "2147483647"), null, null)
-                                    p?.waitFor()
-                                    p?.destroy()
-                                    true
-                                } else {
-                                    false
-                                }
-                            } catch (e: Exception) {
-                                Timber.w(e, "Doctor auto-fix phantom process failed")
-                                false
-                            }
-                        },
+                        canAutoFix = lifted == false,
+                        autoFix = { DeviceOptimizer.liftPhantomLimit() },
+                        tip = if (lifted == false) tip else null,
                     ),
                 )
-                tips.add("• " + context.getString(R.string.doctor_tip_phantom_process))
+                if (lifted == false) tips.add(tip)
             }
 
             // 11. Samsung Auto Restart & Sleeping Apps
             if (EnvironmentUtils.isSamsung()) {
-                tips.add("• " + context.getString(R.string.doctor_tip_samsung_optimization))
+                tips.add("• " + context.getString(R.string.doctor_tip_samsung_optimization_v2))
                 tips.add("• " + context.getString(R.string.doctor_tip_samsung_sleeping))
-
-                val board = Build.HARDWARE.lowercase()
-                if (board.contains("exynos")) {
-                    tips.add("• " + context.getString(R.string.doctor_tip_s22_ultra_exynos))
-                } else if (board.contains("qcom") || board.contains("snapdragon")) {
-                    tips.add("• " + context.getString(R.string.doctor_tip_s22_ultra_snapdragon))
-                }
             }
 
             // 12. Default USB mode: switches at every lock and unlock, restarting adbd each time.

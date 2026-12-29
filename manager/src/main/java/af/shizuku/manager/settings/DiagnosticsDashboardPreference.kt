@@ -147,7 +147,7 @@ class DiagnosticsDashboardPreference
                 activeWarnings.add(
                     WarningItem(
                         id = "device_hardening_disabled",
-                        message = context.getString(R.string.diagnostics_warning_device_hardening_disabled),
+                        message = context.getString(R.string.diagnostics_warning_device_hardening_disabled_v2),
                     ),
                 )
             }

@@ -52,6 +52,19 @@ object DeviceOptimizer {
         return false
     }
 
+    /** Whether Android's cap on processes started by apps is off. Null when it can't be read. */
+    fun phantomLimitLifted(): Boolean? {
+        val lines =
+            runCommandOutput(
+                "settings get global settings_enable_monitor_phantom_procs; device_config get activity_manager max_phantom_processes",
+            )?.lines() ?: return null
+        return lines[0].trim() == "false" || lines.getOrNull(1)?.trim() == Int.MAX_VALUE.toString()
+    }
+
+    /** Lifts that cap for every app, and says whether it took. */
+    fun liftPhantomLimit(): Boolean =
+        runCommand("device_config put activity_manager max_phantom_processes ${Int.MAX_VALUE}") && phantomLimitLifted() == true
+
     /** True when a privileged shell (Shizuku or root) is available to run fixes. */
     fun hasPrivilegedShell(): Boolean = Shizuku.pingBinder() || EnvironmentUtils.isRooted()
 
