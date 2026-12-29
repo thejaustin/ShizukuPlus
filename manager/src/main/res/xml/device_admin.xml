@@ -11,4 +11,6 @@
         <disable-camera />
         <disable-keyguard-features />
     </uses-policies>
+    <!-- Lets the current Device Owner (Dhizuku, for example) hand the role to this app (#718). -->
+    <support-transfer-ownership />
 </device-admin>
