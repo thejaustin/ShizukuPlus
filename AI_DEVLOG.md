@@ -9,13 +9,16 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 ## Where we left off: 2026-12-29 10:00 (nav bar editor rebuilt)
 
 - #762 is merged, #759 and #723 are closed, landed branches deleted. The GitGuardian check was still red on #762: see whether incident 44452898 is marked as a test credential.
-- The nav bar editor from the design below is built, on `feat/nav-editor-bar` (from `next`, not pushed). Debug r3803 checked on the SM-S948U: drag to reorder and remove, swap with a full bar, Undo, Reset, 2-tab limit, hold menu, all four styles (icons centred in each), 1.3x density, landscape (last row needs a tiny scroll), light and dark. Back during a swap cancels only the swap.
+- The nav bar editor from the design below is built, on `feat/nav-editor-bar` (from `next`). Debug r3803 checked on the SM-S948U: drag to reorder and remove, swap with a full bar, Undo, Reset, 2-tab limit, hold menu, all four styles (icons centred in each), 1.3x density, landscape (last row needs a tiny scroll), light and dark. Back during a swap cancels only the swap.
 - Keyboard: Alt+arrow moves, Delete removes. Alt+arrow is consumed at the ends too, or the focus left the tab. 392 manager tests: 0 failed, 1 skipped.
-- Not tested: TalkBack reading the custom actions out loud, right-to-left layout.
 - Don't wrap `gw.sh` in `devctl run`: both take `~/.cache/devctl/build.lock`, so the build never starts.
 - `.coderabbit.yaml` is untracked and not part of this work.
 - Lint and spotless are clean.
-- **Next:** push and PR for `feat/nav-editor-bar` (ask first), then the NPU status page plan and the texts in step 4 below.
+- 16:10: r3803 lacked the last edit to `NavCustomizerSheet.kt`, so the committed code was installed as r3804 and re-checked in Compact, dark, English and Hebrew (right-to-left): drag both ways, drag out, swap on a full bar, Undo. All pass; 392 tests rerun: 0 failed, 1 skipped. Not re-checked on r3804: the other bar styles, landscape, light, large text. Still untested: TalkBack out loud.
+- For `vscreen` chains: a step whose `until` times out stops the chain, so a later drag never runs. That looked like a drag bug and wasn't.
+- Older bug, not fixed: after the app's language is set back to the system one, the running app keeps the old language until its process restarts (`LocaleDelegate.defaultLocale` is set once in `ShizukuApplication`).
+- USB mode: File transfer does stop the service on the SM-S948U (drops 15:42:34 and 15:43:18 match an unlock and a lock; adbd restarted at 15:43:18), but Watchdog has it back about 4 s later. The 02:00 "false for File transfer" below holds only for that day's cycles.
+- **Next, the user's idea 2026-12-29:** make the USB notice quieter, on its own branch. On Home once, with "Don't show again"; Service Doctor keeps the row, worded as handled when Watchdog is on; with Watchdog off, suggest it in the notice and when its switch is turned off. Then the NPU status page plan and the texts in step 4 below.
 
 ## Earlier: 2026-12-29 07:20 (centred nav icons, #762 going out)
 
