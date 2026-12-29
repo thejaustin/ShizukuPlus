@@ -50,6 +50,11 @@ jobs:
         continue-on-error: true
         run: bash scripts/dev/regression-watch.sh origin/${{ github.base_ref }} >> "$GITHUB_STEP_SUMMARY"
 
+      # Informational: fixes and settings this PR's changelog entries leave out.
+      - name: Changelog coverage
+        continue-on-error: true
+        run: python3 -I scripts/notes/check_coverage.py origin/${{ github.base_ref }} >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check translations
         run: |
           python3 scripts/i18n/check_translations.py

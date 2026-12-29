@@ -782,6 +782,7 @@ jobs:
             # Lead with what changed for users: the CHANGELOG entries this release added. The
             # commit list stays for the curious, folded away, or in front when there are no entries.
             WHATS_NEW=$(python3 -I scripts/ci/whats_new.py "$PREV_TAG" HEAD 2>/dev/null || true)
+            python3 -I scripts/notes/check_coverage.py "$PREV_TAG" HEAD >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
             if [ -n "$WHATS_NEW" ]; then
               echo "## What's new"
               echo

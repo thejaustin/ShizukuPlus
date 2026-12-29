@@ -14,6 +14,16 @@ How Shizuku+ talks in `CHANGELOG.md`, release notes and What's New.
 - **Keep warnings.** If it's off by default, experimental, or drops connections, say so.
 - **Give credit.** Issue links and `thanks @name` always stay. The app hides them, GitHub shows them.
 
+## When a setting leaves Experimental
+Tell people. Add an entry under Features that names the setting exactly as the app does and says where
+it is now: `- **Compact Home is out of Experimental** — Find it in Settings → Personalization.`
+If it's also on by default now, say so, and how to turn it off.
+
+## Nothing left out
+`python3 scripts/notes/check_coverage.py <last release tag>` lists fixes and settings with no entry. CI
+shows the same list in the run summary. Go through it before a release. For a change users won't
+notice, put `Changelog: none` in the commit message.
+
 ## Skip
 - Slang that'll age badly (no "slaps", "no cap", "vibes"), emoji in entries, more than one exclamation mark per release.
 - Class names, API names and commit talk ("refactor", "harden", "implement"), unless the entry is for app developers.
