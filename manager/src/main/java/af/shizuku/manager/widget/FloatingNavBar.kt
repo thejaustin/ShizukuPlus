@@ -358,7 +358,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         updateBadges(activity, nav)
         restoreA11yFocus(nav)
         if (isNew && from == 0 && ShizukuSettings.isExpressiveAnimationsEnabled()) playEntrance(root)
-        if (isNew) watchScrolling(content, root)
+        if (isNew) {
+            watchScrolling(content, root)
+            // Label fitting, text size and bar style all move the icon row after icons were placed.
+            nav.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> replaceIcons(nav) }
+        }
 
         layoutBar(activity, root)
         updateEditModeVisuals(activity, root)
@@ -580,7 +584,10 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         pill.moveTo(cx - w / 2f, cx + w / 2f, cy - h / 2f, cy + h / 2f, animate)
     }
 
-    /** In "selected" label mode, fades the other tabs' labels out; the label row keeps its place. */
+    /**
+     * In "selected" label mode, fades the other tabs' labels out and centres their icons in the
+     * bar (M3). Only drawn positions move: the layout, and so the bar and the label row, stays put.
+     */
     private fun applyLabels(
         nav: BottomNavigationView,
         selectedId: Int,
@@ -591,7 +598,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         for (i in 0 until nav.menu.size()) {
             val id = nav.menu.getItem(i).itemId
             val item = nav.findViewById<View>(id) ?: continue
-            val target = if (!onlySelected || id == selectedId) 1f else 0f
+            val showLabel = !onlySelected || id == selectedId
+            val target = if (showLabel) 1f else 0f
+            placeIcon(nav, item, centered = !showLabel, duration = fade)
             for (labelId in intArrayOf(
                 com.google.android.material.R.id.navigation_bar_item_small_label_view,
                 com.google.android.material.R.id.navigation_bar_item_large_label_view,
@@ -608,6 +617,54 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                         .start()
                 }
             }
+        }
+    }
+
+    /** Slides a tab's icon to the middle of its slot, or back to its laid-out place above the label. */
+    private fun placeIcon(
+        nav: BottomNavigationView,
+        item: View,
+        centered: Boolean,
+        duration: Long,
+    ) {
+        val icon = item.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: return
+        var dx = 0f
+        var dy = 0f
+        if (centered && icon.width > 0) {
+            // Layout bounds, so an icon that is already moved is not counted twice.
+            val iconBox = android.graphics.Rect(0, 0, icon.width, icon.height)
+            nav.offsetDescendantRectToMyCoords(icon, iconBox)
+            val slot = android.graphics.Rect(0, 0, item.width, item.height)
+            nav.offsetDescendantRectToMyCoords(item, slot)
+            dx = slot.exactCenterX() - iconBox.exactCenterX()
+            dy = nav.height / 2f - iconBox.exactCenterY()
+        }
+        if (icon.translationX == dx && icon.translationY == dy) return
+        icon.animate().cancel()
+        icon.setTag(R.id.tag_nav_icon_slide_end, android.os.SystemClock.uptimeMillis() + duration)
+        if (duration == 0L) {
+            icon.translationX = dx
+            icon.translationY = dy
+        } else {
+            icon
+                .animate()
+                .translationX(dx)
+                .translationY(dy)
+                .setDuration(duration)
+                .start()
+        }
+    }
+
+    /** Recomputes icon places after a layout pass, letting a slide that is under way finish as one. */
+    private fun replaceIcons(nav: BottomNavigationView) {
+        val onlySelected = ShizukuSettings.getFloatingNavLabelMode() == "selected"
+        val now = android.os.SystemClock.uptimeMillis()
+        for (i in 0 until nav.menu.size()) {
+            val id = nav.menu.getItem(i).itemId
+            val item = nav.findViewById<View>(id) ?: continue
+            val icon = item.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: continue
+            val slideEnd = icon.getTag(R.id.tag_nav_icon_slide_end) as? Long ?: 0L
+            placeIcon(nav, item, onlySelected && id != nav.selectedItemId, (slideEnd - now).coerceAtLeast(0L))
         }
     }
 

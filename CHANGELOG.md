@@ -206,6 +206,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Tidy Downloads** — No more extra backup copies left in your Downloads folder. ([#651](https://github.com/thejaustin/ShizukuPlus/issues/651))
 
 ### 🎨 Look & Feel
+- **Centred nav bar icons** — With labels set to "Selected only", the other tabs' icons now sit in the middle of the bar.
 - **Cleaner filter chips** — The dark band cutting through chips at the edges is gone.
 - **Colored icons stay colored** — in Modules & Plugins and Crash Reporting, icons no longer turn plain white after the page refreshes.
 - **Tinted setting names (experimental)** — Give setting names a light touch of your accent color. Off by default. <!--try: tinted_setting_titles-->

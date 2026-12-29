@@ -6,6 +6,13 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
+## Where we left off: 2026-12-29 07:20 (centred nav icons, #762 going out)
+
+- "Selected only" labels: unselected icons are now centred in the bar (`FloatingNavBar.placeIcon`, translation only, so bar height, label row and pill stay put). The raised row was our own #700 side effect; nobody asked for it, so there's no option for it.
+- r3800 on the SM-S948U: icons centred on Home and Settings, badge moves along. Empty and null `newProcess` commands from a real client get IllegalArgumentException and the server PID stays the same (`921f9d930`). 393 manager tests pass. Not tested: a reboot with a leftover port.
+- User approved 2026-12-29: push, mark the GitGuardian test key, merge #762 (merge commit), close #759 and #723, post the drafted PR comments, delete fully landed branches. #724, #722 and `feat/settings-scroll-memory` stay.
+- Next: NPU status page plan, then the texts in step 4 below.
+
 ## Where we left off: 2026-12-29 02:00 (truth audit, committed, not pushed)
 
 **Done**
