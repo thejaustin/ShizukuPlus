@@ -20,7 +20,10 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 1. Done 02:45: 387 manager tests, lint, spotless pass; r3793 installed. Service Doctor on SM-S948U (File transfer set, adbd 5 h old) shows no USB row, also after a forced server kill; phantom limit and Auto Blocker read OK. Committed, NOT pushed (ask first). Not tested on the phone: "Fix" for the phantom limit (it was already lifted; putting the cap back could kill Termux), the Xiaomi/Oppo/TCL rows, a server-stopped Service Doctor.
    `VendorBatteryRestrictionTest` failed once in 24 tests, then passed 4 reruns: a late database update from `clear()` hides a new log line. The tests now wait for the line.
 2. GitGuardian: step 1e of the entry below.
-3. User approved on 2026-12-29: #755 reply (posted, issue left open for the reporter), "Meaningful" icon colours (build it behind a switch in Settings → Experimental, off by default), and planning an NPU status page. Icon colours are started: `utils/IconMeaning.kt` (untracked) maps rows to meanings; no switch, no colouring code and no caller yet.
+3. "Icon colours by meaning" done 2026-12-29 06:00: switch in Settings → Experimental → Look & motion (`icon_color_meaning`, off by default), overrides the Two-tone colour mode while on (`IconStyleHelper.currentColorMode()`), map in `utils/IconMeaning.kt`. New settings sections must be added there; `IconMeaningTest` fails otherwise. NOT pushed.
+   Also fixed: two-tone glyphs on Home cards were plain white in every colour mode (nearly invisible in the light theme), because ImageView pushed its cleared tint onto the new icon. The tick in "Switches match icon colour" is readable now.
+   Checked on the SM-S948U: Settings, Appearance and Home in dark, Appearance and Home in light, on/off twice, landscape opens, no crashes. Not checked: Standard and Outlined styles on the phone (unit test only), custom layouts from Rearrange Settings.
+   Next: plan the NPU status page (approved; findings in memory `shizukuplus-npu-android17.md`). #755 reply is posted.
 4. Not audited: onboarding, home cards, the bundled help pages, wiki, app database descriptions, `strings_*.xml` other than the main file.
 
 ## Earlier: 2026-12-29 01:30 (API and app pushed; small fixes committed, push approved)

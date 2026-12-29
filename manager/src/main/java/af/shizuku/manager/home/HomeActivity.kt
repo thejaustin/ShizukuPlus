@@ -124,6 +124,7 @@ open class HomeActivity :
             when (key) {
                 ShizukuSettings.Keys.KEY_ICON_STYLE,
                 ShizukuSettings.Keys.KEY_ICON_COLOR_MODE,
+                ShizukuSettings.Keys.KEY_ICON_COLOR_MEANING,
                 ShizukuSettings.Keys.KEY_SHAPE_STYLE,
                 ShizukuSettings.Keys.KEY_ROUNDED_EDGES,
                 ShizukuSettings.Keys.KEY_EXPRESSIVE_SHAPES,

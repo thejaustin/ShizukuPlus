@@ -9,6 +9,7 @@ import af.shizuku.manager.receiver.NotifCancelReceiver
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.HapticUtils
+import af.shizuku.manager.utils.IconMeaning
 import af.shizuku.manager.utils.IconStyleHelper
 import af.shizuku.manager.utils.ProfileCopies
 import af.shizuku.manager.utils.SettingsHelper
@@ -102,6 +103,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     /** Layout edits, icon styling and locks: everything a page's rows need after they were made. */
     private fun finishScreen() {
         preferenceScreen?.let {
+            IconMeaning.learn(it)
             // Layout edits go in before icons are captured, so a re-icon is styled like any other.
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
                 // A bad saved or imported layout must never keep the page from opening.
@@ -124,6 +126,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             }
             ExperimentalIcons.applyToTree(it)
             captureOriginalIcons(it)
+            IconMeaning.learn(it) // Rows the layout brought in from other pages.
             IconStyleHelper.applyToTree(requireContext(), it)
             fixDeprecatedListPreferenceSummaries(it)
             if (ShizukuSettings.isSettingDisablingOptional()) {
@@ -281,6 +284,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
         val style = IconStyleHelper.current()
         val colorMode = IconStyleHelper.currentColorMode()
+        IconMeaning.learn(screen)
         reapplyIconStyles(ctx, screen, style, colorMode)
 
         if (firstPos != RecyclerView.NO_POSITION && layoutManager != null) {

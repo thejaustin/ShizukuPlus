@@ -182,6 +182,7 @@ object ExperimentalIcons {
             "home_compact_cards" to R.drawable.ic_view_compact_24,
             "home_drag_style" to R.drawable.ic_drag_handle_ms,
             "home_quick_move" to R.drawable.ic_open_with_24,
+            "icon_color_meaning" to R.drawable.ic_palette_24_ms,
             "icon_color_mode" to R.drawable.ic_invert_colors_24_ms,
             "icon_morph_mode" to R.drawable.ic_animation_24_ms,
             "icon_morph_off_shape" to R.drawable.ic_circle_24,

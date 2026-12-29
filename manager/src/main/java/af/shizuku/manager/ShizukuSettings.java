@@ -277,6 +277,8 @@ public class ShizukuSettings {
         public static final String KEY_GRAYSCALE_OFF_ICONS = "grayscale_off_icons";
         /** Experimental: switches take the colour of the row icon's container. */
         public static final String KEY_SWITCH_MATCH_ICON_COLOR = "switch_match_icon_color";
+        /** Experimental: icon colours say what a row is about, instead of the picked colour mode. */
+        public static final String KEY_ICON_COLOR_MEANING = "icon_color_meaning";
         public static final String KEY_EXPERIMENTAL_ICON_SET = "experimental_icon_set";
         public static final String KEY_SETTINGS_LAYOUT_EDITOR = "settings_layout_editor";
         public static final String KEY_FLOATING_NAV_LABEL_MODE = "floating_nav_label_mode";
@@ -2883,6 +2885,11 @@ public class ShizukuSettings {
     public static boolean isSettingsLayoutEditorEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_SETTINGS_LAYOUT_EDITOR, false);
+    }
+
+    public static boolean isIconColorMeaningEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_ICON_COLOR_MEANING, false);
     }
 
     public static boolean isSwitchMatchIconColorEnabled() {

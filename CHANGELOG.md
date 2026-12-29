@@ -19,6 +19,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Straight answers** — Descriptions and Service Doctor tips now say what really happens. DNS Governor isn't a firewall, faked firewall rules block nothing, and hidden apps are still visible to banking apps. Tips that didn't apply to your phone are gone.
 - **Wireless debugging auto-off** — Its own switch now, separate from USB. It waits until Shizuku+ is up, so a failed start never locks you out. ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761))
 - **Free-form, per app** — Let a single app resize or open in a window. The app sheet also shows which Plus features it could use. ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635))
+- **Icon colours by meaning (experimental)** — Icons in Settings and on Home get a colour for what they're about, like green for status and blue for running the service. Off by default. <!--try: icon_color_meaning-->
 - **Rearrange Settings (experimental)** — Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
 - **Hide settings rows (experimental)** — Never touch a setting? Hide it while editing the layout, and bring it back whenever.
 - **Stop button up top (experimental)** — Put an X in Home's top corner to stop the service. Moving a card now gives you an Undo too.
@@ -98,6 +99,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Home icon colours** — Two-tone icons on Home cards use their proper colour again instead of plain white, and the tick in colour-matched switches is easy to see.
 - **rish tells the truth** — A command that fails in rish now reports its real exit code instead of always 0, so scripts can react to it. Export rish again to get this.
 - **Closed terminals clean up** — Closing the terminal ends the rish command it was running. Use `nohup` for one that should keep going.
 - **Background commands no longer block a restart** — A command left running from rish could keep Shizuku+ from starting again.

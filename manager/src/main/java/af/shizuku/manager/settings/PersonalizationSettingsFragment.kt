@@ -208,6 +208,10 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         // Only meaningful for the Two-Tone icon style — updated dynamically below so the
         // color-mode row appears/disappears without requiring a fragment recreate.
         setChildAvailable(iconColorModePreference, iconStylePreference.value == "twotone")
+        if (ShizukuSettings.isIconColorMeaningEnabled()) {
+            iconColorModePreference.isEnabled = false
+            iconColorModePreference.setSummary(R.string.settings_icon_color_mode_summary_meaning)
+        }
         setChildAvailable(shapeStylePreference, expressiveShapesPreference.isChecked)
 
         // M3E morph shapes: only meaningful with expressive shapes on. The toggle morph works with

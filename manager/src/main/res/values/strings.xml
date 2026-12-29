@@ -500,6 +500,9 @@
     <string name="settings_experimental_color_schemes_summary">Custom accents colour every part of the app, and High contrast and Android\'s contrast setting switch to matching high-contrast schemes</string>
     <string name="settings_experimental_category_color">Look &amp; motion</string>
     <string name="settings_experimental_screen_transitions_title">Material screen transitions</string>
+    <string name="settings_icon_color_meaning_title">Icon colours by meaning</string>
+    <string name="settings_icon_color_meaning_summary">Icons in Settings and on Home are coloured by what they\'re about: green for status, blue for running the service, yellow for access, pink for looks, purple for add-ons, orange for tools and grey for info. Needs the Two-Tone icon style.</string>
+    <string name="settings_icon_color_mode_summary_meaning">Set by \"Icon colours by meaning\" in Experimental features. Turn that off to choose here.</string>
     <string name="settings_switch_match_icon_color_title">Switches match icon colour</string>
     <string name="settings_experimental_icon_set_title">New icon set</string>
     <string name="settings_experimental_icon_set_summary">Rounded Material Symbols icons on settings rows and the navigation bar, with a filled icon for the selected tab</string>
