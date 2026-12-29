@@ -961,6 +961,9 @@
     <string name="doctor_check_port_discovery">Finding the Wireless debugging port</string>
     <string name="doctor_status_port_discovery_failed">Timed out %1$d times in a row</string>
     <string name="doctor_tip_port_discovery">Port discovery keeps timing out on this network. The fix turns on TCP mode (port 5555), so Shizuku+ can start without searching for the port.</string>
+    <string name="doctor_check_auto_restart">Automatic restart</string>
+    <string name="doctor_status_auto_restart_off">Off. Shizuku+ stopped in the last day and nothing will bring it back next time</string>
+    <string name="doctor_action_turn_on">Turn on</string>
     <string name="doctor_check_usb_mode">Default USB mode</string>
     <string name="doctor_status_usb_mode">Set to %1$s. Can stop Shizuku+ when the screen locks</string>
     <string name="doctor_status_usb_mode_restarts">Set to %1$s. Can stop Shizuku+ when the screen locks, and the Watchdog restarts it</string>
@@ -1208,13 +1211,15 @@
     <string name="settings_helper_notifications_off">Off</string>
     <string name="settings_helper_notifications_stopped">When Shizuku+ stops or needs you</string>
     <string name="settings_helper_notifications_all">For every problem</string>
+    <string name="issue_usb_mode_title_restarts">Shizuku+ may restart when you lock your phone</string>
     <string name="issue_usb_mode_title_v2">Your USB mode stops Shizuku+</string>
-    <string name="issue_usb_mode_text_restarts">With USB set to %1$s, locking or unlocking the phone can stop Shizuku+. The Watchdog starts it again, so you can leave this as it is. Tap for the fix.</string>
+    <string name="issue_usb_mode_text_restarts">That comes from setting USB to %1$s. It starts again by itself, so there\'s nothing you need to do.</string>
     <string name="issue_usb_mode_text_stays_off">With USB set to %1$s, locking or unlocking the phone can stop Shizuku+. Let the Watchdog restart it (Settings → Behavior), or tap to change the USB mode.</string>
     <string name="issue_dont_show_again">Don\'t show again</string>
     <string name="watchdog_off_usb_mode">Your USB mode can stop Shizuku+, and nothing will restart it now</string>
     <string name="issue_stopped_title">Shizuku+ stopped</string>
     <string name="issue_stopped_text">It stopped unexpectedly and hasn\'t come back. Tap Retry to start it again.</string>
+    <string name="issue_stopped_text_no_restart">It stopped unexpectedly and hasn\'t come back. Tap Retry to start it again. Service Doctor can turn on automatic restart.</string>
     <string name="issue_start_failed_title">Shizuku+ couldn\'t start</string>
     <string name="issue_turn_on_tcp_mode">Turn on TCP Mode</string>
     <string name="issue_open_doctor">Open Service Doctor</string>

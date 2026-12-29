@@ -228,6 +228,36 @@ class UsbModeGuardTest {
     }
 
     @Test
+    fun onlyADropAtAUsbSwitchIsExcused() {
+        val at = 1_000_000L
+        assertTrue("Android announced the switch", UsbModeGuard.explainsDrop(at, usbSwitchAt = at - 200, screenChangeAt = 0))
+        assertTrue("the broadcast can come after the drop", UsbModeGuard.explainsDrop(at, at + 500, 0))
+        assertFalse("a real crash later on", UsbModeGuard.explainsDrop(at + 60_000, at, at))
+
+        assertFalse("a lock alone proves nothing", UsbModeGuard.explainsDrop(at, 0, at))
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertEquals("MTP", UsbModeGuard.conflict())
+        assertTrue("unless this mode is known to do it", UsbModeGuard.explainsDrop(at, 0, at))
+
+        ShizukuSettings.setLastLaunchMode(ShizukuSettings.LaunchMethod.ROOT)
+        assertFalse(UsbModeGuard.explainsDrop(at, at, at))
+    }
+
+    @Test
+    fun serviceDoctorOffersAutomaticRestartOnlyAfterADropWithItOff() {
+        fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.find { it.id == "auto_restart" }
+        assertNull("never dropped", row())
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertFalse("must never turn it on by itself", row()!!.autoHeal)
+        assertNotNull(KnowledgebaseRegistry.guideForCheck("auto_restart"))
+
+        assertTrue(runBlocking { row()!!.autoFix!!(app) })
+        assertTrue(ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled())
+        assertNull(row())
+    }
+
+    @Test
     fun dontShowAgainKeepsTheMode() {
         phoneMode = "MTP"
         DeactivationAdvisor.recordUnexpectedDrop()

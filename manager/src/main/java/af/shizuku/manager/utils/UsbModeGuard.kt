@@ -91,6 +91,20 @@ object UsbModeGuard {
         return mode.takeIf { ShizukuSettings.getPreferences()?.getString(KEY_PROVEN_MODE, null) == it }
     }
 
+    /**
+     * Whether a drop at [dropAt] is only USB changing mode, which restarts adbd: Android announced a
+     * switch at [usbSwitchAt] (a cable, a car, a lock), or the phone was locked or unlocked at
+     * [screenChangeAt] and its USB mode is known to do this. Not a crash to report.
+     */
+    fun explainsDrop(
+        dropAt: Long,
+        usbSwitchAt: Long,
+        screenChangeAt: Long,
+    ): Boolean {
+        if (ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ROOT) return false
+        return abs(dropAt - usbSwitchAt) <= MATCH_MS || (abs(dropAt - screenChangeAt) <= MATCH_MS && knownConflict() != null)
+    }
+
     /** Whether the Watchdog is set to start the service again after a drop. */
     fun comesBackByItself(): Boolean = ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled()
 
@@ -151,7 +165,7 @@ object UsbModeGuard {
             ShizukuIssues.Issue(
                 ShizukuIssues.KEY_USB_MODE,
                 ShizukuIssues.Severity.PROBLEM,
-                context.getString(R.string.issue_usb_mode_title_v2),
+                context.getString(if (comesBackByItself()) R.string.issue_usb_mode_title_restarts else R.string.issue_usb_mode_title_v2),
                 context.getString(
                     if (comesBackByItself()) R.string.issue_usb_mode_text_restarts else R.string.issue_usb_mode_text_stays_off,
                     label(context, mode),

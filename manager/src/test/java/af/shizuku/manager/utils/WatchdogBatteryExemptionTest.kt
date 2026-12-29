@@ -230,10 +230,12 @@ class WatchdogBatteryExemptionTest {
         setDeviceHardening(false)
         appStarts(upgraded = false)
         shadowOf(notificationManager()).setNotificationsEnabled(false)
-        val before = gapLines()
+        // Counted from zero, not from now: setUp's clear() reaches the database late, so a line from
+        // the test before may still be there. Suspected cause of two timeouts in full runs.
+        val seen = gapLines()
 
         serverStarted()
-        waitUntil({ "the gap to be recorded in the activity log" }) { gapLines() == before + 1 }
+        waitUntil({ "the gap to be recorded in the activity log (at first $seen, now ${gapLines()})" }) { gapLines() == 1 }
         assertNull("no notification while disabled", getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID))
         assertTrue("pending flag still set", ShizukuSettings.isWatchdogExemptionPending())
 
@@ -247,10 +249,10 @@ class WatchdogBatteryExemptionTest {
         serverKilled()
         serverStarted()
         waitUntil({ "the notification to be posted" }) {
-            getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID) != null && gapLines() >= before + 2
+            getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID) != null && gapLines() >= 2
         }
 
-        assertEquals("the gap is logged once while blocked and once when posted", before + 2, gapLines())
+        assertEquals("the gap is logged once while blocked and once when posted", 2, gapLines())
         assertNotNull("notification posted", getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID))
         assertFalse("pending flag cleared", ShizukuSettings.isWatchdogExemptionPending())
     }

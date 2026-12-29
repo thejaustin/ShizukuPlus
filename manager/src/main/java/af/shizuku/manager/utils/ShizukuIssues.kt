@@ -243,7 +243,7 @@ object ShizukuIssues {
             KEY_STOPPED,
             Severity.URGENT,
             context.getString(R.string.issue_stopped_title),
-            context.getString(R.string.issue_stopped_text),
+            context.getString(if (UsbModeGuard.comesBackByItself()) R.string.issue_stopped_text else R.string.issue_stopped_text_no_restart),
             actions,
             contentIntent,
             helpCheckId = "shizuku_server",

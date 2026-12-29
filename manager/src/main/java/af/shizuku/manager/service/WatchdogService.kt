@@ -10,6 +10,7 @@ import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.StockShizukuCompat
+import af.shizuku.manager.utils.UsbModeGuard
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,6 +35,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 class WatchdogService : Service() {
     private var lastRestartMs = 0L
     private var consecutiveCrashes = 0
+
+    /** The last lock or unlock: some USB modes stop the server at each one. */
+    private var lastScreenChangeMs = 0L
+
+    /** The last time Android announced a change of USB mode or connection. */
+    private var lastUsbSwitchMs = 0L
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var job: Job? = null
     private var pendingRecoveryJob: Job? = null
@@ -62,6 +69,9 @@ class WatchdogService : Service() {
                 intent: Intent?,
             ) {
                 when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF, Intent.ACTION_USER_PRESENT -> lastScreenChangeMs = System.currentTimeMillis()
+                    // Sticky: the copy delivered on registering is the state, not a switch.
+                    ACTION_USB_STATE -> if (!isInitialStickyBroadcast) lastUsbSwitchMs = System.currentTimeMillis()
                     Intent.ACTION_POWER_DISCONNECTED -> {
                         Timber.tag(TAG).i("Power disconnected (USB unplugged)")
                         acquireTemporaryWakeLock(5_000L)
@@ -163,6 +173,9 @@ class WatchdogService : Service() {
         val powerFilter =
             android.content.IntentFilter().apply {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(ACTION_USB_STATE)
                 addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -224,14 +237,17 @@ class WatchdogService : Service() {
                             val wasFirstRestart = (consecutiveCrashes == 0)
                             consecutiveCrashes++
                             lastRestartMs = now
-                            if (!wasFirstRestart) {
-                                reportCrash(stopped = false)
-                            }
+                            val crashes = consecutiveCrashes
                             // Repeated crashes with no OS exemption usually mean an OEM battery manager
                             // is killing it: send the user to the Service Doctor once (#476).
-                            if (consecutiveCrashes >= 2) {
-                                af.shizuku.manager.utils.BackgroundNudge
-                                    .maybePost(applicationContext)
+                            if (!wasFirstRestart) {
+                                unlessUsbMode(now) {
+                                    reportCrash(stopped = false)
+                                    if (crashes >= 2) {
+                                        af.shizuku.manager.utils.BackgroundNudge
+                                            .maybePost(applicationContext)
+                                    }
+                                }
                             }
                             ActivityLogManager.log("Shizuku", applicationContext.packageName, "Watchdog: restarting after crash #$consecutiveCrashes")
                             verifyRestart(consecutiveCrashes)
@@ -259,7 +275,7 @@ class WatchdogService : Service() {
                             // Held back, not given up: try again once the cooldown has passed, and
                             // say it's stopped meanwhile. Nothing used to follow, so a server that
                             // died again inside the window stayed down without a word.
-                            reportCrash(stopped = true)
+                            unlessUsbMode(now) { reportCrash(stopped = true) }
                             cooldownRetryJob?.cancel()
                             cooldownRetryJob =
                                 scope.launch {
@@ -392,6 +408,25 @@ class WatchdogService : Service() {
     }
 
     /**
+     * Runs [report], unless the drop at [dropAt] was only USB switching mode: the
+     * restart already under way fixes that. A server that then stays down is still reported by
+     * [verifyRestart]. The broadcasts can come just after the drop, so wait for them.
+     */
+    private fun unlessUsbMode(
+        dropAt: Long,
+        report: () -> Unit,
+    ) {
+        scope.launch {
+            delay(SCREEN_CHANGE_WAIT_MS)
+            if (UsbModeGuard.explainsDrop(dropAt, lastUsbSwitchMs, lastScreenChangeMs)) {
+                Timber.tag(TAG).d("Watchdog: a USB mode switch stopped the server; no crash report")
+            } else {
+                report()
+            }
+        }
+    }
+
+    /**
      * The server crashed again ([stopped] false: the watchdog is restarting it) or did not come
      * back after a restart. Either shows in this notification; one that stayed down also alerts if
      * the user's "Helper notifications" setting allows it.
@@ -464,6 +499,10 @@ class WatchdogService : Service() {
         /** How long a first restart waits for RUNNING before the crash heads-up is posted: a successful restart took ~11 s on an API 34 emulator, a loaded device's first start 32 s. A restart slower than this, or one that raises a fresh authorisation dialog answered later, still gets the heads-up — by design for now. */
         const val RECOVERY_WAIT_MS = 60_000L
         private const val RESTART_GRACE_MS = 1_500L
+
+        /** UsbManager.ACTION_USB_STATE, hidden in the SDK. */
+        private const val ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE"
+        private const val SCREEN_CHANGE_WAIT_MS = 1_000L
 
         /** How long the server must remain RUNNING before consecutive crash count resets. */
         const val STABILITY_WINDOW_MS = 60_000L
