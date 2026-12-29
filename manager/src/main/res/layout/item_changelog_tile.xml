@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A change category: its icon and number of changes, plus its name when there is room. -->
+<!-- A change category: its icon and number of changes, with its name under them. -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,7 +11,8 @@
     android:clickable="true"
     android:focusable="true"
     android:minHeight="48dp"
-    android:paddingHorizontal="3dp">
+    android:paddingHorizontal="3dp"
+    android:paddingBottom="6dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/icon_chip"
@@ -27,33 +28,40 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:minHeight="36dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="6dp">
 
-            <ImageView
-                android:id="@+id/icon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/count"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                tools:text="12" />
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    tools:text="12" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textAppearance="?attr/textAppearanceLabelSmall"
                 tools:text="Features" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

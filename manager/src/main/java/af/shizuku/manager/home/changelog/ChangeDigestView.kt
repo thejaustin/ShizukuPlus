@@ -53,10 +53,11 @@ class ChangeDigestView
             state: State,
             onColoredCard: Boolean,
             onLink: (String) -> Unit,
+            onTry: ((String) -> Unit)?,
         ) {
             removeAllViews()
             if (digest.groups.none { it.kind == state.openKind }) state.openKind = null
-            val rebind = { bind(digest, state, onColoredCard, onLink) }
+            val rebind = { bind(digest, state, onColoredCard, onLink, onTry) }
             val textColor =
                 ChangeRows.color(
                     this,
@@ -69,17 +70,28 @@ class ChangeDigestView
 
             val tiles =
                 LinearLayout(context).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
+                    orientation = VERTICAL
+                    setPadding(0, (TILES_TOP * density).toInt(), 0, 0)
                 }
-            digest.groups.forEach { tiles.addView(buildTile(tiles, it, state, onColoredCard, digest.groups.size <= NAMED_TILES, rebind)) }
+            digest.groups.chunked(tilesPerRow(digest.groups.size)).forEach { groups ->
+                val row = LinearLayout(context)
+                groups.forEach { row.addView(buildTile(row, it, state, onColoredCard, rebind)) }
+                tiles.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
             addView(tiles, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
             val open = digest.groups.firstOrNull { it.kind == state.openKind }
             if (open != null) {
-                addChanges(open, state, onColoredCard, textColor, onLink, rebind)
+                addChanges(open, state, onColoredCard, textColor, onLink, onTry, rebind)
             } else {
-                addHighlights(digest, state, textColor, onLink, rebind)
+                addHighlights(digest, state, textColor, onLink, onTry, rebind)
             }
+        }
+
+        /** Every tile has its name under it, so a full row holds four, or three with large text. */
+        private fun tilesPerRow(count: Int): Int {
+            val max = if (resources.configuration.fontScale > LARGE_TEXT) 3 else 4
+            return if (count <= max) count else minOf(max, (count + 1) / 2)
         }
 
         private fun animated(change: () -> Unit) {
@@ -102,7 +114,6 @@ class ChangeDigestView
             group: ChangeSection,
             state: State,
             onColoredCard: Boolean,
-            showName: Boolean,
             rebind: () -> Unit,
         ): View {
             val tile = inflater.inflate(R.layout.item_changelog_tile, parent, false)
@@ -140,7 +151,6 @@ class ChangeDigestView
             tile.findViewById<TextView>(R.id.title).apply {
                 setText(group.kind.label)
                 setTextColor(fg)
-                visibility = if (showName) View.VISIBLE else View.GONE
             }
             tile.contentDescription = describe(context, group)
             setExpandedState(tile, selected)
@@ -159,6 +169,7 @@ class ChangeDigestView
             state: State,
             textColor: Int,
             onLink: (String) -> Unit,
+            onTry: ((String) -> Unit)?,
             rebind: () -> Unit,
         ) {
             digest.highlights.forEachIndexed { i, h ->
@@ -174,6 +185,10 @@ class ChangeDigestView
                     text = h.headline
                     setTextColor(textColor)
                 }
+                // Being new is what most highlights are, so that alone isn't worth a line.
+                val plain = ChangeKind.FEATURE.takeIf { h.change.kinds.size == 1 }
+                ChangeRows.bindLabels(row.findViewById(R.id.labels), h.change, except = plain, color = textColor, iconShown = h.icon)
+                ChangeRows.bindTry(row.findViewById(R.id.try_it), h.change, textColor, onTry)
                 val body = h.detail
                 if (body != null) {
                     row.findViewById<TextView>(R.id.detail).apply {
@@ -224,21 +239,24 @@ class ChangeDigestView
             onColoredCard: Boolean,
             textColor: Int,
             onLink: (String) -> Unit,
+            onTry: ((String) -> Unit)?,
             rebind: () -> Unit,
         ) {
             val hidden = if (group.items.size > PREVIEW_SIZE + 1) group.items.size - PREVIEW_SIZE else 0
             val full = hidden == 0 || group.kind in state.fullKinds
             val items = if (full) group.items else group.items.take(PREVIEW_SIZE)
-            items.forEach { text ->
+            items.forEach { change ->
                 val row =
                     ChangeRows.build(
                         inflater = inflater,
                         parent = this,
-                        key = "${group.kind}|${text.hashCode()}",
-                        text = text,
+                        key = "${group.kind}|${change.text.hashCode()}",
+                        change = change,
+                        shownAs = group.kind,
                         dotColor = textColor,
                         openChanges = state.openChanges,
                         onLink = onLink,
+                        onTry = onTry,
                         onColor = textColor.takeIf { onColoredCard },
                         animateRoot = ::animationRoot,
                     )
@@ -286,8 +304,8 @@ class ChangeDigestView
             private const val PREVIEW_SIZE = 8
             private const val DETAIL_LINES = 2
 
-            /** Up to this many categories fit side by side with their names. */
-            private const val NAMED_TILES = 2
+            private const val LARGE_TEXT = 1.25f
+            private const val TILES_TOP = 8
 
             /** "Fixes, 15 changes" for TalkBack, which can't see that the badge belongs to the icon. */
             fun describe(

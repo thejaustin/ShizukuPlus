@@ -40,8 +40,8 @@ enum class ChangeTopic(
         }
 
         /** Changes by topic, or empty when there is only one topic and grouping would add nothing. */
-        fun group(items: List<String>): Map<ChangeTopic, List<String>> {
-            val groups = items.groupBy(::match).toSortedMap()
+        fun group(items: List<Change>): Map<ChangeTopic, List<Change>> {
+            val groups = items.groupBy { match(it.text) }.toSortedMap()
             return if (groups.size < 2) emptyMap() else groups
         }
     }

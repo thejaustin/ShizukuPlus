@@ -145,6 +145,22 @@ object SettingsSearchEngine {
         return null
     }
 
+    /** Whether [key] is a setting the user could find by searching right now. */
+    fun isReachable(
+        context: Context,
+        key: String,
+    ): Boolean {
+        val item = findItemByKey(context, key) ?: return false
+        return matches(
+            item,
+            "",
+            ShizukuSettings.isDevOptionsUnlocked(),
+            ShizukuSettings.isExperimentalAppIdentityEnabled(),
+            ShizukuSettings.isExpressiveControlsPreviewEnabled(),
+            layout = null,
+        )
+    }
+
     fun search(
         context: Context,
         query: String,

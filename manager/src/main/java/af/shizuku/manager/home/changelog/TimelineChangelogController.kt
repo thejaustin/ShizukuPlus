@@ -2,6 +2,7 @@ package af.shizuku.manager.home.changelog
 
 import af.shizuku.manager.R
 import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
+import af.shizuku.manager.settings.SettingsActivity
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.utils.CustomTabsHelper
 import af.shizuku.manager.utils.HapticUtils
@@ -46,6 +47,7 @@ class TimelineChangelogController(
         ChangelogTimelineAdapter(
             onLink = { url -> runCatching { CustomTabsHelper.launchUrlOrCopy(ctx, url) } },
             onRetryOlder = { loadOlder() },
+            onTry = { key -> SettingsActivity.openAt(ctx, key, backToCaller = true) },
         )
     private val list = root.findViewById<RecyclerView>(R.id.timeline_list)
     private val empty = root.findViewById<TextView>(R.id.empty_text)
@@ -166,7 +168,15 @@ class TimelineChangelogController(
                     } else if (selectedKinds.isEmpty()) {
                         r
                     } else {
-                        r.copy(sections = r.sections.filter { it.kind in selectedKinds }).takeIf { it.sections.isNotEmpty() }
+                        r
+                            .copy(
+                                sections =
+                                    r.sections.mapNotNull { s ->
+                                        // A security fix shows under Fixes and under Security, whichever is picked.
+                                        val items = s.items.filter { c -> c.kinds.any { it in selectedKinds } }
+                                        s.copy(items = items).takeIf { items.isNotEmpty() }
+                                    },
+                            ).takeIf { it.sections.isNotEmpty() }
                     }
                 }
 
@@ -177,9 +187,14 @@ class TimelineChangelogController(
         val summed = summary?.takeIf { it.digest.releaseCount == 1 && selectedKinds.isEmpty() }?.toLabel
         val listed = filtered.filter { it.tag.removePrefix("v") != summed }
         val showFooter = olderState != OlderState.IDLE
-        listed.forEachIndexed { i, r ->
-            rows.add(TimelineRow.Release(r, isFirst = i == 0 && summed == null, isLast = i == listed.lastIndex && !showFooter))
-        }
+        rows.addAll(
+            ChangelogTimelineAdapter.releaseRows(
+                listed,
+                lineStartsAbove = summed != null,
+                lineGoesOn = showFooter,
+                showMonths = sort != ChangelogSort.MOST_CHANGES,
+            ),
+        )
         when (olderState) {
             OlderState.LOADING -> rows.add(TimelineRow.Loading)
             OlderState.FAILED -> rows.add(TimelineRow.Failed)

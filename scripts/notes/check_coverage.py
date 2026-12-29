@@ -8,7 +8,8 @@ missing everywhere. This prints, as Markdown:
 
 1. settings that left Experimental since BASE and have no "out of Experimental" entry;
 2. issues that fix/feat/perf commits cite but CHANGELOG.md never mentions;
-3. fix/feat/perf commits that cite no issue and didn't touch CHANGELOG.md.
+3. fix/feat/perf commits that cite no issue and didn't touch CHANGELOG.md;
+4. `labels:` and `try:` comments that name a label or setting the app doesn't have.
 
 A commit users won't notice opts out with a "Changelog: none" line in its message.
 """
@@ -21,6 +22,21 @@ STRINGS = "manager/src/main/res/values/strings.xml"
 ROW = re.compile(r"<[\w.]+\s[^>]*?android:key=\"([a-z0-9_]+)\"[^>]*>", re.S)
 USER_FACING = re.compile(r"(fix|feat|perf)(\([^)]*\))?!?: ")
 MAX_LISTED = 60
+LABELS = {"new", "security", "privacy", "fix", "look", "developer"}  # NAMES in ChangeLabels.kt
+
+
+def bad_comments(changelog, keys):
+    for line in changelog.splitlines():
+        title = re.match(r"- \*\*(.+?)\*\*", line)
+        if not title:
+            continue
+        for names in re.findall(r"<!--\s*labels:\s*(.*?)\s*-->", line, re.I):
+            for name in names.split(","):
+                if name.strip().lower() not in LABELS:
+                    yield f"{title.group(1)}: no label `{name.strip()}`"
+        for key in re.findall(r"<!--\s*try:\s*(.*?)\s*-->", line, re.I):
+            if key not in keys:
+                yield f"{title.group(1)}: no setting `{key}`"
 
 
 def git(*args):
@@ -87,6 +103,7 @@ def main():
     section("Left Experimental without an entry", [f"{t} (`{k}`)" for k, t in left])
     section("Issues cited by commits but not in CHANGELOG.md", [f"#{n}: {s}" for n, s in sorted(issues.items())])
     section("User-facing commits with no issue and no CHANGELOG.md change", silent)
+    section("Labels and settings that don't exist", list(bad_comments(changelog, settings(head))))
 
 
 if __name__ == "__main__":

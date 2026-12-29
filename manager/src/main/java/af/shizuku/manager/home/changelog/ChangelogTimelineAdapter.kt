@@ -31,6 +31,14 @@ sealed class TimelineRow {
         val digest: ReleaseDigest,
     ) : TimelineRow()
 
+    /** "December 2026", above the first release of each month. */
+    data class Month(
+        val label: String,
+        val isFirst: Boolean,
+        /** The release below it; the rail between them looks the same. */
+        val tag: String,
+    ) : TimelineRow()
+
     data class Release(
         val release: TimelineRelease,
         val isFirst: Boolean,
@@ -45,6 +53,7 @@ sealed class TimelineRow {
 class ChangelogTimelineAdapter(
     private val onLink: (String) -> Unit,
     private val onRetryOlder: () -> Unit,
+    private val onTry: ((String) -> Unit)? = null,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<TimelineRow> = emptyList()
     private val digestState = ChangeDigestView.State()
@@ -101,6 +110,7 @@ class ChangelogTimelineAdapter(
         when (rows[position]) {
             is TimelineRow.Summary -> 0
             is TimelineRow.Release -> 1
+            is TimelineRow.Month -> 3
             TimelineRow.Loading, TimelineRow.Failed -> 2
         }
 
@@ -112,6 +122,7 @@ class ChangelogTimelineAdapter(
         return when (viewType) {
             0 -> SummaryHolder(inflater.inflate(R.layout.item_changelog_summary, parent, false))
             1 -> ReleaseHolder(inflater.inflate(R.layout.item_changelog_release, parent, false))
+            3 -> MonthHolder(inflater.inflate(R.layout.item_changelog_month, parent, false))
             else -> FooterHolder(inflater.inflate(R.layout.item_changelog_footer, parent, false))
         }
     }
@@ -123,6 +134,7 @@ class ChangelogTimelineAdapter(
         when (val row = rows[position]) {
             is TimelineRow.Summary -> (holder as SummaryHolder).bind(row)
             is TimelineRow.Release -> (holder as ReleaseHolder).bind(row)
+            is TimelineRow.Month -> (holder as MonthHolder).bind(row)
             TimelineRow.Loading -> (holder as FooterHolder).bind(failed = false)
             TimelineRow.Failed -> (holder as FooterHolder).bind(failed = true)
         }
@@ -131,6 +143,7 @@ class ChangelogTimelineAdapter(
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         (holder as? FooterHolder)?.stop()
         (holder as? ReleaseHolder)?.stop()
+        (holder as? MonthHolder)?.stop()
     }
 
     private fun color(
@@ -149,7 +162,36 @@ class ChangelogTimelineAdapter(
         fun bind(row: TimelineRow.Summary) {
             ChangeRows.bindVersionPath(itemView, row.fromLabel, row.toLabel)
             headline.text = row.headline
-            digest.bind(row.digest, digestState, onColoredCard = true, onLink = onLink)
+            digest.bind(row.digest, digestState, onColoredCard = true, onLink = onLink, onTry = onTry)
+        }
+    }
+
+    // ---- Month -------------------------------------------------------------------------------
+
+    inner class MonthHolder(
+        v: View,
+    ) : RecyclerView.ViewHolder(v) {
+        private val rail = v.findViewById<TimelineRailView>(R.id.rail)
+        private val title = v.findViewById<TextView>(R.id.month)
+
+        init {
+            androidx.core.view.ViewCompat
+                .setAccessibilityHeading(title, true)
+        }
+
+        fun stop() = rail.setFlowing(false)
+
+        fun bind(row: TimelineRow.Month) {
+            title.text = row.label
+            val outline = color(itemView, com.google.android.material.R.attr.colorOutline)
+            rail.hasNode = false
+            // The line starts at the first release, so there is none next to a heading above it.
+            rail.visibility = if (row.isFirst) View.INVISIBLE else View.VISIBLE
+            rail.setColors(outline, outline, outline, color(itemView, androidx.appcompat.R.attr.colorPrimary))
+            val lit = installedPos > 0 && releaseOrder.indexOf(row.tag) in 1..installedPos
+            rail.highlightAbove = lit
+            rail.highlightBelow = lit
+            rail.setFlowing(lit && ShizukuSettings.isExpressiveAnimationsEnabled())
         }
     }
 
@@ -299,7 +341,7 @@ class ChangelogTimelineAdapter(
             val (bgAttr, fgAttr) =
                 when (s.kind) {
                     ChangeKind.FEATURE -> com.google.android.material.R.attr.colorPrimaryContainer to com.google.android.material.R.attr.colorOnPrimaryContainer
-                    ChangeKind.SECURITY, ChangeKind.FIX -> com.google.android.material.R.attr.colorTertiaryContainer to com.google.android.material.R.attr.colorOnTertiaryContainer
+                    ChangeKind.SECURITY, ChangeKind.PRIVACY, ChangeKind.FIX -> com.google.android.material.R.attr.colorTertiaryContainer to com.google.android.material.R.attr.colorOnTertiaryContainer
                     ChangeKind.UI -> com.google.android.material.R.attr.colorSecondaryContainer to com.google.android.material.R.attr.colorOnSecondaryContainer
                     else -> com.google.android.material.R.attr.colorSurfaceContainerHighest to com.google.android.material.R.attr.colorOnSurfaceVariant
                 }
@@ -344,7 +386,7 @@ class ChangelogTimelineAdapter(
             }
             card.findViewById<TextView>(R.id.preview).apply {
                 visibility = if (open) View.GONE else View.VISIBLE
-                text = s.items.take(PREVIEW_TITLES).joinToString(" · ") { ChangeSplitter.plainHeadline(it) }
+                text = s.items.take(PREVIEW_TITLES).joinToString(" · ") { it.plainHeadline }
             }
             val itemsBox = card.findViewById<LinearLayout>(R.id.items)
             itemsBox.visibility = if (open) View.VISIBLE else View.GONE
@@ -355,12 +397,12 @@ class ChangelogTimelineAdapter(
             val showAll = !long || key in fullSections
             val shown = if (showAll) s.items else s.items.take(PREVIEW_SIZE)
             if (topics.isNotEmpty()) {
-                val rows = topics.map { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, fg) }
+                val rows = topics.map { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, s.kind, fg) }
                 rows.zipWithNext { row, next -> row.next = next }
                 rows.forEach { it.start() }
                 return card
             }
-            shown.forEach { addChange(inflater, itemsBox, r, it, fg) }
+            shown.forEach { addChange(inflater, itemsBox, r, it, s.kind, fg) }
             val expander = card.findViewById<TextView>(R.id.expander)
             if (long) {
                 expander.visibility = View.VISIBLE
@@ -387,7 +429,8 @@ class ChangelogTimelineAdapter(
             r: TimelineRelease,
             key: String,
             topic: ChangeTopic,
-            items: List<String>,
+            items: List<Change>,
+            kind: ChangeKind,
             fg: Int,
         ): TopicRow {
             val header = inflater.inflate(R.layout.item_changelog_topic, parent, false)
@@ -397,7 +440,7 @@ class ChangelogTimelineAdapter(
             parent.addView(header)
             parent.addView(content)
             return TopicRow(topic, key, header, content) {
-                items.forEach { addChange(inflater, content, r, it, fg, compact = true) }
+                items.forEach { addChange(inflater, content, r, it, kind, fg, compact = true) }
             }
         }
 
@@ -474,7 +517,8 @@ class ChangelogTimelineAdapter(
             inflater: LayoutInflater,
             parent: LinearLayout,
             r: TimelineRelease,
-            text: String,
+            change: Change,
+            kind: ChangeKind,
             dotColor: Int,
             compact: Boolean = false,
         ) {
@@ -482,11 +526,13 @@ class ChangelogTimelineAdapter(
                 ChangeRows.build(
                     inflater = inflater,
                     parent = parent,
-                    key = "${r.tag}|${text.hashCode()}",
-                    text = text,
+                    key = "${r.tag}|${change.text.hashCode()}",
+                    change = change,
+                    shownAs = kind,
                     dotColor = dotColor,
                     openChanges = openChanges,
                     onLink = onLink,
+                    onTry = onTry,
                     compact = compact,
                     animateRoot = { itemView.parent as? View },
                 ),
@@ -551,6 +597,38 @@ class ChangelogTimelineAdapter(
             SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
         /** "2 days ago" for recent releases, a locale date otherwise; null when there is no date. */
+
+        /** The rows for [releases], with a heading above each month when they span more than one. */
+        fun releaseRows(
+            releases: List<TimelineRelease>,
+            lineStartsAbove: Boolean,
+            lineGoesOn: Boolean,
+            showMonths: Boolean,
+        ): List<TimelineRow> {
+            val months = releases.map { r -> if (showMonths) monthOf(r.date) else null }
+            val several = months.filterNotNull().distinct().size > 1
+            return releases.flatMapIndexed { i, r ->
+                val month = months[i].takeIf { several && it != months.getOrNull(i - 1) }
+                val first = i == 0 && !lineStartsAbove
+                listOfNotNull(
+                    month?.let { TimelineRow.Month(it, isFirst = first, tag = r.tag) },
+                    TimelineRow.Release(r, isFirst = first, isLast = i == releases.lastIndex && !lineGoesOn),
+                )
+            }
+        }
+
+        /** "December 2026" for an ISO date, in the reader's language, or null when there is no date. */
+        fun monthOf(date: String): String? {
+            val millis = synchronized(iso) { runCatching { iso.parse(date)?.time }.getOrNull() } ?: return null
+            val locale = Locale.getDefault()
+            return SimpleDateFormat(
+                android.text.format.DateFormat
+                    .getBestDateTimePattern(locale, "LLLLyyyy"),
+                locale,
+            ).format(java.util.Date(millis))
+                .replaceFirstChar { it.titlecase(locale) }
+        }
+
         fun relativeDate(date: String): String? {
             if (date.isBlank()) return null
             val millis = synchronized(iso) { runCatching { iso.parse(date)?.time }.getOrNull() } ?: return null

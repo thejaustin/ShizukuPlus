@@ -1649,6 +1649,15 @@
     <string name="changelog_kind_fixes">Fixes</string>
     <string name="changelog_kind_ui">UI &amp; polish</string>
     <string name="changelog_all_changes">All changes</string>
+    <string name="changelog_kind_privacy">Privacy</string>
+    <string name="changelog_kind_developer">Developers</string>
+    <!-- Labels on one change, as in "New · Security". -->
+    <string name="changelog_tag_fix">Fix</string>
+    <string name="changelog_tag_experimental">Experimental</string>
+    <!-- Button under a change that opens its setting. -->
+    <string name="changelog_try_it">Try it</string>
+    <!-- For screen readers. %1$s is the name of the change. -->
+    <string name="changelog_try_it_description">Try it: %1$s</string>
     <string name="changelog_kind_docs">Docs</string>
     <string name="changelog_kind_other">Other</string>
     <string name="changelog_topic_starting">Starting &amp; staying on</string>

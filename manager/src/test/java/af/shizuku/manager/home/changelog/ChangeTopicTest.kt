@@ -14,12 +14,12 @@ class ChangeTopicTest {
 
     @Test
     fun oneTopicIsNotGrouped() {
-        assertTrue(ChangeTopic.group(listOf("**Home cards**", "**Theme colours**")).isEmpty())
+        assertTrue(ChangeTopic.group(listOf("**Home cards**", "**Theme colours**").map { Change(it, ChangeKind.FIX) }).isEmpty())
     }
 
     @Test
     fun groupingKeepsEveryChange() {
-        val items = listOf("**Home cards**", "**Watchdog restarts**", "**Batch app management**", "**Something**")
+        val items = listOf("**Home cards**", "**Watchdog restarts**", "**Batch app management**", "**Something**").map { Change(it, ChangeKind.FIX) }
         assertEquals(
             items.toSet(),
             ChangeTopic

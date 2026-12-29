@@ -14,6 +14,17 @@ How Shizuku+ talks in `CHANGELOG.md`, release notes and What's New.
 - **Keep warnings.** If it's off by default, experimental, or drops connections, say so.
 - **Give credit.** Issue links and `thanks @name` always stay. The app hides them, GitHub shows them.
 
+## Labels and "Try it"
+What's New puts an icon and a label on every change: New, Security, Privacy, Fix, UI & polish,
+Developers, and Experimental. It works them out from the section and the wording, and a change can
+have several. Two comments, hidden on GitHub, override or add to that:
+- `<!--labels: fix, security-->` when the guess is wrong or misses one. The first is where it's
+  listed. Use `new`, `security`, `privacy`, `fix`, `look` or `developer`.
+- `<!--try: setting_key-->` adds a "Try it" button that opens the setting. Use its `android:key` from
+  `manager/src/main/res/xml/settings_*.xml`.
+
+`check_coverage.py` reports a label or key that doesn't exist.
+
 ## When a setting leaves Experimental
 Tell people. Add an entry under Features that names the setting exactly as the app does and says where
 it is now: `- **Compact Home is out of Experimental** — Find it in Settings → Personalization.`

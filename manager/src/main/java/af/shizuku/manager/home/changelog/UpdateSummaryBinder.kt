@@ -2,6 +2,7 @@ package af.shizuku.manager.home.changelog
 
 import af.shizuku.manager.R
 import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
+import af.shizuku.manager.settings.SettingsActivity
 import af.shizuku.manager.utils.CustomTabsHelper
 import android.view.View
 import android.widget.TextView
@@ -80,9 +81,13 @@ class UpdateSummaryBinder(
         subtitle.visibility = View.VISIBLE
         message.visibility = if (note == null) View.GONE else View.VISIBLE
         digestView.visibility = View.VISIBLE
-        digestView.bind(digest, state, onColoredCard = false) { url ->
-            runCatching { CustomTabsHelper.launchUrlOrCopy(ctx, url) }
-        }
+        digestView.bind(
+            digest,
+            state,
+            onColoredCard = false,
+            onLink = { url -> runCatching { CustomTabsHelper.launchUrlOrCopy(ctx, url) } },
+            onTry = { key -> SettingsActivity.openAt(ctx, key, backToCaller = true) },
+        )
         return true
     }
 }

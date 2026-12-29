@@ -53,14 +53,14 @@ class WhatsNewRenderTest {
         ## What's new
 
         ### ✨ Features
-        - **$feature** — You get this now, and here is a second sentence so the row has to wrap.
+        - **$feature** — You get this now, and here is a second sentence so the row has to wrap. <!--try: changelog_style-->
         - **$feature (experimental)** — Try it early.
 
         ### 🔒 Security & Privacy
         - **$security** — Your stuff stays yours.
 
         ### 🛠 Fixes & Improvements
-        - **$fix** — It works again.
+        - **$fix** — It works again. <!--labels: fix, security-->
 
         ### 🎨 Look & Feel
         - **Look of $feature** — Matches the rest.
@@ -93,8 +93,9 @@ class WhatsNewRenderTest {
         draw(root, "popup")
 
         val tiles = root.findViewById<ChangeDigestView>(R.id.digest).getChildAt(0) as android.view.ViewGroup
-        assertEquals(4, tiles.childCount)
-        val tile = tiles.getChildAt(0)
+        // New, security, privacy, fixes and look: too many for one row with names under them.
+        assertEquals(listOf(3, 2), (0 until tiles.childCount).map { (tiles.getChildAt(it) as android.view.ViewGroup).childCount })
+        val tile = (tiles.getChildAt(0) as android.view.ViewGroup).getChildAt(1)
         (sequenceOf(tile) + (tile as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).asSequence().map(g::getChildAt) }.orEmpty())
             .first { it.hasOnClickListeners() }
             .performClick()
@@ -118,7 +119,10 @@ class WhatsNewRenderTest {
         val parsed = releases.map { TimelineRelease.from(it) }
         val rows =
             listOf(TimelineRow.Summary("13.7.0.r3400", "13.7.0.r3600", "2 new releases · 10 changes", ReleaseDigest.of(parsed.take(2)))) +
-                parsed.mapIndexed { i, r -> TimelineRow.Release(r, isFirst = i == 0, isLast = i == parsed.lastIndex) }
+                ChangelogTimelineAdapter.releaseRows(parsed, lineStartsAbove = false, lineGoesOn = false, showMonths = true)
+        // Two releases in December, one in November: a heading each, not one per release.
+        assertEquals(listOf("December 2026", "November 2026"), rows.filterIsInstance<TimelineRow.Month>().map { it.label })
+        assertTrue(ChangelogTimelineAdapter.releaseRows(parsed.take(2), false, false, true).none { it is TimelineRow.Month })
         for (open in listOf(false, true)) {
             val adapter = ChangelogTimelineAdapter(onLink = {}, onRetryOlder = {})
             adapter.submit(rows, openSections = open)

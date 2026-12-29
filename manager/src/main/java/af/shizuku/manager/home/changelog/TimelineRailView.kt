@@ -89,6 +89,9 @@ class TimelineRailView
             }
 
         var isFirst = false
+
+        /** Off for a row that isn't a release: only the line passes through. */
+        var hasNode = true
         var isLast = false
         var nodeCenterY = 16f * density
 
@@ -241,6 +244,7 @@ class TimelineRailView
             if (highlightAbove && !isFirst) drawWave(canvas, cx, 0f, nodeCenterY)
             if (highlightBelow && !isLast) drawWave(canvas, cx, nodeCenterY, height.toFloat())
 
+            if (!hasNode) return
             if (wantPulse) {
                 // Two breaths per turn, so the halo never looks like it's just rotating.
                 val breath = kotlin.math.sin(haloPhase * 4f * Math.PI).toFloat()

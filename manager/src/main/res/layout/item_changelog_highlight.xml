@@ -37,6 +37,16 @@
         android:orientation="vertical">
 
         <TextView
+            android:id="@+id/labels"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:visibility="gone"
+            tools:text="New · Security"
+            tools:visibility="visible" />
+
+        <TextView
             android:id="@+id/text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -55,5 +65,22 @@
             android:visibility="gone"
             tools:text="Its own switch now, separate from USB."
             tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/try_it"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="-10dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingEnd="16dp"
+            android:text="@string/changelog_try_it"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="?attr/colorPrimary"
+            android:visibility="gone"
+            app:drawableEndCompat="@drawable/ic_outline_open_in_new_24"
+            tools:ignore="RtlSymmetry" />
     </LinearLayout>
 </LinearLayout>
