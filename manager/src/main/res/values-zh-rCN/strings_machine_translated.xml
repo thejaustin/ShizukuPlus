@@ -16,4 +16,23 @@
     <string name="settings_tcp_mode_summary">保持一个 ADB 端口开放，使 Shizuku+ 无需 Wi-Fi 即可重启（开机后需先启动过一次）。同一网络中的其他设备可以访问该端口，但仍需要你的授权。</string>
     <string name="settings_storage_proxy_summary">为备份和清理类应用提供快速文件访问。访问其他应用的私有数据需要开启开发者选项\"不受限制的应用数据访问\"。</string>
     <string name="help_storage_proxy_detail">存储桥接让已授权的应用快速访问共享存储，并以只读方式访问已安装的 APK（/data/app/）。除非你在开发者选项中开启\"不受限制的应用数据访问\"，其他应用的私有数据（/data/data/、Android/data 和 Android/obb）会保持锁定。Neo Backup 和 SD Maid 需要开启它才能处理应用数据。</string>
+    <string name="changelog_all_changes">所有更改</string>
+    <string name="changelog_kind_security">安全</string>
+    <string name="changelog_style_popup">弹窗</string>
+    <string name="compat_hub_install_fail_downgrade">无法安装：已安装较新版本的 moe.shizuku.privileged.api。请先卸载它。</string>
+    <string name="compat_hub_install_fail_permission_conflict">无法安装：%1$s 已声明 Shizuku 的权限。请先卸载它（或另一个 Shizuku 分支版本）。</string>
+    <string name="compat_hub_install_fail_permission_owner_unknown">另一个应用</string>
+    <string name="doctor_check_usb_mode">默认 USB 模式</string>
+    <string name="doctor_status_usb_mode">设置为 %1$s。锁屏时可能导致 Shizuku+ 停止</string>
+    <string name="doctor_tip_usb_mode">您的手机每次解锁时都会将 USB 切换为 %1$s，即使没有连接任何设备。这会重启 Android 的调试功能，并可能导致 Shizuku+ 随之停止。请将开发者选项 → 默认 USB 配置设置为“无数据传输”或“仅充电”。</string>
+    <string name="issue_usb_mode_text">您的手机在解锁时会将 USB 切换为 %1$s，这可能导致 Shizuku+ 停止。点按以在服务医生中修复。</string>
+    <string name="issue_usb_mode_title">您的 USB 模式可能导致 Shizuku+ 停止</string>
+    <string name="usb_mode_fix_message">Shizuku+ 可以将默认 USB 模式设置为“仅充电”。设置期间它会重启一次。\n\n插入数据线时，您仍可通过 USB 通知选择其他模式。</string>
+    <string name="usb_mode_fixing">正在更改 USB 模式…</string>
+    <string name="usb_mode_keep">保持原样</string>
+    <string name="usb_mode_manual_message">打开开发者选项，将“默认 USB 配置”设置为“无数据传输”或“仅充电”。\n\n插入数据线时，您仍可通过 USB 通知选择其他模式。</string>
+    <string name="usb_mode_mtp">文件传输</string>
+    <string name="usb_mode_open_settings">打开设置</string>
+    <string name="usb_mode_ptp">照片传输</string>
+    <string name="usb_mode_tethering">USB 网络共享</string>
 </resources>
