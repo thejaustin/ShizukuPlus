@@ -6,12 +6,11 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, NOT pushed)
+## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, pushed to #762)
 
 **Do next, in this order**
-1. Push the API branch first (`feat/plus-api-2026-12`, one new commit: the leak fix), then the app.
-2. Push to #762 (`feat/sentry-plugin-system`; it was CONFLICTING before master was merged here) and rewrite its description. Ask
-   before merging. API PR #27 merges first.
+1. Check CI on #762 and API #27; fix what fails. API and app are pushed and the #762 description is rewritten.
+2. Before merging (ask first, API #27 goes first): light theme, update popup on the phone, script modules, release (R8) smoke test.
 3. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`), the Android Lint errors in code scanning, zizmor
    and actionlint, README and docs rewrite. Local-improvement plan: `~/.claude/reports/local-improvement-2026-12-29.md`.
 
