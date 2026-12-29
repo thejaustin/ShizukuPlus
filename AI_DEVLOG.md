@@ -18,7 +18,7 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
   - Presets removed (Reset covers the default).
   - Long-press menu with Move/Remove for TalkBack and keyboard. Keep the 2 to 5 tab limits, undo and announcements already in the sheet's state class.
   - Check in all four bar styles, large text, landscape, light and dark. Also still to look at there: centred icons in Docked, Compact and Capsule (r3800 was checked only in the user's current style).
-- Unfinished #762 steps, if this chat ended early (check `gh pr view 762` first): CI green, then `gh pr merge 762 --merge --admin` (review rule bypassed as for #780); close #759 and #723; post the comments from `~/.local/share/shizukuplus-dev/reports/prs-to-close-2026-12-29.md` and add links there; delete landed branches; mark GitGuardian incident 44452898 as a test credential (needs the hidden screen: check `vscreen tasks` right before every tap). Then tell the user that the required check `lint-and-build` on master no longer exists.
+- Unfinished #762 steps, if this chat ended early (check `gh pr view 762` first): CI green, then `gh pr merge 762 --merge --admin` (review rule bypassed as for #780); close #759 and #723; post the comments from `~/.local/share/shizukuplus-dev/reports/prs-to-close-2026-12-29.md` and add links there; delete landed branches; mark GitGuardian incident 44452898 as a test credential (needs the hidden screen: check `vscreen tasks` right before every tap). `lint-and-build` (the check master requires) is now a summary job in `pr-check.yml` that needs all the others.
 - After that: NPU status page plan, then the texts in step 4 below.
 
 ## Where we left off: 2026-12-29 02:00 (truth audit, committed, not pushed)

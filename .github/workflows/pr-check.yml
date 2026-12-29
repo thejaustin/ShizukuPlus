@@ -188,3 +188,22 @@ jobs:
 
       - name: Build Debug APK
         run: ./gradlew :manager:assembleDebug
+
+  # The one check that master's branch protection requires, so jobs above can be added, renamed or
+  # split without touching the repository settings. A new job must be listed under needs.
+  # always(): a skipped required check counts as passed, so a failed job has to turn this one red.
+  lint-and-build:
+    if: always()
+    needs: [static-checks, lint, unit-tests, debug-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every PR check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
