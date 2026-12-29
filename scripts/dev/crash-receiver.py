@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         route = ROUTE.fullmatch(self.path.split("?", 1)[0])
         if not route:
             return self.reply(404, {"error": "not found"})
-        endpoint = route.group(1)
+        endpoint = "envelope" if route.group(1) == "envelope" else "store"
         try:
             encoding = self.headers.get("Content-Encoding", "").strip().lower()
             body = decompress(self.read_body(), encoding)
