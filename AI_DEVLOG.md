@@ -6,7 +6,28 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-28 night (branch `next/2026-12-api`, app NOT pushed, API pushed)
+## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, NOT pushed)
+
+**Do next, in this order**
+1. Memory check: open and close Settings, What's New, Apps about 10 times each; activities and PSS must not keep growing.
+2. Push to #762 (`feat/sentry-plugin-system`; it was CONFLICTING before master was merged here) and rewrite its description. Ask
+   before merging. API PR #27 merges first.
+3. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`), the Android Lint errors in code scanning, zizmor
+   and actionlint, README and docs rewrite. Local-improvement plan: `~/.claude/reports/local-improvement-2026-12-29.md`.
+
+**Waiting for the user:** CodeRabbit's command line is installed but signed out (`coderabbit auth login`). `.coderabbit.yaml` is not
+committed. Then: `coderabbit review --committed --base origin/master`.
+
+**Done and proven on the phone**
+- What's New: labels, month headings, "Try it" (opens the setting, unfolds its group, Back returns to What's New).
+- Settings was blank after a background kill (detach and attach in one transaction cancel out). Root page and About both come back.
+- Links to a setting never scrolled to it since `1f9979f5b`: they looked in the wrapper adapter. Use `preferenceAdapter`.
+
+**How to test "Try it":** no published release has a tag yet. Open What's New, open another app, write notes with
+`<!--try: key-->` to `cache/whats_new_releases.json` through `run-as`, kill the process, return.
+**Trap:** `gw.sh` and `devctl run` take the same lock; one inside the other waits forever.
+
+## Earlier: 2026-12-28 night (branch `next/2026-12-api`, app NOT pushed, API pushed)
 
 **Do next, in this order**
 1. Look at What's New on the phone and send the user a picture: the build is installed and the screen opens without a crash, but the
@@ -2155,3 +2176,10 @@ coordinator_root fix (carried to Apr 23).
 - **Popup style** (`changelog_style=popup`, `WhatsNewPopupFragment`) is opt-in for testing; Timeline stays the default. Decide later whether it becomes the default.
 - **Changelog voice** (`docs/CHANGELOG_STYLE.md`): short name + a sentence or two. `CHANGELOG.md` was reworded with `scripts/notes/apply_notes.py`; the long originals are in git history before this change. Published releases after r2551 use the same tables (`rewrites.txt`, `backfill.txt`).
 - **`changelog_rewrites.txt`** now also takes `New title <= Old title`: skipped only when the previous release already had the old title, so the next stable release still lists it. `major_release.sh` reads entries through `whats_new.py`, so rewording can't make a release "major".
+
+## 2026-12-28 — Default USB mode check (`feat/usb-mode-check`)
+- **Cause of the "stops when the screen locks" drops**, from an S24 Ultra's logcat: with a default USB configuration (`screen_unlocked_functions` in `dumpsys usb`), `UsbDeviceManager` switches to charging on lock and back on unlock, even unplugged. Each `setUsbConfig(none)` restarts adbd and takes an ADB-started server with it.
+- **`UsbModeGuard`** reads the setting at every RUNNING and remembers it (only a shell can read it, and the server is often down when someone asks why). Reported through `ShizukuIssues` (`usb_mode`, PROBLEM) only when a drop was recorded in the last 24 h; otherwise just a Service Doctor row. "Keep it" makes the row optional and stops the reports.
+- **The fix kills its own shell** (`svc usb setScreenUnlockedFunctions` is a USB switch too), so its result is read back after the service returns. Never part of background healing.
+- An unset mode has no line at all in the dump, so `parse` needs the `device_manager=` marker to tell "unset" from "unreadable".
+- Merged and released before this: #779 (What's New digest) as 13.7.0.r3607.

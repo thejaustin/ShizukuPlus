@@ -18,6 +18,7 @@ import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.MotionUtils.applySpringTouch
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
+import af.shizuku.manager.utils.UsbModeGuard
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -298,6 +299,9 @@ class ServiceDoctorActivity : AppBarActivity() {
             "wallet_integrity" -> {
                 { showWalletFixDialog() }
             }
+            UsbModeGuard.ID -> {
+                { showUsbModeDialog() }
+            }
             "xiaomi_adb" -> {
                 { SettingsPage.Developer.Options.launch(this) }
             }
@@ -365,6 +369,40 @@ class ServiceDoctorActivity : AppBarActivity() {
                 }
             }
             else -> null
+        }
+    }
+
+    /** Changing the default USB mode is the user's call: explain it, and offer to keep it. */
+    private fun showUsbModeDialog() {
+        val canFix = DeviceOptimizer.hasPrivilegedShell()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.doctor_check_usb_mode)
+            .setMessage(if (canFix) R.string.usb_mode_fix_message else R.string.usb_mode_manual_message)
+            .setPositiveButton(if (canFix) R.string.doctor_button_fix else R.string.usb_mode_open_settings) { _, _ ->
+                if (canFix) fixUsbMode() else SettingsPage.Developer.HighlightDefaultUsbMode.launch(this)
+            }.setNeutralButton(R.string.usb_mode_keep) { _, _ ->
+                UsbModeGuard.keep(applicationContext)
+                runDiagnostics()
+            }.setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun fixUsbMode() {
+        setBusy(true)
+        Toast.makeText(this, R.string.usb_mode_fixing, Toast.LENGTH_SHORT).show()
+        serviceScope.launch {
+            val fixed =
+                try {
+                    withContext(Dispatchers.IO) { UsbModeGuard.fix(applicationContext) }
+                } finally {
+                    setBusy(false)
+                }
+            if (fixed) {
+                Toast.makeText(this@ServiceDoctorActivity, R.string.doctor_fix_applied, Toast.LENGTH_SHORT).show()
+            } else {
+                SettingsPage.Developer.HighlightDefaultUsbMode.launch(this@ServiceDoctorActivity)
+            }
+            runDiagnostics()
         }
     }
 

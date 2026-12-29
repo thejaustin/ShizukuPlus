@@ -268,6 +268,8 @@ object ShizukuStateMachine {
                                         Timber.tag("ShizukuStateMachine").e(e, "Failed to check vendor battery restrictions")
                                     }
                                 }
+                                runCatching { UsbModeGuard.check(context) }
+                                    .onFailure { Timber.tag("ShizukuStateMachine").w(it, "Failed to check the default USB mode") }
                             } catch (e: Exception) {
                                 Timber.tag("ShizukuStateMachine").e(e, "Failed to run the post-RUNNING work")
                             } finally {

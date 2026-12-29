@@ -267,7 +267,8 @@ class VendorBatteryRestrictionTest {
         serverStarted()
 
         assertTrue("watchdog off", !ShizukuSettings.getWatchdog())
-        assertTrue("nothing read", calls.isEmpty())
+        // UsbModeGuard reads the default USB mode at every start, Watchdog or not.
+        assertEquals("no battery restriction read", listOf("dumpsys usb"), calls)
         assertEquals("no undo logged", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_BACKGROUND_ACTIVITY))
         assertEquals("no report logged", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY))
         assertNull("no notification", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))
