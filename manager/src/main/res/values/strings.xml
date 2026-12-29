@@ -546,6 +546,7 @@
     <string name="custom_icon_studio_bg_theme">Theme color</string>
     <string name="custom_icon_studio_bg_none">No background</string>
     <string name="custom_icon_studio_custom_color">Custom color</string>
+    <string name="custom_icon_studio_color_cd">Color %1$d</string>
     <string name="custom_icon_studio_gradient_end">Gradient end color</string>
     <string name="custom_icon_studio_gradient_angle">Gradient angle</string>
     <string name="custom_icon_studio_glyph_color">Icon color</string>
