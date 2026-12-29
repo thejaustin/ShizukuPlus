@@ -6,7 +6,27 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, pushed to #762)
+## Where we left off: 2026-12-29 01:00 (many agents, nothing pushed)
+
+**Do next, in this order**
+1. Ask, then push: API branch first, then the app. Then steps 2 to 6 of the entry below still stand.
+2. Check TalkBack rows by eye on the phone: Device Control switches and the Custom Icon Studio shadow row must be as tall as before (#41).
+3. Issues: all 66 sorted in `~/.local/share/shizukuplus-dev/reports/issue-triage.md`. A second check says #761, #755, #705 and #688 can close (#755: answer
+   the reporter first); #777 and #729 only after release; read #773, #756, #754, #747 first. Nothing was posted. #764's log shows no lost service: ask the reporter.
+4. "Meaningful" icon colours: picture in the same folder (`icon-colours.html`); wait for the user's choice before coding.
+
+**Found by review, not fixed**
+- The Dhizuku relay (`DhizukuProvider.kt:204`) forwards calls to system services as Shizuku+ for apps the user allowed; an allowlist needs tests with real clients.
+- `ExternalStartActivity` and an extra on the home entry can start the service without the automation token (visible, can't stop or grant).
+- `SettingsActivity` opens any fragment named in an intent; an allowlist needs PluginsSettings, SentryPluginSettings and the three module fragments.
+- `uninstallForUser` can report a finished uninstall as failed after its 15 s wait. New API wrappers throw `SecurityException` when a feature is off.
+- Heavy commands may hold a binder thread for 15 minutes; several at once are not limited.
+- Not reviewed: `StorageAccessPolicy`, `Android17Compat`, both `*ProviderProxy` classes, `QUICKBOOT_POWERON` in `BootCompleteReceiver`.
+
+**Learned:** a command started through rish inherited every open file of the server, its instance lock too, so a `nohup` job blocked every later server start
+("Another shizuku_plus_server is already running"). Phone test: `reports/rishtest.sh`. `scripts/dev/crash-receiver.py` is ready; the real add-on hasn't been tried with it.
+
+## Earlier: 2026-12-28 late night (branch `feat/whats-new-labels`, pushed to #762)
 
 **Do next, in this order**
 1. Ask, then push: API (`b4ea9b1`) first, then the app. CI on `ff1cb8306` is green except the secret scanners, which flag the plugin
