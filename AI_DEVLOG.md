@@ -6,7 +6,39 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-27 (branch `next/2026-12-api`, nothing pushed)
+## Where we left off: 2026-12-28 night (branch `next/2026-12-api`, app NOT pushed, API pushed)
+
+**Do next, in this order**
+1. Look at What's New on the phone and send the user a picture: the build is installed and the screen opens without a crash, but the
+   phone was hot and vscreen saved no pictures, so only the test drawings were checked (`manager/build/reports/whats-new/`).
+2. Memory check: open and close Settings, What's New, Apps about 10 times each; activities and PSS must not keep growing.
+3. All manager and server tests plus `scripts/dev/ci-local.sh --quick` on the final code (last full pass was before the What's New
+   redesign; the redesign has only had the changelog tests).
+4. Push to #762 (`feat/sentry-plugin-system`, fast-forward) and rewrite its description: it only talks about the Sentry plugin.
+   The user's rule: push app changes once finished and tested; only a push or merge to master starts a release. Ask before merging.
+   API PR #27 merges first.
+5. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`: 49 commits since r3607, 59 issues since r2551),
+   the 88 Android Lint errors in code scanning, README and docs rewrite (notice above the title, two comparison pages), CI safety
+   (zizmor, actionlint).
+
+**Waiting for the user's answer:** try CodeRabbit's command-line version (no GitHub write access; `.coderabbit.yaml` is written, not
+committed)? And What's New ideas: a "Try it" button that opens the setting, month headings (both proposed as the next small PR),
+pictures for visual changes, "fixes for you".
+
+**Done and proven on the phone**
+- #729 both ways: a current service is left alone, build 3754 was replaced by 3765 when Home opened. The first update from r3607
+  can only offer a Restart button, because r3607 can't answer. The "Shizuku.exit failed" warning then is harmless.
+- Separate start cards by default; the single card and tinted names switch on and off; scroll position kept. Both are off again.
+
+**Not checked yet:** update popup on the phone, light theme, script modules (`/sdcard/Download/addon-test`), #777, Dhizuku user service.
+
+**Notes**
+- The r3607 copy (`af.shizuku.plus.old3607`) is switched off with `pm disable-user`; it restarts itself and spoils tests otherwise.
+- `gradle.properties` configuration cache: timing test written (`$TMPDIR/bench.sh`) but never finished.
+- After a fixed build is out: reply to #777 #773 #771 #769 #768 #767 #765 #764 (show the user first). Commit 011ac7bb (background
+  restart) is not on this branch. Sentry 8W and BY have no fix yet.
+
+## Earlier: 2026-12-27 (branch `next/2026-12-api`, nothing pushed)
 
 One branch for the next release: server/API work, contributor PRs #736 #737 #738 #763 #772 #774 #775 #776,
 #777, Dhizuku user services (off until allowed per app), sister-fork hardening, signed crash reporting
