@@ -50,11 +50,11 @@ class StartCardMigrationTest {
         assertEquals(emptySet<String>(), StartCardMigration.toggled(8, setOf("8")))
     }
 
-    @Test fun renderedCardsFollowShowAll() {
-        assertTrue(StartCardMigration.isRendered(16, showAll = false))
-        assertFalse(StartCardMigration.isRendered(3, showAll = false))
-        assertFalse(StartCardMigration.isRendered(16, showAll = true))
-        assertTrue(StartCardMigration.isRendered(5, showAll = true))
-        assertTrue(StartCardMigration.isRendered(8, showAll = false))
+    @Test fun renderedCardsFollowTheSwitch() {
+        assertTrue(StartCardMigration.isRendered(16, combined = true))
+        assertFalse(StartCardMigration.isRendered(3, combined = true))
+        assertFalse(StartCardMigration.isRendered(16, combined = false))
+        assertTrue(StartCardMigration.isRendered(5, combined = false))
+        assertTrue(StartCardMigration.isRendered(8, combined = true))
     }
 }

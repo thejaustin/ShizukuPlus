@@ -28,7 +28,6 @@ sealed class TimelineRow {
         val fromLabel: String?,
         val toLabel: String,
         val headline: String,
-        val tally: String,
         val digest: ReleaseDigest,
     ) : TimelineRow()
 
@@ -145,14 +144,11 @@ class ChangelogTimelineAdapter(
         v: View,
     ) : RecyclerView.ViewHolder(v) {
         private val headline = v.findViewById<TextView>(R.id.headline)
-        private val tally = v.findViewById<TextView>(R.id.tally)
         private val digest = v.findViewById<ChangeDigestView>(R.id.digest)
 
         fun bind(row: TimelineRow.Summary) {
             ChangeRows.bindVersionPath(itemView, row.fromLabel, row.toLabel)
             headline.text = row.headline
-            tally.text = row.tally
-            tally.visibility = if (row.tally.isBlank()) View.GONE else View.VISIBLE
             digest.bind(row.digest, digestState, onColoredCard = true, onLink = onLink)
         }
     }

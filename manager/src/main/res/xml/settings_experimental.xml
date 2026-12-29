@@ -51,6 +51,22 @@
             android:summary="@string/settings_experimental_app_identity_summary"
             android:icon="@drawable/ic_sparkle_24" />
 
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="combined_start_card"
+            android:title="@string/settings_combined_start_card_title"
+            android:summary="@string/settings_combined_start_card_summary"
+            android:icon="@drawable/ic_server_start_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.GrayableIconSwitchPreference
+            android:key="show_unavailable_start_methods"
+            android:title="@string/settings_show_unavailable_start_title"
+            android:summary="@string/settings_show_unavailable_start_summary"
+            android:icon="@drawable/ic_server_start_24"
+            android:defaultValue="false"
+            android:dependency="combined_start_card" />
+
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="stop_in_top_bar"
             android:title="@string/settings_stop_in_top_bar_title"
@@ -96,6 +112,14 @@
             android:title="@string/settings_experimental_design_themes_title"
             android:summary="@string/settings_experimental_design_themes_summary"
             android:icon="@drawable/ic_animation_24"
+            android:defaultValue="false"
+            app:badgeType="experimental" />
+
+        <af.shizuku.manager.settings.PlusFeaturePreference
+            android:key="tinted_setting_titles"
+            android:title="@string/settings_tinted_titles_title"
+            android:summary="@string/settings_tinted_titles_summary"
+            android:icon="@drawable/ic_palette_24"
             android:defaultValue="false"
             app:badgeType="experimental" />
 

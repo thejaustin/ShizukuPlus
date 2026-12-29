@@ -67,11 +67,7 @@ class ReleaseDigestTest {
                     ),
                 ),
             )
-        assertEquals(8, digest.highlights.size)
-        assertEquals("Feature 1", digest.highlights.first().headline)
-        assertEquals(listOf(ChangeKind.SECURITY, ChangeKind.UI), digest.highlights.takeLast(2).map { it.kind })
-        assertEquals(7, digest.moreHighlights.size)
-        assertEquals("Lab toy (experimental)", digest.moreHighlights.last().headline)
+        assertEquals(listOf("Feature 1", "Feature 2", "Scopes"), digest.highlights.map { it.headline })
     }
 
     @Test

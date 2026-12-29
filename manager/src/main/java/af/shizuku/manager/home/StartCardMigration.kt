@@ -54,14 +54,14 @@ object StartCardMigration {
         return next
     }
 
-    /** Whether a card in the order is drawn, given whether the three separate cards are wanted. */
+    /** Whether a card in the order is drawn, given whether the one adaptive start card is on. */
     fun isRendered(
         id: Long,
-        showAll: Boolean,
+        combined: Boolean,
     ): Boolean =
         when (id) {
-            ID_START -> !showAll
-            in OLD -> showAll
+            ID_START -> combined
+            in OLD -> !combined
             else -> true
         }
 }

@@ -215,7 +215,11 @@ object ScriptModulePackage {
         val start = a.zip(b).takeWhile { (x, y) -> x == y }.size
         val end =
             minOf(
-                a.asReversed().zip(b.asReversed()).takeWhile { (x, y) -> x == y }.size,
+                a
+                    .asReversed()
+                    .zip(b.asReversed())
+                    .takeWhile { (x, y) -> x == y }
+                    .size,
                 minOf(a.size, b.size) - start,
             )
         val x = a.subList(start, a.size - end)

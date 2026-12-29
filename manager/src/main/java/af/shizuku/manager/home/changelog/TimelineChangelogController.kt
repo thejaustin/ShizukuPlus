@@ -171,10 +171,13 @@ class TimelineChangelogController(
                 }
 
         val rows = mutableListOf<TimelineRow>()
-        summaryRow()?.let { rows.add(it) }
+        val summary = summaryRow()?.also { rows.add(it) }
+        // A summary of one release already holds all its changes; don't list that release again.
+        val summed = summary?.takeIf { it.digest.releaseCount == 1 && selectedKinds.isEmpty() }?.toLabel
+        val listed = filtered.filter { it.tag.removePrefix("v") != summed }
         val showFooter = olderState != OlderState.IDLE
-        filtered.forEachIndexed { i, r ->
-            rows.add(TimelineRow.Release(r, isFirst = i == 0, isLast = i == filtered.lastIndex && !showFooter))
+        listed.forEachIndexed { i, r ->
+            rows.add(TimelineRow.Release(r, isFirst = i == 0, isLast = i == listed.lastIndex && !showFooter))
         }
         when (olderState) {
             OlderState.LOADING -> rows.add(TimelineRow.Loading)
@@ -215,7 +218,7 @@ class TimelineChangelogController(
                 !latest.isInstalled && !installedAhead -> installedTag
                 else -> null
             }
-        return TimelineRow.Summary(from, latest.tag.removePrefix("v"), headline, tally, digest)
+        return TimelineRow.Summary(from, latest.tag.removePrefix("v"), "$headline · $tally", digest)
     }
 
     private fun loadOlder() {

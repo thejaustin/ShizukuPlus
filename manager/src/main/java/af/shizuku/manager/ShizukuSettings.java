@@ -179,7 +179,7 @@ public class ShizukuSettings {
         public static final String KEY_SHOW_PLUGINS_HOME_CARD = "show_plugins_home_card";
         // Starting Shizuku+: pinned method (auto/root/wadb/adb) and the Home start card options
         public static final String KEY_PREFERRED_START_METHOD = "preferred_start_method";
-        public static final String KEY_SHOW_ALL_START_CARDS = "show_all_start_cards";
+        public static final String KEY_COMBINED_START_CARD = "combined_start_card";
         public static final String KEY_SHOW_UNAVAILABLE_START_METHODS = "show_unavailable_start_methods";
         // Recorded transport used for the most recent server start (root / wireless_adb / adb_tcp / adb_usb / device_owner)
         public static final String KEY_LAST_START_TRANSPORT = "last_start_transport";
@@ -271,6 +271,8 @@ public class ShizukuSettings {
         /** Experimental: smaller titles, tighter padding and buttons on Home cards. */
         public static final String KEY_HOME_COMPACT_CARDS = "home_compact_cards";
         public static final String KEY_DHIZUKU_LIMITED_MODE = "dhizuku_limited_mode";
+        /** Experimental: setting names carry some of the accent colour. */
+        public static final String KEY_TINTED_SETTING_TITLES = "tinted_setting_titles";
         /** Experimental: icons of switches that are off (and apps without access) turn greyscale. */
         public static final String KEY_GRAYSCALE_OFF_ICONS = "grayscale_off_icons";
         /** Experimental: switches take the colour of the row icon's container. */
@@ -1199,10 +1201,10 @@ public class ShizukuSettings {
         if (p != null) p.edit().putString(Keys.KEY_PREFERRED_START_METHOD, method).apply();
     }
 
-    /** Developer option: show the three separate start cards instead of the adaptive one. */
-    public static boolean isShowAllStartCards() {
+    /** Experimental: one adaptive start card on Home instead of the three separate ones. */
+    public static boolean isCombinedStartCardEnabled() {
         SharedPreferences p = getPreferences();
-        return p != null && p.getBoolean(Keys.KEY_SHOW_ALL_START_CARDS, false);
+        return p != null && p.getBoolean(Keys.KEY_COMBINED_START_CARD, false);
     }
 
     /** Developer option: list start methods this device cannot use, greyed out, in the card menu. */
@@ -2892,6 +2894,12 @@ public class ShizukuSettings {
     public static boolean isDhizukuLimitedModeEnabled() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_DHIZUKU_LIMITED_MODE, false);
+    }
+
+    /** Experimental: setting names carry some of the accent colour. */
+    public static boolean isTintedSettingTitlesEnabled() {
+        SharedPreferences p = getPreferences();
+        return p != null && p.getBoolean(Keys.KEY_TINTED_SETTING_TITLES, false);
     }
 
     public static boolean isHomeCompactCardsEnabled() {

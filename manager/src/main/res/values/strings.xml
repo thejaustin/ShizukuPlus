@@ -2607,8 +2607,10 @@
     <string name="start_method_try_anyway_title">%1$s may not work here</string>
     <string name="start_method_try_anyway_message">%1$s. Try it anyway?</string>
     <string name="start_method_try_anyway_button">Try anyway</string>
-    <string name="settings_show_all_start_cards_title">Show all start cards</string>
-    <string name="settings_show_all_start_cards_summary">Show separate Home cards for root, wireless debugging and computer instead of the one Start card.</string>
+    <string name="settings_tinted_titles_title">Tinted setting names</string>
+    <string name="settings_tinted_titles_summary">Give setting names a light touch of your accent color.</string>
+    <string name="settings_combined_start_card_title">One start card</string>
+    <string name="settings_combined_start_card_summary">Home shows one Start card with the best way to start on this device, instead of separate cards for root, wireless debugging and computer.</string>
     <string name="settings_show_unavailable_start_title">Show unavailable start methods</string>
     <string name="settings_show_unavailable_start_summary">List start methods this device cannot use, greyed out with the reason, in the Start card menu. They still try after a confirmation.</string>
     <string name="start_notice_unavailable_title">Shizuku+ was not started</string>

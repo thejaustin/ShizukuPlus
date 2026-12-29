@@ -43,10 +43,11 @@
             android:visible="false" />
 
         <!-- Which of those may also run their own code, which gives them all of Shizuku+. -->
-        <Preference
+        <af.shizuku.manager.settings.PlusNavPreference
             android:key="dhizuku_code_apps"
             android:title="@string/settings_dhizuku_code_apps"
             android:summary="@string/settings_dhizuku_code_apps_summary"
+            app:badgeType="experimental"
             android:icon="@drawable/ic_admin_panel_settings_24"
             android:visible="false" />
 

@@ -6,7 +6,6 @@ import af.shizuku.manager.scripting.ScriptModulePackage
 import af.shizuku.manager.scripting.ScriptModules
 import af.shizuku.manager.utils.sensitivePlainText
 import android.content.ClipboardManager
-import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup

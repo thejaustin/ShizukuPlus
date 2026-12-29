@@ -20,7 +20,8 @@ import com.google.android.material.card.MaterialCardView
 
 /**
  * A [ReleaseDigest] at a glance: one icon per category with its number of changes on the corner,
- * like a home screen badge, above a short list of highlights. Tapping an icon swaps the highlights
+ * like a home screen badge, above the few biggest changes as one-line rows that open on a tap. The
+ * icons hold everything else, so the summary stays short. Tapping an icon swaps the highlights
  * for that category's changes; tapping it again brings the highlights back.
  */
 class ChangeDigestView
@@ -32,7 +33,7 @@ class ChangeDigestView
         /** What the reader opened, kept by the owner so scrolling or a refresh doesn't close it. */
         class State {
             var openKind: ChangeKind? = null
-            var allHighlights = false
+            val openHighlights = mutableSetOf<String>()
             val fullKinds = mutableSetOf<ChangeKind>()
             val openChanges = mutableSetOf<String>()
         }
@@ -163,33 +164,41 @@ class ChangeDigestView
             onLink: (String) -> Unit,
             rebind: () -> Unit,
         ) {
-            val shown = if (state.allHighlights) digest.highlights + digest.moreHighlights else digest.highlights
-            shown.forEach { h ->
+            digest.highlights.forEach { h ->
                 val row = inflater.inflate(R.layout.item_changelog_highlight, this, false)
+                val open = h.headline in state.openHighlights
                 row.findViewById<ImageView>(R.id.icon).apply {
                     setImageResource(h.kind.icon)
                     imageTintList = ColorStateList.valueOf(textColor)
                 }
                 row.findViewById<TextView>(R.id.text).apply {
                     text = h.headline
+                    maxLines = if (open) Int.MAX_VALUE else 1
                     setTextColor(textColor)
                 }
-                h.detail?.let { detail ->
+                val body = h.detail
+                if (body != null) {
+                    row.findViewById<ImageView>(R.id.chevron).apply {
+                        imageTintList = ColorStateList.valueOf(textColor)
+                        rotation = if (open) 180f else 0f
+                        visibility = View.VISIBLE
+                    }
                     row.findViewById<TextView>(R.id.detail).apply {
                         val chipColor = ColorUtils.setAlphaComponent(textColor, 0x22)
-                        text = InlineFormatter.format(detail, chipColor, density, onLink)
+                        text = InlineFormatter.format(body, chipColor, density, onLink)
                         setTextColor(textColor)
-                        visibility = View.VISIBLE
+                        visibility = if (open) View.VISIBLE else View.GONE
+                    }
+                    setExpandedState(row, open)
+                    row.setOnClickListener {
+                        HapticUtils.segmentTick(it)
+                        animated {
+                            if (!state.openHighlights.remove(h.headline)) state.openHighlights.add(h.headline)
+                            rebind()
+                        }
                     }
                 }
                 addView(row)
-            }
-            val hidden = digest.moreHighlights.size
-            if (hidden > 0) {
-                addExpander(state.allHighlights, hidden, textColor) {
-                    state.allHighlights = !state.allHighlights
-                    rebind()
-                }
             }
         }
 

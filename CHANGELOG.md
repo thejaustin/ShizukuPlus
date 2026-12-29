@@ -5,12 +5,9 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ## [Unreleased]
 
 ### ✨ Features
-- **What's New, caught up** — Skipped 1 update or 100? You get one list of what changed, no repeats, best stuff first.
-- **Changes you can tap** — Features, security, fixes and UI each get an icon with a count, like app badges. Tap one to open it.
-- **Better update popup** — Shows what you have, what you're getting, and everything that changed in between.
-- **Popup changelog** — Want What's New as a small popup? Settings → Personalization → Changelog style.
-- **Dhizuku apps that run their own code** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
-- **Adaptive Shizuku+ startup** — Home recommends an available start method and keeps alternatives in one card. You can pin Root, Wireless debugging or Computer (ADB) under Settings → Behavior; Developer options can restore the separate cards or expose unavailable methods for troubleshooting.
+- **Shorter What's New** — The biggest changes first, one line each. Tap one for details, or an icon for the rest. Prefer a small popup? Settings → Personalization → Changelog style.
+- **Dhizuku apps that run their own code (experimental)** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
+- **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior.
 - **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone.
 
 - **Moving settings previews** — the motion and progress previews keep playing in a shared frame with a Pause button; changing the selected style updates the comparison.
@@ -192,9 +189,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 ### 🎨 Look & Feel
 - **Cleaner filter chips** — The dark band cutting through chips at the edges is gone.
 - **Colored icons stay colored** — in Modules & Plugins and Crash Reporting, icons no longer turn plain white after the page refreshes.
-- **Setting titles pick up your accent** — setting names carry a light tint of your accent color, so they fit better with the colored icons and section headings.
+- **Tinted setting names (experimental)** — Give setting names a light touch of your accent color. Off by default.
 - **Home scrolls smoothly again** — the big title and the cards move together. Before, the title could fade away and snap back while the cards stayed still.
-- **Start card buttons fit** — "Using a computer?" sits under the start button instead of being squeezed beside it.
 - **Rounded PLUS label** — the PLUS label on the main Settings page has the same rounded shape as every other label.
 - **Smoother release notes** — long lists are grouped by topic; opening one resizes and fades in together, and a "Next" button at its end takes you straight to the next topic.
 - **New icon set to try** — Experimental → Look & motion → New icon set swaps settings rows and the navigation bar to Material Symbols Rounded icons, and the selected tab gets a filled icon. The classic icons stay the default while the new set is reviewed.

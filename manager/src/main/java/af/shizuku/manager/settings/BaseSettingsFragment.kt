@@ -729,7 +729,15 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 )
             }
 
-            private val rowTitleColors by lazy { tintedTitleColors(requireContext()) }
+            private val rowTitleColors by lazy {
+                if (af.shizuku.manager.ShizukuSettings
+                        .isTintedSettingTitlesEnabled()
+                ) {
+                    tintedTitleColors(requireContext())
+                } else {
+                    null
+                }
+            }
 
             override fun getItemCount(): Int = adapter.itemCount
 
@@ -759,9 +767,9 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     tv.ellipsize = null
                 }
                 val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(position)
-                // Plain titles looked washed out next to the coloured icons and headings. Headings keep the
-                // full accent, and rows that can't be tapped keep their summary colour.
-                if (pref != null && pref.isSelectable && pref !is androidx.preference.PreferenceGroup && pref !is StatusBannerPreference) {
+                // Tinted names (experimental): headings keep the full accent, and rows that can't be
+                // tapped keep their summary colour.
+                if (rowTitleColors != null && pref != null && pref.isSelectable && pref !is androidx.preference.PreferenceGroup && pref !is StatusBannerPreference) {
                     holder.itemView.findViewById<android.widget.TextView>(android.R.id.title)?.setTextColor(rowTitleColors)
                 }
                 if (pref != null && pref !is PlusFeaturePreference) {

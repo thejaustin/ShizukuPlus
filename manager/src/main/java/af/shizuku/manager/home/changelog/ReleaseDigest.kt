@@ -14,9 +14,8 @@ data class DigestHighlight(
 data class ReleaseDigest(
     val releaseCount: Int,
     val groups: List<ChangeSection>,
+    /** The few biggest changes. Everything else is in [groups]. */
     val highlights: List<DigestHighlight>,
-    /** Headlines worth listing that did not fit in [highlights]. */
-    val moreHighlights: List<DigestHighlight>,
 ) {
     val changeCount: Int get() = groups.sumOf { it.items.size }
 
@@ -27,11 +26,10 @@ data class ReleaseDigest(
         }
 
     companion object {
-        private const val MAX_HIGHLIGHTS = 8
+        private const val MAX_HIGHLIGHTS = 3
 
         /** Slots kept for security and UI changes when features alone would fill the list. */
-        private const val RESERVED = 2
-        private const val MAX_FALLBACK = 5
+        private const val RESERVED = 1
 
         /** "13.7.0.r3470: subject" lines the parser takes from a rollup table; the release itself is in the digest. */
         private val ROLLUP_ITEM = Regex("""^v?\d+(\.\d+)+\.r\d+: """)
@@ -66,11 +64,10 @@ data class ReleaseDigest(
                         .takeIf { it.isNotEmpty() }
                         ?.let { ChangeSection(kind, "", it) }
                 }
-            val (shown, more) = pickHighlights(groups)
-            return ReleaseDigest(releases.size, groups, shown, more)
+            return ReleaseDigest(releases.size, groups, pickHighlights(groups))
         }
 
-        private fun pickHighlights(groups: List<ChangeSection>): Pair<List<DigestHighlight>, List<DigestHighlight>> {
+        private fun pickHighlights(groups: List<ChangeSection>): List<DigestHighlight> {
             fun of(kind: ChangeKind) =
                 groups
                     .firstOrNull { it.kind == kind }
@@ -82,14 +79,11 @@ data class ReleaseDigest(
             val features = of(ChangeKind.FEATURE).sortedBy { it.headline.contains("experimental", ignoreCase = true) }
             val others = interleave(of(ChangeKind.SECURITY), of(ChangeKind.UI))
             if (features.isEmpty() && others.isEmpty()) {
-                val rest = of(ChangeKind.FIX).ifEmpty { of(ChangeKind.OTHER) }
-                return rest.take(MAX_FALLBACK) to rest.drop(MAX_FALLBACK)
+                return of(ChangeKind.FIX).ifEmpty { of(ChangeKind.OTHER) }.take(MAX_HIGHLIGHTS)
             }
             val featureSlots = MAX_HIGHLIGHTS - minOf(RESERVED, others.size)
             val shownFeatures = features.take(featureSlots)
-            val shownOthers = others.take(MAX_HIGHLIGHTS - shownFeatures.size)
-            return (shownFeatures + shownOthers) to
-                (features.drop(shownFeatures.size) + others.drop(shownOthers.size))
+            return shownFeatures + others.take(MAX_HIGHLIGHTS - shownFeatures.size)
         }
 
         private fun <T> interleave(

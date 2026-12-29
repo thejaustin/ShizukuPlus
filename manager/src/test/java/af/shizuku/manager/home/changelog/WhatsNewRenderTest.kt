@@ -105,7 +105,7 @@ class WhatsNewRenderTest {
     fun timelineDrawsSummaryAndReleases() {
         val parsed = releases.map { TimelineRelease.from(it) }
         val rows =
-            listOf(TimelineRow.Summary("13.7.0.r3400", "13.7.0.r3600", "2 new releases", "10 changes", ReleaseDigest.of(parsed.take(2)))) +
+            listOf(TimelineRow.Summary("13.7.0.r3400", "13.7.0.r3600", "2 new releases · 10 changes", ReleaseDigest.of(parsed.take(2)))) +
                 parsed.mapIndexed { i, r -> TimelineRow.Release(r, isFirst = i == 0, isLast = i == parsed.lastIndex) }
         for (open in listOf(false, true)) {
             val adapter = ChangelogTimelineAdapter(onLink = {}, onRetryOlder = {})

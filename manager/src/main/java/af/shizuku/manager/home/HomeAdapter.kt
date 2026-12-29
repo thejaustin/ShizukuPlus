@@ -317,12 +317,12 @@ class HomeAdapter(
 
         // Draggable cards
         val beforeDraggable = itemCount
-        val showAllStartCards = ShizukuSettings.isShowAllStartCards()
+        val combinedStart = ShizukuSettings.isCombinedStartCardEnabled()
         cardOrder.forEach { id ->
             val isHidden = StartCardMigration.isHidden(id, hidden)
             if (isHidden && !isEditMode) return@forEach
-            // One adaptive start card, or the three separate ones (developer option); never both.
-            if (!StartCardMigration.isRendered(id, showAllStartCards)) return@forEach
+            // The three separate start cards, or one adaptive card (experimental); never both.
+            if (!StartCardMigration.isRendered(id, combinedStart)) return@forEach
             when (id) {
                 ID_TERMINAL -> addItem(TerminalViewHolder.CREATOR, status, id)
                 ID_START ->
