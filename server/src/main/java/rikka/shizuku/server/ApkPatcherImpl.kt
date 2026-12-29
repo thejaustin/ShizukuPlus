@@ -170,7 +170,8 @@ class ApkPatcherImpl private constructor(
         Thread {
             try {
                 // Nobody reads stderr; an undrained pipe past ~64KB would hang the child and the reader.
-                val proc = ProcessBuilder(*args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+                val proc = ProcessBuilder(*args).start()
+                rikka.shizuku.server.util.ShellExecutor.discard(proc.errorStream)
                 try {
                     proc.inputStream.use { src ->
                         ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { dst ->
@@ -266,12 +267,12 @@ class ApkPatcherImpl private constructor(
                 fileName.contains("_dbg_")  -> fileName.substringAfter("_dbg_")
                 else                        -> fileName
             }
-            if (ShellExecutor.execCode("pm", "install-write", sessionId.toString(), splitName, path) != 0) {
+            if (ShellExecutor.execHeavy("pm", "install-write", sessionId.toString(), splitName, path) != 0) {
                 ShellExecutor.execCode("pm", "install-abandon", sessionId.toString())
                 return false
             }
         }
-        return ShellExecutor.execCode("pm", "install-commit", sessionId.toString()) == 0
+        return ShellExecutor.execHeavy("pm", "install-commit", sessionId.toString()) == 0
     }
 
     // IPC-based install via IPackageInstaller. Uses a raw Binder to implement
@@ -443,7 +444,7 @@ class ApkPatcherImpl private constructor(
                 File(path).copyTo(File(dest), overwrite = true)
             } catch (e: Exception) {
                 Log.w(TAG, "copyTo failed for $path, falling back to exec cp", e)
-                if (ShellExecutor.execCode("cp", path, dest) != 0) {
+                if (ShellExecutor.execHeavy("cp", path, dest) != 0) {
                     origPaths.forEach { File(it).delete() }
                     return false
                 }

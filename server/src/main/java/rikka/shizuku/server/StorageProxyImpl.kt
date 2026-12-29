@@ -158,7 +158,7 @@ class StorageProxyImpl(
         val file = File(path)
         if (file.delete()) return true
         if (isExternalAppPath(path)) {
-            return ShellExecutor.execBool("sh", "-c", "rm -rf \"$1\"", "sh", path)
+            return ShellExecutor.execHeavy("sh", "-c", "rm -rf \"$1\"", "sh", path) == 0
         }
         return false
     }
@@ -226,7 +226,7 @@ class StorageProxyImpl(
             true
         } catch (_: Exception) {
             if (isExternalAppPath(srcPath) || isExternalAppPath(destPath)) {
-                return ShellExecutor.execBool("sh", "-c", "cp -rf \"$1\" \"$2\"", "sh", srcPath, destPath)
+                return ShellExecutor.execHeavy("sh", "-c", "cp -rf \"$1\" \"$2\"", "sh", srcPath, destPath) == 0
             }
             // For /data/data/<pkg>/ paths, fall back to run-as cp
             if (serverUid == 2000 && isAppDataPath(srcPath)) {
@@ -297,7 +297,7 @@ class StorageProxyImpl(
     internal companion object {
         // Shared storage, Android, and Android/{data,obb,media}: each holds every app's files.
         private val STORAGE_ROOT = Regex(
-            "^(/storage/emulated|(/storage/emulated/\\d+|/storage/self/primary|/sdcard)(/Android(/(data|obb|media))?)?)/?$",
+            "^(/storage/emulated|/data/media|(/storage/emulated/\\d+|/storage/self/primary|/storage/[^/]+|/data/media/\\d+|/sdcard)(/Android(/(data|obb|media))?)?)/?$",
             RegexOption.IGNORE_CASE
         )
 

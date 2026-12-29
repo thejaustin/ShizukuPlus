@@ -236,7 +236,7 @@ class PackageGovernorPlusImpl(
         // No -g: it granted the installed app every runtime permission it requests, with no
         // prompt. A new app starts with none; an update keeps what the app already holds.
         // --user: without it pm installs for every user and profile.
-        return ShellExecutor.execBool("pm", "install", "--user", callingUserId().toString(), apkPath)
+        return ShellExecutor.execHeavy("pm", "install", "--user", callingUserId().toString(), apkPath) == 0
     }
 
     override fun isAppDebuggable(packageName: String?): Boolean {

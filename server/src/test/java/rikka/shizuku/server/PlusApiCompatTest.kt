@@ -85,10 +85,11 @@ class PlusApiCompatTest {
             "/storage/emulated", "/storage/emulated/0", "/sdcard", "/storage/emulated/10/Android",
             "/storage/emulated/0/Android/data", "/storage/emulated/0/Android/obb",
             "/storage/emulated/0/android/MEDIA",
+            "/storage/1A2B-3C4D", "/storage/1A2B-3C4D/Android/data", "/data/media/0/Android/data", "/data/media",
         ).forEach { assertTrue(it, StorageProxyImpl.isStorageRoot(it)) }
         listOf(
             "/storage/emulated/0/Android/data/com.a", "/storage/emulated/0/Android/obb/com.a/main.obb",
-            "/storage/emulated/0/Download",
+            "/storage/emulated/0/Download", "/storage/1A2B-3C4D/Android/data/com.a", "/data/media/0/Android/obb/com.a",
         ).forEach { assertFalse(it, StorageProxyImpl.isStorageRoot(it)) }
     }
 }

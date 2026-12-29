@@ -85,10 +85,14 @@ object VettedArchive {
      * Copies [source] into an already unlinked file in the shared staging directory, so nothing
      * can swap it between writing and reading it back. Returned open, positioned at the start.
      */
-    fun stageUnlinked(source: InputStream, stagingDir: File = STAGING_DIR): FileChannel {
+    fun stageUnlinked(
+        source: InputStream,
+        stagingDir: File = STAGING_DIR,
+        maxBytes: Long = MAX_STAGED_BYTES,
+    ): FileChannel {
         val channel = openUnlinked(File(stagingDir, "splus-apk-${System.nanoTime()}.apk"))
         try {
-            source.copyTo(Channels.newOutputStream(channel))
+            if (!copyCapped(source, channel, maxBytes)) throw java.io.IOException("more than $maxBytes bytes")
             channel.position(0)
         } catch (e: Exception) {
             runCatching { channel.close() }

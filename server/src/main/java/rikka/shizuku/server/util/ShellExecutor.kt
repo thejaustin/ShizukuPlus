@@ -12,6 +12,9 @@ object ShellExecutor {
     private const val TAG = "ShellExecutor"
     const val TIMEOUT_MS = 60_000L
 
+    /** Installing an app, or copying and deleting whole folders of game data. */
+    const val HEAVY_TIMEOUT_MS = 15 * 60_000L
+
     private class Result(
         val code: Int,
         val out: String,
@@ -28,6 +31,9 @@ object ShellExecutor {
     fun execBool(vararg args: String): Boolean = run(args, keepOutput = false)?.code == 0
 
     fun execCode(vararg args: String): Int = run(args, keepOutput = false)?.code ?: -1
+
+    /** [execCode] for work that depends on file size, where stopping halfway leaves partial files. */
+    fun execHeavy(vararg args: String): Int = run(args, keepOutput = false, timeoutMs = HEAVY_TIMEOUT_MS)?.code ?: -1
 
     /**
      * For commands such as Android's `svc`, which print their help and still exit with 0 when they
@@ -84,6 +90,11 @@ object ShellExecutor {
     ) = Thread { runCatching { stream.use(read) } }.apply {
         isDaemon = true
         start()
+    }
+
+    /** Throws a command's output away. ProcessBuilder.Redirect would do it, but needs Android 8. */
+    fun discard(stream: InputStream) {
+        reader(stream, ::drain)
     }
 
     private fun drain(stream: InputStream) {

@@ -88,6 +88,21 @@ class ResourceOverlayEngineTest {
     }
 
     @Test
+    fun `waiting behind slow calls is not taken for a hang`() {
+        val slow =
+            object : OverlayBackend by backend {
+                override fun list(userId: Int): List<OverlayState> {
+                    Thread.sleep(300)
+                    return emptyList()
+                }
+            }
+        val engine = ResourceOverlayEngine(slow, { true }, timeoutMs = 400)
+        val callers = List(4) { Thread { runCatching { engine.list(APP, 0) } }.apply { start() } }
+        callers.forEach { it.join() }
+        assertEquals(0, engine.list(APP, 0).size)
+    }
+
+    @Test
     fun `values parse as colours and numbers, and nonsense is refused`() {
         assertEquals(0xFFFF0000.toInt(), ResourceOverlayEngine.parseInt("#ff0000"))
         assertEquals(0x80FF0000.toInt(), ResourceOverlayEngine.parseInt("#80ff0000"))

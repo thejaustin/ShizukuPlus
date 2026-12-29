@@ -100,7 +100,21 @@ class ResourceOverlayEngine(
     private fun <T> guarded(what: String, block: () -> T): T {
         if (!isRoot()) throw UnsupportedOperationException("resource overlays need Shizuku+ running as root")
         check(!stuck) { "the system overlay service is not responding; restart the phone" }
-        val future = executor.submit<T> { block() }
+        // Whoever claims it first decides: the work runs, or the caller gives up.
+        val claimed = java.util.concurrent.atomic.AtomicBoolean()
+        val started = java.util.concurrent.CountDownLatch(1)
+        val future =
+            executor.submit<T> {
+                started.countDown()
+                check(claimed.compareAndSet(false, true)) { "given up while waiting" }
+                block()
+            }
+        // Waiting in line says nothing about the overlay service, so its time limit starts with the
+        // work. A call that gives up in line is taken out, so it can't apply after it was refused.
+        if (!started.await(timeoutMs, TimeUnit.MILLISECONDS) && claimed.compareAndSet(false, true)) {
+            future.cancel(false)
+            throw IllegalStateException("busy with other overlay changes ($what); try again")
+        }
         try {
             return future.get(timeoutMs, TimeUnit.MILLISECONDS)
         } catch (e: TimeoutException) {

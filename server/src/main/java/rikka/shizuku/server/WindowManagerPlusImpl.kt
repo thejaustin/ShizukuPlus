@@ -342,26 +342,30 @@ class WindowManagerPlusImpl(private val allowed: java.util.function.BooleanSuppl
     }
 
     // What min/peak were before the first enable, to put back; they apply outside DeX too.
-    private var ratesBeforeDex: Map<String, String>? = null
+    private val ratesBeforeDex = java.util.concurrent.ConcurrentHashMap<Int, Map<String, String>>()
 
     @Synchronized
     override fun setDexHighRefreshRate(enabled: Boolean) {
         val keys = listOf("min_refresh_rate", "peak_refresh_rate")
+        val user = callingUserId().toString()
         if (enabled) {
-            if (ratesBeforeDex == null) {
-                ratesBeforeDex = keys.associateWith { ShellExecutor.exec("settings", "get", "system", it) }
-            }
+            val saved =
+                ratesBeforeDex.getOrPut(user.toInt()) {
+                    keys.associateWith { ShellExecutor.exec("settings", "--user", user, "get", "system", it) }
+                }
             // Never lower a faster panel's peak.
-            val peak = ratesBeforeDex?.get("peak_refresh_rate")?.toFloatOrNull() ?: 0f
+            val peak = saved["peak_refresh_rate"]?.toFloatOrNull() ?: 0f
             putSetting("system", "min_refresh_rate", "120.0")
             if (peak < 120f) putSetting("system", "peak_refresh_rate", "120.0")
         } else {
+            val saved = ratesBeforeDex.remove(user.toInt())
             for (key in keys) {
-                val before = ratesBeforeDex?.get(key)?.takeIf { it.toFloatOrNull() != null }
+                // Nothing saved (never switched on, or the server restarted since): undo only our own value.
+                if (saved == null && ShellExecutor.exec("settings", "--user", user, "get", "system", key) != "120.0") continue
+                val before = saved?.get(key)?.takeIf { it.toFloatOrNull() != null }
                 // Unset is Android's own default; 60 would cap the phone's screen as well.
-                if (before != null) putSetting("system", key, before) else ShellExecutor.execBool("settings", "delete", "system", key)
+                if (before != null) putSetting("system", key, before) else ShellExecutor.execBool("settings", "--user", user, "delete", "system", key)
             }
-            ratesBeforeDex = null
         }
         putSetting("global", "dex_force_high_refresh_rate", if (enabled) "1" else "0")
     }

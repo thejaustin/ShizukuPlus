@@ -33,7 +33,8 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         Thread {
             try {
                 // Nobody reads stderr; an undrained pipe past ~64KB would hang the child and the reader.
-                val proc = ProcessBuilder(*args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+                val proc = ProcessBuilder(*args).start()
+                rikka.shizuku.server.util.ShellExecutor.discard(proc.errorStream)
                 try {
                     proc.inputStream.use { src ->
                         ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { dst ->

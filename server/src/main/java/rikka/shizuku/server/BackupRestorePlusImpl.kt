@@ -94,7 +94,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         Thread {
             try {
                 // Nobody reads stderr; an undrained pipe past ~64KB would hang the child and the reader.
-                val proc = ProcessBuilder(*args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+                val proc = ProcessBuilder(*args).start()
                 try {
                     // stderr must be drained separately — it can't be merged into stdout
                     // here because stdout is the tar data stream we forward to the caller.
@@ -312,8 +312,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         }
         return try {
             // Unread output would fill the pipe and block waitFor() on this binder thread.
-            val proc = ProcessBuilder("bu", "restore")
-                .redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
+            val proc = ProcessBuilder("bu", "restore").start()
+            drainQuietly(proc.inputStream)
+            drainQuietly(proc.errorStream)
             Thread {
                 try {
                     ParcelFileDescriptor.AutoCloseInputStream(backupStream).use { src ->
@@ -387,9 +388,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     }
 
     private fun pipeIntoSession(sessionId: Int, name: String, size: Long, source: InputStream): Boolean {
-        val devNull = ProcessBuilder.Redirect.to(File("/dev/null"))
-        val proc = ProcessBuilder("pm", "install-write", "-S", size.toString(), sessionId.toString(), name, "-")
-            .redirectOutput(devNull).redirectError(devNull).start()
+        val proc = ProcessBuilder("pm", "install-write", "-S", size.toString(), sessionId.toString(), name, "-").start()
+        drainQuietly(proc.inputStream)
+        drainQuietly(proc.errorStream)
         return try {
             // pm giving up early breaks the pipe; its exit code says so.
             runCatching { proc.outputStream.use { source.copyTo(it) } }
@@ -401,7 +402,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun commitInstallSession(sessionId: Int): Boolean {
         if (sessionId < 0) return false
-        return ShellExecutor.execCode("pm", "install-commit", sessionId.toString()) == 0
+        return ShellExecutor.execHeavy("pm", "install-commit", sessionId.toString()) == 0
     }
 
     override fun abandonInstallSession(sessionId: Int) {

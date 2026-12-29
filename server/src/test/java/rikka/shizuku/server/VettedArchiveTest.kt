@@ -311,6 +311,15 @@ class VettedArchiveTest {
     }
 
     @Test
+    fun `a staged APK that never ends is refused`(@TempDir tmp: File) {
+        val endless = object : java.io.InputStream() {
+            override fun read() = 0
+        }
+        assertTrue(runCatching { VettedArchive.stageUnlinked(endless, tmp, maxBytes = 100_000) }.isFailure)
+        assertEquals(0, tmp.list()!!.size)
+    }
+
+    @Test
     fun `the client's stream is closed whether or not the archive is accepted`(@TempDir tmp: File) {
         val staging = File(tmp, "staging").apply { mkdirs() }
         var closed = 0

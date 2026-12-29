@@ -40,10 +40,16 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
         private const val SYSTEM_UI_RESTART_GAP_MS = 3 * 60 * 1000L
     }
 
+    /** Global settings have no user. The others belong to the caller's: without --user, the owner's change. */
+    private fun settingsCommand(namespace: String, verb: String, vararg args: String): Array<String> {
+        val user = if (namespace == "global") emptyList() else listOf("--user", callingUserId().toString())
+        return (listOf("settings") + user + verb + namespace + args).toTypedArray()
+    }
+
     private fun settingsPut(namespace: String, key: String, value: String): Boolean {
         if (namespace !in VALID_NAMESPACES) return false
         if (BootCriticalSettings.refuse(TAG, namespace, key, value)) return false
-        return ShellExecutor.execBool("settings", "put", namespace, key, value)
+        return ShellExecutor.execBool(*settingsCommand(namespace, "put", key, value))
     }
 
     // ── Connectivity ──────────────────────────────────────────────────────────
@@ -188,14 +194,14 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun getSetting(namespace: String?, key: String?): String? {
         if (namespace == null || key == null) return null
         if (namespace !in VALID_NAMESPACES) return null
-        val out = ShellExecutor.exec("settings", "get", namespace, key)
+        val out = ShellExecutor.exec(*settingsCommand(namespace, "get", key))
         return if (out == "null" || out.isEmpty()) null else out
     }
 
     override fun deleteSetting(namespace: String?, key: String?): Boolean {
         if (namespace !in VALID_NAMESPACES || key == null || !SETTING_KEY.matches(key)) return false
         if (BootCriticalSettings.refuse(TAG, namespace!!, key, null)) return false
-        return ShellExecutor.execBool("settings", "delete", namespace, key)
+        return ShellExecutor.execBool(*settingsCommand(namespace, "delete", key))
     }
 
     // ── Quick toggles ─────────────────────────────────────────────────────────
