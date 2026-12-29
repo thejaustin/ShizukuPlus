@@ -26,6 +26,7 @@ When activating ShizukuPlus via USB from a PC or a separate device (e.g. using a
    In **Developer Options**, turn on **Disable adb authorization timeout** so the system does not revoke the connection token when disconnected from USB.
 
 ### Troubleshooting
+- **Stops when the screen locks**: In **Developer Options**, set **Default USB configuration** to **No data transfer** (or **Charging**). With File transfer, MIDI or tethering as the default, Android switches USB modes at every lock and unlock, which restarts debugging and stops Shizuku+. Service Doctor can change it for you.
 - **Port 0 / Cannot Discover**: Toggle Wireless Debugging OFF and ON in Developer Options.
 - **Permission Denied (Android 16+)**: Ensure `Nearby Devices` / `Local Network` permission is granted so ShizukuPlus can detect local Wi-Fi services.
 - **Local Firewall / VPN**: If using AdGuard, Tailscale, or a local VPN, add `af.shizuku.plus.api` to the bypass list so local loopback traffic (`127.0.0.1`) is not intercepted.

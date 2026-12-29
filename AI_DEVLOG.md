@@ -2003,3 +2003,10 @@ coordinator_root fix (carried to Apr 23).
 - **Popup style** (`changelog_style=popup`, `WhatsNewPopupFragment`) is opt-in for testing; Timeline stays the default. Decide later whether it becomes the default.
 - **Changelog voice** (`docs/CHANGELOG_STYLE.md`): short name + a sentence or two. `CHANGELOG.md` was reworded with `scripts/notes/apply_notes.py`; the long originals are in git history before this change. Published releases after r2551 use the same tables (`rewrites.txt`, `backfill.txt`).
 - **`changelog_rewrites.txt`** now also takes `New title <= Old title`: skipped only when the previous release already had the old title, so the next stable release still lists it. `major_release.sh` reads entries through `whats_new.py`, so rewording can't make a release "major".
+
+## 2026-12-28 — Default USB mode check (`feat/usb-mode-check`)
+- **Cause of the "stops when the screen locks" drops**, from an S24 Ultra's logcat: with a default USB configuration (`screen_unlocked_functions` in `dumpsys usb`), `UsbDeviceManager` switches to charging on lock and back on unlock, even unplugged. Each `setUsbConfig(none)` restarts adbd and takes an ADB-started server with it.
+- **`UsbModeGuard`** reads the setting at every RUNNING and remembers it (only a shell can read it, and the server is often down when someone asks why). Reported through `ShizukuIssues` (`usb_mode`, PROBLEM) only when a drop was recorded in the last 24 h; otherwise just a Service Doctor row. "Keep it" makes the row optional and stops the reports.
+- **The fix kills its own shell** (`svc usb setScreenUnlockedFunctions` is a USB switch too), so its result is read back after the service returns. Never part of background healing.
+- An unset mode has no line at all in the dump, so `parse` needs the `device_manager=` marker to tell "unset" from "unreadable".
+- Merged and released before this: #779 (What's New digest) as 13.7.0.r3607.

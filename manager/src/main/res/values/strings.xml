@@ -946,6 +946,17 @@
     <string name="doctor_check_port_discovery">Finding the Wireless debugging port</string>
     <string name="doctor_status_port_discovery_failed">Timed out %1$d times in a row</string>
     <string name="doctor_tip_port_discovery">Port discovery keeps timing out on this network. The fix turns on TCP mode (port 5555), so Shizuku+ can start without searching for the port.</string>
+    <string name="doctor_check_usb_mode">Default USB mode</string>
+    <string name="doctor_status_usb_mode">Set to %1$s. Can stop Shizuku+ when the screen locks</string>
+    <string name="doctor_tip_usb_mode">Your phone switches USB to %1$s each time you unlock it, even with nothing plugged in. That restarts Android\'s debugging and can take Shizuku+ down with it. Set Developer options → Default USB configuration to "No data transfer" or "Charging".</string>
+    <string name="usb_mode_fix_message">Shizuku+ can set the default USB mode to charging only. It restarts once while that happens.\n\nYou can still pick another mode from the USB notification whenever you plug in a cable.</string>
+    <string name="usb_mode_manual_message">Open Developer options and set "Default USB configuration" to "No data transfer" or "Charging".\n\nYou can still pick another mode from the USB notification whenever you plug in a cable.</string>
+    <string name="usb_mode_open_settings">Open settings</string>
+    <string name="usb_mode_keep">Keep it</string>
+    <string name="usb_mode_fixing">Changing the USB mode…</string>
+    <string name="usb_mode_mtp">File transfer</string>
+    <string name="usb_mode_ptp">Photo transfer</string>
+    <string name="usb_mode_tethering">USB tethering</string>
     <string name="doctor_check_adb_key">ADB key</string>
     <string name="doctor_status_adb_key_broken">Couldn\'t be read from the keystore</string>
     <string name="doctor_status_adb_auth_unanswered">The "Allow USB debugging" prompt keeps going unanswered</string>
@@ -1187,6 +1198,8 @@
     <string name="settings_helper_notifications_off">Off</string>
     <string name="settings_helper_notifications_stopped">When Shizuku+ stops or needs you</string>
     <string name="settings_helper_notifications_all">For every problem</string>
+    <string name="issue_usb_mode_title">Your USB mode may be stopping Shizuku+</string>
+    <string name="issue_usb_mode_text">Your phone switches USB to %1$s when you unlock it, and that can stop Shizuku+. Tap to fix it in Service Doctor.</string>
     <string name="issue_stopped_title">Shizuku+ stopped</string>
     <string name="issue_stopped_text">It stopped unexpectedly and hasn\'t come back. Tap Retry to start it again.</string>
     <string name="issue_start_failed_title">Shizuku+ couldn\'t start</string>

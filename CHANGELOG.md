@@ -9,6 +9,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Changes you can tap** — Features, security, fixes and UI each get an icon with a count, like app badges. Tap one to open it.
 - **Better update popup** — Shows what you have, what you're getting, and everything that changed in between.
 - **Popup changelog** — Want What's New as a small popup? Settings → Personalization → Changelog style.
+- **Catches a sneaky USB setting** — If your default USB mode is stopping Shizuku+ when the screen locks, Service Doctor tells you and can fix it.
 - **Wireless debugging auto-off** — Its own switch now, separate from USB. It waits until Shizuku+ is up, so a failed start never locks you out. ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761))
 - **Free-form, per app** — Let a single app resize or open in a window. The app sheet also shows which Plus features it could use. ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635))
 - **Rearrange Settings (experimental)** — Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
