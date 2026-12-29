@@ -22,8 +22,6 @@ sealed interface NavChange {
         val added: String,
     ) : NavChange
 
-    data object Preset : NavChange
-
     data object Reset : NavChange
 }
 
@@ -75,20 +73,13 @@ data class NavEditState(
 
     fun cancelReplace(): NavEditState = if (pendingReplace == null) this else copy(pendingReplace = null)
 
-    /** Applies a preset tab list; ignored when it breaks the 2 to 5 rule. */
-    fun applyPreset(preset: List<String>): NavEditState {
-        val clean = preset.distinct()
-        if (clean.size !in MIN_TABS..MAX_TABS || clean == keys) return this
-        return commit(config.copy(keys = clean), NavChange.Preset)
-    }
-
     /** Back to the defaults for tabs, style and labels, as one undoable step. */
     fun reset(defaults: NavConfig): NavEditState {
         if (defaults == config) return copy(pendingReplace = null)
         return commit(defaults, NavChange.Reset)
     }
 
-    /** Reorders without an undo step (drag and arrows write straight through). */
+    /** Reorders without an undo step (drag and the menu write straight through). */
     fun move(
         from: Int,
         to: Int,

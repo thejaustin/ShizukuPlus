@@ -89,20 +89,9 @@ class NavEditStateTest {
     }
 
     @Test
-    fun presetRespectsLimits() {
-        val s = state("home", "settings")
-        assertSame(s, s.applyPreset(listOf("home")))
-        assertSame(s, s.applyPreset(listOf("a", "b", "c", "d", "e", "f")))
-        assertSame(s, s.applyPreset(listOf("home", "settings")))
-        val p = s.applyPreset(listOf("apps", "home", "settings"))
-        assertEquals(listOf("apps", "home", "settings"), p.keys)
-        assertEquals(NavChange.Preset, p.lastChange)
-    }
-
-    @Test
     fun undoRestoresEachStepInOrder() {
         val start = state("home", "apps", "hub", "doctor", "settings")
-        val s = start.remove("hub").add("terminal").applyPreset(listOf("home", "settings"))
+        val s = start.remove("hub").add("terminal").remove("doctor")
         val u1 = s.undo()
         assertEquals(listOf("home", "apps", "doctor", "settings", "terminal"), u1.keys)
         val u2 = u1.undo()

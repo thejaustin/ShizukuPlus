@@ -6,7 +6,18 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-29 07:20 (centred nav icons, #762 going out)
+## Where we left off: 2026-12-29 10:00 (nav bar editor rebuilt)
+
+- #762 is merged, #759 and #723 are closed, landed branches deleted. The GitGuardian check was still red on #762: see whether incident 44452898 is marked as a test credential.
+- The nav bar editor from the design below is built, on `feat/nav-editor-bar` (from `next`, not pushed). Debug r3803 checked on the SM-S948U: drag to reorder and remove, swap with a full bar, Undo, Reset, 2-tab limit, hold menu, all four styles (icons centred in each), 1.3x density, landscape (last row needs a tiny scroll), light and dark. Back during a swap cancels only the swap.
+- Keyboard: Alt+arrow moves, Delete removes. Alt+arrow is consumed at the ends too, or the focus left the tab. 392 manager tests: 0 failed, 1 skipped.
+- Not tested: TalkBack reading the custom actions out loud, right-to-left layout.
+- Don't wrap `gw.sh` in `devctl run`: both take `~/.cache/devctl/build.lock`, so the build never starts.
+- `.coderabbit.yaml` is untracked and not part of this work.
+- Lint and spotless are clean.
+- **Next:** push and PR for `feat/nav-editor-bar` (ask first), then the NPU status page plan and the texts in step 4 below.
+
+## Earlier: 2026-12-29 07:20 (centred nav icons, #762 going out)
 
 - "Selected only" labels: unselected icons are now centred in the bar (`FloatingNavBar.placeIcon`, translation only, so bar height, label row and pill stay put). The raised row was our own #700 side effect; nobody asked for it, so there's no option for it.
 - r3800 on the SM-S948U: icons centred on Home and Settings, badge moves along. Empty and null `newProcess` commands from a real client get IllegalArgumentException and the server PID stays the same (`921f9d930`). 393 manager tests pass. Not tested: a reboot with a leftover port.

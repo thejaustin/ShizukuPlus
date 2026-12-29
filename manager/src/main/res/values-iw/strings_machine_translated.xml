@@ -1112,17 +1112,6 @@
     <string name="settings_floating_nav_tabs_title">כרטיסיות</string>
     <string name="settings_floating_nav_tabs_summary">התאמה וסידור של עד 5 קטגוריות: %1$s</string>
     <string name="nav_customizer_title">התאמה אישית של סרגל הניווט</string>
-    <string name="nav_customizer_subtitle">בחרו בין 2 ל-5 קטגוריות וסדרו אותן בסדר שנוח לכם</string>
-    <string name="nav_customizer_active_tabs">כרטיסיות פעילות (%1$d/5)</string>
-    <string name="nav_customizer_available_tabs">כרטיסיות זמינות</string>
-    <string name="nav_customizer_preset_center_5">ראשי במרכז (5)</string>
-    <string name="nav_customizer_preset_center_3">ראשי במרכז (3)</string>
-    <string name="nav_customizer_preset_default">ברירת מחדל (4)</string>
-    <string name="nav_customizer_preset_all">אבחון + הגדרות (5)</string>
-    <string name="nav_customizer_preset_terminal">טרמינל + הגדרות (5)</string>
-    <string name="nav_customizer_center_badge">מרכז</string>
-    <string name="nav_customizer_min_error">נדרשות לפחות 2 כרטיסיות</string>
-    <string name="nav_customizer_max_error">אפשר לבחור עד 5 כרטיסיות</string>
     <string name="nav_tab_home_desc">מסך הפתיחה ומצב השירות</string>
     <string name="nav_tab_apps_desc">הרשאות, פרופילים וגיבוי של אפליקציות</string>
     <string name="nav_tab_hub_desc">מדדי מערכת, פקדים וסקריפטים</string>
@@ -1874,9 +1863,6 @@
     <string name="settings_keystore_fallback_in_development">בפיתוח: הבחירה נשמרת, אבל עדיין אין לה השפעה. מתוכנן: שמירת מפתח ה-ADB במאגר מפתחות בתוכנה כשמאגר המפתחות בחומרה נכשל</string>
     <string name="settings_offer_crash_report_title">הצעה לשלוח דוח אחרי קריסה</string>
     <string name="settings_offer_crash_report_summary">בגרסאות בלי דיווח אוטומטי על קריסות, בהפעלה הבאה תוצג שאלה אם לשלוח דוח על הקריסה האחרונה</string>
-    <string name="nav_customizer_cd_move_up">העברה למעלה</string>
-    <string name="nav_customizer_cd_move_down">העברה למטה</string>
-    <string name="nav_customizer_cd_remove">הסרת הכרטיסייה</string>
     <string name="nav_customizer_cd_add">הוספת כרטיסייה</string>
     <string name="nav_tab_move_left">העברה שמאלה</string>
     <string name="nav_tab_move_right">העברה ימינה</string>
