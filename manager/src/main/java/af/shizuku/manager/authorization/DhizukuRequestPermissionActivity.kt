@@ -75,7 +75,7 @@ class DhizukuRequestPermissionActivity : AppActivity() {
             }
         val dialog =
             MaterialAlertDialogBuilder(this)
-                .setTitle(HtmlCompat.fromHtml(getString(R.string.dhizuku_request_title, label)))
+                .setTitle(HtmlCompat.fromHtml(getString(R.string.dhizuku_request_title, android.text.TextUtils.htmlEncode(label.toString()))))
                 .setMessage(R.string.dhizuku_request_message)
                 .setPositiveButton(R.string.dhizuku_request_allow) { _, _ ->
                     lifecycleScope.launch {

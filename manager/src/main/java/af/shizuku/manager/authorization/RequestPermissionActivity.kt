@@ -177,7 +177,7 @@ class RequestPermissionActivity : AppActivity() {
                 }
                 title.text =
                     HtmlCompat.fromHtml(
-                        getString(R.string.permission_warning_template, label, getString(R.string.permission_group_description)),
+                        getString(R.string.permission_warning_template, android.text.TextUtils.htmlEncode(label.toString()), getString(R.string.permission_group_description)),
                     )
             }
         (ai?.packageName ?: callingPackage)?.let { bindSafetyCheck(binding.safetyCheck, it) }

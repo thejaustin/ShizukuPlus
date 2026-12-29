@@ -16,6 +16,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,6 +53,7 @@ object PluginManager {
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val MAX_PLUGIN_BYTES = 25L * 1024L * 1024L // 25 MB safety cap
+    private const val MAX_CATALOGUE_BYTES = 256 * 1024L
 
     sealed class InstallResult {
         data class Success(
@@ -181,6 +184,9 @@ object PluginManager {
             else -> context.getString(R.string.addon_error_other, e.message ?: e.javaClass.simpleName)
         }
 
+    /** One install at a time: they share staging files, and leaving the screen doesn't stop a running copy. */
+    private val installLock = Mutex()
+
     private fun stagingFile(
         context: Context,
         name: String,
@@ -192,19 +198,21 @@ object PluginManager {
         descriptor: PluginDescriptor,
     ): InstallResult =
         withContext(Dispatchers.IO) {
-            refusal(context, descriptor)?.let { return@withContext InstallResult.Failure(it) }
-            if (!descriptor.artifactUrl.startsWith("https://")) {
-                return@withContext InstallResult.Failure(context.getString(R.string.addon_error_signature))
-            }
-            val bundle = stagingFile(context, "download.tmp")
-            try {
-                downloadToFile(descriptor.artifactUrl, bundle)
-                installBundle(context, descriptor, bundle)
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to install plugin %s", descriptor.id)
-                InstallResult.Failure(describe(context, e), e)
-            } finally {
-                bundle.delete()
+            installLock.withLock {
+                refusal(context, descriptor)?.let { return@withLock InstallResult.Failure(it) }
+                if (!descriptor.artifactUrl.startsWith("https://")) {
+                    return@withLock InstallResult.Failure(context.getString(R.string.addon_error_signature))
+                }
+                val bundle = stagingFile(context, "download.tmp")
+                try {
+                    downloadToFile(descriptor.artifactUrl, bundle)
+                    installBundle(context, descriptor, bundle)
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to install plugin %s", descriptor.id)
+                    InstallResult.Failure(describe(context, e), e)
+                } finally {
+                    bundle.delete()
+                }
             }
         }
 
@@ -214,24 +222,26 @@ object PluginManager {
         uri: android.net.Uri,
     ): InstallResult =
         withContext(Dispatchers.IO) {
-            val picked = stagingFile(context, "picked.tmp")
-            val bundle = stagingFile(context, "picked-bundle.tmp")
-            try {
-                val input =
-                    context.contentResolver.openInputStream(uri)
-                        ?: return@withContext InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
-                input.use { from -> picked.outputStream().use { AddOnPackage.copyCapped(from, it, MAX_PLUGIN_BYTES) } }
-                val descriptor =
-                    AddOnPackage.read(picked, bundle, MAX_PLUGIN_BYTES)
-                        ?: return@withContext InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
-                refusal(context, descriptor)?.let { return@withContext InstallResult.Failure(it) }
-                installBundle(context, descriptor, bundle)
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to install an add-on file")
-                InstallResult.Failure(context.getString(R.string.addon_error_other, e.message ?: e.javaClass.simpleName), e)
-            } finally {
-                picked.delete()
-                bundle.delete()
+            installLock.withLock {
+                val picked = stagingFile(context, "picked.tmp")
+                val bundle = stagingFile(context, "picked-bundle.tmp")
+                try {
+                    val input =
+                        context.contentResolver.openInputStream(uri)
+                            ?: return@withLock InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
+                    input.use { from -> picked.outputStream().use { AddOnPackage.copyCapped(from, it, MAX_PLUGIN_BYTES) } }
+                    val descriptor =
+                        AddOnPackage.read(picked, bundle, MAX_PLUGIN_BYTES)
+                            ?: return@withLock InstallResult.Failure(context.getString(R.string.addon_error_not_addon))
+                    refusal(context, descriptor)?.let { return@withLock InstallResult.Failure(it) }
+                    installBundle(context, descriptor, bundle)
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to install an add-on file")
+                    InstallResult.Failure(context.getString(R.string.addon_error_other, e.message ?: e.javaClass.simpleName), e)
+                } finally {
+                    picked.delete()
+                    bundle.delete()
+                }
             }
         }
 
@@ -293,16 +303,12 @@ object PluginManager {
         val incoming = File(targetDir, "incoming.tmp")
         try {
             bundle.copyTo(incoming, overwrite = true)
+            if (!PluginSignatureVerifier.verifySha256(incoming, descriptor.sha256)) throw java.io.IOException("The copy doesn't match")
             finalFile.setWritable(true)
             if (!incoming.renameTo(finalFile)) throw java.io.IOException("Couldn't store the plugin")
         } finally {
             incoming.delete()
         }
-        targetDir.listFiles()?.filter { it != finalFile }?.forEach { old ->
-            old.setWritable(true)
-            old.delete()
-        }
-
         // CRITICAL for Android 14+ DCL: lock permissions read-only before any classloader touches it
         finalFile.setReadOnly()
 
@@ -324,6 +330,11 @@ object PluginManager {
                 installedAt = System.currentTimeMillis(),
             )
         saveInstalledRecord(context, record)
+        // Only now: until the record is stored it still points to the old file.
+        targetDir.listFiles()?.filter { it != finalFile }?.forEach { old ->
+            old.setWritable(true)
+            old.delete()
+        }
         prefs(context).edit().remove(KEY_LAST_LOAD_ERROR + descriptor.id).apply()
         return InstallResult.Success(record)
     }
@@ -564,7 +575,7 @@ object PluginManager {
                 },
             )
         }
-        prefs(context).edit().putString(KEY_INSTALLED_JSON, arr.toString()).apply()
+        prefs(context).edit().putString(KEY_INSTALLED_JSON, arr.toString()).commit()
     }
 
     private fun httpGetText(url: String): String {
@@ -579,7 +590,9 @@ object PluginManager {
         return try {
             val code = conn.responseCode
             if (code !in 200..299) throw HttpException(code)
-            conn.inputStream.bufferedReader().use { it.readText() }
+            val text = java.io.ByteArrayOutputStream()
+            conn.inputStream.use { AddOnPackage.copyCapped(it, text, MAX_CATALOGUE_BYTES) }
+            text.toString("UTF-8")
         } finally {
             conn.disconnect()
         }

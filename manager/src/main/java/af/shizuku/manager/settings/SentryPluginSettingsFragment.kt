@@ -230,6 +230,8 @@ class SentryPluginSettingsFragment : AddOnInstallFragment() {
                 title = getString(R.string.sentry_plugin_uninstall_title)
                 summary = getString(R.string.sentry_plugin_uninstall_summary)
                 setIcon(R.drawable.ic_delete_24)
+                // An update that finishes afterwards would bring the add-on back.
+                isEnabled = !isInstalling
                 setOnPreferenceClickListener {
                     showDialog(
                         MaterialAlertDialogBuilder(ctx)
