@@ -9,13 +9,20 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 ## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, pushed to #762)
 
 **Do next, in this order**
-1. Check CI on #762 and API #27; fix what fails. API and app are pushed and the #762 description is rewritten.
-2. Before merging (ask first, API #27 goes first): light theme, update popup on the phone, script modules, release (R8) smoke test.
-3. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`), the Android Lint errors in code scanning, zizmor
-   and actionlint, README and docs rewrite. Local-improvement plan: `~/.claude/reports/local-improvement-2026-12-29.md`.
-
-**Waiting for the user:** CodeRabbit's command line is installed but signed out (`coderabbit auth login`). `.coderabbit.yaml` is not
-committed. Then: `coderabbit review --committed --base origin/master`.
+1. Ask, then push: API (`b4ea9b1`) first, then the app. CI on `ff1cb8306` is green except the secret scanners, which flag the plugin
+   test key (exempted in `.gitleaksignore` and `.gitguardian.yaml`; the GitGuardian app check may need a click in its dashboard).
+   "consent" failed once and passed on a rerun of the same APK: emulator, not our code.
+2. README status note: branch `docs/readme-status` (`~/wt/readme-status`), waits for "post the readme". An .md-only merge makes no release.
+3. The user is reviewing r3773 or newer and will send notes. Least checked: light theme, update popup, script modules, Dhizuku user
+   services, crash reporting page with Developer options off, release (R8) smoke test.
+4. Order the user agreed to: local crash receiver on the phone for tests (custom DSN at 127.0.0.1; cleartext allowed for loopback in test
+   builds only), then a "Meaningful" icon colour mode (experimental, off; show a side-by-side picture first; today's hue is
+   `hashCode() % HUE_SLOTS` in `IconStyleHelper`), then zizmor and actionlint.
+5. Issues: sort all ~66 into fix, answer, close; show the user before posting. PRs: eight are already inside #762 (#736 #737 #738 #763 #772
+   #774 #775 #776); #759 is in as `8682e6f4c` (same change), so close it by hand with thanks; #723 and #724 are the user's own and not in; the rest are Dependabot, #702
+   Crowdin, #722 djbclark (asked to split; larger parts were promised for after stable, the user may want them sooner).
+6. CodeRabbit: the GitHub app skips PRs over 300 files. The CLI is signed in (3 reviews an hour):
+   `coderabbit review --agent --committed --base-commit <sha> -c .coderabbit.yaml`. Server and add-on install code are not reviewed yet.
 
 **Done and proven on the phone**
 - What's New: labels, month headings, "Try it" (opens the setting, unfolds its group, Back returns to What's New).
