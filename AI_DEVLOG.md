@@ -6,11 +6,27 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-29 01:30 (API and app pushed; two small fixes committed, not pushed)
+## Where we left off: 2026-12-29 01:30 (API and app pushed; small fixes committed, push approved)
 
 **Do next, in this order**
-1. Ask, then push the nav bar and crash receiver fixes to #762 (`git push origin HEAD:feat/sentry-plugin-system`). CodeQL is red there until the
-   receiver fix lands. GitGuardian is red over the plugin test key: the user has to mark it in the dashboard. Steps 2 to 6 of the entry below still stand.
+1. **Approved by the user on 2026-12-29, not done yet (they cleared the chat first):**
+   a. Push this branch to #762: `git push origin HEAD:feat/sentry-plugin-system` (fast-forward; no API change, no merge). Then watch CI; CodeQL should go
+      green. On `d8696c995` everything else passed, `smoke` and `consent` included. This OK covers this push only.
+   b. Reply to, then close these six. Read each thread first (images too), plain words, Claude badge at the end, in the reporter's language if not English:
+      - #747, #754, #756: empty posts. Kindly say there was nothing to act on and what to add (what happened, phone, version, log) to reopen. Not planned.
+      - #761: wireless debugging has its own auto-off switch (`44221feb7`), first in r3601. Completed.
+      - #705: dead Telegram links removed (`5b8a799ff`), first in r3453. Completed.
+      - #688: Activate now refuses while other users or profiles exist (`aff4c436e`), first in r3349. This was data loss: careful, no jokes; the user
+        already commented twice, so don't repeat or contradict them. Completed.
+      r3601 and later are pre-releases: say so. Check no release is described as stable if it isn't.
+   c. #755 (IMEI and location question) is NOT approved to post: draft the reply, show it to the user. Fact: unused location permission dropped in r3601
+      (`65f5b5462`); read `docs/PRIVACY.md` for identifiers.
+   d. Write `~/.local/share/shizukuplus-dev/reports/issues-closed-2026-12-29.md` for the user's manual review: per issue a link to the issue, a link to our
+      reply, the reply text, why it was closed, a link to the fix commit; #755's draft last. Send it with SendUserFile.
+   e. GitGuardian (#762 is red over the plugin test key): use `vscreen` in the phone's browser on dashboard.gitguardian.com. `vscreen guide` first. If it asks
+      for a login, `vscreen handoff out` and let the user sign in. Open the incident, check it really is the plugin TEST key (exempted in `.gitguardian.yaml`)
+      and not a real one, then mark only that one as a test credential. If it is anything else, stop and tell the user. Then re-run the check.
+   Still open: does the user want the "Meaningful" icon colours (`icon-colours.html`)? Ask; don't code before the answer.
 2. Done: Device Control rows are as tall as before (60 dp apart). The Icon Studio shadow row was only checked in code: its page needs "App icon & name"
    on, which can swap the launcher icon. Found on the way: `setOnClickListener(null)` leaves a view clickable (`FloatingNavBar`, fixed).
 3. Issues: all 66 sorted in `~/.local/share/shizukuplus-dev/reports/issue-triage.md`. A second check says #761, #755, #705 and #688 can close (#755: answer
