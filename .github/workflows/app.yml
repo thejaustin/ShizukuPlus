@@ -102,7 +102,7 @@ jobs:
           python3 scripts/i18n/check_arrays.py
 
       - name: Accept SDK Licenses
-        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+        run: yes | "${ANDROID_HOME}"/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       - name: Run Lint
         run: ./gradlew :manager:lint
@@ -139,7 +139,7 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Accept SDK Licenses
-        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+        run: yes | "${ANDROID_HOME}"/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       # JVM unit tests for every module that has them (MockK, kotest, Robolectric). Robolectric's
       # native runtime only runs on x86, so these four Robolectric suites are CI-only.
@@ -169,6 +169,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          persist-credentials: false
           submodules: 'recursive'
           fetch-depth: 0
 
@@ -182,7 +183,7 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Accept SDK Licenses
-        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+        run: yes | "${ANDROID_HOME}"/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       - name: Render screenshots
         run: ./gradlew :manager:testShizukuplusDebugUnitTest -PuiScreenshots --stacktrace
