@@ -9,7 +9,7 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 ## Where we left off: 2026-12-28 late night (branch `feat/whats-new-labels`, NOT pushed)
 
 **Do next, in this order**
-1. Memory check: open and close Settings, What's New, Apps about 10 times each; activities and PSS must not keep growing.
+1. Push the API branch first (`feat/plus-api-2026-12`, one new commit: the leak fix), then the app.
 2. Push to #762 (`feat/sentry-plugin-system`; it was CONFLICTING before master was merged here) and rewrite its description. Ask
    before merging. API PR #27 merges first.
 3. Then small PRs, fixes first: changelog gaps (`scripts/notes/check_coverage.py`), the Android Lint errors in code scanning, zizmor
@@ -22,6 +22,9 @@ committed. Then: `coderabbit review --committed --base origin/master`.
 - What's New: labels, month headings, "Try it" (opens the setting, unfolds its group, Back returns to What's New).
 - Settings was blank after a background kill (detach and attach in one transaction cancel out). Root page and About both come back.
 - Links to a setting never scrolled to it since `1f9979f5b`: they looked in the wrapper adapter. Use `preferenceAdapter`.
+
+- Memory: ten rounds of Settings, What's New and Apps keep 1 activity and flat Java memory. `ShizukuRemoteProcess` kept every
+  command's handle for good (death recipients 14 to 32 in nine rounds); now level at 2.
 
 **How to test "Try it":** no published release has a tag yet. Open What's New, open another app, write notes with
 `<!--try: key-->` to `cache/whats_new_releases.json` through `run-as`, kill the process, return.
