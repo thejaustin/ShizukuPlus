@@ -47,6 +47,8 @@ import kotlin.coroutines.resume
 abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     companion object {
         private const val KEY_RV_SCROLL_STATE = "rv_scroll_state"
+        private const val ROW_TRIES = 10
+        private const val ROW_RETRY_MS = 100L
     }
 
     protected lateinit var batteryOptimizationListener: ActivityResultLauncher<Intent>
@@ -405,55 +407,66 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 // A link to a whole group (category_app_interactions etc.) opens that group too.
                 (targetPref as? CollapsiblePreferenceCategory)?.expand()
 
-                val adapter = listView?.adapter
-                if (adapter != null) {
-                    var position = -1
-                    for (i in 0 until adapter.itemCount) {
-                        val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(i)
-                        if (pref?.key == highlightKey) {
-                            position = i
-                            break
-                        }
-                    }
-
-                    if (position >= 0) {
-                        listView?.smoothScrollToPosition(position)
-                        listView?.postDelayed({
-                            val holder = listView?.findViewHolderForAdapterPosition(position)
-                            holder?.itemView?.let { itemView ->
-                                val defaultBg = itemView.background
-                                // A wash of the primary colour rather than its container: the row's
-                                // text keeps its own colour, and a container can be light in a dark
-                                // theme (high-contrast schemes), which left white text on it (#687).
-                                val tint =
-                                    com.google.android.material.color.MaterialColors
-                                        .getColor(itemView, androidx.appcompat.R.attr.colorPrimary)
-                                val highlight =
-                                    android.graphics.drawable.ColorDrawable(
-                                        androidx.core.graphics.ColorUtils
-                                            .setAlphaComponent(tint, 0x3D),
-                                    )
-                                itemView.background = highlight
-                                android.animation.ValueAnimator.ofInt(255, 0).apply {
-                                    duration = ShizukuSettings.scaledAnimationDuration(700)
-                                    startDelay = ShizukuSettings.scaledAnimationDuration(350)
-                                    interpolator = android.view.animation.DecelerateInterpolator()
-                                    addUpdateListener { highlight.alpha = it.animatedValue as Int }
-                                    addListener(
-                                        object : android.animation.AnimatorListenerAdapter() {
-                                            override fun onAnimationEnd(animation: android.animation.Animator) {
-                                                itemView.background = defaultBg
-                                            }
-                                        },
-                                    )
-                                    start()
-                                }
-                            }
-                        }, 400)
-                    }
-                }
+                scrollToRow(highlightKey)
             }
             arguments?.remove("highlight_key")
+        }
+    }
+
+    /** Opening a folded group fills the list a moment later, so a row that isn't there yet is looked for again. */
+    private fun scrollToRow(
+        key: String,
+        triesLeft: Int = ROW_TRIES,
+    ) {
+        val list = listView ?: return
+        // Not list.adapter: that is the wrapper from onCreateAdapter, which has no getItem().
+        val adapter = preferenceAdapter as? androidx.preference.PreferenceGroupAdapter
+        val position = adapter?.let { a -> (0 until a.itemCount).firstOrNull { a.getItem(it)?.key == key } }
+        if (position == null) {
+            if (triesLeft > 0) list.postDelayed({ scrollToRow(key, triesLeft - 1) }, ROW_RETRY_MS)
+            return
+        }
+        list.smoothScrollToPosition(position)
+        list.postDelayed({ highlightRow(position) }, 400)
+    }
+
+    /** Waits for a long scroll to reach the row, then washes it with colour once. */
+    private fun highlightRow(
+        position: Int,
+        triesLeft: Int = ROW_TRIES,
+    ) {
+        val list = listView ?: return
+        val itemView = list.findViewHolderForAdapterPosition(position)?.itemView
+        if (itemView == null) {
+            if (triesLeft > 0) list.postDelayed({ highlightRow(position, triesLeft - 1) }, ROW_RETRY_MS)
+            return
+        }
+        val defaultBg = itemView.background
+        // A wash of the primary colour rather than its container: the row's
+        // text keeps its own colour, and a container can be light in a dark
+        // theme (high-contrast schemes), which left white text on it (#687).
+        val tint =
+            com.google.android.material.color.MaterialColors
+                .getColor(itemView, androidx.appcompat.R.attr.colorPrimary)
+        val highlight =
+            android.graphics.drawable.ColorDrawable(
+                androidx.core.graphics.ColorUtils
+                    .setAlphaComponent(tint, 0x3D),
+            )
+        itemView.background = highlight
+        android.animation.ValueAnimator.ofInt(255, 0).apply {
+            duration = ShizukuSettings.scaledAnimationDuration(700)
+            startDelay = ShizukuSettings.scaledAnimationDuration(350)
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { highlight.alpha = it.animatedValue as Int }
+            addListener(
+                object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        itemView.background = defaultBg
+                    }
+                },
+            )
+            start()
         }
     }
 
