@@ -99,6 +99,11 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Start after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on. It looks for the real one instead.
+- **Sturdier service** — One app sending a broken or empty command can no longer stop the service for every other app.
+- **Readable light theme** — Setting names and descriptions are dark on light again. ([#775](https://github.com/thejaustin/ShizukuPlus/pull/775), thanks @MusiCode1)
+- **AI Core+ reconnects** — It comes back by itself after the service restarts. ([#774](https://github.com/thejaustin/ShizukuPlus/pull/774), thanks @MusiCode1)
+- **Chinese and Hebrew** — Many more texts are translated. ([#736](https://github.com/thejaustin/ShizukuPlus/pull/736), [#737](https://github.com/thejaustin/ShizukuPlus/pull/737), [#763](https://github.com/thejaustin/ShizukuPlus/pull/763), [#772](https://github.com/thejaustin/ShizukuPlus/pull/772), [#781](https://github.com/thejaustin/ShizukuPlus/pull/781), thanks @Yizutt, @mcytd-trumpet, @YW-noob and @MusiCode1)
 - **Home icon colours** — Two-tone icons on Home cards use their proper colour again instead of plain white, and the tick in colour-matched switches is easy to see.
 - **rish tells the truth** — A command that fails in rish now reports its real exit code instead of always 0, so scripts can react to it. Export rish again to get this.
 - **Closed terminals clean up** — Closing the terminal ends the rish command it was running. Use `nohup` for one that should keep going.
@@ -107,7 +112,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Big files get time** — Large installs, copies and deletes made through the Plus API are no longer cut off after a minute.
 - **Device Owner handover** — Shizuku+ now accepts the Device Owner role from an app that can pass it on, such as Dhizuku. ([#718](https://github.com/thejaustin/ShizukuPlus/issues/718))
 - **Plus features work on more phones** — many calls apps make through Shizuku+ failed or hit the wrong profile on some Android versions and work profiles; they now adapt to the version and the profile the app is in.
-- **ADB proxy reports results properly** — computer-style adb clients get exit codes, and input goes to the right command when several run at once.
+- **ADB proxy reports results properly** — computer-style adb clients get exit codes, and input goes to the right command when several run at once. ([#776](https://github.com/thejaustin/ShizukuPlus/pull/776), thanks @MusiCode1)
 - **Fewer crashes at launch** — Shizuku+ no longer crashes on some phones when it opens, or when the ADB dialog closes early.
 - **Floating navigation bar no longer fills the screen** — the animated active pill no longer stretches its wrap-content container to full height. Long tab labels such as Service Doctor also fit against the narrowest tab slot.
 - **Navigation bar labels and tab switching** — Longer tab names such as Service Doctor now shrink slightly to fit instead of being cut off ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700)), and the label row no longer moves when you change tab. The highlight now stretches from one tab to the next as the screen slides across, the tapped icon bounces, and with animations off the next tab just appears.

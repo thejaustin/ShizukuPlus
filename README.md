@@ -258,6 +258,8 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 | [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation; bottom navigation clearance fix (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | Legacy `rish` support for clients such as MT Manager; Chinese translation completion (#612) |
 | [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds/package/editable attributes (#759) |
+| [MusiCode1](https://github.com/MusiCode1) | ADB proxy exit codes, readable light theme, AI Core+ bridge reconnect (#774, #775, #776) |
+| [mcytd-trumpet](https://github.com/mcytd-trumpet) | Uptime format, readable settings header, Home edit mode leak fix (#738); Chinese translation (#737, #781) |
 
 **Translation Contributors**
 
@@ -265,7 +267,7 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 |----------|-------------|
 | Azerbaijani | [Figim](https://github.com/Figim) |
 | Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes) |
-| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty), [YW-noob](https://github.com/YW-noob) (AI-assisted, reviewed by a native speaker) |
+| Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty), [YW-noob](https://github.com/YW-noob) (AI-assisted, reviewed by a native speaker), [mcytd-trumpet](https://github.com/mcytd-trumpet) |
 | Ukrainian | [insabon](https://github.com/insabon), [AmakerGame](https://github.com/AmakerGame) |
 | Korean | [lightcorejs777](https://github.com/lightcorejs777) |
 | Traditional Chinese | [Yizutt](https://github.com/Yizutt) (AI-assisted) |

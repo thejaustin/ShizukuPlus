@@ -2023,6 +2023,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         // having a live binder reference, with the permission check only gating the *return value*.
         // Enforce here, first, so no caller-supplied cmd is ever inspected/executed pre-authorization.
         enforceCallingPermission("newProcess");
+        if (cmd == null || cmd.length == 0) throw new IllegalArgumentException("cmd is empty");
 
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
@@ -3521,6 +3522,40 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+        try {
+            return handleTransact(code, data, reply, flags);
+        } catch (SecurityException e) {
+            // Permission denials are already logged by enforceCallingPermission().
+            throw e;
+        } catch (RuntimeException e) {
+            // Binder writes the exception into the reply for the caller and logs nothing on this
+            // side, so the client sees e.g. IllegalStateException with no server-side trace.
+            LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
+            if (isReplyable(e)) throw e;
+            // Parcel.writeException rethrows any other type on the binder thread, and the uncaught
+            // exception handler then stops the server for every app. Answer this one call instead.
+            replyWithIllegalState(e, reply, flags);
+            return true;
+        }
+    }
+
+    /** The exception types Parcel.writeException can carry to the caller instead of rethrowing. */
+    static boolean isReplyable(RuntimeException e) {
+        return e instanceof SecurityException
+                || e instanceof IllegalArgumentException
+                || e instanceof NullPointerException
+                || e instanceof IllegalStateException
+                || e instanceof UnsupportedOperationException;
+    }
+
+    static void replyWithIllegalState(RuntimeException e, Parcel reply, int flags) {
+        if (reply == null || (flags & IBinder.FLAG_ONEWAY) != 0) return;
+        reply.setDataSize(0);
+        reply.setDataPosition(0);
+        reply.writeException(new IllegalStateException(e.getClass().getSimpleName()));
+    }
+
+    private boolean handleTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (isFeatureEnabled("binder_logging")) {
             // Resolve the method name from the AIDL-generated TRANSACTION_* constant via reflection.
             rikka.shizuku.server.util.BinderCallLogger.log(
@@ -3645,17 +3680,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             reply.writeNoException();
             return true;
         }
-        try {
-            return super.onTransact(code, data, reply, flags);
-        } catch (SecurityException e) {
-            // Permission denials are already logged by enforceCallingPermission().
-            throw e;
-        } catch (RuntimeException e) {
-            // Binder writes the exception into the reply for the caller and logs nothing on this
-            // side, so the client sees e.g. IllegalStateException with no server-side trace.
-            LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
-            throw e;
-        }
+        return super.onTransact(code, data, reply, flags);
     }
 
     void sendBinderToClient() {
