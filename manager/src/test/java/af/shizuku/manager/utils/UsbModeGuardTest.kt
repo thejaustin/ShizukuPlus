@@ -1,0 +1,178 @@
+package af.shizuku.manager.utils
+
+import af.shizuku.manager.ShizukuApplication
+import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.database.ActivityLogManager
+import af.shizuku.manager.doctor.ServiceDoctor
+import af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
+import af.shizuku.manager.utils.ShizukuStateMachine.State
+import android.app.Application
+import android.os.Looper
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+
+/**
+ * A default USB mode that restarts adbd at every lock is reported once it can explain a real drop,
+ * goes away when fixed, and stays quiet for someone who wants that mode. The shell is faked through
+ * [DeviceOptimizer.runCommandOutputForTesting]; the post-RUNNING block is the real one.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class UsbModeGuardTest {
+    private lateinit var app: Application
+
+    /** The phone's default USB function; null is "No data transfer". */
+    private var phoneMode: String? = null
+    private var shellAnswers = true
+
+    @Before
+    fun setUp() {
+        app = RuntimeEnvironment.getApplication()
+        val holder =
+            runCatching { ShizukuApplication.Companion::class.java.getDeclaredField("appContext") }
+                .getOrElse { ShizukuApplication::class.java.getDeclaredField("appContext") }
+        holder.isAccessible = true
+        holder.set(ShizukuApplication.Companion, app)
+        ShizukuSettings.initialize(app)
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .clear()
+            .commit()
+        ShizukuSettings.setLastLaunchMode(ShizukuSettings.LaunchMethod.ADB)
+        ActivityLogManager.initialize(app, ActivityLogSettingsImpl())
+        ShizukuIssues.clear(app, ShizukuIssues.KEY_USB_MODE)
+        ShizukuStateMachine.resetForTesting()
+        DeviceOptimizer.runCommandOutputForTesting = { cmd ->
+            when {
+                !shellAnswers -> null
+                cmd == "dumpsys usb" -> dump(phoneMode)
+                cmd.startsWith("svc usb setScreenUnlockedFunctions") -> {
+                    phoneMode = null
+                    ""
+                }
+                else -> null
+            }
+        }
+    }
+
+    @After
+    fun tearDown() {
+        ShizukuIssues.clear(app, ShizukuIssues.KEY_USB_MODE)
+        DeviceOptimizer.runCommandOutputForTesting = null
+        ShizukuStateMachine.resetForTesting()
+    }
+
+    /** The relevant part of the report as an S24 Ultra prints it: no line at all when unset. */
+    private fun dump(mode: String?) =
+        """
+        USB MANAGER STATE (dumpsys usb):
+        {
+          device_manager={
+            handler={
+              current_functions_applied=true
+        ${mode?.let { "      screen_unlocked_functions=$it" }.orEmpty()}
+              screen_locked=false
+              connected=false
+        """.trimIndent()
+
+    private fun serverStarted() {
+        val latch = CountDownLatch(1)
+        ShizukuStateMachine.postRunningLatchForTesting = latch
+        ShizukuStateMachine.set(State.RUNNING)
+        val deadline = System.currentTimeMillis() + 30_000
+        while (latch.count != 0L) {
+            check(System.currentTimeMillis() < deadline) { "timed out waiting for the post-RUNNING work" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun reported() = ShizukuIssues.top()?.takeIf { it.key == ShizukuIssues.KEY_USB_MODE }
+
+    @Test
+    fun readsTheModeFromTheReport() {
+        assertEquals("MIDI", UsbModeGuard.parse(dump("MIDI")))
+        assertEquals("MTP", UsbModeGuard.parse(dump("[\n        MTP\n        PTP\n      ]")))
+        assertEquals(UsbModeGuard.NONE, UsbModeGuard.parse(dump(null)))
+        // Unreadable is not the same as unset.
+        assertNull(UsbModeGuard.parse(null))
+        assertNull(UsbModeGuard.parse("Permission Denial: can't dump UsbManager"))
+    }
+
+    @Test
+    fun saysNothingUntilTheServiceHasDropped() {
+        phoneMode = "MIDI"
+        serverStarted()
+        assertNull(reported())
+    }
+
+    @Test
+    fun reportsTheModeAfterADropAndClearsItOnceFixed() {
+        phoneMode = "MIDI"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        serverStarted()
+        assertTrue(reported()!!.text.contains("MIDI"))
+        assertEquals(ShizukuIssues.Severity.PROBLEM, reported()!!.severity)
+
+        assertTrue(runBlocking { UsbModeGuard.fix(app) })
+        assertNull(phoneMode)
+        assertNull(reported())
+    }
+
+    @Test
+    fun aChargingOnlyPhoneIsNeverBlamed() {
+        DeactivationAdvisor.recordUnexpectedDrop()
+        serverStarted()
+        assertNull(reported())
+        assertNull(UsbModeGuard.conflict())
+    }
+
+    @Test
+    fun rootStartsAreNotAffected() {
+        phoneMode = "MTP"
+        ShizukuSettings.setLastLaunchMode(ShizukuSettings.LaunchMethod.ROOT)
+        assertNull(UsbModeGuard.conflict())
+    }
+
+    @Test
+    fun keepingTheModeStopsTheReports() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        serverStarted()
+        assertNotNull(reported())
+        UsbModeGuard.keep(app)
+        assertNull(reported())
+        UsbModeGuard.check(app)
+        assertNull(reported())
+    }
+
+    @Test
+    fun serviceDoctorListsItEvenWhileTheServiceIsDown() {
+        phoneMode = "MTP"
+        UsbModeGuard.read()
+        shellAnswers = false
+
+        fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.single { it.id == UsbModeGuard.ID }
+        assertFalse(row().ok)
+        assertFalse(row().optional)
+        assertFalse("must never change the mode by itself", row().autoHeal)
+        assertNotNull(KnowledgebaseRegistry.guideForCheck(UsbModeGuard.ID))
+
+        UsbModeGuard.keep(app)
+        assertTrue(row().optional)
+    }
+}

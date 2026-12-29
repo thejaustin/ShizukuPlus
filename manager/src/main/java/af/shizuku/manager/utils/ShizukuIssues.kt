@@ -85,6 +85,9 @@ object ShizukuIssues {
     const val KEY_LOCAL_NETWORK = "local_network"
     const val KEY_TCP_OPEN = "tcp_open"
     const val KEY_DOCTOR = "doctor"
+
+    /** Outlives a restart: the setting that stopped the server is still on (see [UsbModeGuard]). */
+    const val KEY_USB_MODE = "usb_mode"
     private val START_KEYS = setOf(KEY_PORT_DISCOVERY, KEY_START_FAILED, KEY_STOPPED, KEY_LOCAL_NETWORK)
 
     private const val CHANNEL_ID = "helper_notifications"

@@ -99,6 +99,7 @@ object KnowledgebaseRegistry {
             "wireless_adb" to guide(TOPIC_WIRELESS_ADB, "wireless-debugging-is-off"),
             "local_network" to guide(TOPIC_WIRELESS_ADB, "local-network-access"),
             "start_mdns_timeout" to guide(TOPIC_WIRELESS_ADB, "port-discovery-keeps-timing-out"),
+            "usb_mode" to guide(TOPIC_WIRELESS_ADB, "default-usb-configuration"),
             "start_adb_key" to guide(TOPIC_WIRELESS_ADB, "adb-key-problems"),
             "secure_settings" to guide(TOPIC_WIRELESS_ADB, "secure-settings-permission"),
             "accessibility_service" to guide(TOPIC_WIRELESS_ADB, "adb-pairing-accessibility-service"),

@@ -22,6 +22,8 @@ sealed class SettingsPage(
 
         object HighlightWirelessDebugging : Developer(fragmentArg = "toggle_adb_wireless")
 
+        object HighlightDefaultUsbMode : Developer(fragmentArg = "default_usb_configuration")
+
         object WirelessDebugging : Developer() {
             // Brands that ship MIUI/HyperOS and cannot handle ACTION_QS_TILE_PREFERENCES
             // for WirelessDebugging — the QS tile intent causes a NullPointerException
