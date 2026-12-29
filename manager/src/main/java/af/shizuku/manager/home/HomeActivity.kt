@@ -29,9 +29,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.text.method.LinkMovementMethod
 import android.view.View
-import android.widget.TextView
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -52,7 +50,6 @@ import com.airbnb.mvrx.viewModel
 import com.airbnb.mvrx.withState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import io.noties.markwon.Markwon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -1395,81 +1392,11 @@ open class HomeActivity :
      * Show update available popup dialog
      */
     private fun showUpdateAvailableDialog(updateInfo: UpdateChecker.UpdateInfo) {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_update_available, null)
-        dialogView.findViewById<TextView>(R.id.update_version_name).text = "Version ${updateInfo.versionName}"
-        dialogView.findViewById<TextView>(R.id.update_published_date).text =
-            if (updateInfo.publishedAt.isNotEmpty()) {
-                "Published: ${UpdateChecker.formatPublishedDate(updateInfo.publishedAt)}"
-            } else {
-                ""
-            }
-        // updateInfo.releaseNotes is the raw GitHub release body (Markdown) - render it instead
-        // of dumping it as plain text, which showed literal "**", "###", "|...|" table syntax
-        // and bracketed links to users. Drop the "Recent Releases" rollup (table/links meant for
-        // the GitHub page, not a compact popup) the same way ChangelogDialogFragment does.
-        val notesBody =
-            updateInfo.releaseNotes
-                .substringBefore("## 📦 Recent Releases")
-                .let {
-                    af.shizuku.manager.home.changelog.ChangelogParser
-                        .plainify(it)
-                }.trim()
-                .ifEmpty { getString(R.string.update_no_release_notes) }
-        val releaseNotesView = dialogView.findViewById<TextView>(R.id.update_release_notes)
-        Markwon.create(this).setMarkdown(releaseNotesView, notesBody)
-        releaseNotesView?.movementMethod = LinkMovementMethod.getInstance()
-
-        val openReleases = {
-            startActivity(
-                android.content
-                    .Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/thejaustin/ShizukuPlus/releases"),
-                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+        UpdateDialogHelper.showUpdateAvailableDialog(this, updateInfo) {
+            activeUpdateManager?.cancel()
+            val mgr = UpdateManager(this).also { activeUpdateManager = it }
+            UpdateDialogHelper.showDownloadProgressDialog(this, mgr, updateInfo)
         }
-
-        val showInAppChangelog = {
-            lifecycleScope.launch {
-                val currentCode =
-                    try {
-                        packageManager.getPackageInfo(packageName, 0).versionCode
-                    } catch (_: Exception) {
-                        0
-                    }
-                val releases =
-                    try {
-                        UpdateChecker.fetchReleasesSince(sinceVersionCode = currentCode, maxReleases = 25)
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to fetch releases for in-app changelog")
-                        emptyList()
-                    }
-                if (!isFinishing && !isDestroyed) {
-                    ChangelogDialogFragment
-                        .newInstance(releases, updateInfo.versionName)
-                        .show(supportFragmentManager, ChangelogDialogFragment.TAG)
-                }
-            }
-        }
-
-        val builder =
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.update_available_title)
-                .setView(dialogView)
-                .setNegativeButton(R.string.update_later, null)
-                .setNeutralButton(R.string.update_release_notes) { _, _ -> showInAppChangelog() }
-
-        if (updateInfo.requiresManualDownload) {
-            builder.setPositiveButton(R.string.update_view_on_github) { _, _ -> openReleases() }
-        } else {
-            builder.setPositiveButton(R.string.update_download) { _, _ ->
-                activeUpdateManager?.cancel()
-                val mgr = UpdateManager(this).also { activeUpdateManager = it }
-                UpdateDialogHelper.showDownloadProgressDialog(this, mgr, updateInfo)
-            }
-        }
-
-        builder.show()
     }
 
     companion object {

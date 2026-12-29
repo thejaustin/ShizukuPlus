@@ -1,0 +1,261 @@
+# Notes for releases that only listed commits. "@tag", then: section | title | description
+# Sections: F features, S security, X fixes, U look & feel. A tag with no entries is maintenance.
+@13.7.0.r3480
+F|Matching switch colors (experimental)|Let a switch take the color of its row icon.
+S|System apps are off limits|You can't clear the data of apps your phone needs to boot.
+X|Asks for network access|On Android 16 and 17, a background start that needs local network access asks once and explains why.
+@13.7.0.r3459
+U|New Expressive toggles (experimental)|Motion, wavy progress, dialogs and dock style each get a switch.
+@13.7.0.r3453
+X|Dhizuku Mode survives reboots|As Device Owner, Shizuku+ can bring Wireless debugging back after a restart.
+X|Faster app connection|The Shizuku+ app gets connected first when the service starts.
+X|Big text fits|Labels stay whole at larger font sizes.
+@13.7.0.r3392
+U|Changelog trail|A wavy line connects the new releases down to the one you were on.
+@13.7.0.r3366
+F|Crash notices that help|If Battery Saver or battery optimization probably killed Shizuku+, the notice says so.
+@13.7.0.r3303
+F|Dhizuku Compat add-on|Install it right from the Dhizuku Mode settings.
+F|Dhizuku Mode, no PC|On Android 12+ you can activate it with your accounts still signed in.
+@13.7.0.r3283
+S|Guava security fix|Updated a library with a known vulnerability.
+@13.7.0.r3265
+U|No duplicate Settings button|Settings in your nav bar? The one in the top bar can go away.
+@13.7.0.r3262
+U|Better sheets and taps|Bottom sheets fit edge to edge, and Home cards react when you press them.
+@13.7.0.r3261
+X|Icon crash fixed|A missing icon can't crash the app.
+@13.7.0.r3260
+X|Appearance crash fixed|Opening Appearance works again, and so does exporting rish.
+X|Shorter onboarding|Setup gets out of your way sooner.
+@13.7.0.r3258
+F|More corner options|A wider range for corner rounding.
+X|Dhizuku relay fixed|Dhizuku apps can reach Shizuku+ again.
+@13.7.0.r3159
+F|Trusted Wi-Fi picker|Pick saved networks from a list. No typing.
+F|Swipe actions, redesigned|See a live preview while you choose what each swipe does.
+F|Settings survive reinstalls|Shizuku+ keeps a copy and asks before restoring it.
+S|Limits that hold up|Chained commands and `sh -c` can't get around your per-app limits.
+S|Safer restores|Backups from public folders aren't trusted, and sensitive settings need your OK.
+X|One service at a time|Shizuku+ can't end up running twice.
+X|Safer updates|Downloads get checked before installing, and a damaged one is fetched again.
+U|True black Home|AMOLED mode is fully black on Home.
+U|Centered icon shapes|Expressive shapes line up with their icons.
+@13.7.0.r3102
+F|Per-app limits|Decide what each app can use, instead of all or nothing.
+F|Bulk app actions|Select a bunch of apps and change them together.
+F|Lock your Home layout|No more moving cards by accident.
+F|Free-form, per app|Let a single app open in a resizable window.
+F|Smart suggestions|Shizuku+ points out settings that could help on your phone.
+X|Freezing has a backup plan|If the usual way fails, app freezing tries Device Owner.
+X|Better cold starts|Auto-run and first launch are more reliable.
+U|Smoother screens|New transitions across Settings, Activity Log and Authorized apps.
+@13.7.0.r3085
+X|One UI title fix|Settings titles don't overlap when you switch One UI style on or off.
+@13.7.0.r3084
+X|Appearance crash fixed|Opening Appearance works again, and a few memory leaks are gone.
+@13.7.0.r3083
+X|Steadier settings|Fewer settings crashes, and update downloads follow redirects.
+@13.7.0.r3082
+X|In-app updates fixed|Downloads install properly, with clear steps if the signature doesn't match.
+@13.7.0.r3081
+F|Performance controls|A new panel for your phone's performance governors.
+@13.7.0.r3080
+F|Verified install checks|Signature, F-Droid and scanner checks in one grid.
+@13.7.0.r3079
+F|One place for diagnostics|Checks and fixes run from a single screen.
+@13.7.0.r3078
+U|Layout cleanup|Less cut-off text, better spacing and full translations.
+@13.7.0.r3077
+F|Self-fixing Service Doctor|It can repair common problems on its own.
+F|Welcome tour|A quick look at what's new, for people who already use the app.
+@13.7.0.r3076
+U|App icon tiles|Pick your launcher icon from tiles that spring and morph.
+@13.7.0.r3075
+U|Shapes that morph|Selected items expand and change shape.
+@13.7.0.r3074
+U|Swipe and outline settings|Swipe actions and the status outline each get a cleaner card.
+@13.7.0.r3073
+U|Compact controls|Display and motion settings take up less space.
+@13.7.0.r3072
+U|New toggle styles|Fresh settings toggles and better swipe gestures.
+@13.7.0.r3071
+U|More Expressive|The nav bar morphs, and gestures have a live preview.
+@13.7.0.r3070
+X|Floating nav bar fixed|It works again, and returning users get a shorter setup.
+@13.7.0.r2766
+F|Activity Log event types|See what kind of thing happened, with optional per-app call logging.
+F|Setup cards that adapt|Start cards reflect what's running, and the root card knows about Samsung.
+F|Compat Hub card|Uninstall it right from Home, with clearer status.
+X|One debugging prompt|Allow USB debugging prompts don't stack up anymore.
+X|Locked phone starts|Starting while locked doesn't time out after 3 minutes on Android 14+.
+X|Working help links|The bug report links go to the right pages.
+U|Better haptics|Drags, edits and status changes feel nicer.
+@13.7.0.r2745
+X|Settings titles stick|The right title shows after jumping from search.
+@13.7.0.r2744
+X|Scroll glitch fixed|Settings headers don't mess up the spacing below them.
+@13.7.0.r2743
+X|Revokes stick|If you revoke an app's access through `pm`, it stays revoked.
+@13.7.0.r2741
+X|Blank settings fixed|Settings show up again after a restore.
+X|Better old-app support|The legacy bridge only touches apps that need it.
+@13.7.0.r2715
+F|Pair and go|Auto-pairing works on more phones, and Shizuku+ starts right after.
+@13.7.0.r2714
+X|Faster first launch|The app waits properly for the service on a cold start.
+U|Updates live in About|Version info and update settings are together.
+@13.7.0.r2711
+X|Permissions sorted for you|Shizuku+ gets the secure settings access it needs when it starts over ADB.
+@13.7.0.r2710
+F|Processes that stay alive|Apps can run a privileged process that keeps going after they close.
+@13.7.0.r2709
+U|Cleaner cards|Better card shapes and spacing.
+@13.7.0.r2708
+X|Android 16 rish fix|Fixed a VerifyError that broke rish.
+@13.7.0.r2707
+F|Browse the changelog|Flip through older versions without leaving the app.
+@13.7.0.r2706
+U|Shape-shifting search|The search bar morphs, with better haptics and transitions.
+@13.7.0.r2705
+F|rish knows Termux|It figures out the Termux app by itself.
+X|Easier accessibility setup|Shizuku+ can lift Android's restricted settings block for its own service.
+@13.7.0.r2703
+X|Icons are back|Settings categories have their icons again.
+@13.7.0.r2702
+X|Smoother scrolling|Less lag in lists.
+U|True black is back|AMOLED mode is fully black again.
+@13.7.0.r2699
+U|Fresh submenus|Settings submenus match Material 3 Expressive.
+@13.7.0.r2697
+@13.7.0.r2695
+X|Android 16 crash fix|A broader fix for the VerifyError on start.
+@13.7.0.r2693
+X|Android 16 crash fix|A broader fix for the VerifyError on start.
+@13.7.0.r2692
+@13.7.0.r2691
+@13.7.0.r2689
+@13.7.0.r2688
+X|Android 16 crash fix|A broader fix for the VerifyError on start.
+@13.7.0.r2687
+X|Appearance crash fixed|Opening Appearance works again.
+@13.7.0.r2686
+X|Better Chinese|128 missing translations filled in, plus a Chinese README.
+@13.7.0.r2685
+U|Icons match your accent|The copy and refresh icons follow your color.
+@13.7.0.r2684
+X|HyperOS status bar fix|Content doesn't slide under the status bar on Xiaomi.
+@13.7.0.r2683
+U|Search in place|Search opens as a field, not a whole screen.
+@13.7.0.r2682
+U|Lined-up app list|The Toggle All card is the same width as the rest.
+@13.7.0.r2680
+X|Battery check updates|Come back from battery settings and the status is right.
+U|Icons in search|Settings search results show their icons.
+@13.7.0.r2679
+F|All-new What's New|A Material Expressive sheet that covers every release since your last one.
+X|Android 16 start fix|The service starts again on Android 16.
+@v13.6.0.r2647
+S|ADB token check is back|Local ADB connections verify their token again.
+@v13.6.0.r2646
+X|No tile lag|The Quick Settings tile checks ports in the background.
+X|Download means download|Tapping Download always starts it.
+@v13.6.0.r2643
+X|Dhizuku and updates|Fixed the Dhizuku relay and the auto-update switch.
+@v13.6.0.r2642
+X|Better port detection|Finds Wireless debugging even when the network blocks discovery.
+X|Better TalkBack|Icons have proper labels.
+@v13.6.0.r2639
+F|Device control|Wi-Fi, Bluetooth, NFC, display, audio and Private DNS on one screen.
+F|Permission Manager|See and change app permissions from Home.
+F|Game data backups|App backups can include OBB files.
+F|More root tricks|Stealth mode, BusyBox mocking and better root command support.
+F|Ukrainian|More of the app is translated.
+S|Security pass|Tightened up the service, plus an ADB fix for Android 17.
+U|One UI header|Samsung-style headers and more personalization.
+@v13.6.0.r2606
+F|Restore external data|Bring back an app's external files from any backup.
+@v13.6.0.r2604
+F|Restore external data|Bring back an app's external files from any backup.
+@v13.6.0.r2602
+F|Search your backups|Filter the App Backup list by name.
+@v13.6.0.r2601
+F|Back up everything|One tap backs up all your apps.
+@v13.6.0.r2600
+F|More in App Backup|See versions and which apps block backups, and show system apps.
+@v13.6.0.r2598
+X|Restart prompt|Restoring settings offers a restart so everything applies.
+@v13.6.0.r2597
+U|See your backup folder|The Home card shows where backups go.
+@v13.6.0.r2596
+U|Readable backup paths|You get a real folder name when a backup finishes.
+@v13.6.0.r2595
+@v13.6.0.r2594
+F|Pick your backup folder|App backups save where you choose.
+@v13.6.0.r2593
+F|System backup support|Shizuku+ works with Android's own backup.
+@v13.6.0.r2592
+@v13.6.0.r2590
+X|Settings backups work|Export and import use the right file now. Exports used to be empty.
+@v13.6.0.r2585
+X|Automation after boot|Automations start correctly on older Android versions.
+@v13.6.0.r2584
+X|App profiles run|Automation starts and stops with your app profiles.
+@v13.6.0.r2583
+X|Trusted networks carry over|Your saved networks move to the new automation settings.
+@v13.6.0.r2581
+X|App profiles count|Automation runs even if app profiles are all you use.
+@v13.6.0.r2580
+X|Auto-hide works alone|It runs without other automations, and firewall rules fire once.
+@v13.6.0.r2579
+X|Automation on Android 14|Fixed how the automation service starts.
+@v13.6.0.r2578
+X|Boot and crash fixes|No double start on boot, no Feature Hub crash, and Watchdog stays on.
+@v13.6.0.r2571
+@v13.6.0.r2570
+X|Fewer leaks|The service cleans up after commands it runs.
+@v13.6.0.r2569
+X|Bug report text fixed|The bug report dialog shows the right text.
+@v13.6.0.r2568
+@v13.6.0.r2567
+@v13.6.0.r2566
+@v13.6.0.r2565
+@v13.6.0.r2564
+@v13.6.0.r2563
+@v13.6.0.r2562
+@v13.6.0.r2561
+@v13.6.0.r2560
+@v13.6.0.r2559
+@v13.6.0.r2558
+@v13.6.0.r2557
+@v13.6.0.r2556
+X|Fewer leaks|The service cleans up after commands it runs.
+@v13.6.0.r2555
+@v13.6.0.r2554
+X|Sturdier ADB messages|Empty ADB messages can't crash the connection.
+@13.7.0.r3466
+@13.7.0.r3395
+@13.7.0.r3292
+@13.7.0.r3291
+@13.7.0.r3287
+@13.7.0.r3216
+@13.7.0.r3215
+@13.7.0.r3214
+@13.7.0.r3158
+F|Trusted Wi-Fi picker|Pick saved networks from a list. No typing.
+F|Swipe actions, redesigned|See a live preview while you choose what each swipe does.
+F|Settings survive reinstalls|Shizuku+ keeps a copy and asks before restoring it.
+S|Limits that hold up|Chained commands and `sh -c` can't get around your per-app limits.
+S|Safer restores|Backups from public folders aren't trusted, and sensitive settings need your OK.
+X|One service at a time|Shizuku+ can't end up running twice.
+X|Safer updates|Downloads get checked before installing, and a damaged one is fetched again.
+U|True black Home|AMOLED mode is fully black on Home.
+U|Centered icon shapes|Expressive shapes line up with their icons.
+@13.7.0.r3116
+X|Better translations|Azerbaijani got a cleanup and covers more of the app.
+@13.7.0.r2739
+@v13.6.0.r2641
+X|Better port detection|Finds Wireless debugging even when the network blocks discovery.
+X|Better TalkBack|Icons have proper labels.
+@v13.6.0.r2605
+X|Steadier backup search|Filtering the App Backup list while it loads is safe now.

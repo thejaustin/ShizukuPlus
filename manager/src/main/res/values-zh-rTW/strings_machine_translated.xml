@@ -562,7 +562,6 @@
     <string name="update_download_failed_cannot_resume">下載中斷後無法繼續。請再試一次。</string>
     <string name="update_download_failed_http">網路錯誤中斷了下載。請檢查連線後再試一次。</string>
     <string name="update_available_title">有可用更新</string>
-    <string name="update_available_message">有新版本 %1$s 可供下載。</string>
     <string name="update_download">下載</string>
     <string name="update_later">稍後</string>
     <string name="update_release_notes">版本資訊</string>
@@ -616,7 +615,6 @@
     <string name="changelog_show_more">再顯示 %d 項</string>
     <string name="changelog_show_less">顯示較少</string>
     <string name="changelog_older_retry">無法載入較舊的版本。重試</string>
-    <string name="changelog_summary_new_releases">%d 個新版本</string>
     <string name="changelog_summary_up_to_date">您已是最新版本</string>
     <string name="aicore_plus_label">AICore+ 自動化橋接</string>
     <string name="aicore_plus_description">Shizuku+ AICore+ 功能所需。提供特權 UI 階層傾印與實體輸入模擬，用於 AI 驅動的自動化。不會監看密碼或個人資料。</string>

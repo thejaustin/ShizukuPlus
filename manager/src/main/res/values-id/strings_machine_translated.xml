@@ -576,7 +576,6 @@
     <string name="update_download_failed_cannot_resume">Unduhan tidak dapat dilanjutkan setelah terputus. Silakan coba lagi.</string>
     <string name="update_download_failed_http">Error jaringan menghentikan unduhan. Periksa koneksi Anda dan coba lagi.</string>
     <string name="update_available_title">Pembaruan Tersedia</string>
-    <string name="update_available_message">Versi baru %1$s tersedia untuk diunduh.</string>
     <string name="update_download">Unduh</string>
     <string name="update_later">Nanti</string>
     <string name="update_release_notes">Catatan Rilis</string>
@@ -630,7 +629,6 @@
     <string name="changelog_show_more">Tampilkan %d lagi</string>
     <string name="changelog_show_less">Tampilkan lebih sedikit</string>
     <string name="changelog_older_retry">Tidak dapat memuat rilis lama. Coba lagi</string>
-    <string name="changelog_summary_new_releases">%d rilis baru</string>
     <string name="changelog_summary_up_to_date">Anda sudah menggunakan versi terbaru</string>
     <string name="aicore_plus_label">Jembatan Otomatisasi AICore+</string>
     <string name="aicore_plus_description">Diperlukan untuk fitur AICore+ Shizuku+. Menyediakan dump hierarki UI istimewa dan simulasi input fisik untuk otomatisasi berbasis AI. Tidak memantau kata sandi atau data pribadi.</string>

@@ -102,18 +102,21 @@ class AboutSettingsFragment : BaseSettingsFragment() {
                 val lastSeenCode =
                     af.shizuku.manager.ShizukuSettings
                         .getLastSeenChangelogVersion()
-                val since = if (lastSeenCode > 0 && lastSeenCode < currentCode) lastSeenCode else 0
+                val since =
+                    listOf(
+                        lastSeenCode,
+                        af.shizuku.manager.ShizukuSettings
+                            .getChangelogBaseline(),
+                    ).firstOrNull { it in 1 until currentCode } ?: 0
                 val releases =
                     try {
-                        UpdateChecker.fetchReleasesSince(sinceVersionCode = since, maxReleases = 25)
+                        UpdateChecker.fetchReleasesSince(sinceVersionCode = since, upToVersionCode = currentCode)
                     } catch (e: Exception) {
                         Timber.w(e, "Failed to fetch releases for in-app changelog")
                         emptyList()
                     }
                 if (isAdded && !isDetached) {
-                    ChangelogDialogFragment
-                        .newInstance(releases, currentTag)
-                        .show(activity.supportFragmentManager, ChangelogDialogFragment.TAG)
+                    ChangelogDialogFragment.show(activity, releases, currentTag)
                 }
             }
             true
@@ -318,50 +321,10 @@ class AboutSettingsFragment : BaseSettingsFragment() {
     }
 
     private fun showUpdateAvailableDialog(info: UpdateChecker.UpdateInfo) {
-        val context = context ?: return
-        val devBadge = if (info.isPrerelease) " ⚠ Dev" else ""
-        val builder =
-            MaterialAlertDialogBuilder(context)
-                .setTitle(getString(R.string.update_available_title) + devBadge)
-                .setNegativeButton(R.string.update_later, null)
-                .setNeutralButton(R.string.update_release_notes) { _, _ ->
-                    val activity = activity as? androidx.fragment.app.FragmentActivity ?: return@setNeutralButton
-                    activity.lifecycleScope.launch {
-                        val currentCode =
-                            try {
-                                activity.packageManager.getPackageInfo(activity.packageName, 0).versionCode
-                            } catch (_: Exception) {
-                                0
-                            }
-                        val releases =
-                            try {
-                                UpdateChecker.fetchReleasesSince(sinceVersionCode = currentCode, maxReleases = 25)
-                            } catch (e: Exception) {
-                                Timber.w(e, "Failed to fetch releases for in-app changelog")
-                                emptyList()
-                            }
-                        if (isAdded && !isDetached) {
-                            ChangelogDialogFragment
-                                .newInstance(releases, info.versionName)
-                                .show(activity.supportFragmentManager, ChangelogDialogFragment.TAG)
-                        }
-                    }
-                }
-
-        if (info.requiresManualDownload) {
-            builder
-                .setMessage(getString(R.string.update_available_manual_message, info.versionName))
-                .setPositiveButton(R.string.update_view_on_github) { _, _ -> openReleasesPage() }
-        } else {
-            builder
-                .setMessage(getString(R.string.update_available_message, info.versionName))
-                .setPositiveButton(R.string.update_download) { _, _ ->
-                    val activity = activity as? androidx.fragment.app.FragmentActivity ?: return@setPositiveButton
-                    UpdateDialogHelper.showDownloadProgressDialog(activity, updateManager, info)
-                }
+        val activity = activity as? androidx.fragment.app.FragmentActivity ?: return
+        UpdateDialogHelper.showUpdateAvailableDialog(activity, info) {
+            UpdateDialogHelper.showDownloadProgressDialog(activity, updateManager, info)
         }
-
-        builder.show()
     }
 
     private fun showUpToDateDialog() {

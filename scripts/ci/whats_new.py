@@ -22,14 +22,30 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True).stdout
 
 
-def reworded_titles():
-    """Titles in changelog_rewrites.txt were reworded, not added; never list them as new."""
+def load_rewordings():
+    """Read changelog_rewrites.txt: entries that were reworded, not added.
+
+    "New title <= Old title" is new only to a release whose previous one had neither wording, so a
+    stable release spanning months still lists it. A bare "Title" is never listed as new.
+    """
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "changelog_rewrites.txt")
+    never, earlier = set(), {}
     try:
         with open(path, encoding="utf-8") as f:
-            return {l.strip() for l in f if l.strip() and not l.startswith("#")}
+            for l in (l.strip() for l in f):
+                if not l or l.startswith("#"):
+                    continue
+                new, sep, old = l.partition(" <= ")
+                if sep:
+                    earlier.setdefault(new, set()).add(old)
+                else:
+                    never.add(l)
     except OSError:
-        return set()
+        pass
+    return never, earlier
+
+
+NEVER_NEW, EARLIER_TITLES = load_rewordings()
 
 
 def title_of(line):
@@ -42,7 +58,12 @@ def added_entries(frm, to):
         diff = git("diff", frm, to, "--", "CHANGELOG.md")
         # A moved entry shows as removed + added; only titles FROM didn't have are new.
         before = {title_of(l) for l in git("show", f"{frm}:CHANGELOG.md").splitlines() if l.startswith("- **")}
-        return [l[1:] for l in diff.splitlines() if l.startswith("+- **") and title_of(l[1:]) not in before]
+        return [
+            l[1:] for l in diff.splitlines()
+            if l.startswith("+- **")
+            and title_of(l[1:]) not in before
+            and not EARLIER_TITLES.get(title_of(l[1:]), set()) & before
+        ]
     return [l for l in git("show", f"{to}:CHANGELOG.md").splitlines() if l.startswith("- **")]
 
 
@@ -81,10 +102,9 @@ def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     frm, to = sys.argv[1], sys.argv[2]
-    skip = reworded_titles()
     entries = [
         e for e in added_entries(frm, to)
-        if title_of(e) not in skip and not re.search(r"\breadme(\.md)?\b", e, re.IGNORECASE)
+        if title_of(e) not in NEVER_NEW and not re.search(r"\breadme(\.md)?\b", e, re.IGNORECASE)
     ]
     if not entries:
         return

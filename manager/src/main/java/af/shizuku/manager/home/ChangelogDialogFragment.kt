@@ -1,6 +1,9 @@
 package af.shizuku.manager.home
 
 import af.shizuku.manager.R
+import af.shizuku.manager.home.changelog.ReleaseDigest
+import af.shizuku.manager.home.changelog.ReleaseStore
+import af.shizuku.manager.home.changelog.TimelineRelease
 import af.shizuku.manager.update.UpdateChecker
 import af.shizuku.manager.utils.CustomTabsHelper
 import af.shizuku.manager.utils.HapticUtils
@@ -20,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.fragment.app.FragmentActivity
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -32,8 +36,6 @@ import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 import timber.log.Timber
 
 /**
@@ -52,33 +54,50 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "ChangelogDialogFragment"
-        private const val ARG_RELEASES_JSON = "releases_json"
         private const val ARG_TAG_NAME = "tag_name"
         private const val ARG_STYLE_PICKER = "style_picker"
+        private const val ARG_FORCE_TIMELINE = "force_timeline"
 
-        fun newInstance(
+        /** Classic lists every release as a chip, so it stops well before a hundred of them. */
+        private const val CLASSIC_MAX_RELEASES = 40
+
+        /**
+         * Shows What's New in the style picked in Settings.
+         *
+         * @return false when the activity can no longer show a dialog, so the caller can try again later
+         */
+        fun show(
+            activity: FragmentActivity,
             releases: List<UpdateChecker.ReleaseEntry>,
             currentTagName: String,
             showStylePicker: Boolean = false,
+        ): Boolean {
+            val fm = activity.supportFragmentManager
+            if (activity.isFinishing || activity.isDestroyed || fm.isStateSaved) return false
+            ReleaseStore.put(activity.applicationContext, releases)
+            val popup =
+                af.shizuku.manager.ShizukuSettings
+                    .getChangelogStyle() == "popup" &&
+                    !showStylePicker
+            if (popup) {
+                WhatsNewPopupFragment.newInstance(currentTagName).show(fm, TAG)
+            } else {
+                newInstance(currentTagName, showStylePicker).show(fm, TAG)
+            }
+            return true
+        }
+
+        fun newInstance(
+            currentTagName: String,
+            showStylePicker: Boolean = false,
+            forceTimeline: Boolean = false,
         ): ChangelogDialogFragment =
             ChangelogDialogFragment().apply {
-                val arr = JSONArray()
-                releases.forEach { r ->
-                    arr.put(
-                        JSONObject().apply {
-                            put("tag", r.tagName)
-                            put("date", r.publishedAt)
-                            put("body", r.body)
-                            put("is_new", r.isNew)
-                            put("is_prerelease", r.isPrerelease)
-                        },
-                    )
-                }
                 arguments =
                     Bundle().apply {
-                        putString(ARG_RELEASES_JSON, arr.toString())
                         putString(ARG_TAG_NAME, currentTagName)
                         putBoolean(ARG_STYLE_PICKER, showStylePicker)
+                        putBoolean(ARG_FORCE_TIMELINE, forceTimeline)
                     }
             }
 
@@ -231,10 +250,11 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             false,
         )
 
-    // "Classic" stays the default; the timeline style is opt-in via Settings > Personalization.
+    // The Popup style has its own fragment and opens this one, as a timeline, for the full history.
     private fun useTimeline() =
-        af.shizuku.manager.ShizukuSettings
-            .getChangelogStyle() == "timeline"
+        arguments?.getBoolean(ARG_FORCE_TIMELINE, false) == true ||
+            af.shizuku.manager.ShizukuSettings
+                .getChangelogStyle() != "classic"
 
     override fun onViewCreated(
         view: View,
@@ -253,13 +273,14 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         }
 
         val tagName = arguments?.getString(ARG_TAG_NAME) ?: ""
-        val releases = parseReleases(arguments?.getString(ARG_RELEASES_JSON))
+        val allReleases = ReleaseStore.get(requireContext())
 
         bindStylePicker(view)
         if (useTimeline()) {
-            setupTimeline(view, releases, tagName)
+            setupTimeline(view, allReleases, tagName)
             return
         }
+        val releases = allReleases.take(CLASSIC_MAX_RELEASES)
 
         var currentSelectedTag = tagName
         val versionText = view.findViewById<TextView>(R.id.version_text)
@@ -271,7 +292,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         val earlierSectionTitle = view.findViewById<TextView>(R.id.earlier_section_title)
         val btnGithub = view.findViewById<MaterialButton>(R.id.btn_github)
 
-        val newReleases = releases.filter { it.isNew }
+        val newReleases = allReleases.filter { it.isNew }
 
         var selectAndDisplayTag: (String) -> Unit = {}
 
@@ -364,18 +385,11 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         // When the user missed multiple updates since last seen, synthesize a combined entry
         val combinedNewRelease: ReleaseItem? =
             if (newReleases.size > 1) {
+                // One merged list instead of every release's notes one after another.
                 val combinedBody =
-                    newReleases.joinToString("\n\n---\n\n") { r ->
-                        val formattedDate = UpdateChecker.formatPublishedDate(r.date)
-                        val header =
-                            if (formattedDate.isNotBlank() && formattedDate != r.date) {
-                                "### ${r.tag} · $formattedDate"
-                            } else {
-                                "### ${r.tag}"
-                            }
-                        val clean = formatNotes(r.body)
-                        "$header\n\n$clean"
-                    }
+                    ReleaseDigest
+                        .of(newReleases.map { TimelineRelease.from(it) })
+                        .toMarkdown { getString(it.label) }
                 ReleaseItem(
                     tag = getString(R.string.changelog_all_new_updates, newReleases.size),
                     date = newReleases.first().date,
@@ -644,27 +658,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         BottomSheetBehavior.from(sheet).apply {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
-        }
-    }
-
-    private fun parseReleases(json: String?): List<ReleaseItem> {
-        if (json == null) return emptyList()
-        return try {
-            val arr = JSONArray(json)
-            (0 until arr.length())
-                .map { i ->
-                    val obj = arr.getJSONObject(i)
-                    ReleaseItem(
-                        tag = obj.optString("tag", ""),
-                        date = obj.optString("date", ""),
-                        body = obj.optString("body", ""),
-                        isNew = obj.optBoolean("is_new", false),
-                        isPrerelease = obj.optBoolean("is_prerelease", false),
-                    )
-                }.filter { it.tag.isNotBlank() }
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to parse releases JSON")
-            emptyList()
         }
     }
 }

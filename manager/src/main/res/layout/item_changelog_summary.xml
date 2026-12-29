@@ -18,50 +18,7 @@
         android:gravity="center_horizontal"
         android:padding="20dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center">
-
-            <TextView
-                android:id="@+id/from_pill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:ellipsize="none"
-                app:autoSizeTextType="uniform"
-                app:autoSizeMinTextSize="9sp"
-                app:autoSizeMaxTextSize="14sp"
-                app:autoSizeStepGranularity="0.5sp"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:textAppearance="?attr/textAppearanceLabelLarge" />
-
-            <ImageView
-                android:id="@+id/arrow"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginHorizontal="8dp"
-                android:src="@drawable/ic_outline_arrow_downward_24"
-                android:rotation="-90"
-                app:tint="?attr/colorOnPrimaryContainer"
-                android:importantForAccessibility="no" />
-
-            <TextView
-                android:id="@+id/to_pill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:ellipsize="none"
-                app:autoSizeTextType="uniform"
-                app:autoSizeMinTextSize="9sp"
-                app:autoSizeMaxTextSize="14sp"
-                app:autoSizeStepGranularity="0.5sp"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:textAppearance="?attr/textAppearanceLabelLarge" />
-        </LinearLayout>
+        <include layout="@layout/view_version_path" />
 
         <TextView
             android:id="@+id/headline"
@@ -79,14 +36,10 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnPrimaryContainer" />
 
-        <TextView
-            android:id="@+id/highlights"
+        <af.shizuku.manager.home.changelog.ChangeDigestView
+            android:id="@+id/digest"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:lineSpacingMultiplier="1.2"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnPrimaryContainer"
-            android:visibility="gone" />
+            android:layout_marginTop="16dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

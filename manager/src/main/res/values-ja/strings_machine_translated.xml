@@ -575,7 +575,6 @@
     <string name="update_download_failed_cannot_resume">中断されたダウンロードを再開できませんでした。もう一度お試しください。</string>
     <string name="update_download_failed_http">ネットワークエラーによりダウンロードが中断されました。接続を確認して、もう一度お試しください。</string>
     <string name="update_available_title">アップデートがあります</string>
-    <string name="update_available_message">新しいバージョン %1$s をダウンロードできます。</string>
     <string name="update_download">ダウンロード</string>
     <string name="update_later">後で</string>
     <string name="update_release_notes">リリースノート</string>
@@ -629,7 +628,6 @@
     <string name="changelog_show_more">さらに %d 件表示</string>
     <string name="changelog_show_less">表示を減らす</string>
     <string name="changelog_older_retry">以前のリリースを読み込めませんでした。再試行</string>
-    <string name="changelog_summary_new_releases">新しいリリースが %d 件あります</string>
     <string name="changelog_summary_up_to_date">最新の状態です</string>
     <string name="aicore_plus_label">AICore+ オートメーションブリッジ</string>
     <string name="aicore_plus_description">Shizuku+ のAICore+ 機能に必要です。AI駆動の自動化のために、特権によるUI階層のダンプと物理入力のシミュレーションを提供します。パスワードや個人データは監視しません。</string>
