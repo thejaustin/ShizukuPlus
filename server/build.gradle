@@ -6,7 +6,11 @@ plugins {
 android {
     namespace = "af.shizuku.server"
     buildFeatures {
-        buildConfig = false
+        buildConfig = true
+    }
+    defaultConfig {
+        // The build this server code shipped in, for getServerBuild (#729).
+        buildConfigField "int", "SERVER_BUILD", "${rootProject.ext.versionCode}"
     }
 }
 

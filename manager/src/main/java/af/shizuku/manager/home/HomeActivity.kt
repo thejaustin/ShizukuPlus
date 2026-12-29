@@ -270,7 +270,14 @@ open class HomeActivity :
 
     private fun maybeShowVersionSkewSnackbar() {
         if (versionSkewSnackbarShown) return
-        if (!ShizukuStateMachine.isServerVersionSkewed()) return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { ShizukuStateMachine.refreshServerBuild() }
+            if (!isFinishing && !isDestroyed) showVersionSkewSnackbar()
+        }
+    }
+
+    private fun showVersionSkewSnackbar() {
+        if (versionSkewSnackbarShown || !ShizukuStateMachine.isServerVersionSkewed()) return
         versionSkewSnackbarShown = true
         if (ShizukuStateMachine.serverRejectsManager) {
             // A server that doesn't accept this app as its manager refuses exit() too, so there's
@@ -285,7 +292,7 @@ open class HomeActivity :
             )
             return
         }
-        if (ShizukuSettings.isAutoRestartAfterUpdateEnabled()) {
+        if (ShizukuSettings.isAutoRestartAfterUpdateEnabled() && ShizukuStateMachine.mayRestartServerUnasked()) {
             restartStaleServer()
             SnackbarHelper.show(
                 this,

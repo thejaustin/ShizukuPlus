@@ -130,6 +130,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **NPatch apps work** — Patched apps that only list the original Shizuku are accepted now. ([#606](https://github.com/thejaustin/ShizukuPlus/issues/606))
 - **Tall fonts fit** — Nav labels don't get chopped with handwritten or theme fonts. ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700))
 - **Restart button works** — It really stops the old service and starts the new one now. ([#729](https://github.com/thejaustin/ShizukuPlus/issues/729))
+- **No needless restarts** — After an update, Shizuku+ restarts by itself only if the running service is really the old one. ([#729](https://github.com/thejaustin/ShizukuPlus/issues/729))
 - **Android 17 work profiles** — Apps in a work profile or second user reconnect after a restart again.
 - **No old grants sneaking in** — Only access Shizuku+ recognizes carries over when the service starts.
 - **Wireless ADB survives reboots** — It comes back when Wi-Fi does, and a leftover TCP setting can't confuse it. ([#667](https://github.com/thejaustin/ShizukuPlus/issues/667))

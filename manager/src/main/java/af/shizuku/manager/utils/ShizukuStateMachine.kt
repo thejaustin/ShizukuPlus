@@ -111,6 +111,7 @@ object ShizukuStateMachine {
                 )
                 binderReceivedThisProcess.set(true)
                 serverRejectsManager = false
+                serverBuild = ServerBuild.Unknown
                 set(State.RUNNING)
                 // Push the user's Plus feature flags as soon as the binder arrives - in the
                 // background too (watchdog, boot), not only when Home is open - so the server never
@@ -162,10 +163,6 @@ object ShizukuStateMachine {
             Timber.tag("ShizukuStateMachine").d(newState.toString())
             logConnectionTransition(oldState, newState)
 
-            // Record which app build is starting this server instance. All deliberate start paths
-            // (AdbStarter, ShizukuReceiverStarter, tile, StarterActivity) funnel through STARTING,
-            // so this captures every fresh start centrally and lets isServerVersionSkewed() later
-            // detect a running server left behind by a pre-update build.
             if (newState == State.STOPPING) stoppingTimestamp.set(System.currentTimeMillis())
             // Running again, however it was started: a stop the user made earlier no longer
             // stands (root and other non-ADB starts never cleared it, so Watchdog and reconnect
@@ -518,20 +515,32 @@ object ShizukuStateMachine {
     @Volatile
     var onServerRejectsManager: (() -> Unit)? = null
 
+    /** What the current server said its build is; reset when a new server connects. */
+    @Volatile
+    private var serverBuild: ServerBuild = ServerBuild.Unknown
+
+    /** Asks the running server for its build. Call it off the main thread, before the checks below. */
+    fun refreshServerBuild() {
+        val binder = Shizuku.getBinder() ?: return
+        val answer = ServerBuild.query(binder)
+        // A server that connected meanwhile must not get the previous one's answer.
+        if (Shizuku.getBinder() === binder) serverBuild = answer
+    }
+
     /**
-     * True when the running privileged server was started by an app build older than the one now
-     * installed — i.e. the app was updated but the server (a separate long-lived process) is still
-     * running the old code. The binder wire protocol can differ across versions, so this can
-     * silently break connections for third-party apps until the service is restarted. Returns false
-     * when the starting build is unknown (0, e.g. server predates this tracking) or already current.
-     * Also true when the server rejects this app as its manager ([serverRejectsManager]).
+     * True when the running server is older than the installed app: the app was updated but the
+     * server (a separate long-lived process) still runs the old code, which can silently break
+     * connections for other apps until it restarts. Goes by what the server reports, so it is false
+     * until [refreshServerBuild] has run. Also true when the server rejects this app as its manager
+     * ([serverRejectsManager]).
      */
     fun isServerVersionSkewed(): Boolean {
         if (!isRunning()) return false
-        if (serverRejectsManager) return true
-        val startedBuild = ShizukuSettings.getServerStartedBuild()
-        return startedBuild in 1 until BuildConfig.VERSION_CODE
+        return serverRejectsManager || serverBuild.isOlderThan(BuildConfig.VERSION_CODE)
     }
+
+    /** True when the server itself reported an older build, so it may be restarted without asking. */
+    fun mayRestartServerUnasked(): Boolean = isRunning() && serverBuild.mayRestartUnasked(BuildConfig.VERSION_CODE)
 
     /**
      * A new install's Watchdog default turns on with its first server, so that until a server has
