@@ -27,9 +27,16 @@ object ChangelogParser {
 
     private val APP_NOTE = Regex("""<!--\s*app:\s*(.*?)\s*-->""", RegexOption.DOT_MATCHES_ALL)
     private val HTML_COMMENT = Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)
-    private val ISSUE_REF = Regex("""\s*\(\[#\d+\]\([^)]*\)(?:,\s*\[#\d+\]\([^)]*\))*\)""")
+    private val ISSUE_REF = Regex("""\s*\((?:\[#\d+\]\([^)]*\)|thanks (?:to )?@[\w-]+(?:(?:, | and )@[\w-]+)*)(?:,\s*(?:\[#\d+\]\([^)]*\)|thanks (?:to )?@[\w-]+(?:(?:, | and )@[\w-]+)*))*\)""")
     private val SENTENCE_END = Regex("""[.!?](?=\s|$)""")
     private const val SHORT_ENTRY = 150
+
+    /** Stands in for a release whose notes hold nothing for users. */
+    internal const val FILLER = "Maintenance and stability updates"
+
+    /** How release notes on GitHub mark such a release (scripts/notes/apply_notes.py). */
+    private const val MAINTENANCE_ENTRY = "**Maintenance build**"
+    private val UI_HEADING = Regex("""\b(ui|ux)\b|visual|design|polish|appearance|look & feel|🎨""")
     private val NOISE_WORDS = Regex("""\b(readme(\.md)?|crowdin|dependabot|translation[s]?)\b""", RegexOption.IGNORE_CASE)
 
     fun parse(body: String): List<ChangeSection> {
@@ -74,8 +81,12 @@ object ChangelogParser {
             val headingKind = parentKind ?: kindOfHeading(title)
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
-                    // Filter out README and bot housekeeping from user-facing changes.
-                    if (NOISE_WORDS.containsMatchIn(piece)) continue
+                    if (piece.startsWith(MAINTENANCE_ENTRY)) {
+                        classified.add(ChangeKind.OTHER to FILLER)
+                        continue
+                    }
+                    // Filter out README and bot housekeeping; written entries ("**Title**") are for users.
+                    if (!piece.startsWith("**") && NOISE_WORDS.containsMatchIn(piece)) continue
                     classified.add(classify(piece, headingKind) to clean(piece))
                 }
             }
@@ -125,7 +136,7 @@ object ChangelogParser {
         }
 
         if (classified.isEmpty()) {
-            classified.add(ChangeKind.OTHER to "Maintenance and stability updates")
+            classified.add(ChangeKind.OTHER to FILLER)
         }
 
         val order = ChangeKind.values()
@@ -182,10 +193,10 @@ object ChangelogParser {
         if (heading.isBlank()) return null
         val h = heading.lowercase()
         return when {
-            "security" in h || "privacy" in h -> ChangeKind.SECURITY
-            "fix" in h || "bug" in h || "crash" in h -> ChangeKind.FIX
-            "feat" in h || "added" in h || "new" in h || "enhanc" in h || "✨" in h -> ChangeKind.FEATURE
-            "ui" in h || "visual" in h || "design" in h || "polish" in h || "🎨" in h -> ChangeKind.UI
+            "security" in h || "privacy" in h || "🔒" in h -> ChangeKind.SECURITY
+            "fix" in h || "bug" in h || "crash" in h || "performance" in h -> ChangeKind.FIX
+            "feat" in h || "added" in h || "new" in h || "enhanc" in h || "highlight" in h || "✨" in h -> ChangeKind.FEATURE
+            UI_HEADING.containsMatchIn(h) -> ChangeKind.UI
             "doc" in h || "📖" in h || "📚" in h -> ChangeKind.DOCS
             h == "other" || h == "misc" -> null
             else -> null

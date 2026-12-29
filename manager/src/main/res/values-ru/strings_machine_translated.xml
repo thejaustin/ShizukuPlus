@@ -574,7 +574,6 @@
     <string name="update_download_failed_cannot_resume">Не удалось возобновить загрузку после прерывания. Повторите попытку.</string>
     <string name="update_download_failed_http">Сетевая ошибка прервала загрузку. Проверьте подключение и повторите попытку.</string>
     <string name="update_available_title">Доступно обновление</string>
-    <string name="update_available_message">Доступна новая версия %1$s для загрузки.</string>
     <string name="update_download">Скачать</string>
     <string name="update_later">Позже</string>
     <string name="update_release_notes">Примечания к выпуску</string>
@@ -628,7 +627,6 @@
     <string name="changelog_show_more">Показать ещё %d</string>
     <string name="changelog_show_less">Показать меньше</string>
     <string name="changelog_older_retry">Не удалось загрузить более ранние выпуски. Повторить</string>
-    <string name="changelog_summary_new_releases">Новых выпусков: %d</string>
     <string name="changelog_summary_up_to_date">У вас последняя версия</string>
     <string name="aicore_plus_label">Мост автоматизации AICore+</string>
     <string name="action_clear_all">Очистить всё</string>

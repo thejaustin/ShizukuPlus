@@ -300,6 +300,7 @@ public class ShizukuSettings {
         public static final String KEY_LAST_NOTIFIED_UPDATE_CODE = "last_notified_update_code";
         public static final String KEY_LAST_SEEN_VERSION = "last_seen_version";
         public static final String KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version";
+        public static final String KEY_CHANGELOG_BASELINE = "changelog_baseline_version";
         public static final String KEY_LAST_SEEN_ONBOARDING_VERSION = "last_seen_onboarding_version";
         public static final String KEY_SERVER_STARTED_BUILD = "server_started_build";
         public static final String KEY_LAST_SETTLED_STATE = "last_settled_shizuku_state";
@@ -348,6 +349,15 @@ public class ShizukuSettings {
 
     /** Separate from {@link #getLastSeenVersion()} (which gates the Sentry-quota reset) so the
      *  changelog dialog and the quota reset can each track "have I handled this version?" independently. */
+    /** The version the user updated from last time, so What's New can still sum up that update later. */
+    public static int getChangelogBaseline() {
+        return getPreferences().getInt(Keys.KEY_CHANGELOG_BASELINE, -1);
+    }
+
+    public static void setChangelogBaseline(int versionCode) {
+        getPreferences().edit().putInt(Keys.KEY_CHANGELOG_BASELINE, versionCode).apply();
+    }
+
     public static int getLastSeenChangelogVersion() {
         return getPreferences().getInt(Keys.KEY_LAST_SEEN_CHANGELOG_VERSION, -1);
     }
@@ -475,7 +485,7 @@ public class ShizukuSettings {
         return getPreferences().getBoolean(Keys.KEY_EXPRESSIVE_SHAPES, true);
     }
 
-    /** "timeline" (default) or "classic". */
+    /** "timeline" (default), "classic" or "popup". */
     public static String getChangelogStyle() {
         return getPreferences().getString(Keys.KEY_CHANGELOG_STYLE, "timeline");
     }

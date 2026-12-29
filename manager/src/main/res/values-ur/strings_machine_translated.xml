@@ -199,7 +199,6 @@
     <string name="changelog_show_more">مزید %d دکھائیں</string>
     <string name="changelog_show_less">کم دکھائیں</string>
     <string name="changelog_older_retry">پرانے ریلیزز لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں</string>
-    <string name="changelog_summary_new_releases">%d نئے ریلیزز</string>
     <string name="changelog_summary_up_to_date">آپ تازہ ترین ورژن پر ہیں</string>
     <string name="settings_automation_trusted_networks">قابل اعتماد نیٹ ورکس</string>
     <string name="settings_automation_auto_hide_packages">سامنے ہونے پر خودکار چھپائیں</string>

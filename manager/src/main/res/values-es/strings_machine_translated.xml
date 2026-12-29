@@ -574,7 +574,6 @@
     <string name="update_download_failed_cannot_resume">La descarga no pudo reanudarse tras interrumpirse. Inténtalo de nuevo.</string>
     <string name="update_download_failed_http">Un error de red interrumpió la descarga. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="update_available_title">Actualización disponible</string>
-    <string name="update_available_message">Hay una nueva versión %1$s disponible para descargar.</string>
     <string name="update_download">Descargar</string>
     <string name="update_later">Más tarde</string>
     <string name="update_release_notes">Notas de la versión</string>
@@ -628,7 +627,6 @@
     <string name="changelog_show_more">Mostrar %d más</string>
     <string name="changelog_show_less">Mostrar menos</string>
     <string name="changelog_older_retry">No se pudieron cargar versiones anteriores. Reintentar</string>
-    <string name="changelog_summary_new_releases">%d versiones nuevas</string>
     <string name="changelog_summary_up_to_date">Estás al día</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="action_clear_all">Borrar todo</string>

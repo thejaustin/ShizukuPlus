@@ -43,7 +43,6 @@
     <string name="changelog_show_more">Mostrar mais %d</string>
     <string name="changelog_show_less">Mostrar menos</string>
     <string name="changelog_older_retry">Não foi possível carregar versões mais antigas. Tentar novamente</string>
-    <string name="changelog_summary_new_releases">%d novas versões</string>
     <string name="changelog_summary_up_to_date">Você está atualizado</string>
     <string name="settings_sync_peer_title">Sincronizar com %1$s</string>
     <string name="settings_sync_peer_summary_installed">%1$s está instalado • Toque para sincronizar as configurações</string>

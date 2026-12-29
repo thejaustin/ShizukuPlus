@@ -1,6 +1,8 @@
 package af.shizuku.manager.home.changelog
 
+import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.R
+import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
@@ -37,6 +39,22 @@ data class TimelineRelease(
     val changeCount: Int get() = sections.sumOf { it.items.size }
 
     fun count(kind: ChangeKind): Int = sections.filter { it.kind == kind }.sumOf { it.items.size }
+
+    companion object {
+        /** VERSION_NAME carries the app name ("Shizuku+ 13.7.0.r2786"); release tags are bare versions. */
+        internal val installedTag = TimelineChangelogController.versionToken(BuildConfig.VERSION_NAME)
+
+        fun from(item: ReleaseItem): TimelineRelease =
+            TimelineRelease(
+                tag = item.tag,
+                date = item.date,
+                sections = ChangelogParser.parse(item.body),
+                isNew = item.isNew,
+                isInstalled = item.tag.removePrefix("v") == installedTag,
+                isLatest = false,
+                isPrerelease = item.isPrerelease,
+            )
+    }
 }
 
 enum class ChangelogSort(

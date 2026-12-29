@@ -2112,3 +2112,14 @@ coordinator_root fix (carried to Apr 23).
 - **#777** (`fix/install-current-user` 633bea41): installs name the user; the server ignores settings pushed by a manager copy in another user. The server needs the manager in user 0 to start, so a profile-only setup can't exist. Not device-tested: this phone has no clone profile.
 - **Resource overlays** (`feat/resource-overlays`, api branch of the same name on 153d27a): replaces the broken `injectResourceOverlay` with the rules Hexodus proved. Unit tests pass and the reflected signatures match this phone's Android 17 framework. Not run against a real overlay service: needs a root-started server. An uninstalled app's overlays are not cleaned up yet.
 - Next: push and merge #770, then device-test the start card, stale lock and overlay branches together. Contributor PRs #774, #775 and #776 are waiting for CI approval and review.
+
+## 2026-12-28 — What's New digest, badge tiles, Popup style (`feat/whats-new-digest`)
+- **Chip row artifact**: a `HorizontalScrollView` draws its fading edge inside its own padding, so with `clipToPadding=false` chips showed again past the fade. The padding is now on the `ChipGroup`. Don't put side padding on a view with `requiresFadingEdge`.
+- **`ReleaseDigest`** merges all unseen releases: repeats dropped by headline (newest wording wins), Docs and bare commit subjects go to Other when there are written notes, 8 highlights with 2 slots kept for security/UI. Used by the timeline summary, Classic's "All new updates" and the update popup.
+- **`ChangeKind.SECURITY`** is new: "Security & Privacy" entries used to be sorted by wording, so most landed in Fixes or Other.
+- **`fetchReleasesSince`** pages until it reaches the previous version (max 10 pages of 30) and takes an upper version, so builds newer than the installed one aren't listed as part of the update.
+- **`ReleaseStore`** replaces the JSON in fragment arguments, which could pass the ~1 MB saved-state limit with long gaps.
+- `changelog_baseline_version` keeps the version updated from, so About → What's New can show the same span later. Excluded from backups.
+- **Popup style** (`changelog_style=popup`, `WhatsNewPopupFragment`) is opt-in for testing; Timeline stays the default. Decide later whether it becomes the default.
+- **Changelog voice** (`docs/CHANGELOG_STYLE.md`): short name + a sentence or two. `CHANGELOG.md` was reworded with `scripts/notes/apply_notes.py`; the long originals are in git history before this change. Published releases after r2551 use the same tables (`rewrites.txt`, `backfill.txt`).
+- **`changelog_rewrites.txt`** now also takes `New title <= Old title`: skipped only when the previous release already had the old title, so the next stable release still lists it. `major_release.sh` reads entries through `whats_new.py`, so rewording can't make a release "major".

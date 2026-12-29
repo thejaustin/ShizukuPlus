@@ -572,7 +572,6 @@
     <string name="update_download_failed_cannot_resume">İndirme kesintiye uğradıktan sonra devam ettirilemedi. Lütfen tekrar deneyin.</string>
     <string name="update_download_failed_http">Bir ağ hatası indirmeyi kesintiye uğrattı. Lütfen bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="update_available_title">Güncelleme Mevcut</string>
-    <string name="update_available_message">%1$s yeni sürümü indirilmeye hazır.</string>
     <string name="update_download">İndir</string>
     <string name="update_later">Daha sonra</string>
     <string name="update_release_notes">Sürüm Notları</string>
@@ -626,7 +625,6 @@
     <string name="changelog_show_more">%d tane daha göster</string>
     <string name="changelog_show_less">Daha az göster</string>
     <string name="changelog_older_retry">Eski sürümler yüklenemedi. Yeniden dene</string>
-    <string name="changelog_summary_new_releases">%d yeni sürüm</string>
     <string name="changelog_summary_up_to_date">Güncelsiniz</string>
     <string name="aicore_plus_label">AICore+ Otomasyon Köprüsü</string>
     <string name="action_clear_all">Tümünü Temizle</string>

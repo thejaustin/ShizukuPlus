@@ -805,7 +805,6 @@
     <string name="update_download_failed_cannot_resume">Không thể tiếp tục quá trình tải xuống sau khi bị gián đoạn. Vui lòng thử lại.</string>
     <string name="update_download_failed_http">Lỗi mạng đã làm gián đoạn quá trình tải xuống. Vui lòng kiểm tra kết nối và thử lại.</string>
     <string name="update_available_title">Có bản cập nhật mới</string>
-    <string name="update_available_message">Phiên bản mới %1$s đã sẵn sàng để tải xuống.</string>
     <string name="update_download">Tải xuống</string>
     <string name="update_later">Để sau</string>
     <string name="update_release_notes">Ghi chú phát hành</string>
@@ -859,7 +858,6 @@
     <string name="changelog_show_more">Hiển thị thêm %d</string>
     <string name="changelog_show_less">Hiển thị ít hơn</string>
     <string name="changelog_older_retry">Không thể tải các bản phát hành cũ hơn. Thử lại</string>
-    <string name="changelog_summary_new_releases">%d bản phát hành mới</string>
     <string name="changelog_summary_up_to_date">Bạn đang dùng bản mới nhất</string>
     <string name="aicore_plus_label">Cầu nối tự động hóa AICore+</string>
     <string name="action_clear_all">Xóa tất cả</string>

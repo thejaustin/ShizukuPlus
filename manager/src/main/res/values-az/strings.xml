@@ -1185,7 +1185,6 @@
     <!-- Migration Dialog -->
     <!-- Update Dialogs -->
     <string name="update_available_title">Yeniləmə Mövcuddur</string>
-    <string name="update_available_message">Yeni %1$s versiyası yükləmək üçün əlçatandır.</string>
     <string name="update_download">Yüklə</string>
     <string name="update_later">Sonra</string>
     <string name="update_release_notes">Buraxılış Qeydləri</string>
@@ -1244,7 +1243,6 @@
     <string name="changelog_show_more">Daha %d göstər</string>
     <string name="changelog_show_less">Daha az göstər</string>
     <string name="changelog_older_retry">Köhnə buraxılışlar yüklənə bilmədi. Yenidən cəhd edin</string>
-    <string name="changelog_summary_new_releases">%d yeni buraxılış</string>
     <string name="changelog_summary_up_to_date">Ən son versiyadasınız</string>
     <plurals name="changelog_change_count">
         <item quantity="one">%d dəyişiklik</item>

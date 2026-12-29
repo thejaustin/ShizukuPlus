@@ -574,7 +574,6 @@
     <string name="update_download_failed_cannot_resume">تعذر استئناف التنزيل بعد انقطاعه. يرجى المحاولة مجددًا.</string>
     <string name="update_download_failed_http">قطع خطأ في الشبكة التنزيل. يرجى التحقق من اتصالك والمحاولة مجددًا.</string>
     <string name="update_available_title">تحديث متاح</string>
-    <string name="update_available_message">إصدار جديد %1$s متاح للتنزيل.</string>
     <string name="update_download">تنزيل</string>
     <string name="update_later">لاحقًا</string>
     <string name="update_release_notes">ملاحظات الإصدار</string>
@@ -628,7 +627,6 @@
     <string name="changelog_show_more">عرض %d أخرى</string>
     <string name="changelog_show_less">عرض أقل</string>
     <string name="changelog_older_retry">تعذر تحميل الإصدارات الأقدم. أعد المحاولة</string>
-    <string name="changelog_summary_new_releases">%d إصدارات جديدة</string>
     <string name="changelog_summary_up_to_date">أنت على أحدث إصدار</string>
     <string name="aicore_plus_label">جسر أتمتة AICore+</string>
     <string name="action_clear_all">مسح الكل</string>

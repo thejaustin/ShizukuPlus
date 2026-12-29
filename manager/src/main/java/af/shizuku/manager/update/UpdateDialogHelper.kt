@@ -1,6 +1,14 @@
 package af.shizuku.manager.update
 
+import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.R
+import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.home.ChangelogDialogFragment
+import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
+import af.shizuku.manager.home.changelog.ReleaseStore
+import af.shizuku.manager.home.changelog.TimelineRelease
+import af.shizuku.manager.home.changelog.UpdateSummaryBinder
+import af.shizuku.manager.utils.CustomTabsHelper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -12,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -22,6 +31,71 @@ import java.util.Locale
  * and graceful signature mismatch handling.
  */
 object UpdateDialogHelper {
+    private const val RELEASES_PAGE = "https://github.com/thejaustin/ShizukuPlus/releases"
+
+    /**
+     * "Update available": sums up everything between the installed version and [info], not only the
+     * notes of the newest build. The newest build's notes show at once; the rest fills in when loaded.
+     */
+    fun showUpdateAvailableDialog(
+        activity: FragmentActivity,
+        info: UpdateChecker.UpdateInfo,
+        onDownload: () -> Unit,
+    ) {
+        val view = activity.layoutInflater.inflate(R.layout.dialog_update_summary, null)
+        val binder = UpdateSummaryBinder(view)
+        val installed = TimelineRelease.installedTag
+        binder.bindVersions(installed, info.versionName)
+        binder.setLoading(true)
+        if (info.requiresManualDownload) {
+            binder.note = activity.getString(R.string.update_available_manual_message, info.versionName)
+        }
+
+        val pending =
+            activity.lifecycleScope.async {
+                UpdateChecker.fetchReleasesSince(
+                    sinceVersionCode = UpdateChecker.parseVersionCode(BuildConfig.VERSION_NAME),
+                    upToVersionCode = info.versionCode,
+                )
+            }
+        val fill =
+            activity.lifecycleScope.launch {
+                val newest =
+                    ReleaseItem(info.versionName, info.publishedAt, info.releaseNotes, isNew = true, isPrerelease = info.isPrerelease)
+                var shown = info.releaseNotes.isNotBlank() && binder.bind(listOf(newest), installed)
+                val all = pending.await().map { ReleaseItem(it.tagName, it.publishedAt, it.body, it.isNew, it.isPrerelease) }
+                if (all.any { it.isNew }) shown = binder.bind(all, installed)
+                binder.setLoading(false)
+                if (!shown) binder.showMessage(R.string.update_no_release_notes)
+            }
+
+        val builder =
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.update_available_title)
+                .setView(view)
+                .setNegativeButton(R.string.update_later, null)
+                .setNeutralButton(R.string.changelog_all_changes) { _, _ ->
+                    activity.lifecycleScope.launch {
+                        ReleaseStore.put(activity.applicationContext, pending.await())
+                        val fm = activity.supportFragmentManager
+                        if (!fm.isStateSaved) {
+                            // The full list, whatever the style: the Popup one would only repeat this dialog.
+                            ChangelogDialogFragment
+                                .newInstance(info.versionName, forceTimeline = ShizukuSettings.getChangelogStyle() != "classic")
+                                .show(fm, ChangelogDialogFragment.TAG)
+                        }
+                    }
+                }.setOnDismissListener { fill.cancel() }
+        if (info.requiresManualDownload) {
+            builder.setPositiveButton(R.string.update_view_on_github) { _, _ ->
+                CustomTabsHelper.launchUrlOrCopy(activity, RELEASES_PAGE)
+            }
+        } else {
+            builder.setPositiveButton(R.string.update_download) { _, _ -> onDownload() }
+        }
+        builder.show()
+    }
+
     fun showDownloadProgressDialog(
         activity: FragmentActivity,
         updateManager: UpdateManager,

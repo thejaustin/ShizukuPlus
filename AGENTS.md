@@ -27,6 +27,8 @@ Claude file is the most fleshed-out — start there if your guide is sparse.
    Inspect it before assuming how a build works.
 5. **Use `scripts/dev/*`** for common commands instead of re-deriving from
    `build.gradle` each session.
+6. **Changelog entries follow [`docs/CHANGELOG_STYLE.md`](docs/CHANGELOG_STYLE.md)**:
+   a 2–5 word name, then what the user gets in a sentence or two.
 
 ## Project quick-ref
 

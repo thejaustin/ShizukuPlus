@@ -793,7 +793,6 @@
     <!-- Migration Dialog -->
     <!-- Update Dialogs -->
     <string name="update_available_title">Доступне оновлення</string>
-    <string name="update_available_message">Нова версія %1$s доступна для завантаження.</string>
     <string name="update_download">Завантажити</string>
     <string name="update_later">Пізніше</string>
     <string name="update_release_notes">Примітки до випуску</string>

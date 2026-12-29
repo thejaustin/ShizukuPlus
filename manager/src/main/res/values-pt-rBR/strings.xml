@@ -808,7 +808,6 @@ Impressão digital da chave RSA:
     <!-- Migration Dialog -->
     <!-- Update Dialogs -->
     <string name="update_available_title">Atualização Disponível</string>
-    <string name="update_available_message">Uma nova versão %1$s está disponível para download.</string>
     <string name="update_download">Baixar</string>
     <string name="update_later">Mais tarde</string>
     <string name="update_release_notes">Notas de Lançamento</string>

@@ -7,11 +7,8 @@ import af.shizuku.manager.utils.HapticUtils
 import af.shizuku.manager.utils.useTextAppearance
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.text.TextUtils
 import android.text.format.DateUtils
-import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,13 +17,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
-import androidx.transition.ChangeBounds
-import androidx.transition.Fade
-import androidx.transition.TransitionManager
-import androidx.transition.TransitionSet
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.color.MaterialColors
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -37,10 +29,7 @@ sealed class TimelineRow {
         val toLabel: String,
         val headline: String,
         val tally: String,
-        /** Plain headlines of the newest features, shown as a short "what's new" list. */
-        val highlights: List<String> = emptyList(),
-        /** Features beyond [highlights], for the "+N more" line. */
-        val moreHighlights: Int = 0,
+        val digest: ReleaseDigest,
     ) : TimelineRow()
 
     data class Release(
@@ -59,8 +48,14 @@ class ChangelogTimelineAdapter(
     private val onRetryOlder: () -> Unit,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<TimelineRow> = emptyList()
+    private val digestState = ChangeDigestView.State()
     private val expandedTags = mutableSetOf<String>()
     private var openTopics = false // "Expand all" opens the topics too
+
+    // Section cards start closed (or open, while a filter or "Expand all" asks for it); this holds
+    // the "tag|kind" ones the reader switched the other way.
+    private var sectionsOpen = false
+    private val toggledSections = mutableSetOf<String>()
     private val fullSections = mutableSetOf<String>() // "tag|kind" sections opened past the preview
     private val openChanges = mutableSetOf<String>() // "tag|hash" changes whose detail is fully open
 
@@ -70,10 +65,10 @@ class ChangelogTimelineAdapter(
 
     fun submit(
         newRows: List<TimelineRow>,
-        autoExpand: String?,
+        openSections: Boolean,
     ) {
-        if (autoExpand != null && expandedTags.isEmpty()) expandedTags.add(autoExpand)
         rows = newRows
+        openSectionsByDefault(openSections || allExpanded)
         releaseOrder = newRows.filterIsInstance<TimelineRow.Release>().map { it.release.tag }
         val releaseRows = newRows.filterIsInstance<TimelineRow.Release>()
         // The path to light runs up from where the user was (after an update) or from the installed
@@ -83,12 +78,19 @@ class ChangelogTimelineAdapter(
         notifyDataSetChanged()
     }
 
-    /** Opens (or closes) every release card at once; the newest-release card stays open when collapsing. */
+    private fun openSectionsByDefault(open: Boolean) {
+        if (sectionsOpen == open) return
+        sectionsOpen = open
+        toggledSections.clear()
+    }
+
+    /** Opens (or closes) every release and every section in it at once. */
     fun setAllExpanded(expand: Boolean) {
         openTopics = expand
         fullSections.clear()
         expandedTags.clear()
-        if (expand) expandedTags.addAll(releaseOrder) else releaseOrder.firstOrNull()?.let { expandedTags.add(it) }
+        if (expand) expandedTags.addAll(releaseOrder)
+        openSectionsByDefault(expand)
         notifyDataSetChanged()
     }
 
@@ -135,58 +137,23 @@ class ChangelogTimelineAdapter(
     private fun color(
         view: View,
         attr: Int,
-    ) = MaterialColors.getColor(view, attr)
-
-    private fun pill(
-        view: View,
-        bg: Int,
-        fg: Int,
-        radiusDp: Float = 100f,
-    ): GradientDrawable {
-        val d = view.resources.displayMetrics.density
-        return GradientDrawable()
-            .apply {
-                cornerRadius = radiusDp * d
-                setColor(bg)
-            }.also { if (view is TextView) view.setTextColor(fg) }
-    }
+    ) = ChangeRows.color(view, attr)
 
     // ---- Summary -----------------------------------------------------------------------------
 
     inner class SummaryHolder(
         v: View,
     ) : RecyclerView.ViewHolder(v) {
-        private val from = v.findViewById<TextView>(R.id.from_pill)
-        private val to = v.findViewById<TextView>(R.id.to_pill)
-        private val arrow = v.findViewById<ImageView>(R.id.arrow)
         private val headline = v.findViewById<TextView>(R.id.headline)
         private val tally = v.findViewById<TextView>(R.id.tally)
-        private val highlights = v.findViewById<TextView>(R.id.highlights)
+        private val digest = v.findViewById<ChangeDigestView>(R.id.digest)
 
         fun bind(row: TimelineRow.Summary) {
-            val surface = color(itemView, com.google.android.material.R.attr.colorSurface)
-            val onSurface = color(itemView, com.google.android.material.R.attr.colorOnSurface)
-            val primary = color(itemView, androidx.appcompat.R.attr.colorPrimary)
-            val onPrimary = color(itemView, com.google.android.material.R.attr.colorOnPrimary)
-            from.isVisible(row.fromLabel != null)
-            arrow.visibility = if (row.fromLabel != null) View.VISIBLE else View.GONE
-            from.text = row.fromLabel
-            from.background = pill(from, ColorUtils.setAlphaComponent(surface, 0xB0), onSurface)
-            to.text = row.toLabel
-            to.background = pill(to, primary, onPrimary)
+            ChangeRows.bindVersionPath(itemView, row.fromLabel, row.toLabel)
             headline.text = row.headline
             tally.text = row.tally
             tally.visibility = if (row.tally.isBlank()) View.GONE else View.VISIBLE
-            val lines = row.highlights.map { "•  $it" }.toMutableList()
-            if (row.moreHighlights > 0) {
-                lines.add(itemView.resources.getQuantityString(R.plurals.changelog_highlights_more, row.moreHighlights, row.moreHighlights))
-            }
-            highlights.text = lines.joinToString("\n")
-            highlights.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
-        }
-
-        private fun View.isVisible(v: Boolean) {
-            visibility = if (v) View.VISIBLE else View.GONE
+            digest.bind(row.digest, digestState, onColoredCard = true, onLink = onLink)
         }
     }
 
@@ -245,7 +212,7 @@ class ChangelogTimelineAdapter(
             header.setOnClickListener {
                 HapticUtils.segmentTick(it)
                 val open = if (expandedTags.remove(r.tag)) false else expandedTags.add(r.tag)
-                animateResize()
+                ChangeRows.animateChange(itemView.parent as? View)
                 if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
                     with(af.shizuku.manager.utils.MotionUtils) {
                         chevron.springTo(
@@ -260,25 +227,6 @@ class ChangelogTimelineAdapter(
                 rail.setOpen(open, animate = true)
                 renderSections(r, open)
             }
-        }
-
-        /**
-         * Rows make room while the new text fades in, all at once. AutoTransition does it in three
-         * steps (fade out, resize, fade in), which reads as a stutter when tapping through topics.
-         */
-        private fun animateResize() {
-            if (!ShizukuSettings.isExpressiveAnimationsEnabled()) return
-            val list = itemView.parent as? ViewGroup ?: return
-            TransitionManager.beginDelayedTransition(
-                list,
-                TransitionSet()
-                    .setOrdering(TransitionSet.ORDERING_TOGETHER)
-                    .addTransition(ChangeBounds())
-                    .addTransition(Fade(Fade.IN))
-                    .addTransition(Fade(Fade.OUT).setDuration(ShizukuSettings.scaledAnimationDuration(100)))
-                    .setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
-                    .setDuration(ShizukuSettings.scaledAnimationDuration(350)),
-            )
         }
 
         private fun summaryLine(r: TimelineRelease): String {
@@ -305,7 +253,7 @@ class ChangelogTimelineAdapter(
                         setText(label)
                         useTextAppearance(com.google.android.material.R.attr.textAppearanceLabelSmall)
                         setPadding((8 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
-                        background = pill(this, color(this, bgAttr), color(this, fgAttr))
+                        ChangeRows.pill(this, color(this, bgAttr), color(this, fgAttr))
                         layoutParams =
                             LinearLayout
                                 .LayoutParams(
@@ -355,8 +303,7 @@ class ChangelogTimelineAdapter(
             val (bgAttr, fgAttr) =
                 when (s.kind) {
                     ChangeKind.FEATURE -> com.google.android.material.R.attr.colorPrimaryContainer to com.google.android.material.R.attr.colorOnPrimaryContainer
-                    ChangeKind.SECURITY -> com.google.android.material.R.attr.colorSecondaryContainer to com.google.android.material.R.attr.colorOnSecondaryContainer
-                    ChangeKind.FIX -> com.google.android.material.R.attr.colorTertiaryContainer to com.google.android.material.R.attr.colorOnTertiaryContainer
+                    ChangeKind.SECURITY, ChangeKind.FIX -> com.google.android.material.R.attr.colorTertiaryContainer to com.google.android.material.R.attr.colorOnTertiaryContainer
                     ChangeKind.UI -> com.google.android.material.R.attr.colorSecondaryContainer to com.google.android.material.R.attr.colorOnSecondaryContainer
                     else -> com.google.android.material.R.attr.colorSurfaceContainerHighest to com.google.android.material.R.attr.colorOnSurfaceVariant
                 }
@@ -377,23 +324,47 @@ class ChangelogTimelineAdapter(
                 imageTintList = ColorStateList.valueOf(fg)
             }
             card.findViewById<TextView>(R.id.title).text = s.title.ifBlank { ctx.getString(s.kind.label) }
-            card.findViewById<TextView>(R.id.count).text = s.items.size.toString()
+            card.findViewById<TextView>(R.id.count).apply {
+                text = s.items.size.toString()
+                ChangeRows.pill(
+                    this,
+                    color(this, androidx.appcompat.R.attr.colorPrimary),
+                    color(this, com.google.android.material.R.attr.colorOnPrimary),
+                )
+            }
 
             val key = "${r.tag}|${s.kind}"
+            // A release with a single category has nothing to choose from, so don't hide it.
+            val open = (sectionsOpen || r.sections.size == 1) != (key in toggledSections)
+            val header = card.findViewById<View>(R.id.section_header)
+            header.contentDescription = ChangeDigestView.describe(ctx, s)
+            ChangeDigestView.setExpandedState(header, open)
+            card.findViewById<View>(R.id.section_chevron).rotation = if (open) 180f else 0f
+            header.setOnClickListener {
+                HapticUtils.segmentTick(it)
+                if (!toggledSections.remove(key)) toggledSections.add(key)
+                ChangeRows.animateChange(itemView.parent as? View)
+                renderSections(r, true)
+            }
+            card.findViewById<TextView>(R.id.preview).apply {
+                visibility = if (open) View.GONE else View.VISIBLE
+                text = s.items.take(PREVIEW_TITLES).joinToString(" · ") { ChangeSplitter.plainHeadline(it) }
+            }
+            val itemsBox = card.findViewById<LinearLayout>(R.id.items)
+            itemsBox.visibility = if (open) View.VISIBLE else View.GONE
+            if (!open) return card
+
             val long = s.items.size > PREVIEW_LIMIT
             val topics = if (long) ChangeTopic.group(s.items) else emptyMap()
             val showAll = !long || key in fullSections
             val shown = if (showAll) s.items else s.items.take(PREVIEW_SIZE)
-            val itemsBox = card.findViewById<LinearLayout>(R.id.items)
-            val density = ctx.resources.displayMetrics.density
-            val chipColor = ColorUtils.setAlphaComponent(fg, 0x22)
             if (topics.isNotEmpty()) {
-                val rows = topics.map { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, fg, chipColor, density) }
+                val rows = topics.map { (topic, items) -> addTopic(inflater, itemsBox, r, "$key|$topic", topic, items, fg) }
                 rows.zipWithNext { row, next -> row.next = next }
                 rows.forEach { it.start() }
                 return card
             }
-            shown.forEach { text -> itemsBox.addView(buildChange(inflater, itemsBox, r, text, fg, chipColor, density)) }
+            shown.forEach { addChange(inflater, itemsBox, r, it, fg) }
             val expander = card.findViewById<TextView>(R.id.expander)
             if (long) {
                 expander.visibility = View.VISIBLE
@@ -406,7 +377,7 @@ class ChangelogTimelineAdapter(
                 expander.setOnClickListener {
                     HapticUtils.segmentTick(it)
                     if (!fullSections.remove(key)) fullSections.add(key)
-                    animateResize()
+                    ChangeRows.animateChange(itemView.parent as? View)
                     renderSections(r, true)
                 }
             }
@@ -422,8 +393,6 @@ class ChangelogTimelineAdapter(
             topic: ChangeTopic,
             items: List<String>,
             fg: Int,
-            chipColor: Int,
-            density: Float,
         ): TopicRow {
             val header = inflater.inflate(R.layout.item_changelog_topic, parent, false)
             header.findViewById<TextView>(R.id.topic_title).setText(topic.label)
@@ -432,7 +401,7 @@ class ChangelogTimelineAdapter(
             parent.addView(header)
             parent.addView(content)
             return TopicRow(topic, key, header, content) {
-                items.forEach { content.addView(buildChange(inflater, content, r, it, fg, chipColor, density, compact = true)) }
+                items.forEach { addChange(inflater, content, r, it, fg, compact = true) }
             }
         }
 
@@ -453,7 +422,7 @@ class ChangelogTimelineAdapter(
                 with(af.shizuku.manager.utils.MotionUtils) { header.applySpringTouch(scale = 0.98f) }
                 header.setOnClickListener {
                     HapticUtils.segmentTick(it)
-                    animateResize()
+                    ChangeRows.animateChange(itemView.parent as? View)
                     show(content.visibility != View.VISIBLE, animate = true)
                 }
             }
@@ -493,7 +462,7 @@ class ChangelogTimelineAdapter(
                 button.text = button.context.getString(R.string.changelog_next_topic, button.context.getString(next.topic.label))
                 button.setOnClickListener {
                     HapticUtils.segmentTick(it)
-                    animateResize()
+                    ChangeRows.animateChange(itemView.parent as? View)
                     show(false, animate = true)
                     next.show(true, animate = true)
                     // This topic folds away above it, so keep the next one's title in view.
@@ -505,101 +474,27 @@ class ChangelogTimelineAdapter(
             }
         }
 
-        /**
-         * One change as a scannable row: the headline always shows; the longer detail is two lines until
-         * the row is tapped. A change with no bold lead is the headline itself, clamped to three lines.
-         */
-        private fun buildChange(
+        private fun addChange(
             inflater: LayoutInflater,
-            parent: ViewGroup,
+            parent: LinearLayout,
             r: TimelineRelease,
             text: String,
-            fg: Int,
-            chipColor: Int,
-            density: Float,
-            /** Only the headline until tapped, for the longer lists inside a topic. */
+            dotColor: Int,
             compact: Boolean = false,
-        ): View {
-            val row = inflater.inflate(R.layout.item_changelog_change, parent, false)
-            row.findViewById<View>(R.id.dot).background =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(fg)
-                }
-            val split = ChangeSplitter.split(text)
-            val headline = row.findViewById<TextView>(R.id.text)
-            val detail = row.findViewById<TextView>(R.id.detail)
-            headline.text = InlineFormatter.format(split.headline, chipColor, density, onLink)
-            headline.movementMethod = linksOnly
-            val key = "${r.tag}|${text.hashCode()}"
-            val hasDetail = split.detail != null
-            if (hasDetail) {
-                headline.setTypeface(headline.typeface, Typeface.BOLD)
-                detail.visibility = View.VISIBLE
-                detail.text = InlineFormatter.format(split.detail!!, chipColor, density, onLink)
-                detail.movementMethod = linksOnly
-            }
-            // linksOnly lets taps that miss a link fall through to the row; the movement method
-            // also marks the view clickable, which would swallow them again.
-            headline.isClickable = false
-            headline.isFocusable = false
-            detail.isClickable = false
-            detail.isFocusable = false
-            val target = if (hasDetail) detail else headline
-            val collapsedLines =
-                when {
-                    !hasDetail -> HEADLINE_LINES
-                    compact -> 1
-                    else -> DETAIL_LINES
-                }
-
-            val more = row.findViewById<TextView>(R.id.more)
-
-            // "Read more" only shows when the text is actually cut off, so a short note has no
-            // dead control; once open, "Show less" stays so the row can be closed again.
-            fun updateMore(open: Boolean) {
-                if (open) {
-                    more.text = more.context.getString(R.string.changelog_show_less)
-                    more.visibility = View.VISIBLE
-                    return
-                }
-                if (compact) {
-                    // The cut-off line is hint enough; a button under each of forty rows is not a list to scan.
-                    more.visibility = View.GONE
-                    return
-                }
-                target.post {
-                    val layout = target.layout
-                    val cut =
-                        layout != null &&
-                            layout.lineCount > 0 &&
-                            (layout.lineCount > collapsedLines || layout.getEllipsisCount(layout.lineCount - 1) > 0)
-                    more.text = more.context.getString(R.string.changelog_read_more)
-                    more.visibility = if (cut) View.VISIBLE else View.GONE
-                }
-            }
-
-            fun apply(open: Boolean) {
-                target.maxLines = if (open) Int.MAX_VALUE else collapsedLines
-                target.ellipsize = if (open) null else TextUtils.TruncateAt.END
-                // setMaxLines alone keeps the old layout, so no ellipsis drew and the cut was invisible.
-                target.text = target.text
-                target.isClickable = false
-                target.isFocusable = false
-                updateMore(open)
-            }
-            apply(key in openChanges)
-            val ripple = android.util.TypedValue()
-            if (ctxOf(row).theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
-                row.setBackgroundResource(ripple.resourceId)
-            }
-            row.setOnClickListener {
-                HapticUtils.segmentTick(it)
-                val open = if (openChanges.remove(key)) false else openChanges.add(key)
-                animateResize()
-                apply(open)
-            }
-            return row
+        ) {
+            parent.addView(
+                ChangeRows.build(
+                    inflater = inflater,
+                    parent = parent,
+                    key = "${r.tag}|${text.hashCode()}",
+                    text = text,
+                    dotColor = dotColor,
+                    openChanges = openChanges,
+                    onLink = onLink,
+                    compact = compact,
+                    animateRoot = { itemView.parent as? View },
+                ),
+            )
         }
     }
 
@@ -652,27 +547,8 @@ class ChangelogTimelineAdapter(
         private const val PREVIEW_LIMIT = 9
         private const val PREVIEW_SIZE = 8
 
-        private fun ctxOf(v: View) = v.context
-
-        /** Opens links but returns false for any other touch, so the row behind the text gets the tap. */
-        private val linksOnly =
-            object : LinkMovementMethod() {
-                override fun onTouchEvent(
-                    widget: TextView,
-                    buffer: android.text.Spannable,
-                    event: android.view.MotionEvent,
-                ): Boolean {
-                    val layout = widget.layout ?: return false
-                    val x = (event.x - widget.totalPaddingLeft + widget.scrollX).toInt()
-                    val y = (event.y - widget.totalPaddingTop + widget.scrollY).toInt()
-                    val off = layout.getOffsetForHorizontal(layout.getLineForVertical(y), x.toFloat())
-                    if (buffer.getSpans(off, off, android.text.style.ClickableSpan::class.java).isEmpty()) return false
-                    return super.onTouchEvent(widget, buffer, event)
-                }
-            }
-
-        private const val DETAIL_LINES = 2
-        private const val HEADLINE_LINES = 3
+        /** Headlines hinted at under a closed section's title; the line is cut to fit anyway. */
+        private const val PREVIEW_TITLES = 3
         private const val RELATIVE_DAYS = 6
 
         private val iso =

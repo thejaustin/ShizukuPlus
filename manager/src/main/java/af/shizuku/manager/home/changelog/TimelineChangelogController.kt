@@ -1,6 +1,5 @@
 package af.shizuku.manager.home.changelog
 
-import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.R
 import af.shizuku.manager.home.ChangelogDialogFragment.ReleaseItem
 import af.shizuku.manager.update.UpdateChecker
@@ -15,7 +14,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Drives the "Timeline" changelog style: parses releases into categorised sections, shows them on
@@ -25,17 +26,17 @@ import kotlinx.coroutines.launch
 class TimelineChangelogController(
     private val fragment: Fragment,
     private val root: View,
-    initial: List<ReleaseItem>,
+    private val initial: List<ReleaseItem>,
 ) {
     private val ctx = root.context
 
-    // VERSION_NAME carries the app name ("Shizuku+ 13.7.0.r2786"); release tags are bare versions.
-    private val installedTag = versionToken(BuildConfig.VERSION_NAME)
-    private val releases = initial.map { it.toTimeline() }.toMutableList()
+    private val installedTag = TimelineRelease.installedTag
+    private val releases = mutableListOf<TimelineRelease>()
     private val selectedKinds = mutableSetOf<ChangeKind>()
     private var sort = ChangelogSort.NEWEST
 
-    private var nextPage = 2 // page 1 is the initial set's source; older pages follow
+    // The first page that can hold a release older than the initial set.
+    private var nextPage = initial.size / PAGE_SIZE + 1
     private var olderState = OlderState.IDLE
     private var exhausted = initial.size < MIN_FOR_MORE
 
@@ -68,22 +69,17 @@ class TimelineChangelogController(
                 }
             },
         )
-        buildFilters()
+        (filterGroup.parent as? View)?.visibility = View.GONE
         sortChip.setOnClickListener { showSortMenu() }
         updateSortLabel()
-        render()
+        // A long gap means a hundred release bodies to read, too slow for the main thread.
+        adapter.submit(listOf(TimelineRow.Loading), openSections = false)
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
+            releases.addAll(withContext(Dispatchers.Default) { initial.map { TimelineRelease.from(it) } })
+            buildFilters()
+            render()
+        }
     }
-
-    private fun ReleaseItem.toTimeline(): TimelineRelease =
-        TimelineRelease(
-            tag = tag,
-            date = date,
-            sections = ChangelogParser.parse(body),
-            isNew = isNew,
-            isInstalled = tag.removePrefix("v") == installedTag,
-            isLatest = false,
-            isPrerelease = isPrerelease,
-        )
 
     private fun buildFilters() {
         filterGroup.removeAllViews()
@@ -159,12 +155,7 @@ class TimelineChangelogController(
         val latestTag = releases.firstOrNull()?.tag
         // With updates in between, mark where the user's previous version sits so the new
         // releases above it read as "what you missed".
-        val leftOffTag =
-            releases
-                .dropWhile { it.isNew }
-                .takeIf { releases.any { r -> r.isNew } }
-                ?.firstOrNull()
-                ?.tag
+        val leftOffTag = leftOff()?.tag
         val filtered =
             sort
                 .apply(releases.map { it.copy(isLatest = it.tag == latestTag, isLeftOff = it.tag == leftOffTag) })
@@ -192,65 +183,47 @@ class TimelineChangelogController(
         }
         empty.visibility = if (filtered.isEmpty() && olderState == OlderState.IDLE) View.VISIBLE else View.GONE
         list.visibility = if (empty.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        adapter.submit(rows, autoExpand = filtered.firstOrNull { it.isLatest }?.tag ?: filtered.firstOrNull()?.tag)
+        adapter.submit(rows, openSections = selectedKinds.isNotEmpty())
     }
+
+    /** The release the user was on: the one right after the last unseen release. */
+    private fun leftOff(): TimelineRelease? =
+        releases.indexOfLast { it.isNew }.takeIf { it >= 0 }?.let { releases.getOrNull(it + 1) }
 
     private fun summaryRow(): TimelineRow.Summary? {
         // README-only releases are hidden from the list, so don't headline them either.
         val meaningful = releases.filter { it.sections.isNotEmpty() || it.isInstalled }
         val newOnes = meaningful.filter { it.isNew }
-        val latest = meaningful.firstOrNull() ?: releases.firstOrNull() ?: return null
-        val pool = newOnes.ifEmpty { listOf(latest) }
-        val features = pool.sumOf { it.count(ChangeKind.FEATURE) }
-        val fixes = pool.sumOf { it.count(ChangeKind.FIX) }
-        val ui = pool.sumOf { it.count(ChangeKind.UI) }
-        val tally =
-            listOf(
-                features to ChangeKind.FEATURE,
-                fixes to ChangeKind.FIX,
-                ui to ChangeKind.UI,
-            ).filter { it.first > 0 }
-                .joinToString(" · ") { "${it.first} ${ctx.getString(it.second.label)}" }
-                .ifBlank {
-                    val total = pool.sumOf { it.changeCount }
-                    if (total == 0) "" else ctx.resources.getQuantityString(R.plurals.changelog_change_count, total, total)
-                }
+        val latest = newOnes.firstOrNull() ?: meaningful.firstOrNull() ?: releases.firstOrNull() ?: return null
+        val digest = ReleaseDigest.of(newOnes.ifEmpty { listOf(latest) })
+        val total = digest.changeCount
+        val tally = ctx.resources.getQuantityString(R.plurals.changelog_change_count, total, total)
         // A local/dev build can be ahead of the newest release; that is not an upgrade path.
         val installedAhead = revision(installedTag) >= revision(latest.tag) && revision(latest.tag) > 0
         val isUpToDate = installedAhead || latest.isInstalled || installedTag.equals(latest.tag.removePrefix("v"), ignoreCase = true)
         val headline =
             when {
-                newOnes.isNotEmpty() -> ctx.getString(R.string.changelog_summary_new_releases, newOnes.size)
+                newOnes.isNotEmpty() -> ctx.resources.getQuantityString(R.plurals.changelog_new_releases, newOnes.size, newOnes.size)
                 isUpToDate -> ctx.getString(R.string.changelog_summary_up_to_date)
                 else -> ctx.getString(R.string.update_available_title)
             }
         // After an update the installed version is the latest, so "from" is the version they were on.
-        val leftOff = releases.firstOrNull { it.isLeftOff }
+        val leftOff = leftOff()
         val from =
             when {
-                newOnes.isNotEmpty() && leftOff != null -> "v${leftOff.tag}"
-                !latest.isInstalled && !installedAhead -> "v$installedTag"
+                newOnes.isNotEmpty() && leftOff != null -> leftOff.tag.removePrefix("v")
+                !latest.isInstalled && !installedAhead -> installedTag
                 else -> null
             }
-        // Lead with what people can actually try: the newest feature headlines, capped so a huge
-        // release still opens on a short list.
-        val featureTitles =
-            pool
-                .flatMap { r -> r.sections.filter { it.kind == ChangeKind.FEATURE }.flatMap { it.items } }
-                .map { ChangeSplitter.plainHeadline(it) }
-                .filter { it.isNotBlank() }
-                .distinct()
-        val highlights = featureTitles.take(HIGHLIGHT_COUNT)
-        return TimelineRow.Summary(from, latest.tag, headline, tally, highlights, featureTitles.size - highlights.size)
+        return TimelineRow.Summary(from, latest.tag.removePrefix("v"), headline, tally, digest)
     }
 
     private fun loadOlder() {
         if (exhausted || olderState != OlderState.IDLE) return
         olderState = OlderState.LOADING
         render()
-        fragment.lifecycleScope.launch {
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
             val page = UpdateChecker.fetchReleasesPage(nextPage)
-            if (!fragment.isAdded) return@launch
             if (page == null) {
                 olderState = OlderState.FAILED
             } else {
@@ -258,11 +231,11 @@ class TimelineChangelogController(
                 val fresh = page.filter { it.tagName !in known }
                 releases.addAll(
                     fresh.map {
-                        ReleaseItem(it.tagName, it.publishedAt, it.body, isPrerelease = it.isPrerelease).toTimeline()
+                        TimelineRelease.from(ReleaseItem(it.tagName, it.publishedAt, it.body, isPrerelease = it.isPrerelease))
                     },
                 )
                 nextPage++
-                if (page.size < PAGE_SIZE || fresh.isEmpty()) exhausted = true
+                if (page.size < PAGE_SIZE) exhausted = true
                 olderState = OlderState.IDLE
                 buildFilters()
             }
@@ -285,7 +258,6 @@ class TimelineChangelogController(
                 ?.get(1)
                 ?.toIntOrNull() ?: 0
 
-        private const val HIGHLIGHT_COUNT = 5
         private const val EXPAND_ALL_ID = 1000
         private const val PAGE_SIZE = 15
         private const val MIN_FOR_MORE = 10

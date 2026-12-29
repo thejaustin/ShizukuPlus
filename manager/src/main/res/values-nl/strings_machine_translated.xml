@@ -574,7 +574,6 @@
     <string name="update_download_failed_cannot_resume">Het downloaden kon niet worden hervat na een onderbreking. Probeer het opnieuw.</string>
     <string name="update_download_failed_http">Een netwerkfout heeft het downloaden onderbroken. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="update_available_title">Update beschikbaar</string>
-    <string name="update_available_message">Een nieuwe versie %1$s is beschikbaar om te downloaden.</string>
     <string name="update_download">Downloaden</string>
     <string name="update_later">Later</string>
     <string name="update_release_notes">Release-opmerkingen</string>
@@ -859,7 +858,6 @@
     <string name="changelog_show_more">Toon %d meer</string>
     <string name="changelog_show_less">Minder tonen</string>
     <string name="changelog_older_retry">Kon oudere releases niet laden. Probeer opnieuw</string>
-    <string name="changelog_summary_new_releases">%d nieuwe releases</string>
     <string name="changelog_summary_up_to_date">Je bent helemaal up-to-date</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="action_clear_all">Alles wissen</string>

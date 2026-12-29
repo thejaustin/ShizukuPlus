@@ -158,7 +158,7 @@ class MainActivity : HomeActivity() {
         lifecycleScope.launch {
             val releases =
                 try {
-                    UpdateChecker.fetchReleasesSince(sinceVersionCode = lastSeenCode, maxReleases = 25)
+                    UpdateChecker.fetchReleasesSince(sinceVersionCode = lastSeenCode, upToVersionCode = currentCode)
                 } catch (e: Exception) {
                     Timber.tag("MainActivity").w(e, "Failed to fetch releases")
                     emptyList()
@@ -171,18 +171,17 @@ class MainActivity : HomeActivity() {
 
             if (releases.isNotEmpty()) {
                 try {
-                    ChangelogDialogFragment
-                        .newInstance(releases, tagName, showStylePicker = forceStylePicker)
-                        .show(supportFragmentManager, ChangelogDialogFragment.TAG)
-                    ShizukuSettings.setLastSeenChangelogVersion(currentCode)
+                    if (ChangelogDialogFragment.show(this@MainActivity, releases, tagName, showStylePicker = forceStylePicker)) {
+                        // Settings > About shows the same span again until the next update.
+                        if (lastSeenCode in 1 until currentCode) ShizukuSettings.setChangelogBaseline(lastSeenCode)
+                        ShizukuSettings.setLastSeenChangelogVersion(currentCode)
+                    }
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to show changelog dialog")
                 }
             } else if (forceStylePicker) {
                 try {
-                    ChangelogDialogFragment
-                        .newInstance(emptyList(), tagName, showStylePicker = true)
-                        .show(supportFragmentManager, ChangelogDialogFragment.TAG)
+                    ChangelogDialogFragment.show(this@MainActivity, emptyList(), tagName, showStylePicker = true)
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to show changelog dialog")
                 }

@@ -574,7 +574,6 @@
     <string name="update_download_failed_cannot_resume">Nie udało się wznowić pobierania po przerwaniu. Spróbuj ponownie.</string>
     <string name="update_download_failed_http">Błąd sieci przerwał pobieranie. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="update_available_title">Dostępna aktualizacja</string>
-    <string name="update_available_message">Nowa wersja %1$s jest dostępna do pobrania.</string>
     <string name="update_download">Pobierz</string>
     <string name="update_later">Później</string>
     <string name="update_release_notes">Informacje o wydaniu</string>
@@ -859,7 +858,6 @@
     <string name="changelog_show_more">Pokaż jeszcze %d</string>
     <string name="changelog_show_less">Pokaż mniej</string>
     <string name="changelog_older_retry">Nie udało się załadować starszych wydań. Ponów próbę</string>
-    <string name="changelog_summary_new_releases">Nowe wydania: %d</string>
     <string name="changelog_summary_up_to_date">Aplikacja jest aktualna</string>
     <string name="aicore_plus_label">Mostek automatyzacji AICore+</string>
     <string name="action_clear_all">Wyczyść wszystko</string>

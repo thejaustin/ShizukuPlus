@@ -43,7 +43,6 @@
     <string name="changelog_show_more">Показати ще %d</string>
     <string name="changelog_show_less">Показати менше</string>
     <string name="changelog_older_retry">Не вдалося завантажити старіші випуски. Повторити</string>
-    <string name="changelog_summary_new_releases">Нових випусків: %d</string>
     <string name="changelog_summary_up_to_date">У вас остання версія</string>
     <string name="settings_sync_peer_title">Синхронізація з %1$s</string>
     <string name="settings_sync_peer_summary_installed">%1$s встановлено • Торкніться, щоб синхронізувати налаштування</string>
