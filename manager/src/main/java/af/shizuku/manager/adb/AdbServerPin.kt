@@ -1,6 +1,11 @@
 package af.shizuku.manager.adb
 
+import af.shizuku.manager.ShizukuSettings
+import af.shizuku.manager.utils.SettingsHelper
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import java.net.Socket
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -13,6 +18,61 @@ import javax.net.ssl.X509ExtendedTrustManager
 object AdbServerPin {
     fun of(cert: X509Certificate): String =
         MessageDigest.getInstance("SHA-256").digest(cert.publicKey.encoded).joinToString("") { "%02x".format(it) }
+
+    fun store() = PreferenceAdbServerPinStore(ShizukuSettings.getPreferences()) { ShizukuSettings.getAdbPinBootCount() }
+
+    private const val PENDING_PORT_KEY = "adb_server_pin_pending_port"
+    private const val PENDING_BOOT_KEY = "adb_server_pin_pending_boot"
+
+    var pendingPort: Int
+        get() = ShizukuSettings.getPreferences().getInt(PENDING_PORT_KEY, -1)
+        set(value) {
+            ShizukuSettings
+                .getPreferences()
+                .edit()
+                .putInt(PENDING_PORT_KEY, value)
+                .putString(PENDING_BOOT_KEY, ShizukuSettings.getAdbPinBootCount())
+                .commit()
+        }
+
+    /** The stored hint only if it belongs to this boot; a hint from another boot is ignored. */
+    fun pendingPortForCurrentBoot(): Int {
+        val prefs = ShizukuSettings.getPreferences()
+        val port = prefs.getInt(PENDING_PORT_KEY, -1)
+        if (port <= 0) return -1
+        val boot = ShizukuSettings.getAdbPinBootCount()
+        val recordedBoot = prefs.getString(PENDING_BOOT_KEY, null)
+        return if (boot != null && recordedBoot != null && boot == recordedBoot) port else -1
+    }
+
+    fun clearPendingPort() {
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .remove(PENDING_PORT_KEY)
+            .remove(PENDING_BOOT_KEY)
+            .commit()
+    }
+
+    /** Keep unchanged settings and listener-only Wi-Fi toggles from discarding a working pin. */
+    fun putSetting(
+        context: Context,
+        setting: String,
+        value: Int,
+        write: (Context, String, Long) -> Boolean = SettingsHelper::putGlobalSafely,
+    ): Boolean {
+        val cr = context.contentResolver
+        val before = Settings.Global.getInt(cr, setting, -1)
+        val usb = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, -1)
+        val pins = store()
+        val mayRestart = before >= 0 && before != value && (setting == Settings.Global.ADB_ENABLED || usb == 0)
+        val observed = if (mayRestart) pins.snapshot() else null
+        val written = write(context, setting, value.toLong())
+        if (written && observed != null && Settings.Global.getInt(cr, setting, -1) == value) {
+            pins.clearIfUnchanged(observed)
+        }
+        return written
+    }
 }
 
 open class AdbServerPinException(
@@ -196,6 +256,46 @@ class PinnedAdbServerTrustManager(
         chain: Array<out X509Certificate>?,
         authType: String?,
     ): Unit = throw CertificateException("client certificates are not accepted")
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+/** Pairing uses SPAKE2 and a separate system_server certificate, not the connect-port pin. */
+@SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
+object PairingAdbServerTrustManager : X509ExtendedTrustManager() {
+    override fun checkServerTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+        socket: Socket?,
+    ) {}
+
+    override fun checkServerTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+        engine: SSLEngine?,
+    ) {}
+
+    override fun checkServerTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+    ) {}
+
+    override fun checkClientTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+        socket: Socket?,
+    ) {}
+
+    override fun checkClientTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+        engine: SSLEngine?,
+    ) {}
+
+    override fun checkClientTrusted(
+        chain: Array<out X509Certificate>?,
+        authType: String?,
+    ) {}
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
