@@ -75,11 +75,10 @@ tasks.register("packageSentryPlugin") {
             .collect { it.file }
 
         def d8Inputs = [classesJar] + runtimeJars
-        def androidJar = new File(sdkDir, "platforms/android-${android.compileSdk}/android.jar")
-        if (!androidJar.exists()) {
-            // Fallback to highest installed android.jar
-            def platforms = new File(sdkDir, "platforms").listFiles()?.findAll { new File(it, "android.jar").exists() }
-            androidJar = platforms?.sort { it.name }?.last()?.let { new File(it, "android.jar") }
+        // From AGP, not a guessed folder name: a minor SDK such as 37.2 lives in android-37.2.
+        def androidJar = androidComponents.sdkComponents.bootClasspath.get()*.asFile.find { it.name == "android.jar" }
+        if (androidJar == null) {
+            throw new GradleException("android.jar not found on the boot classpath")
         }
 
         def dexOutDir = new File(stagingDir, "dex")
@@ -90,10 +89,8 @@ tasks.register("packageSentryPlugin") {
             "--release",
             "--min-api", "24",
             "--output", dexOutDir.absolutePath,
+            "--lib", androidJar.absolutePath,
         ]
-        if (androidJar != null && androidJar.exists()) {
-            cmd.addAll(["--lib", androidJar.absolutePath])
-        }
         d8Inputs.each { cmd.add(it.absolutePath) }
 
         def proc = cmd.execute()
