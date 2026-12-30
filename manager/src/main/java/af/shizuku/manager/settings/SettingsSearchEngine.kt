@@ -218,7 +218,9 @@ object SettingsSearchEngine {
             // Built-in modules that are hidden right now (AI Core preview) stay out of search too.
             if (item.fragmentClass == AI_CORE_FRAGMENT && !AiCoreModule.isAvailable()) return@run false
             // Experimental app identity rows stay out of search while the dev toggle is off.
-            if (!appIdentityOn && item.key in APP_IDENTITY_KEYS) return@run false
+            if (!appIdentityOn && (item.key == APP_IDENTITY_CATEGORY || item.categoryKey == APP_IDENTITY_CATEGORY)) return@run false
+            // The page drops its bootloader group on a locked bootloader.
+            if (item.categoryKey == BOOTLOADER_CATEGORY && !RootIntegrationSettingsFragment.isBootloaderUnlocked()) return@run false
             // Toggle button groups only exists with the expressive controls preview on.
             if (!expressivePreview && item.key in TOGGLE_GROUP_KEYS) return@run false
             val custom = item.key?.let { layout?.titles?.get(it) }
@@ -231,5 +233,6 @@ object SettingsSearchEngine {
     private val TOGGLE_GROUP_KEYS = setOf("root_mocking_group", "verify_apk_group")
     private const val DEV_PREVIEWS_CATEGORY = "category_experimental"
     private const val AI_CORE_FRAGMENT = "af.shizuku.manager.settings.AiCoreModuleFragment"
-    private val APP_IDENTITY_KEYS = setOf("category_app_identity", "custom_icon_studio", "app_icon_alias", "custom_app_name")
+    private const val APP_IDENTITY_CATEGORY = "category_app_identity"
+    private const val BOOTLOADER_CATEGORY = "category_unlocked_bootloader"
 }
