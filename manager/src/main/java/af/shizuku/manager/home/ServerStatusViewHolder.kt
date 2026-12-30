@@ -52,6 +52,7 @@ class ServerStatusViewHolder(
     private inline val iconView get() = binding.icon
     private inline val logChip get() = binding.btnActivityLog
     private inline val diagnosticsChip get() = binding.btnDiagnostics
+    private inline val dontShowAgainChip get() = binding.btnIssueDontShowAgain
 
     override fun onBind() {
         val context = itemView.context
@@ -216,6 +217,10 @@ class ServerStatusViewHolder(
         logChip.chipIconTint =
             android.content.res.ColorStateList
                 .valueOf(textColor)
+        dontShowAgainChip.setTextColor(textColor)
+        dontShowAgainChip.chipIconTint =
+            android.content.res.ColorStateList
+                .valueOf(textColor)
         diagnosticsChip.setTextColor(textColor)
         diagnosticsChip.chipIconTint =
             android.content.res.ColorStateList
@@ -243,7 +248,7 @@ class ServerStatusViewHolder(
         val chipStyle =
             af.shizuku.manager.utils.SurfaceStyles
                 .get(af.shizuku.manager.utils.Surface.STATUS_BUTTONS)
-        for (chip in listOf(logChip, diagnosticsChip)) {
+        for (chip in listOf(logChip, diagnosticsChip, dontShowAgainChip)) {
             when (chipStyle) {
                 af.shizuku.manager.utils.SurfaceStyle.AMOLED -> {
                     val on = android.graphics.Color.WHITE
@@ -404,6 +409,10 @@ class ServerStatusViewHolder(
         textView.text = title.toHtml(HtmlCompat.FROM_HTML_OPTION_TRIM_WHITESPACE)
         summaryView.text = (summary + problem).toHtml(HtmlCompat.FROM_HTML_OPTION_TRIM_WHITESPACE)
         summaryView.visibility = if (TextUtils.isEmpty(summaryView.text)) View.GONE else View.VISIBLE
+        issue?.onShownOnHome?.invoke()
+        val dontShowAgain = issue?.onDontShowAgain
+        dontShowAgainChip.visibility = if (dontShowAgain != null) View.VISIBLE else View.GONE
+        dontShowAgainChip.setOnClickListener { dontShowAgain?.invoke() }
         // The problem text often ends "Tap to …" (watchdog crash, vendor battery limit): the
         // notification opens its contentIntent, so the card has to as well.
         val tapIntent = issue?.contentIntent

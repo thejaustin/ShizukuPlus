@@ -5,6 +5,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.doctor.ServiceDoctor
 import af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
+import af.shizuku.manager.service.WatchdogService
 import af.shizuku.manager.utils.ShizukuStateMachine.State
 import android.app.Application
 import android.os.Looper
@@ -18,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -128,6 +130,13 @@ class UsbModeGuardTest {
     }
 
     @Test
+    fun aModeAndroidPrintsAsANumberIsStillAMode() {
+        assertEquals("NCM", UsbModeGuard.parse(dump("0x400")))
+        assertEquals("0X800", UsbModeGuard.parse(dump("0x800")))
+        assertEquals(UsbModeGuard.NONE, UsbModeGuard.parse(dump("0x0")))
+    }
+
+    @Test
     fun saysNothingUntilTheServiceHasDropped() {
         phoneMode = "MIDI"
         serverStarted()
@@ -207,6 +216,120 @@ class UsbModeGuardTest {
         assertNull(reported())
         UsbModeGuard.check(app)
         assertNull(reported())
+    }
+
+    @Test
+    fun homeShowsTheNoticeOnlyOnce() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        UsbModeGuard.check(app)
+        UsbModeGuard.check(app)
+        assertNotNull("not seen yet, so it stays", reported())
+
+        reported()!!.onShownOnHome!!()
+        UsbModeGuard.check(app)
+        assertNull(reported())
+        assertEquals("Service Doctor still knows", "MTP", UsbModeGuard.conflict())
+
+        phoneMode = "MIDI"
+        UsbModeGuard.check(app)
+        assertNotNull("another mode is news", reported())
+    }
+
+    @Test
+    fun theDropOurOwnFixCausesIsNotACrash() {
+        phoneMode = "MTP"
+        val before = System.currentTimeMillis()
+        assertTrue(runBlocking { UsbModeGuard.fix(app) })
+        assertTrue(UsbModeGuard.explainsDrop(before + 1_000, 0, 0))
+        assertFalse("a crash a minute earlier is one", UsbModeGuard.explainsDrop(before - 60_000, 0, 0))
+        assertFalse("a crash a minute later is one", UsbModeGuard.explainsDrop(before + 60_000, 0, 0))
+    }
+
+    @Test
+    fun aFixAndroidRefusedExcusesNothing() {
+        phoneMode = "MTP"
+        val shell = DeviceOptimizer.runCommandOutputForTesting!!
+        DeviceOptimizer.runCommandOutputForTesting = { cmd -> if (cmd.startsWith("svc usb")) null else shell(cmd) }
+        val before = System.currentTimeMillis()
+        assertFalse(runBlocking { UsbModeGuard.fix(app) })
+        assertFalse("nothing was switched", UsbModeGuard.explainsDrop(before + 1_000, 0, 0))
+    }
+
+    @Test
+    fun onlyADropAtAUsbSwitchIsExcused() {
+        val at = 1_000_000L
+        assertTrue("Android announced the switch", UsbModeGuard.explainsDrop(at, usbSwitchAt = at - 200, screenChangeAt = 0))
+        assertTrue("the broadcast can come after the drop", UsbModeGuard.explainsDrop(at, at + 500, 0))
+        assertFalse("a real crash later on", UsbModeGuard.explainsDrop(at + 60_000, at, at))
+
+        assertFalse("a lock alone proves nothing", UsbModeGuard.explainsDrop(at, 0, at))
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertEquals("MTP", UsbModeGuard.conflict())
+        assertTrue("unless this mode is known to do it", UsbModeGuard.explainsDrop(at, 0, at))
+
+        ShizukuSettings.setLastLaunchMode(ShizukuSettings.LaunchMethod.ROOT)
+        assertFalse(UsbModeGuard.explainsDrop(at, at, at))
+    }
+
+    @Test
+    fun serviceDoctorOffersAutomaticRestartOnlyAfterADropWithItOff() {
+        fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.find { it.id == "auto_restart" }
+        assertNull("never dropped", row())
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertFalse("must never turn it on by itself", row()!!.autoHeal)
+        assertNotNull(KnowledgebaseRegistry.guideForCheck("auto_restart"))
+
+        val offer = row()!!
+        // Robolectric only records the service start, as if Android had refused it.
+        assertFalse("not fixed while nothing watches", runBlocking { offer.autoFix!!(app) })
+        val watchdog = Robolectric.buildService(WatchdogService::class.java).create()
+        try {
+            assertTrue(runBlocking { offer.autoFix!!(app) })
+        } finally {
+            watchdog.destroy()
+        }
+        assertTrue(ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled())
+        assertNull(row())
+    }
+
+    @Test
+    fun dontShowAgainKeepsTheMode() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        UsbModeGuard.check(app)
+        reported()!!.onDontShowAgain!!()
+        assertNull(reported())
+        assertTrue(UsbModeGuard.isKept())
+    }
+
+    @Test
+    fun withTheWatchdogOnItIsNotCountedAsAProblem() {
+        phoneMode = "MTP"
+        DeactivationAdvisor.recordUnexpectedDrop()
+        assertNull(UsbModeGuard.knownConflict())
+        UsbModeGuard.check(app)
+        val withoutWatchdog = reported()!!.text
+        assertEquals("MTP", UsbModeGuard.knownConflict())
+
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG, true)
+            .commit()
+        UsbModeGuard.check(app)
+        assertFalse(reported()!!.text == withoutWatchdog)
+
+        fun row() = runBlocking { ServiceDoctor.runFullDiagnostics(app) }.checks.single { it.id == UsbModeGuard.ID }
+        assertTrue(row().optional)
+
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, false)
+            .commit()
+        assertFalse(row().optional)
     }
 
     @Test

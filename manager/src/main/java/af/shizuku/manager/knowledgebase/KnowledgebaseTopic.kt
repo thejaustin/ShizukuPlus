@@ -108,6 +108,7 @@ object KnowledgebaseRegistry {
             "wallet_integrity" to guide(TOPIC_ROOT_COMPAT, "google-wallet-and-messages"),
             "root_access" to guide(TOPIC_ROOT_COMPAT, "root-access"),
             "watchdog_crash" to guide(TOPIC_BATTERY_OEM, "shizuku-keeps-stopping-randomly"),
+            "auto_restart" to guide(TOPIC_BATTERY_OEM, "shizuku-keeps-stopping-randomly"),
             "shizuku_server" to guide(TOPIC_BATTERY_OEM, "the-server-is-stopped"),
         )
 

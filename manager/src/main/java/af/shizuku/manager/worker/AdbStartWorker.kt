@@ -9,6 +9,7 @@ import af.shizuku.manager.adb.AdbAuthWait
 import af.shizuku.manager.adb.AdbMdns
 import af.shizuku.manager.adb.AdbPortProber
 import af.shizuku.manager.adb.AdbStarter
+import af.shizuku.manager.adb.AdbdWatch
 import af.shizuku.manager.adb.LocalNetworkConsent
 import af.shizuku.manager.adb.LocalNetworkConsentNeededException
 import af.shizuku.manager.adb.StartNotificationState
@@ -32,20 +33,58 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.work.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.EOFException
+import java.io.IOException
 import java.util.concurrent.TimeoutException
 
 class AdbStartWorker(
     context: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
+    /**
+     * Locking and unlocking within seconds restarts adbd twice, and the second one kills the server
+     * the first one's restart just launched. Start again as soon as that shows: waiting out the
+     * timeout and WorkManager's backoff left the service down for 50 s, with Start refused as
+     * "already starting" for the first 20.
+     */
+    private suspend fun startOverTcp(port: Int) {
+        repeat(MAX_ADBD_RESTARTS) {
+            val started =
+                withContext(Dispatchers.IO) { AdbdWatch.open(port) }?.use { watch ->
+                    try {
+                        deployOverTcp(port)
+                        withContext(Dispatchers.IO) { Starter.waitForBinder(serverLost = watch::isGone) }
+                    } catch (e: IOException) {
+                        // Not a lost connection to retry: that would raise a second dialog.
+                        if (e is AdbAuthTimeoutException || e is AdbAuthPendingException) throw e
+                        if (!withContext(Dispatchers.IO) { watch.isGone() }) throw e
+                        false
+                    }
+                }
+            if (started == true) return
+            Timber.tag(TAG).i("startOverTcp: adbd restarted during the start, starting again")
+            delay(ADBD_RESTART_WAIT_MS)
+        }
+        deployOverTcp(port)
+        Starter.waitForBinder()
+    }
+
+    private suspend fun deployOverTcp(port: Int) =
+        AdbStarter.startAdb(
+            applicationContext,
+            port,
+            activityLogMessage = "Service started via direct TCP port $port (no Wi-Fi required)",
+        )
+
     // Counted as start work for its whole run, so the tile never settles a start this worker is
     // still making (mDNS discovery, waiting for an unlock, the binder wait).
     override suspend fun doWork(): Result = AdbAuthWait.starts.track { attemptStart() }
@@ -138,12 +177,7 @@ class AdbStartWorker(
                     delay(300)
                 }
                 if (portReady) {
-                    AdbStarter.startAdb(
-                        applicationContext,
-                        desiredPort,
-                        activityLogMessage = "Service started via direct TCP port $desiredPort (no Wi-Fi required)",
-                    )
-                    Starter.waitForBinder()
+                    startOverTcp(desiredPort)
                     return Result.success()
                 }
             }
@@ -589,6 +623,10 @@ class AdbStartWorker(
         }
 
         const val UNIQUE_WORK_NAME = "adb_start_worker"
+
+        /** How often one start may begin again because adbd restarted under it. */
+        private const val MAX_ADBD_RESTARTS = 3
+        private const val ADBD_RESTART_WAIT_MS = 500L
 
         // The progress key a running worker publishes its StartNotificationState.Step under.
         internal const val KEY_STEP = "step"

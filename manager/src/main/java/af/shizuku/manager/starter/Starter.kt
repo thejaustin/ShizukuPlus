@@ -49,10 +49,19 @@ object Starter {
     val serviceStartedMessage: String
         get() = getContext().getString(R.string.starter_service_started)
 
-    suspend fun waitForBinder(log: ((String) -> Unit)? = null) {
+    /**
+     * Waits until the started service connects. [serverLost] tells when it can't any more, so the
+     * caller can start again now instead of after the timeout.
+     *
+     * @return false only if [serverLost] said so.
+     */
+    suspend fun waitForBinder(
+        log: ((String) -> Unit)? = null,
+        serverLost: () -> Boolean = { false },
+    ): Boolean {
         if (ShizukuStateMachine.isRunning()) {
             log?.invoke(serviceStartedMessage)
-            return
+            return true
         }
         log?.invoke("\n" + getContext().getString(R.string.starter_waiting))
         val t0 = System.currentTimeMillis()
@@ -69,10 +78,12 @@ object Starter {
         val connected =
             withTimeoutOrNull(20_000) {
                 while (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING) {
+                    if (serverLost()) return@withTimeoutOrNull false
                     delay(250)
                 }
                 true
             }
+        if (connected == false) return false
         if (connected == null) {
             // Still a real failure (SHIZUKUPLUS-B5/AM); record what this process could see so the
             // report says whether the binder never arrived or arrived dead.
@@ -88,5 +99,6 @@ object Starter {
         val elapsed = (System.currentTimeMillis() - t0) / 1000.0
         log?.invoke("Connected in ${String.format("%.1f", elapsed)}s")
         log?.invoke(serviceStartedMessage)
+        return true
     }
 }

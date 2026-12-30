@@ -10,6 +10,7 @@ import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.StockShizukuCompat
+import af.shizuku.manager.utils.UsbModeGuard
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,6 +35,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 class WatchdogService : Service() {
     private var lastRestartMs = 0L
     private var consecutiveCrashes = 0
+
+    /** The last lock or unlock: some USB modes stop the server at each one. */
+    private var lastScreenChangeMs = 0L
+
+    /** Whether the phone was locked when last checked: it can lock minutes after the screen went off. */
+    private var wasLocked = false
+
+    /** The last time Android announced a change of USB mode or connection. */
+    private var lastUsbSwitchMs = 0L
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var job: Job? = null
     private var pendingRecoveryJob: Job? = null
@@ -62,6 +72,13 @@ class WatchdogService : Service() {
                 intent: Intent?,
             ) {
                 when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> lastScreenChangeMs = System.currentTimeMillis()
+                    Intent.ACTION_USER_PRESENT -> {
+                        lastScreenChangeMs = System.currentTimeMillis()
+                        wasLocked = false
+                    }
+                    // Sticky: the copy delivered on registering is the state, not a switch.
+                    ACTION_USB_STATE -> if (!isInitialStickyBroadcast) lastUsbSwitchMs = System.currentTimeMillis()
                     Intent.ACTION_POWER_DISCONNECTED -> {
                         Timber.tag(TAG).i("Power disconnected (USB unplugged)")
                         acquireTemporaryWakeLock(5_000L)
@@ -160,9 +177,13 @@ class WatchdogService : Service() {
         // Problems shown in their own notification until now move into this one.
         ShizukuIssues.render(applicationContext)
 
+        wasLocked = isLocked()
         val powerFilter =
             android.content.IntentFilter().apply {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(ACTION_USB_STATE)
                 addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -224,14 +245,20 @@ class WatchdogService : Service() {
                             val wasFirstRestart = (consecutiveCrashes == 0)
                             consecutiveCrashes++
                             lastRestartMs = now
-                            if (!wasFirstRestart) {
-                                reportCrash(stopped = false)
-                            }
-                            // Repeated crashes with no OS exemption usually mean an OEM battery manager
-                            // is killing it: send the user to the Service Doctor once (#476).
-                            if (consecutiveCrashes >= 2) {
-                                af.shizuku.manager.utils.BackgroundNudge
-                                    .maybePost(applicationContext)
+                            val crashes = consecutiveCrashes
+                            scope.launch {
+                                if (droppedWithUsbMode(now)) {
+                                    // Not a crash: it must not make the next restart wait longer.
+                                    consecutiveCrashes = (consecutiveCrashes - 1).coerceAtLeast(0)
+                                } else if (!wasFirstRestart) {
+                                    reportCrash(stopped = false)
+                                    // Repeated crashes with no OS exemption usually mean an OEM battery manager
+                                    // is killing it: send the user to the Service Doctor once (#476).
+                                    if (crashes >= 2) {
+                                        af.shizuku.manager.utils.BackgroundNudge
+                                            .maybePost(applicationContext)
+                                    }
+                                }
                             }
                             ActivityLogManager.log("Shizuku", applicationContext.packageName, "Watchdog: restarting after crash #$consecutiveCrashes")
                             verifyRestart(consecutiveCrashes)
@@ -259,24 +286,31 @@ class WatchdogService : Service() {
                             // Held back, not given up: try again once the cooldown has passed, and
                             // say it's stopped meanwhile. Nothing used to follow, so a server that
                             // died again inside the window stayed down without a word.
-                            reportCrash(stopped = true)
                             cooldownRetryJob?.cancel()
                             cooldownRetryJob =
                                 scope.launch {
-                                    delay(cooldown - (now - lastRestartMs) + RESTART_GRACE_MS)
+                                    // A lock or unlock right after the last one is no crash loop: don't wait.
+                                    val usbMode = droppedWithUsbMode(now)
+                                    // Something else may have started it during the wait above.
+                                    if (!usbMode && ShizukuStateMachine.get() != ShizukuStateMachine.State.RUNNING) reportCrash(stopped = true)
+                                    val wait = if (usbMode) 0L else cooldown - (now - lastRestartMs)
+                                    delay(wait + RESTART_GRACE_MS - SCREEN_CHANGE_WAIT_MS)
                                     if (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING &&
                                         !af.shizuku.manager.utils.UserStopFlag
                                             .isSet() &&
                                         ShizukuSettings.isWatchdogAutoRestartEnabled()
                                     ) {
                                         lastRestartMs = System.currentTimeMillis()
-                                        consecutiveCrashes++
+                                        if (!usbMode) consecutiveCrashes++
                                         ShizukuReceiverStarter.start(applicationContext)
                                         verifyRestart(consecutiveCrashes)
                                     }
                                 }
                         }
                     } else if (state == ShizukuStateMachine.State.RUNNING) {
+                        // The phone can lock while the server is down. Seen only at the next
+                        // crash, that old lock would pass for a new one and excuse the crash.
+                        noteLock(System.currentTimeMillis())
                         // Not pendingRecoveryJob: RUNNING is exactly what the recovery check
                         // waits for, and both run on the main dispatcher, so cancelling here
                         // would kill that check before it logs the recovery.
@@ -392,6 +426,28 @@ class WatchdogService : Service() {
     }
 
     /**
+     * Whether the drop at [dropAt] was only USB switching mode: the restart fixes that. A server
+     * that then stays down is still reported by [verifyRestart]. The broadcasts can come just
+     * after the drop, so this waits for them first.
+     */
+    private suspend fun droppedWithUsbMode(dropAt: Long): Boolean {
+        delay(SCREEN_CHANGE_WAIT_MS)
+        noteLock(dropAt)
+        return UsbModeGuard.explainsDrop(dropAt, lastUsbSwitchMs, lastScreenChangeMs).also {
+            if (it) Timber.tag(TAG).d("Watchdog: a USB mode switch stopped the server; no crash report")
+        }
+    }
+
+    /** Android doesn't announce a lock that comes minutes after the screen went off: [at] is when it was first seen. */
+    private fun noteLock(at: Long) {
+        val locked = isLocked()
+        if (locked && !wasLocked) lastScreenChangeMs = at
+        wasLocked = locked
+    }
+
+    private fun isLocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == true
+
+    /**
      * The server crashed again ([stopped] false: the watchdog is restarting it) or did not come
      * back after a restart. Either shows in this notification; one that stayed down also alerts if
      * the user's "Helper notifications" setting allows it.
@@ -464,6 +520,10 @@ class WatchdogService : Service() {
         /** How long a first restart waits for RUNNING before the crash heads-up is posted: a successful restart took ~11 s on an API 34 emulator, a loaded device's first start 32 s. A restart slower than this, or one that raises a fresh authorisation dialog answered later, still gets the heads-up — by design for now. */
         const val RECOVERY_WAIT_MS = 60_000L
         private const val RESTART_GRACE_MS = 1_500L
+
+        /** UsbManager.ACTION_USB_STATE, hidden in the SDK. */
+        private const val ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE"
+        private const val SCREEN_CHANGE_WAIT_MS = 1_000L
 
         /** How long the server must remain RUNNING before consecutive crash count resets. */
         const val STABILITY_WINDOW_MS = 60_000L
@@ -608,6 +668,13 @@ class WatchdogService : Service() {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             nm?.cancel(NOTIFICATION_ID_WATCHDOG)
         }
+
+        /** [start] only asks Android: whether it really came up within [timeoutMs]. */
+        suspend fun awaitRunning(timeoutMs: Long = 3_000L): Boolean =
+            withTimeoutOrNull(timeoutMs) {
+                while (!isRunning()) delay(50)
+                true
+            } ?: false
 
         @JvmStatic
         fun isRunning(): Boolean = isRunning.get()

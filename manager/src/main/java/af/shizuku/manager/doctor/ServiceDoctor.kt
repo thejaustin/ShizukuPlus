@@ -7,6 +7,8 @@ import af.shizuku.manager.adb.LocalNetworkPermission
 import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.home.tryEnableAccessibilityAutomatically
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
+import af.shizuku.manager.service.WatchdogService
+import af.shizuku.manager.utils.DeactivationAdvisor
 import af.shizuku.manager.utils.DeviceOptimizer
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.ProfileCopies
@@ -557,26 +559,57 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_samsung_sleeping))
             }
 
+            // Dropped lately and nothing is set to start it again: say that the app can.
+            if (DeactivationAdvisor.getRecentDropCount() > 0 && !UsbModeGuard.comesBackByItself()) {
+                checks.add(
+                    CheckItem(
+                        id = "auto_restart",
+                        title = context.getString(R.string.doctor_check_auto_restart),
+                        status = context.getString(R.string.doctor_status_auto_restart_off),
+                        ok = false,
+                        canAutoFix = true,
+                        autoFix = { ctx ->
+                            ShizukuSettings
+                                .getPreferences()
+                                .edit()
+                                .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, true)
+                                .apply()
+                            ShizukuSettings.setWatchdog(ctx, true)
+                            // Android can refuse the start, and then nothing would restart anything.
+                            WatchdogService.awaitRunning() && UsbModeGuard.comesBackByItself()
+                        },
+                        // Off is the user's choice: only when tapped.
+                        autoHeal = false,
+                        actionLabelRes = R.string.doctor_action_turn_on,
+                    ),
+                )
+            }
+
             // 12. Default USB mode: switches at every lock and unlock, restarting adbd each time.
             // Last, because the fix restarts the service the other fixes need.
             UsbModeGuard.conflict()?.let { mode ->
                 val kept = UsbModeGuard.isKept()
+                val comesBack = UsbModeGuard.comesBackByItself()
                 val tip = "• " + context.getString(R.string.doctor_tip_usb_mode, UsbModeGuard.label(context, mode))
                 checks.add(
                     CheckItem(
                         id = UsbModeGuard.ID,
                         title = context.getString(R.string.doctor_check_usb_mode),
-                        status = context.getString(R.string.doctor_status_usb_mode, UsbModeGuard.label(context, mode)),
+                        status =
+                            context.getString(
+                                if (comesBack) R.string.doctor_status_usb_mode_restarts else R.string.doctor_status_usb_mode,
+                                UsbModeGuard.label(context, mode),
+                            ),
                         ok = false,
                         canAutoFix = DeviceOptimizer.hasPrivilegedShell(),
                         autoFix = { ctx -> UsbModeGuard.fix(ctx) },
                         // The user picked this mode, and the fix restarts the service: only when tapped.
                         autoHeal = false,
-                        optional = kept,
+                        optional = kept || comesBack,
                         tip = tip,
                     ),
                 )
-                if (!kept) tips.add(tip)
+                if (!kept && !comesBack) tips.add(tip)
             }
 
             val issues = checks.count { !it.ok && !it.optional }
