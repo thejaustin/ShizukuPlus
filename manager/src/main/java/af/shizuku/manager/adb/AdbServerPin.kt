@@ -75,8 +75,10 @@ class PreferenceAdbServerPinStore(
             ) {
                 throw AdbServerCertChangedException()
             }
+            val changed = now.pin != pin
             val edit = preference.edit().putString(CONNECT_KEY, pin)
             if (now.boot != null) edit.putString(CONNECT_BOOT_KEY, now.boot)
+            if (changed) edit.putLong(GENERATION_KEY, now.generation + 1)
             check(edit.commit()) { "could not store adbd TLS certificate pin" }
         }
 

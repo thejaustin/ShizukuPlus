@@ -138,6 +138,24 @@ class AdbServerPinTest {
         assertEquals(AdbServerPin.of(first), pins.connectPin)
     }
 
+    @Test fun staleInteractiveReplacementRejectedAfterPinReturnsToOriginal() {
+        trust(first).commitFirstUse()
+        val stale = trust(other, AdbServerPin.of(other))
+        trust(third, AdbServerPin.of(third)).commitFirstUse()
+        trust(first, AdbServerPin.of(first)).commitFirstUse()
+        assertThrows(AdbServerCertChangedException::class.java) { stale.commitFirstUse() }
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+    }
+
+    @Test fun parallelConnectionsToAlreadyPinnedKeyBothCommit() {
+        trust(first).commitFirstUse()
+        val a = trust(first)
+        val b = trust(renewed)
+        a.commitFirstUse()
+        b.commitFirstUse()
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+    }
+
     @Test fun requiredKeyDoesNotApproveReplacingAnotherRecordedKey() {
         trust(other).commitFirstUse()
         val required = PinnedAdbServerTrustManager(pins, requiredPin = AdbServerPin.of(first))
@@ -166,5 +184,6 @@ class AdbServerPinTest {
         private val first by lazy { cert(1, true) }
         private val renewed by lazy { cert(2, true) }
         private val other by lazy { cert(3, false) }
+        private val third by lazy { cert(4, false) }
     }
 }
