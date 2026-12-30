@@ -204,6 +204,9 @@ class WatchdogService : Service() {
                             Timber.tag(TAG).d("Watchdog: server dropped because Wi-Fi/network is disconnected; suppressing crash alert")
                             stabilityJob?.cancel()
                             pendingRecoveryJob?.cancel()
+                            // Nor may a restart queued by an earlier crash start it with no network.
+                            graceRestartJob?.cancel()
+                            cooldownRetryJob?.cancel()
                             return@collectLatest
                         }
 
@@ -239,6 +242,9 @@ class WatchdogService : Service() {
                         // server would be logged as "came back after restart #1".
                         pendingRecoveryJob?.cancel()
                         graceRestartJob?.cancel()
+                        // So is one held back by the cooldown: this crash decides again, and both
+                        // firing would start two servers.
+                        cooldownRetryJob?.cancel()
                         val now = System.currentTimeMillis()
                         val cooldown = backoffMs(consecutiveCrashes)
                         if (now - lastRestartMs > cooldown) {
