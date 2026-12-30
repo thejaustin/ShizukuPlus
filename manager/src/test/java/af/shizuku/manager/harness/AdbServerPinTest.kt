@@ -156,6 +156,34 @@ class AdbServerPinTest {
         assertEquals(AdbServerPin.of(first), pins.connectPin)
     }
 
+    @Test fun parallelFirstUseConnectionsToSameKeyBothCommit() {
+        val a = trust(first)
+        val b = trust(renewed)
+        a.commitFirstUse()
+        b.commitFirstUse()
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+    }
+
+    @Test fun firstUseCommitRejectedAfterClearAndRecommit() {
+        val stale = trust(first)
+        trust(first).commitFirstUse()
+        pins.clear()
+        trust(first).commitFirstUse()
+        assertThrows(AdbServerCertChangedException::class.java) { stale.commitFirstUse() }
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+    }
+
+    @Test fun changedPinWhileBootIdUnavailableDropsStaleBootTag() {
+        trust(first).commitFirstUse()
+        boot = null
+        trust(other, expectedPin = AdbServerPin.of(other)).commitFirstUse()
+        boot = "boot-2"
+        assertEquals(AdbServerPin.of(other), pins.snapshot().pin)
+        assertThrows(CertificateException::class.java) {
+            PinnedAdbServerTrustManager(pins).checkServerTrusted(arrayOf(third), "RSA")
+        }
+    }
+
     @Test fun requiredKeyDoesNotApproveReplacingAnotherRecordedKey() {
         trust(other).commitFirstUse()
         val required = PinnedAdbServerTrustManager(pins, requiredPin = AdbServerPin.of(first))
