@@ -7,6 +7,7 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import java.io.File
 import timber.log.Timber
 
 object DeviceOptimizer {
@@ -295,8 +296,8 @@ object DeviceOptimizer {
                 runCommand("[ -f /data/local/tmp/shizuku ] && rm -f /data/local/tmp/shizuku")
                 runCommand(
                     "d=/data/local/tmp/shizuku; " +
-                        "if [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ \"$(stat -c %u \"$d\")\" = 2000 ] " +
-                        "&& [ \"$(ls -A \"$d\")\" = libshizuku.so ]; then rm -f \"$d/libshizuku.so\" && rmdir \"$d\"; fi",
+                        "if [ -d \"\$d\" ] && [ ! -L \"\$d\" ] && [ \"\$(stat -c %u \"\$d\")\" = 2000 ] " +
+                        "&& [ \"\$(ls -A \"\$d\")\" = libshizuku.so ]; then rm -f \"\$d/libshizuku.so\" && rmdir \"\$d\"; fi",
                 )
             }
 
