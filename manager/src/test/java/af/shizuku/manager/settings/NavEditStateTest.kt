@@ -134,10 +134,11 @@ class NavEditStateTest {
     }
 
     @Test
-    fun moveReordersWithoutUndoStep() {
+    fun moveIsOneUndoableStep() {
         val s = state("home", "apps", "settings").move(2, 0)
         assertEquals(listOf("settings", "home", "apps"), s.keys)
-        assertFalse(s.canUndo)
+        assertEquals(NavChange.Moved("settings"), s.lastChange)
+        assertEquals(listOf("home", "apps", "settings"), s.undo().keys)
         assertSame(s, s.move(5, 0))
     }
 
@@ -169,15 +170,15 @@ class NavEditStateTest {
         val full = state("home", "apps", "hub", "doctor", "settings").remove("hub").add("terminal").add("hub")
         val pending = full.add("plugins")
         val moved = pending.move(0, 2)
-        assertEquals(pending.undoStack, moved.undoStack)
-        assertEquals(pending.lastChange, moved.lastChange)
+        assertEquals(pending.undoStack, moved.undoStack.dropLast(1))
         assertEquals("plugins", moved.pendingReplace)
     }
 
     @Test
-    fun undoAfterMoveOnlyRestoresTheTabsOfThatStep() {
+    fun undoTakesBackAMoveAndThenTheStepBeforeIt() {
         val removed = state("home", "apps", "hub", "settings").remove("hub")
         val moved = removed.move(0, 2)
-        assertEquals(listOf("home", "apps", "hub", "settings"), moved.undo().keys)
+        assertEquals(removed.keys, moved.undo().keys)
+        assertEquals(listOf("home", "apps", "hub", "settings"), moved.undo().undo().keys)
     }
 }

@@ -24,6 +24,8 @@
     <item name="nav_terminal" type="id" />
     <item name="nav_plugins" type="id" />
     <item name="floating_nav_pill" type="id" />
+    <item name="floating_nav_editor" type="id" />
+    <item name="tag_nav_wiggle" type="id" />
     <item name="tag_nav_bounce" type="id" />
     <item name="tag_nav_icon_slide_end" type="id" />
 </resources>

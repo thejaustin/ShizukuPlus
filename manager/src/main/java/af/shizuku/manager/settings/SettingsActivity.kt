@@ -2,6 +2,7 @@ package af.shizuku.manager.settings
 
 import af.shizuku.core.ui.AppActivity
 import af.shizuku.manager.R
+import af.shizuku.manager.ktx.overrideAppCloseTransition
 import af.shizuku.manager.settings.compose.SettingsScreen
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -546,19 +547,7 @@ open class SettingsActivity :
 
     override fun finish() {
         super.finish()
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
-            overrideActivityTransition(
-                android.app.Activity.OVERRIDE_TRANSITION_CLOSE,
-                R.anim.activity_app_close_enter,
-                R.anim.activity_app_close_exit,
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(
-                R.anim.activity_app_close_enter,
-                R.anim.activity_app_close_exit,
-            )
-        }
+        overrideAppCloseTransition()
     }
 }
 

@@ -1,13 +1,13 @@
 package af.shizuku.manager.settings
 
-/** What the navigation bar sheet edits: the tabs, in order, plus the two look settings. */
+/** What the navigation bar editor edits: the tabs, in order, plus the two look settings. */
 data class NavConfig(
     val keys: List<String>,
     val style: String,
     val labelMode: String,
 )
 
-/** The last undoable step, so the sheet can say what happened ("Hub removed"). */
+/** The last undoable step, so the editor can say what happened ("Hub removed"). */
 sealed interface NavChange {
     data class Removed(
         val key: String,
@@ -22,12 +22,16 @@ sealed interface NavChange {
         val added: String,
     ) : NavChange
 
+    data class Moved(
+        val key: String,
+    ) : NavChange
+
     data object Reset : NavChange
 }
 
 /**
- * Pure state of the navigation bar sheet. Every function returns a new state, so the rules (2 to
- * 5 tabs, replace when full, undo) are testable without Android. The sheet writes [config] to the
+ * Pure state of the navigation bar editor. Every function returns a new state, so the rules (2 to
+ * 5 tabs, replace when full, undo) are testable without Android. The editor writes [config] to the
  * settings after each change; undo just puts an older [NavConfig] back.
  */
 data class NavEditState(
@@ -54,7 +58,7 @@ data class NavEditState(
     }
 
     /**
-     * Adds [key] at the end. When the bar is full nothing is added: the sheet enters the replace
+     * Adds [key] at the end. When the bar is full nothing is added: the editor enters the replace
      * state instead, and [replace] finishes the swap.
      */
     fun add(key: String): NavEditState {
@@ -79,7 +83,7 @@ data class NavEditState(
         return commit(defaults, NavChange.Reset)
     }
 
-    /** Reorders without an undo step (drag and the menu write straight through). */
+    /** Reorders, as one undoable step. A swap that is waiting keeps waiting. */
     fun move(
         from: Int,
         to: Int,
@@ -87,7 +91,7 @@ data class NavEditState(
         if (from !in keys.indices || to !in keys.indices || from == to) return this
         val list = keys.toMutableList()
         list.add(to, list.removeAt(from))
-        return copy(config = config.copy(keys = list))
+        return commit(config.copy(keys = list), NavChange.Moved(keys[from])).copy(pendingReplace = pendingReplace)
     }
 
     fun withStyle(style: String): NavEditState = copy(config = config.copy(style = style))

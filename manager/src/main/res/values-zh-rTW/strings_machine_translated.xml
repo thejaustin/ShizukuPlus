@@ -1142,7 +1142,6 @@
     <string name="log_entry_watchdog_retrying">Watchdog：第 %1$s 次重新啟動後未恢復，正在再試一次</string>
     <string name="lp_action_disable_freeform">停用強制自由形式 / 調整大小</string>
     <string name="lp_action_enable_freeform">允許自由形式 / 調整大小</string>
-    <string name="nav_customizer_cd_add">新增分頁</string>
     <string name="nav_customizer_title">自訂導覽列</string>
     <string name="nav_tab_apps_desc">應用程式權限、設定檔 &amp; 備份</string>
     <string name="nav_tab_doctor_desc">診斷引擎 &amp; 健康修復</string>

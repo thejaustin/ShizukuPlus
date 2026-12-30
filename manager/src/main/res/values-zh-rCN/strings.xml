@@ -1798,7 +1798,6 @@
     <string name="settings_keystore_fallback_in_development">开发中：会保存你的选择，但目前尚无实际作用。规划中：当硬件密钥库失效时，把 ADB 密钥保存在软件密钥库中</string>
     <string name="settings_offer_crash_report_title">崩溃后询问是否发送崩溃报告</string>
     <string name="settings_offer_crash_report_summary">在没有自动崩溃报告的版本中，下次启动时询问是否发送上一次崩溃的报告</string>
-    <string name="nav_customizer_cd_add">添加标签页</string>
     <string name="nav_tab_move_left">左移</string>
     <string name="nav_tab_move_right">右移</string>
     <string name="nav_tab_shortcuts_action">快捷方式</string>

@@ -608,7 +608,8 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         findPreference<androidx.preference.Preference>(af.shizuku.manager.widget.FloatingNavBar.KEY_TABS)?.apply {
             updateNavTabsSummary()
             setOnPreferenceClickListener {
-                NavCustomizerSheet.show(parentFragmentManager)
+                af.shizuku.manager.widget.FloatingNavBar
+                    .edit(requireActivity())
                 true
             }
         }

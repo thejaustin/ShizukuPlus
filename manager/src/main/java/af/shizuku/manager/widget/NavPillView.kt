@@ -44,7 +44,8 @@ class NavPillView(
 
     /**
      * Moves the pill to [l]..[r] (nav coordinates). Without [animate], or with animations off in
-     * the app, it jumps.
+     * the app, it jumps. [startAt] (0 to 1) joins a glide already under way on another copy of
+     * the bar.
      */
     fun moveTo(
         l: Float,
@@ -52,6 +53,7 @@ class NavPillView(
         t: Float,
         b: Float,
         animate: Boolean,
+        startAt: Float = 0f,
     ) {
         val off = ShizukuSettings.getAnimationDurationScale() <= 0f
         if (hasPosition && animator?.isRunning == true && l == targetLeft && r == targetRight) return
@@ -84,9 +86,14 @@ class NavPillView(
                     right = e.right
                     invalidate()
                 }
+                if (startAt > 0f) setCurrentFraction(startAt.coerceAtMost(1f))
                 start()
             }
     }
+
+    /** How far the glide on screen has come, 1 when the pill is at rest. */
+    val glideProgress: Float
+        get() = animator?.takeIf { it.isRunning }?.animatedFraction ?: 1f
 
     // Takes no space of its own: the bar's frame wraps its content and measures a MATCH_PARENT
     // child with AT_MOST first, so the default measure (the whole window) stretched the bar to

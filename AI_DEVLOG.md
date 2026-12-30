@@ -6,7 +6,17 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-30 01:15 (#785 review comments fixed; nav editor to be redone in place)
+## Where we left off: 2026-12-30 16:30 (nav bar edited in place, page slides follow the bar)
+
+- `feat/nav-editor-in-place` (#784's branch + `fix/usb-notice-once`, committed, **not pushed**) replaces the sheet of #784: the real bar is the editor (`widget/NavBarEditor.kt`), tabs to add float above it, Labels / Bar style / Undo / Done below. **Still hold #784's merge.** To publish: let #785 merge first, then either move #784 to this branch or close it for a new PR (ask the user).
+- `widget/TabSwitchMotion.kt`: windows only crossfade, the page slides inside its own window, and the side comes from the current tab order. Back counts as a tab switch when the bar opened the page.
+- Seen on the phone (debug r3811, hidden screen) with the order Plugins, Apps, Home, Settings: Home to Plugins from the left, Home to Settings from the right, Back reverses both; also add, reorder, drag off, Undo, swap on a full bar, removing the selected tab. 411 tests, 0 failed, 1 skipped; lint and spotless pass.
+- **Not tested:** larger font sizes (#700; `fitLabels` now also reruns when the bar's width changes, and the phone is at 0.85), TalkBack, right-to-left, Android below 14 (other close-animation path), smoothness at full frame rate. `screenrecord` can't record the hidden screen ("Invalid physical display ID"); `vscreen look --last 6s --every 0.05s` gives about 5 to 10 frames a second.
+- If taps on the hidden screen suddenly do nothing, check `dumpsys activity activities`: the app may have been opened on the main screen, which moves it there.
+- `wip/nav-in-place` is an old snapshot of this work and can go once this is pushed.
+- Next: the tests for Service Doctor fixes and adaptive suggestions (below), then the NPU status page plan.
+
+## Earlier: 2026-12-30 01:15 (#785 review comments fixed; nav editor to be redone in place)
 
 - #784 (nav bar editor sheet) is open. **Hold the merge:** the user proposed a better design the same afternoon, below. Its devlog entry is on that branch; expect a conflict at the top of this file.
 - `fix/usb-notice-once` (from master; push and PR approved 2026-12-29): Home shows the USB mode notice once, with "Don't show again" (same as "Keep it" in Service Doctor). With the Watchdog restarting, Service Doctor lists the row without counting it. Turning the Watchdog or "Restart automatically" off on such a phone shows a snackbar.

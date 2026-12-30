@@ -1863,7 +1863,6 @@
     <string name="settings_keystore_fallback_in_development">בפיתוח: הבחירה נשמרת, אבל עדיין אין לה השפעה. מתוכנן: שמירת מפתח ה-ADB במאגר מפתחות בתוכנה כשמאגר המפתחות בחומרה נכשל</string>
     <string name="settings_offer_crash_report_title">הצעה לשלוח דוח אחרי קריסה</string>
     <string name="settings_offer_crash_report_summary">בגרסאות בלי דיווח אוטומטי על קריסות, בהפעלה הבאה תוצג שאלה אם לשלוח דוח על הקריסה האחרונה</string>
-    <string name="nav_customizer_cd_add">הוספת כרטיסייה</string>
     <string name="nav_tab_move_left">העברה שמאלה</string>
     <string name="nav_tab_move_right">העברה ימינה</string>
     <string name="nav_tab_shortcuts_action">קיצורי דרך</string>
