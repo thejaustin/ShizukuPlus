@@ -115,6 +115,29 @@ class AdbServerPinTest {
         assertEquals(required, pins.connectPin)
     }
 
+    @Test fun commitWhileBootUnknownPreservesRecordedBootBinding() {
+        trust().commitFirstUse()
+        boot = null
+        trust(renewed).commitFirstUse()
+        boot = "1"
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+        assertThrows(CertificateException::class.java) { trust(other) }
+        boot = "2"
+        assertNull(pins.connectPin)
+        trust(other).commitFirstUse()
+        assertEquals(AdbServerPin.of(other), pins.connectPin)
+    }
+
+    @Test fun pinRecordedWhileBootUnknownIsEnforcedWhenBootBecomesAvailable() {
+        boot = null
+        trust().commitFirstUse()
+        boot = "1"
+        assertNull(pins.connectPin)
+        assertThrows(CertificateException::class.java) { trust(other) }
+        trust(renewed).commitFirstUse()
+        assertEquals(AdbServerPin.of(first), pins.connectPin)
+    }
+
     @Test fun requiredKeyDoesNotApproveReplacingAnotherRecordedKey() {
         trust(other).commitFirstUse()
         val required = PinnedAdbServerTrustManager(pins, requiredPin = AdbServerPin.of(first))
