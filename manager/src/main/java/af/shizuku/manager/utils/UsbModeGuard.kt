@@ -14,8 +14,9 @@ import kotlin.math.abs
  * Developer options → "Default USB configuration" is the mode Android switches USB to while the
  * phone is unlocked. On some phones, locking switches it back to charging and unlocking switches it
  * on again, even with no cable attached. Each switch restarts adbd, and a service started over ADB
- * dies with it. Others keep adbd running (seen with MTP), so the setting is only blamed once a drop
- * has matched a lock or unlock that also restarted adbd.
+ * dies with it. That holds for every mode (tested on One UI 9: MTP, PTP, MIDI, RNDIS, NCM). Not every
+ * phone does it, so the setting is only blamed once a drop has matched a lock or unlock that also
+ * restarted adbd.
  *
  * Only a privileged shell can read the setting, so it is read at every start and remembered: when
  * the service is down, Service Doctor can still say why.
@@ -44,7 +45,9 @@ object UsbModeGuard {
     private const val CLEAR = "svc usb setScreenUnlockedFunctions"
 
     // The dump lists the functions only when there are any, as KEY=MIDI or, for several, KEY=[ MTP ...
-    private val FUNCTIONS = Regex("""screen_unlocked_functions=\s*(?:\[\s*)?([A-Za-z_]+)""")
+    // One it has no name for is a number: One UI 9 prints NCM as 0x400.
+    private val FUNCTIONS = Regex("""screen_unlocked_functions=\s*(?:\[\s*)?([A-Za-z0-9_]+)""")
+    private const val NCM_BIT = "0X400"
     private const val DUMP_MARKER = "device_manager="
 
     /** The default USB function in a `dumpsys usb` report, [NONE] when unset, null when it isn't such a report. */
@@ -54,7 +57,14 @@ object UsbModeGuard {
             .find(dump)
             ?.groupValues
             ?.get(1)
-            ?.uppercase() ?: NONE
+            ?.uppercase()
+            ?.let {
+                when (it) {
+                    NCM_BIT -> "NCM"
+                    "0", "0X0" -> NONE
+                    else -> it
+                }
+            } ?: NONE
     }
 
     /** Reads the setting now and remembers it. Null without a privileged shell. Call off the main thread. */
@@ -91,10 +101,14 @@ object UsbModeGuard {
         return mode.takeIf { ShizukuSettings.getPreferences()?.getString(KEY_PROVEN_MODE, null) == it }
     }
 
+    /** When [fix] last switched the mode: with nothing plugged in, Android doesn't announce that one. */
+    @Volatile
+    private var ownSwitchMs = 0L
+
     /**
      * Whether a drop at [dropAt] is only USB changing mode, which restarts adbd: Android announced a
      * switch at [usbSwitchAt] (a cable, a car, a lock), or the phone was locked or unlocked at
-     * [screenChangeAt] and its USB mode is known to do this. Not a crash to report.
+     * [screenChangeAt] and its USB mode is known to do this, or [fix] made the switch. Not a crash to report.
      */
     fun explainsDrop(
         dropAt: Long,
@@ -102,7 +116,7 @@ object UsbModeGuard {
         screenChangeAt: Long,
     ): Boolean {
         if (ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ROOT) return false
-        return abs(dropAt - usbSwitchAt) <= MATCH_MS || (abs(dropAt - screenChangeAt) <= MATCH_MS && knownConflict() != null)
+        return abs(dropAt - usbSwitchAt) <= MATCH_MS || abs(dropAt - ownSwitchMs) <= MATCH_MS || (abs(dropAt - screenChangeAt) <= MATCH_MS && knownConflict() != null)
     }
 
     /** Whether the Watchdog is set to start the service again after a drop. */
@@ -183,6 +197,7 @@ object UsbModeGuard {
      * dies before it can answer: wait for it to return and read the setting back.
      */
     suspend fun fix(context: Context): Boolean {
+        ownSwitchMs = System.currentTimeMillis()
         DeviceOptimizer.runCommandOutput(CLEAR)
         delay(SETTLE_MS)
         if (!awaitService(RETURN_MS)) {

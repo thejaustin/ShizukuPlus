@@ -128,6 +128,13 @@ class UsbModeGuardTest {
     }
 
     @Test
+    fun aModeAndroidPrintsAsANumberIsStillAMode() {
+        assertEquals("NCM", UsbModeGuard.parse(dump("0x400")))
+        assertEquals("0X800", UsbModeGuard.parse(dump("0x800")))
+        assertEquals(UsbModeGuard.NONE, UsbModeGuard.parse(dump("0x0")))
+    }
+
+    @Test
     fun saysNothingUntilTheServiceHasDropped() {
         phoneMode = "MIDI"
         serverStarted()
@@ -225,6 +232,16 @@ class UsbModeGuardTest {
         phoneMode = "MIDI"
         UsbModeGuard.check(app)
         assertNotNull("another mode is news", reported())
+    }
+
+    @Test
+    fun theDropOurOwnFixCausesIsNotACrash() {
+        phoneMode = "MTP"
+        val before = System.currentTimeMillis()
+        assertTrue(runBlocking { UsbModeGuard.fix(app) })
+        assertTrue(UsbModeGuard.explainsDrop(before + 1_000, 0, 0))
+        assertFalse("a crash a minute earlier is one", UsbModeGuard.explainsDrop(before - 60_000, 0, 0))
+        assertFalse("a crash a minute later is one", UsbModeGuard.explainsDrop(before + 60_000, 0, 0))
     }
 
     @Test
