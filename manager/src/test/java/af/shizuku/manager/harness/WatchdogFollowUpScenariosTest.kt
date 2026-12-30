@@ -571,6 +571,12 @@ class WatchdogFollowUpScenariosTest {
             elapse(grace + 1_000)
             assertEquals("starts queued", 1, startsQueued())
 
+            // Restart #1's worker connects to the unauthorised test adbd on a background thread and
+            // marks the dialog unanswered when it offers the key. Wait for that offer and clear the
+            // marker so verifyRestart() does not race with it and bail out via awaitingExplicitAdbStart().
+            keyOffered()
+            AdbAuthWait.clearUnanswered()
+
             // Other scenarios also log "restart #1". Count this watchdog's calls during its
             // two recovery windows, independent of the process-wide activity log's history.
             val retry = "Watchdog: restart #1 never came back, trying once more"

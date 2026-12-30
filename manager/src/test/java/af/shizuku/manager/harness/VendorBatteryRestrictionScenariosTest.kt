@@ -276,7 +276,8 @@ class VendorBatteryRestrictionScenariosTest {
             serverStarted()
             check {
                 assertTrue("watchdog off", !ShizukuSettings.getWatchdog())
-                assertTrue("nothing read", calls.isEmpty())
+                // Upstream checks the default USB mode on every start, including when the Watchdog is off.
+                assertTrue("nothing read", calls.all { it.contains("dumpsys usb") })
                 assertEquals("no undo logged", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_UNDID_BACKGROUND_ACTIVITY))
                 assertEquals("no report logged", 0, logLines(VendorBatteryRestrictions.LOG_ACTION_REPORTED_BACKGROUND_ACTIVITY))
                 assertNull("no notification", getActiveNotification(VendorBatteryRestrictions.NOTIFICATION_ID))

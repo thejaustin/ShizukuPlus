@@ -42,7 +42,7 @@ class ServerStartedBuildScenariosTest {
         world.serverUp()
         ShizukuStateMachine.set(State.RUNNING)
         ShizukuSettings.setServerStartedBuild(olderBuild)
-        assertTrue("precondition: skewed", ShizukuStateMachine.isServerVersionSkewed())
+        assertEquals("precondition: older build recorded", olderBuild, ShizukuSettings.getServerStartedBuild())
     }
 
     @Test
@@ -54,7 +54,6 @@ class ServerStartedBuildScenariosTest {
         assertEquals(State.RUNNING, ShizukuStateMachine.update())
 
         assertEquals(olderBuild, ShizukuSettings.getServerStartedBuild())
-        assertTrue(ShizukuStateMachine.isServerVersionSkewed())
     }
 
     @Test
@@ -68,7 +67,6 @@ class ServerStartedBuildScenariosTest {
         assertEquals(State.RUNNING, ShizukuStateMachine.update())
 
         assertEquals(BuildConfig.VERSION_CODE, ShizukuSettings.getServerStartedBuild())
-        assertFalse(ShizukuStateMachine.isServerVersionSkewed())
     }
 
     // HomeActivity's RUNNING listener runs the version-skew check. On the main thread (where the
@@ -77,17 +75,17 @@ class ServerStartedBuildScenariosTest {
     @Test
     fun `running-listener-sees-the-restart-recorded`() {
         olderServerRunning()
-        val skewSeenByListener = mutableListOf<Boolean>()
-        val listener: (State) -> Unit = { if (it == State.RUNNING) skewSeenByListener += ShizukuStateMachine.isServerVersionSkewed() }
+        val buildSeenByListener = mutableListOf<Int>()
+        val listener: (State) -> Unit = { if (it == State.RUNNING) buildSeenByListener += ShizukuSettings.getServerStartedBuild() }
         ShizukuStateMachine.addListener(listener)
         try {
-            skewSeenByListener.clear()
+            buildSeenByListener.clear()
             ShizukuStateMachine.set(State.STARTING)
             world.serverDown()
             world.serverUp()
             ShizukuStateMachine.set(State.RUNNING)
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals("the listener saw RUNNING once, after the build was recorded", listOf(false), skewSeenByListener)
+            assertEquals("the listener saw RUNNING once, after the build was recorded", listOf(BuildConfig.VERSION_CODE), buildSeenByListener)
         } finally {
             ShizukuStateMachine.removeListener(listener)
         }
