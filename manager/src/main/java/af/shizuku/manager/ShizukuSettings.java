@@ -963,6 +963,9 @@ public class ShizukuSettings {
 
     public static void setStartOnBoot(Context context, boolean enable) {
         getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
+        if (!enable) {
+            BootRetryWorker.cancel(context);
+        }
         setBootReceiverEnabled(context);
     }
 
@@ -975,10 +978,6 @@ public class ShizukuSettings {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP
         );
-        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
-        if (!enable) {
-            BootRetryWorker.cancel(context);
-        }
     }
 
     /**
