@@ -45,6 +45,12 @@ class Scenario(
         world.settle()
     }
 
+    /** A start nobody asked for just now: the watchdog's restart, a widget or automation. */
+    fun plainStart() {
+        ShizukuReceiverStarter.start(app)
+        world.settle()
+    }
+
     /** An unlock, as the boot receiver hears it (USER_PRESENT): a start nobody asked for just now. */
     fun userPresent() = bootAction(Intent.ACTION_USER_PRESENT)
 
@@ -298,20 +304,6 @@ class Scenario(
 
     private companion object {
         const val MARKER = "adb_auth_unanswered_at"
-
-        val createPendingResult =
-            Class
-                .forName("org.robolectric.shadows.ShadowBroadcastPendingResult")
-                .getDeclaredMethod(
-                    "create",
-                    Int::class.javaPrimitiveType,
-                    String::class.java,
-                    Bundle::class.java,
-                    Boolean::class.javaPrimitiveType,
-                ).apply { isAccessible = true }
-
-        val setPendingResult =
-            BroadcastReceiver::class.java.getMethod("setPendingResult", BroadcastReceiver.PendingResult::class.java)
     }
 }
 

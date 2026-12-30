@@ -383,6 +383,11 @@ public class ShizukuSettings {
      * Records that this app has started a server; EARLIER_BUILD_KEYS reads it as "not a new install".
      * It isn't the running server's build: ask the server for that (ServerBuild, #729).
      */
+    /** versionCode of the app build that started the currently-running privileged server (0 = unknown). */
+    public static int getServerStartedBuild() {
+        return getPreferences().getInt(Keys.KEY_SERVER_STARTED_BUILD, 0);
+    }
+
     public static void setServerStartedBuild(int versionCode) {
         getPreferences().edit().putInt(Keys.KEY_SERVER_STARTED_BUILD, versionCode).apply();
     }
