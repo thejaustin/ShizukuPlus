@@ -37,6 +37,7 @@ import java.util.concurrent.CountDownLatch
 @Config(sdk = [35], application = Application::class)
 class WatchdogBatteryExemptionTest {
     private lateinit var app: Application
+    private var startedAt = 0L
 
     @Before
     fun setUp() {
@@ -49,7 +50,8 @@ class WatchdogBatteryExemptionTest {
             .clear()
             .commit()
         ActivityLogManager.initialize(app, ActivityLogSettingsImpl())
-        ActivityLogManager.clear()
+        // Not clear(): it empties the database late, and could take this test's own lines with it.
+        startedAt = System.currentTimeMillis()
         DeviceOptimizer.onAppWhitelistedForTesting = null
         DeviceOptimizer.runCommandOutputForTesting = null
         SettingsHelper.isIgnoringBatteryOptimizationsForTesting = null
@@ -132,7 +134,7 @@ class WatchdogBatteryExemptionTest {
         notificationManager().activeNotifications.firstOrNull { it.id == id }?.notification
 
     private fun gapLines(): Int =
-        ActivityLogManager.logs.value.count { it.action == BatteryOptimizationGuard.GAP_LOG_ACTION }
+        ActivityLogManager.logs.value.count { it.timestamp >= startedAt && it.action == BatteryOptimizationGuard.GAP_LOG_ACTION }
 
     @Test
     fun `new-install-not-exempt-posts-notification-1454-and-logs-gap`() {
@@ -230,12 +232,9 @@ class WatchdogBatteryExemptionTest {
         setDeviceHardening(false)
         appStarts(upgraded = false)
         shadowOf(notificationManager()).setNotificationsEnabled(false)
-        // Counted from zero, not from now: setUp's clear() reaches the database late, so a line from
-        // the test before may still be there. Suspected cause of two timeouts in full runs.
-        val seen = gapLines()
 
         serverStarted()
-        waitUntil({ "the gap to be recorded in the activity log (at first $seen, now ${gapLines()})" }) { gapLines() == 1 }
+        waitUntil({ "the gap to be recorded in the activity log (now ${gapLines()})" }) { gapLines() == 1 }
         assertNull("no notification while disabled", getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID))
         assertTrue("pending flag still set", ShizukuSettings.isWatchdogExemptionPending())
 

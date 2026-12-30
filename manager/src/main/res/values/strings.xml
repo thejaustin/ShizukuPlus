@@ -2109,6 +2109,7 @@
     <string name="settings_floating_nav">Floating navigation bar</string>
     <string name="settings_floating_nav_summary">Jump between Home, Apps, Hub and Settings from a bar that floats above the content</string>
     <string name="doctor_fix_applied">Fixed</string>
+    <string name="doctor_fix_not_applied">That didn\'t work. Try again, or tap the row for help.</string>
     <string name="doctor_fix_starting">Starting Shizuku…</string>
     <string name="doctor_status_samsung_sleeping_restricted">Restricted - the system is limiting background activity</string>
     <string name="settings_floating_nav_info">An experimental bar for jumping between Home, Apps, Hub and Settings. It hides while you scroll down and slides between screens. It is off by default and may change; if something looks wrong, turn it off here.</string>

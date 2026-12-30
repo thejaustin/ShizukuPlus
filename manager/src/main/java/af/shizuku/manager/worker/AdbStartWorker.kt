@@ -64,6 +64,8 @@ class AdbStartWorker(
                         deployOverTcp(port)
                         withContext(Dispatchers.IO) { Starter.waitForBinder(serverLost = watch::isGone) }
                     } catch (e: IOException) {
+                        // Not a lost connection to retry: that would raise a second dialog.
+                        if (e is AdbAuthTimeoutException || e is AdbAuthPendingException) throw e
                         if (!withContext(Dispatchers.IO) { watch.isGone() }) throw e
                         false
                     }

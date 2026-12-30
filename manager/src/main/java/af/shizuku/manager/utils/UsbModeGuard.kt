@@ -209,7 +209,10 @@ object UsbModeGuard {
             }
             awaitService(RETURN_MS)
         }
-        val fixed = read() == NONE
+        val mode = read()
+        val fixed = mode == NONE
+        // Still the old mode: nothing was switched, so a crash now is a crash.
+        if (mode != null && !fixed) ownSwitchMs = 0L
         if (fixed) ShizukuIssues.clear(context, ShizukuIssues.KEY_USB_MODE)
         return fixed
     }

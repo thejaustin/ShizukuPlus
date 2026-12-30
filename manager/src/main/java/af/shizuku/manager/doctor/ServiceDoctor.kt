@@ -7,6 +7,7 @@ import af.shizuku.manager.adb.LocalNetworkPermission
 import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.home.tryEnableAccessibilityAutomatically
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
+import af.shizuku.manager.service.WatchdogService
 import af.shizuku.manager.utils.DeactivationAdvisor
 import af.shizuku.manager.utils.DeviceOptimizer
 import af.shizuku.manager.utils.EnvironmentUtils
@@ -574,7 +575,8 @@ object ServiceDoctor {
                                 .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, true)
                                 .apply()
                             ShizukuSettings.setWatchdog(ctx, true)
-                            UsbModeGuard.comesBackByItself()
+                            // Android can refuse the start, and then nothing would restart anything.
+                            WatchdogService.awaitRunning() && UsbModeGuard.comesBackByItself()
                         },
                         // Off is the user's choice: only when tapped.
                         autoHeal = false,

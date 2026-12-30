@@ -291,7 +291,8 @@ class WatchdogService : Service() {
                                 scope.launch {
                                     // A lock or unlock right after the last one is no crash loop: don't wait.
                                     val usbMode = droppedWithUsbMode(now)
-                                    if (!usbMode) reportCrash(stopped = true)
+                                    // Something else may have started it during the wait above.
+                                    if (!usbMode && ShizukuStateMachine.get() != ShizukuStateMachine.State.RUNNING) reportCrash(stopped = true)
                                     val wait = if (usbMode) 0L else cooldown - (now - lastRestartMs)
                                     delay(wait + RESTART_GRACE_MS - SCREEN_CHANGE_WAIT_MS)
                                     if (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING &&
@@ -307,6 +308,9 @@ class WatchdogService : Service() {
                                 }
                         }
                     } else if (state == ShizukuStateMachine.State.RUNNING) {
+                        // The phone can lock while the server is down. Seen only at the next
+                        // crash, that old lock would pass for a new one and excuse the crash.
+                        noteLock(System.currentTimeMillis())
                         // Not pendingRecoveryJob: RUNNING is exactly what the recovery check
                         // waits for, and both run on the main dispatcher, so cancelling here
                         // would kill that check before it logs the recovery.
@@ -428,12 +432,17 @@ class WatchdogService : Service() {
      */
     private suspend fun droppedWithUsbMode(dropAt: Long): Boolean {
         delay(SCREEN_CHANGE_WAIT_MS)
-        val locked = isLocked()
-        if (locked && !wasLocked) lastScreenChangeMs = dropAt
-        wasLocked = locked
+        noteLock(dropAt)
         return UsbModeGuard.explainsDrop(dropAt, lastUsbSwitchMs, lastScreenChangeMs).also {
             if (it) Timber.tag(TAG).d("Watchdog: a USB mode switch stopped the server; no crash report")
         }
+    }
+
+    /** Android doesn't announce a lock that comes minutes after the screen went off: [at] is when it was first seen. */
+    private fun noteLock(at: Long) {
+        val locked = isLocked()
+        if (locked && !wasLocked) lastScreenChangeMs = at
+        wasLocked = locked
     }
 
     private fun isLocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == true
@@ -659,6 +668,13 @@ class WatchdogService : Service() {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             nm?.cancel(NOTIFICATION_ID_WATCHDOG)
         }
+
+        /** [start] only asks Android: whether it really came up within [timeoutMs]. */
+        suspend fun awaitRunning(timeoutMs: Long = 3_000L): Boolean =
+            withTimeoutOrNull(timeoutMs) {
+                while (!isRunning()) delay(50)
+                true
+            } ?: false
 
         @JvmStatic
         fun isRunning(): Boolean = isRunning.get()

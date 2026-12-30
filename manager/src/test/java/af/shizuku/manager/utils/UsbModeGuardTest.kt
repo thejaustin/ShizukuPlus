@@ -5,6 +5,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.doctor.ServiceDoctor
 import af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
+import af.shizuku.manager.service.WatchdogService
 import af.shizuku.manager.utils.ShizukuStateMachine.State
 import android.app.Application
 import android.os.Looper
@@ -18,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -245,6 +247,16 @@ class UsbModeGuardTest {
     }
 
     @Test
+    fun aFixAndroidRefusedExcusesNothing() {
+        phoneMode = "MTP"
+        val shell = DeviceOptimizer.runCommandOutputForTesting!!
+        DeviceOptimizer.runCommandOutputForTesting = { cmd -> if (cmd.startsWith("svc usb")) null else shell(cmd) }
+        val before = System.currentTimeMillis()
+        assertFalse(runBlocking { UsbModeGuard.fix(app) })
+        assertFalse("nothing was switched", UsbModeGuard.explainsDrop(before + 1_000, 0, 0))
+    }
+
+    @Test
     fun onlyADropAtAUsbSwitchIsExcused() {
         val at = 1_000_000L
         assertTrue("Android announced the switch", UsbModeGuard.explainsDrop(at, usbSwitchAt = at - 200, screenChangeAt = 0))
@@ -269,7 +281,15 @@ class UsbModeGuardTest {
         assertFalse("must never turn it on by itself", row()!!.autoHeal)
         assertNotNull(KnowledgebaseRegistry.guideForCheck("auto_restart"))
 
-        assertTrue(runBlocking { row()!!.autoFix!!(app) })
+        val offer = row()!!
+        // Robolectric only records the service start, as if Android had refused it.
+        assertFalse("not fixed while nothing watches", runBlocking { offer.autoFix!!(app) })
+        val watchdog = Robolectric.buildService(WatchdogService::class.java).create()
+        try {
+            assertTrue(runBlocking { offer.autoFix!!(app) })
+        } finally {
+            watchdog.destroy()
+        }
         assertTrue(ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled())
         assertNull(row())
     }
