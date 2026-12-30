@@ -20,6 +20,7 @@ import java.lang.annotation.Retention;
 import java.util.Locale;
 import af.shizuku.manager.service.WatchdogService;
 import af.shizuku.manager.receiver.BootCompleteReceiver;
+import af.shizuku.manager.receiver.BootRetryWorker;
 import af.shizuku.manager.utils.Token;
 import af.shizuku.manager.utils.EmptySharedPreferencesImpl;
 import af.shizuku.manager.utils.EnvironmentUtils;
@@ -807,6 +808,15 @@ public class ShizukuSettings {
         return storageContext;
     }
 
+    public static String getAdbPinBootCount() {
+        if (sContext == null) return null;
+        try {
+            return Integer.toString(Settings.Global.getInt(sContext.getContentResolver(), Settings.Global.BOOT_COUNT));
+        } catch (Settings.SettingNotFoundException e) {
+            return null;
+        }
+    }
+
     public static void initialize(Context context) {
         if (sPreferences == null) {
             sPreferences = getSettingsStorageContext(context)
@@ -882,6 +892,11 @@ public class ShizukuSettings {
             authToken = generateAuthToken();
         }
         return authToken;
+    }
+
+    /** Install a caller-supplied automation token (fleet provisioning); see ProvisionAuthReceiver. */
+    public static void setAuthToken(String token) {
+        getPreferences().edit().putString("auth_token", token).apply();
     }
 
     public static String generateAuthToken() {
@@ -960,6 +975,10 @@ public class ShizukuSettings {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP
         );
+        getPreferences().edit().putBoolean(Keys.KEY_START_ON_BOOT, enable).apply();
+        if (!enable) {
+            BootRetryWorker.cancel(context);
+        }
     }
 
     /**
@@ -1353,14 +1372,16 @@ public class ShizukuSettings {
     }
 
     public static void setWatchdog(Context context, boolean enable) {
+        // The alarm scheduler and service both check this setting before they start.
+        getPreferences().edit().putBoolean(Keys.KEY_WATCHDOG, enable).apply();
         if (enable) {
             WatchdogService.start(context);
             af.shizuku.manager.receiver.WatchdogAlarmReceiver.schedule(context);
         } else {
             // Dismiss the live notification before stopping the Watchdog service: while that
             // service still runs, dismiss() re-posts 1001 (without the live text) through
-            // WatchdogService.updateLiveStatus, and the stop right after removes 1001 for good.
-            // The other order leaves 1001 up until the service's asynchronous destroy.
+            // WatchdogService.updateLiveStatus, and the stop right after removes 1001 for good
+            // (#34). The other order leaves 1001 up until the service's asynchronous destroy.
             try {
                 context.stopService(new Intent(context, af.shizuku.manager.service.ShizukuLiveService.class));
                 af.shizuku.manager.utils.LiveActivityNotificationManager.INSTANCE.dismiss(context);
@@ -1369,8 +1390,6 @@ public class ShizukuSettings {
             WatchdogService.stop(context);
             af.shizuku.manager.receiver.WatchdogAlarmReceiver.cancel(context);
         }
-        getPreferences().edit().putBoolean(Keys.KEY_WATCHDOG, enable).apply();
-        return;
     }
 
     /**
@@ -1403,7 +1422,8 @@ public class ShizukuSettings {
     }
 
     public static boolean getTcpMode() {
-        return getPreferences().getBoolean(Keys.KEY_TCP_MODE, true);
+        SharedPreferences prefs = getPreferences();
+        return prefs != null && prefs.getBoolean(Keys.KEY_TCP_MODE, false);
     }
 
     public static void setTcpMode(boolean enable) {
