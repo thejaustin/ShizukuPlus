@@ -6,8 +6,10 @@ import android.util.ArrayMap;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import af.shizuku.starter.ServiceStarter;
 import af.shizuku.common.compat.Android17Compat;
@@ -16,6 +18,7 @@ import af.shizuku.common.util.UserHandleCompat;
 public class ShizukuUserServiceManager extends UserServiceManager {
 
     private final Map<UserServiceRecord, ApkChangedListener> apkChangedListeners = new ArrayMap<>();
+    private final Set<String> activeTokens = new HashSet<>();
 
     private final java.util.function.IntPredicate shellScopeDisabled;
     private final Object scopeLock;
@@ -70,9 +73,19 @@ public class ShizukuUserServiceManager extends UserServiceManager {
                 ServerConstants.MANAGER_APPLICATION_ID);
     }
 
+    public boolean isLaunchTokenActive(String token) {
+        if (token == null || token.isEmpty()) return false;
+        synchronized (this) {
+            return activeTokens.contains(token);
+        }
+    }
+
     @Override
     public void onUserServiceRecordCreated(UserServiceRecord record, PackageInfo packageInfo) {
         super.onUserServiceRecordCreated(record, packageInfo);
+        if (record.token != null) {
+            activeTokens.add(record.token);
+        }
 
         String packageName = packageInfo.packageName;
         ApkChangedListener listener = new ApkChangedListener() {
@@ -106,6 +119,9 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     @Override
     public void onUserServiceRecordRemoved(UserServiceRecord record) {
         super.onUserServiceRecordRemoved(record);
+        if (record.token != null) {
+            activeTokens.remove(record.token);
+        }
         ApkChangedListener listener = apkChangedListeners.get(record);
         if (listener != null) {
             ApkChangedObservers.stop(listener);

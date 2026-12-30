@@ -581,7 +581,7 @@ object WirelessDebugging {
         check: Int,
     ) {
         // Ended (a success, a start with Wi-Fi) or left over from an earlier boot.
-        if (!thisBoot(context, KEY_PORT_RECHECK_BOOT)) return
+        if (!thisBoot(context, KEY_PORT_RECHECK_BOOT) || stoppedByUser(context)) return
         ShizukuStateMachine.update()
         if (ShizukuStateMachine.isRunning() || !ShizukuSettings.getTcpMode() || ShizukuSettings.getTcpPort() != port) {
             runCatching { prefs().edit().remove(KEY_PORT_RECHECK_BOOT).commit() }
@@ -774,6 +774,19 @@ object WirelessDebugging {
      */
     fun ownsUnlock(context: Context): Boolean = watching(context)
 
+    // True (and every pending restore ended) if the user explicitly stopped the server.
+    private fun stoppedByUser(context: Context): Boolean {
+        if (!af.shizuku.manager.utils.UserStopFlag
+                .isSet()
+        ) {
+            return false
+        }
+        succeeded(context)
+        endPortRecheck(context)
+        disarmResume(context)
+        return true
+    }
+
     // True (and the watch ended) if the server is up.
     private fun runningNow(context: Context): Boolean {
         ShizukuStateMachine.update()
@@ -784,7 +797,7 @@ object WirelessDebugging {
 
     /** adb_wifi_enabled changed. Content-trigger work runs once, so it queues the next watch. */
     internal fun onWatchFired(context: Context) {
-        if (!watching(context) || runningNow(context)) return
+        if (!watching(context) || stoppedByUser(context) || runningNow(context)) return
         // Queued first, behind this run, so a start that succeeds at once cancels it too.
         enqueueWatch(context, ExistingWorkPolicy.APPEND_OR_REPLACE)
         if (setting(context) == 1) {
@@ -807,7 +820,7 @@ object WirelessDebugging {
      * silence again). Unlocked, the unlock's one visible write is due instead.
      */
     internal fun onQuietRetry(context: Context) {
-        if (!watching(context) || !silentRefusalPending(context) || !silentWhenLocked() || runningNow(context)) return
+        if (!watching(context) || !silentRefusalPending(context) || !silentWhenLocked() || stoppedByUser(context) || runningNow(context)) return
         if (!locked(context)) {
             HeadlessLogger.i(LOG, "quiet retry: unlocked since the silent refusal; trying once more, which the system shows")
             ShizukuReceiverStarter.start(context)
@@ -847,7 +860,7 @@ object WirelessDebugging {
 
     private fun onUnlock(context: Context) {
         HeadlessLogger.init(context)
-        if (!watching(context)) return
+        if (!watching(context) || stoppedByUser(context) || runningNow(context)) return
         if (silentRefusalPending(context)) {
             // The quiet retry stays until this start makes its write (Session.turnOn): if the
             // start is turned away, the retry coming due unlocked makes it instead.
@@ -909,6 +922,7 @@ object WirelessDebugging {
      * stopped for want of Wi-Fi, nothing has prompted this boot, and there is Wi-Fi now.
      */
     fun onWifiEvent(context: Context): Boolean {
+        if (stoppedByUser(context)) return false
         if (!noWifiThisBoot(context) || promptedAt(context) != null) {
             disarmResume(context)
             return false

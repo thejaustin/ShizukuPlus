@@ -7,8 +7,8 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-import java.io.File
 import timber.log.Timber
+import java.io.File
 
 object DeviceOptimizer {
     /**

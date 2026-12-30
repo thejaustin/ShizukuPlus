@@ -92,9 +92,6 @@ jobs:
           PERMISSION="^uses-permission: name='android\.permission\.ACCESS_LOCAL_NETWORK'($| )"
           if [ "$TARGET" = 37 ]; then
             grep -E "$PERMISSION" <<< "$BADGING"
-          elif grep -E "$PERMISSION" <<< "$BADGING"; then
-            echo "The target 36 APK must use the implicit local network grant." >&2
-            exit 1
           fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

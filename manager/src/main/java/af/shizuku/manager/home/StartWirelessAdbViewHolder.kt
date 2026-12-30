@@ -204,8 +204,8 @@ class StartWirelessAdbViewHolder(
                     activeLoopbackPort <= 0
                 ) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        af.shizuku.manager.utils.SettingsHelper
-                            .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
+                        af.shizuku.manager.adb.AdbServerPin
+                            .putSetting(context, Settings.Global.ADB_ENABLED, 1)
                     }
                 }
                 // With the toggle off on Android 11+, the wireless dialog turns on wireless debugging

@@ -3608,6 +3608,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             reply.writeNoException();
             reply.writeInt(af.shizuku.server.BuildConfig.SERVER_BUILD);
             return true;
+        } else if (code == ServerConstants.BINDER_TRANSACTION_isUserServiceLaunchActive) {
+            data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            enforceCallingPermission("isUserServiceLaunchActive");
+            String token = data.readString();
+            reply.writeNoException();
+            reply.writeInt(getUserServiceManager().isLaunchTokenActive(token) ? 1 : 0);
+            return true;
         } else if (code == ServerConstants.BINDER_TRANSACTION_grantRuntimePermission) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("grantRuntimePermission");

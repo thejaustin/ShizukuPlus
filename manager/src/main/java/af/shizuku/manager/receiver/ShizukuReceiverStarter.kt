@@ -32,7 +32,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.text.format.DateFormat
@@ -750,20 +749,22 @@ object ShizukuReceiverStarter {
 
     private fun WorkInfo.toWork(): StartNotificationState.Work {
         val step = progress.getString(AdbStartWorker.KEY_STEP)
+        val requiresWifi =
+            constraints.requiredNetworkType == NetworkType.UNMETERED ||
+                constraints.requiredNetworkType == NetworkType.CONNECTED ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && constraints.requiredNetworkRequest != null)
         return StartNotificationState.Work(
             phase = StartNotificationState.Phase.valueOf(state.name),
             runAttemptCount = runAttemptCount,
-            needsUnmetered = constraints.requiredNetworkType == NetworkType.UNMETERED,
+            needsUnmetered = requiresWifi,
             step = StartNotificationState.Step.values().firstOrNull { it.name == step },
         )
     }
 
-    // WorkManager's own unmetered-network test, near enough for choosing the text.
+    // Any connected Wi-Fi (metered or LAN-only), matching WirelessDebugging.wifiRequest().
     private fun unmeteredAvailable(app: Context): Boolean =
-        runCatching {
-            val cm = app.getSystemService(ConnectivityManager::class.java)
-            cm != null && cm.activeNetwork != null && !cm.isActiveNetworkMetered
-        }.getOrDefault(false)
+        af.shizuku.manager.adb.WirelessDebugging
+            .wifiNetwork(app) != null
 
     private fun rootStart(
         context: Context,

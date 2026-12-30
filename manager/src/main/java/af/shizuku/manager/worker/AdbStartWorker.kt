@@ -674,12 +674,15 @@ class AdbStartWorker(
             val waitsForWifi = EnvironmentUtils.isWifiRequired() && !ShizukuSettings.isForceStartWadbEnabled()
             val cb = Constraints.Builder()
             if (waitsForWifi) {
-                // UNMETERED, not CONNECTED: WorkManager's CONNECTED means a validated network (one
-                // with internet) on API 26+, and wireless debugging needs only a connected Wi-Fi,
-                // internet or not (a LAN-only network, a captive portal). The start notification's
-                // "waiting for Wi-Fi" reason keys on this constraint too (ShizukuReceiverStarter).
-                // A metered Wi-Fi (a hotspot) is let through by "force start" (no constraint).
-                cb.setRequiredNetworkType(NetworkType.UNMETERED)
+                // Request any Wi-Fi transport (including LAN-only and metered Wi-Fi, without
+                // VALIDATED or NOT_METERED) on API 28+; fall back to CONNECTED on older APIs.
+                // The start notification's "waiting for Wi-Fi" reason keys on this constraint too
+                // (ShizukuReceiverStarter).
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    cb.setRequiredNetworkRequest(WirelessDebugging.wifiRequest(), NetworkType.CONNECTED)
+                } else {
+                    cb.setRequiredNetworkType(NetworkType.CONNECTED)
+                }
             }
             val request =
                 OneTimeWorkRequestBuilder<AdbStartWorker>()

@@ -3,7 +3,6 @@ package af.shizuku.manager.utils
 import af.shizuku.manager.BuildConfig
 import af.shizuku.manager.ShizukuApplication
 import af.shizuku.manager.ShizukuSettings
-import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.telemetry.Telemetry
 import af.shizuku.telemetry.TelemetryLevel
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
@@ -619,6 +618,7 @@ object ShizukuStateMachine {
 
     /** True when the server itself reported an older build, so it may be restarted without asking. */
     fun mayRestartServerUnasked(): Boolean = isRunning() && serverBuild.mayRestartUnasked(BuildConfig.VERSION_CODE)
+
     private fun currentBinder(): IBinder? = runCatching { Shizuku.getBinder() }.getOrNull()
 
     /**

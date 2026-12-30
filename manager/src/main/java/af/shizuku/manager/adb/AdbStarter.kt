@@ -12,8 +12,8 @@ import af.shizuku.manager.utils.NetworkTrust
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
-import af.shizuku.telemetry.Telemetry
 import af.shizuku.manager.utils.UserStopFlag
+import af.shizuku.telemetry.Telemetry
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.app.Activity
 import android.content.Context
@@ -52,14 +52,18 @@ object AdbStarter {
      * A legacy challenge has no server certificate. Limit it to the live adbd TCP port.
      * A saved port or a listener bound to another interface does not identify a loopback peer.
      */
-    internal val realIsLegacyAuthPort: (Int) -> Boolean = { port ->
+    internal val realIsLiveTcpPort: (Int) -> Boolean = { port ->
         val listen =
             af.shizuku.common.util.EnvironmentUtils
                 .getAdbListenAddrs()
         port in 1..65535 &&
-            (ShizukuSettings.getTcpMode() || ShizukuSettings.isOnDeviceAdbTcpEnabled()) &&
             port == android.os.SystemProperties.getInt("service.adb.tcp.port", -1) &&
             (listen.isBlank() || listen.split(',').any { it.trim() == "tcp:$port" })
+    }
+
+    internal val realIsLegacyAuthPort: (Int) -> Boolean = { port ->
+        (ShizukuSettings.getTcpMode() || ShizukuSettings.isOnDeviceAdbTcpEnabled()) &&
+            realIsLiveTcpPort(port)
     }
 
     internal fun canUseLegacyAuth(
@@ -67,8 +71,16 @@ object AdbStarter {
         port: Int,
     ): Boolean = (host == "127.0.0.1" || host == "::1") && isLegacyAuthPort(port)
 
+    internal fun canUseLegacyAuthForTcpClose(
+        host: String,
+        port: Int,
+    ): Boolean = (host == "127.0.0.1" || host == "::1") && isLiveTcpPort(port)
+
     @VisibleForTesting
     internal var isLegacyAuthPort: (Int) -> Boolean = realIsLegacyAuthPort
+
+    @VisibleForTesting
+    internal var isLiveTcpPort: (Int) -> Boolean = realIsLiveTcpPort
 
     private fun Context.getActivity(): Activity? {
         var context = this
@@ -142,6 +154,7 @@ object AdbStarter {
         // finally block must then leave wireless debugging alone — it is the owner's transport.
         var stoodDown = false
         var pinRefused = false
+
         suspend fun AdbClient.runCommand(cmd: String) {
             command(cmd) { log?.invoke(String(it)) }
         }
@@ -308,7 +321,6 @@ object AdbStarter {
         } catch (e: Exception) {
             if (e is AdbAuthPendingException) stoodDown = true
             if (e is AdbServerPinException) pinRefused = true
-            if (e !is AdbServerPinMissingException) AdbServerPin.clearPendingPort()
             if (e is AdbTlsRequiredException) {
                 HeadlessLogger.w(LOG, "port $port answered without TLS; adbd reports tcp port ${EnvironmentUtils.getAdbTcpPort()}")
             }
@@ -364,8 +376,7 @@ object AdbStarter {
         if (!running) {
             Timber.tag(TAG).i("Not disabling Wireless debugging: service not confirmed running")
         } else {
-            af.shizuku.manager.utils.SettingsHelper
-                .putGlobalSafely(context, "adb_wifi_enabled", 0)
+            AdbServerPin.putSetting(context, "adb_wifi_enabled", 0)
             Timber.tag(TAG).i("Wireless debugging disabled after confirmed start")
         }
     }
@@ -396,7 +407,7 @@ object AdbStarter {
                     connectAdaptive(
                         "127.0.0.1",
                         port,
-                        newClient = { targetHost -> AdbClient(targetHost, port, key, allowLegacyAuth = { canUseLegacyAuth(targetHost, port) }) },
+                        newClient = { targetHost -> AdbClient(targetHost, port, key, allowLegacyAuth = { canUseLegacyAuthForTcpClose(targetHost, port) }) },
                     ) { client, _ ->
                         client.command("usb:")
                     }

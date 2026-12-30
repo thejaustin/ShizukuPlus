@@ -591,6 +591,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.WifiRestoreReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.IssueDismissReceiver"
             android:exported="false" />
 

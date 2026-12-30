@@ -14,7 +14,7 @@ import java.util.*
 object ServiceStarter {
 
     private const val TAG = "ShizukuServiceStarter"
-    const val CHECK_LAUNCH_TRANSACTION = 10007
+    const val CHECK_LAUNCH_TRANSACTION = 10008
     private const val CHECK_LAUNCH_ARG = "--check-launch-token"
     private const val EXTRA_BINDER = "af.shizuku.plus.api.intent.extra.BINDER"
 
