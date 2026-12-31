@@ -5,6 +5,7 @@ import af.shizuku.manager.utils.SettingsHelper
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.provider.Settings
 import java.net.Socket
 import java.security.MessageDigest
@@ -60,12 +61,17 @@ object AdbServerPin {
         setting: String,
         value: Int,
         write: (Context, String, Long) -> Boolean = SettingsHelper::putGlobalSafely,
+        sdkInt: Int = Build.VERSION.SDK_INT,
     ): Boolean {
         val cr = context.contentResolver
         val before = Settings.Global.getInt(cr, setting, -1)
         val usb = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, -1)
         val pins = store()
-        val mayRestart = before >= 0 && before != value && (setting == Settings.Global.ADB_ENABLED || usb == 0)
+        // Android 17 reads ADB_ENABLED as 0 even when USB debugging is on, so a 0 there can't tell
+        // whether toggling wireless debugging restarts adbd. Keep the pin in that case: if the key
+        // did change, the next TLS connection still refuses it as a changed certificate.
+        val usbOff = usb == 0 && sdkInt < 37
+        val mayRestart = before >= 0 && before != value && (setting == Settings.Global.ADB_ENABLED || usbOff)
         val observed = if (mayRestart) pins.snapshot() else null
         val written = write(context, setting, value.toLong())
         if (written && observed != null && Settings.Global.getInt(cr, setting, -1) == value) {
