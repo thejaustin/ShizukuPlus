@@ -128,15 +128,17 @@ internal object TabSwitchMotion {
             page.translationX = start
             // The window shows up only after its first frame. A slide started right away would
             // have spent its fast opening part before anyone could see it.
-            page.doOnPreDraw {
-                page
-                    .animate()
-                    .translationX(0f)
-                    .setStartDelay(SHOW_DELAY_MS)
-                    .setDuration(NavIndicatorMath.TRANSITION_MS.toLong())
-                    .setInterpolator(MotionUtils.EMPHASIZED_DECELERATE)
-                    .start()
-            }
+            val arrival =
+                page.doOnPreDraw {
+                    page
+                        .animate()
+                        .translationX(0f)
+                        .setStartDelay(SHOW_DELAY_MS)
+                        .setDuration(NavIndicatorMath.TRANSITION_MS.toLong())
+                        .setInterpolator(MotionUtils.EMPHASIZED_DECELERATE)
+                        .start()
+                }
+            page.setTag(R.id.tag_nav_arrival, arrival)
         }
     }
 
@@ -148,6 +150,7 @@ internal object TabSwitchMotion {
         if (direction == 0 || ShizukuSettings.getAnimationDurationScale() <= 0f) return
         val end = -offset(content, direction)
         pages(content).forEach { page ->
+            dropArrival(page)
             page
                 .animate()
                 .translationX(end)
@@ -158,9 +161,16 @@ internal object TabSwitchMotion {
         }
     }
 
+    /** A slide still waiting for its first frame would undo the page's next move. */
+    private fun dropArrival(page: View) {
+        (page.getTag(R.id.tag_nav_arrival) as? androidx.core.view.OneShotPreDrawListener)?.removeListener()
+        page.setTag(R.id.tag_nav_arrival, null)
+    }
+
     /** Puts a page that was slid out back in place, for when it is shown again. */
     fun reset(content: ViewGroup) {
         pages(content).forEach {
+            dropArrival(it)
             it.animate().cancel()
             it.translationX = 0f
         }

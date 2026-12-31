@@ -232,6 +232,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val done = editor ?: return
         editor = null
         done.detach()
+        // Leaving in the middle of a swap: no other step stops the trembling.
+        done.activity.findViewById<BottomNavigationView>(R.id.floating_nav)?.let { wiggle(it, false) }
         sync(done.activity)
     }
 
@@ -1627,6 +1629,15 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val left = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT
         val arrow = event.isAltPressed && (left || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
         val delete = code == android.view.KeyEvent.KEYCODE_FORWARD_DEL || code == android.view.KeyEvent.KEYCODE_DEL
+        val confirm =
+            code == android.view.KeyEvent.KEYCODE_ENTER ||
+                code == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+        if (confirm) {
+            // The bar's own click would switch tabs instead.
+            if (event.action == android.view.KeyEvent.ACTION_UP) onEditTap(editor, tab, view)
+            return true
+        }
         if (!arrow && !delete) return false
         if (event.action != android.view.KeyEvent.ACTION_DOWN) return true
         if (delete) {
@@ -1811,6 +1822,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         private val items = (dragged.parent as ViewGroup).let { p -> (0 until p.childCount).map { p.getChildAt(it) } }
         private val from = items.indexOf(dragged)
+        private val keysAtStart = editor?.state?.keys
         private var target = from
         private var startX = 0f
         private var startY = 0f
@@ -1941,6 +1953,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             dragged.scaleY = 1f
             if (!moved) return
             if (editor != null) {
+                // Undo while the tab was still settling: these positions are about another order.
+                if (editor.state.keys != keysAtStart) return
                 tabsAlreadyInPlace = true
                 editor.move(from, target)
                 tabsAlreadyInPlace = false
@@ -2136,6 +2150,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         clearPendingPopup()
         editorFor(activity)?.let {
             if (activity.isChangingConfigurations) interruptedEdit = activity.javaClass to it.state
+            activity.findViewById<BottomNavigationView>(R.id.floating_nav)?.let { nav -> wiggle(nav, false) }
             editor = null
         }
         if (current?.get() === activity) current = null
