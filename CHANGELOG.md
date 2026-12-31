@@ -100,6 +100,8 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 
 ### 🛠 Fixes & Improvements
 - **Stopped means stopped** — With Intelligent auto-reconnect on, opening the app no longer restarts a service you stopped yourself.
+- **Search finds the switch** — Tap a setting that's hidden for now and you land on the one that brings it back.
+- **Back with your Wi-Fi** — If the service stopped because Wi-Fi dropped, Watchdog starts it again once Wi-Fi is back.
 - **Start after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on. It looks for the real one instead.
 - **Sturdier service** — One app sending a broken or empty command can no longer stop the service for every other app.
 - **Readable light theme** — Setting names and descriptions are dark on light again. ([#775](https://github.com/thejaustin/ShizukuPlus/pull/775), thanks @MusiCode1)

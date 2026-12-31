@@ -4,6 +4,7 @@ import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.plugin.modules.AiCoreModule
 import android.content.Context
+import android.os.Build
 import org.xmlpull.v1.XmlPullParser
 import timber.log.Timber
 
@@ -215,8 +216,14 @@ object SettingsSearchEngine {
             if (!devUnlocked && item.fragmentClass == "af.shizuku.manager.settings.DeveloperOptionsFragment") return@run false
             // Experimental > Developer previews is hidden until Developer options are unlocked.
             if (!devUnlocked && item.categoryKey == DEV_PREVIEWS_CATEGORY) return@run false
+            if (!devUnlocked && item.key == DEV_OPTIONS_LINK) return@run false
+            if (!devUnlocked && item.key in DEVELOPER_ROWS && !ShizukuSettings.getPreferences().getBoolean(item.key, false)) return@run false
+            // Notes on a page, not settings.
+            if (item.key in NOTICE_KEYS) return@run false
+            // Android 15 and later always draw edge to edge; the page hides the switch.
+            if (item.key == EDGE_TO_EDGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return@run false
             // Built-in modules that are hidden right now (AI Core preview) stay out of search too.
-            if (item.fragmentClass == AI_CORE_FRAGMENT && !AiCoreModule.isAvailable()) return@run false
+            if ((item.fragmentClass == AI_CORE_FRAGMENT || item.key == AI_CORE_LINK) && !AiCoreModule.isAvailable()) return@run false
             // Experimental app identity rows stay out of search while the dev toggle is off.
             if (!appIdentityOn && (item.key == APP_IDENTITY_CATEGORY || item.categoryKey == APP_IDENTITY_CATEGORY)) return@run false
             // The page drops its bootloader group on a locked bootloader.
@@ -231,6 +238,10 @@ object SettingsSearchEngine {
         }
 
     private val TOGGLE_GROUP_KEYS = setOf("root_mocking_group", "verify_apk_group")
+    private val NOTICE_KEYS = setOf("interceptor_notice_su", "interceptor_notice_mock")
+    private const val DEV_OPTIONS_LINK = "nav_developer_options"
+    private const val AI_CORE_LINK = "moved_ai_core_module"
+    private const val EDGE_TO_EDGE = "edge_to_edge_enabled"
     private const val DEV_PREVIEWS_CATEGORY = "category_experimental"
     private const val AI_CORE_FRAGMENT = "af.shizuku.manager.settings.AiCoreModuleFragment"
     private const val APP_IDENTITY_CATEGORY = "category_app_identity"

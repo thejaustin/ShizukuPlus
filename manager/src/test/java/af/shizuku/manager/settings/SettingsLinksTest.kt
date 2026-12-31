@@ -1,6 +1,7 @@
 package af.shizuku.manager.settings
 
 import af.shizuku.manager.R
+import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.harness.ScreenHarness
 import android.app.Application
 import android.content.Intent
@@ -82,9 +83,11 @@ class SettingsLinksTest {
                 try {
                     val page = page(c)
                     when {
+                        // Hidden until another setting is on: the test below follows those.
+                        HiddenRows.shownBy(item.key) { false } != null -> null
                         page.javaClass.name != item.fragmentClass -> "${item.key}: opened ${page.javaClass.simpleName}"
-                        // Hidden until another setting is on: there is no row to show.
-                        page.findPreference<Preference>(item.key)?.isVisible == false -> null
+                        // This phone can't have it right now.
+                        page.findPreference<Preference>(item.key)?.isVisible == false && explained(c) -> null
                         item.key !in rows(page) ->
                             "${item.key} (${page.javaClass.simpleName}): " +
                                 "row ${page.findPreference<Preference>(item.key)?.let { "exists, visible=${it.isVisible}" } ?: "missing"}"
@@ -95,6 +98,55 @@ class SettingsLinksTest {
                 }
             }
         assertEquals("links that don't show their row, of ${items.size}", "", wrong.joinToString("\n"))
+    }
+
+    /** Opens the link to [key] and says which row the page went to, and whether it explained that. */
+    private fun landsOn(key: String): Pair<String?, Boolean> {
+        val c = open(key)
+        try {
+            val page = page(c)
+            val asked = page.findPreference<Preference>(key)
+            if (asked?.isVisible == true) return key to explained(c)
+            val target = HiddenRows.shownBy(key) { page.findPreference<Preference>(it)?.isVisible == false }
+            assertTrue("$key: $target is on the page", target in rows(page))
+            return target to explained(c)
+        } finally {
+            c.pause().stop().destroy()
+        }
+    }
+
+    private fun explained(c: ActivityController<SettingsActivity>): Boolean {
+        val text = c.get().findViewById<android.widget.TextView>(com.google.android.material.R.id.snackbar_text)
+        return text != null && text.text.startsWith("“")
+    }
+
+    @Test
+    fun `a link to a hidden row goes to the switch that shows it and says so`() {
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean("swipe_gestures_enabled", false)
+            .commit()
+        assertEquals("floating_nav_enabled" to true, landsOn("floating_nav_tabs"))
+        assertEquals("swipe_gestures_enabled" to true, landsOn("swipe_left_row"))
+        assertEquals("on another page", "experimental_design_themes" to true, landsOn("motion_feel"))
+    }
+
+    @Test
+    fun `a link to the same row goes straight there once it shows`() {
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean("floating_nav_enabled", true)
+            .commit()
+        assertEquals("floating_nav_tabs" to false, landsOn("floating_nav_tabs"))
+    }
+
+    @Test
+    fun `the setting for a row hidden twice over is the one that shows now`() {
+        assertEquals("expressive_shapes", HiddenRows.shownBy("icon_morph_off_shape") { it.startsWith("icon_morph") })
+        assertEquals("icon_morph_on_toggle", HiddenRows.shownBy("icon_morph_off_shape") { false })
+        assertEquals(null, HiddenRows.shownBy("language") { false })
     }
 
     @Test

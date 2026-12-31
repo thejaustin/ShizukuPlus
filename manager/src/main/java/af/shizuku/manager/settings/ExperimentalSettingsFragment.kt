@@ -70,9 +70,7 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
 
         // Switches that can't do anything yet stay out of sight unless Developer options are
         // unlocked or they are already on.
-        hideUnlessUsed(
-            listOf("avf_manager_enabled", "usb_phone_switch_notify", "software_keystore_fallback_enabled"),
-        )
+        hideUnlessUsed()
 
         // Validated by setSpoofTarget; not a Plus row, so sync it here.
         findPreference<rikka.preference.SimpleMenuPreference>(ShizukuSettings.Keys.KEY_SPOOF_TARGET)?.setOnPreferenceChangeListener { _, v ->
