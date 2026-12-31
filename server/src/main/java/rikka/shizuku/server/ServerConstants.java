@@ -53,4 +53,8 @@ public class ServerConstants {
     // and can be started from outside the app, so only it knows this (#729). Servers older than this
     // query return false from transact().
     public static final int BINDER_TRANSACTION_getServerBuild = 10007;
+
+    // Checks whether a user-service launch token is still tracked by the server before
+    // ServiceStarter loads client APK code.
+    public static final int BINDER_TRANSACTION_isUserServiceLaunchActive = 10008;
 }

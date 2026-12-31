@@ -55,6 +55,37 @@ class StartWirelessAdbViewHolder(
                 StartWirelessAdbViewHolder(inner, outer, scope, homeModel)
             }
 
+        /**
+         * Chooses the port a one-tap Home Start should dial. Live ports (loopback probe, system
+         * property, mDNS) always outrank the pending hint, which is only a fallback when no live
+         * port is known.
+         */
+        fun resolveStartPort(
+            activeLoopbackPort: Int,
+            sysPropPort: Int,
+            discoveredPort: Int,
+            pendingPort: Int,
+            lastPort: Int,
+        ): Pair<Int, Int> {
+            val livePort =
+                when {
+                    activeLoopbackPort in 1..65535 -> activeLoopbackPort
+                    sysPropPort in 1..65535 -> sysPropPort
+                    discoveredPort in 1..65535 -> discoveredPort
+                    pendingPort in 1..65535 -> pendingPort
+                    else -> -1
+                }
+            val validPort =
+                if (livePort > 0) {
+                    livePort
+                } else if (lastPort in 1..65535) {
+                    lastPort
+                } else {
+                    -1
+                }
+            return livePort to validPort
+        }
+
         fun start(
             context: android.content.Context,
             scope: CoroutineScope,
@@ -138,13 +169,26 @@ class StartWirelessAdbViewHolder(
                     af.shizuku.manager.adb.AdbPortProber
                         .findActiveLoopbackPort(context)
 
-                val livePort =
-                    when {
-                        activeLoopbackPort in 1..65535 -> activeLoopbackPort
-                        sysPropPort in 1..65535 -> sysPropPort
-                        discoveredPort in 1..65535 -> discoveredPort
-                        else -> -1
-                    }
+                // A pending hint can outlive its listener. Only a pending port that still
+                // answers counts as live; a responsive one still needs its key confirmation.
+                val pendingPort =
+                    af.shizuku.manager.adb.AdbServerPin
+                        .pendingPortForCurrentBoot()
+                val pendingAnswers =
+                    pendingPort in 1..65535 &&
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            af.shizuku.manager.adb.AdbPortProber
+                                .isPortOpen(pendingPort)
+                        }
+
+                val (livePort, validPort) =
+                    resolveStartPort(
+                        activeLoopbackPort = activeLoopbackPort,
+                        sysPropPort = sysPropPort,
+                        discoveredPort = discoveredPort,
+                        pendingPort = if (pendingAnswers) pendingPort else -1,
+                        lastPort = lastPort,
+                    )
                 // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
                 // wireless debugging can still be on. Only block when nothing indicates it is usable.
                 val wirelessDebuggingOn =
@@ -170,8 +214,8 @@ class StartWirelessAdbViewHolder(
                     activeLoopbackPort <= 0
                 ) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        af.shizuku.manager.utils.SettingsHelper
-                            .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
+                        af.shizuku.manager.adb.AdbServerPin
+                            .putSetting(context, Settings.Global.ADB_ENABLED, 1)
                     }
                 }
                 // With the toggle off on Android 11+, the wireless dialog turns on wireless debugging
@@ -181,14 +225,6 @@ class StartWirelessAdbViewHolder(
                     WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                     return@launch
                 }
-                val validPort =
-                    if (livePort > 0) {
-                        livePort
-                    } else if (lastPort in 1..65535) {
-                        lastPort
-                    } else {
-                        -1
-                    }
 
                 if (validPort <= 0 && !EnvironmentUtils.isTlsSupported()) {
                     WadbNotEnabledDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)

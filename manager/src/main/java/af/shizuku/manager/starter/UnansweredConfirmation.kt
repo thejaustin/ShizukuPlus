@@ -20,4 +20,15 @@ internal class UnansweredConfirmation {
         adb: Boolean,
         unanswered: Boolean,
     ): Boolean = !adb || confirmed || !unanswered
+
+    companion object {
+        /**
+         * Only this app's own code can set the extra on the non-exported component; a launch
+         * through the exported alias never counts, whatever extras it carries.
+         */
+        fun isUserGesture(
+            launchedViaExportedAlias: Boolean,
+            gestureExtra: Boolean,
+        ): Boolean = !launchedViaExportedAlias && gestureExtra
+    }
 }

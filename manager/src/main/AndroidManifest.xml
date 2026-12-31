@@ -22,9 +22,11 @@
     <!-- Android 16+ Local Network Protection: on Android 17 (enforced) the mDNS discovery of the
          wireless-debugging service and the loopback socket ADB pairing/connect use are gated
          behind these, so without them the service can't be found/started and nothing works (#317).
-         ACCESS_LOCAL_NETWORK / USE_LOOPBACK_INTERFACE are API 36 and this module compiles against
-         SDK 35, but they're plain strings in the manifest and older OSes ignore unknown permissions. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+         USE_LOOPBACK_INTERFACE is API 36 and this module compiles against
+         SDK 35, but it's a plain string in the manifest and older OSes ignore unknown permissions. -->
+    <!-- ACCESS_LOCAL_NETWORK is declared only by the target37 overlay (src/target37/AndroidManifest.xml):
+         apps targeting 36 or lower get local network access implicitly on Android 17 only while they
+         don't declare it, and declaring it made target 36 builds read as not granted. -->
     <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
@@ -588,6 +590,10 @@
 
         <receiver
             android:name=".receiver.TcpGuardReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receiver.WifiRestoreReceiver"
             android:exported="false" />
 
         <receiver

@@ -3,26 +3,34 @@ package af.shizuku.manager.service
 import af.shizuku.manager.MainActivity
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
-import af.shizuku.manager.database.ActivityLogManager
+import af.shizuku.manager.adb.AdbAuthWait
+import af.shizuku.manager.adb.AdbPortProber
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
+import af.shizuku.manager.utils.BackgroundNudge
+import af.shizuku.manager.utils.DeviceOptimizer
 import af.shizuku.manager.utils.LiveActivityNotificationManager
+import af.shizuku.manager.utils.ManagerActivityLog
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.StockShizukuCompat
+import af.shizuku.manager.utils.UserStopFlag
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
@@ -38,15 +46,13 @@ class WatchdogService : Service() {
     private var job: Job? = null
     private var pendingRecoveryJob: Job? = null
     private var stabilityJob: Job? = null
-    private var cooldownRetryJob: Job? = null
-    private var graceRestartJob: Job? = null
-    private var wakeLock: android.os.PowerManager.WakeLock? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private fun acquireTemporaryWakeLock(durationMs: Long = 10_000L) {
         try {
             if (wakeLock == null) {
-                val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-                wakeLock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ShizukuPlus:WatchdogRecovery")
+                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ShizukuPlus:WatchdogRecovery")
                 wakeLock?.setReferenceCounted(false)
             }
             wakeLock?.acquire(durationMs)
@@ -55,8 +61,11 @@ class WatchdogService : Service() {
         }
     }
 
+    // A USB unplug takes adbd's TCP listener with it on some builds: with TCP mode (or on-device
+    // ADB over TCP) on, put it back so the session survives the cable, unless the server is up and
+    // the port still answers. Power-save mode re-applies the device fixes. Both are blocking I/O.
     private val powerReceiver =
-        object : android.content.BroadcastReceiver() {
+        object : BroadcastReceiver() {
             override fun onReceive(
                 context: Context,
                 intent: Intent?,
@@ -68,10 +77,7 @@ class WatchdogService : Service() {
                         scope.launch(Dispatchers.IO) {
                             if (ShizukuSettings.getTcpMode() || ShizukuSettings.isOnDeviceAdbTcpEnabled()) {
                                 val port = if (ShizukuSettings.getTcpMode()) ShizukuSettings.getTcpPort().takeIf { it in 1..65535 } ?: 5555 else 5555
-                                if (ShizukuStateMachine.isRunning() &&
-                                    af.shizuku.manager.adb.AdbPortProber
-                                        .isPortOpen(port, 300)
-                                ) {
+                                if (ShizukuStateMachine.isRunning() && AdbPortProber.isPortOpen(port, 300)) {
                                     Timber.tag(TAG).d("TCP port $port already listening and Shizuku is running; keeping session intact")
                                 } else {
                                     AdbProxyService.enableAdbTcp(port)
@@ -80,13 +86,12 @@ class WatchdogService : Service() {
                             ShizukuStateMachine.update()
                         }
                     }
-                    android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
+                    PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
                         Timber.tag(TAG).i("Power save mode changed")
-                        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
                         if (pm?.isPowerSaveMode == true) {
                             scope.launch(Dispatchers.IO) {
-                                af.shizuku.manager.utils.DeviceOptimizer
-                                    .applyFixes(context)
+                                DeviceOptimizer.applyFixes(context)
                             }
                         }
                     }
@@ -127,7 +132,7 @@ class WatchdogService : Service() {
         super.onCreate()
         setRunning(true)
 
-        // Stop legacy ShizukuLiveService and dismiss notification 9999 if active
+        // Stop legacy ShizukuLiveService and dismiss notification 9999 if active (#33, #34)
         try {
             stopService(Intent(this, ShizukuLiveService::class.java))
             LiveActivityNotificationManager.dismiss(this)
@@ -161,9 +166,9 @@ class WatchdogService : Service() {
         ShizukuIssues.render(applicationContext)
 
         val powerFilter =
-            android.content.IntentFilter().apply {
+            IntentFilter().apply {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
-                addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(powerReceiver, powerFilter, Context.RECEIVER_NOT_EXPORTED)
@@ -178,7 +183,8 @@ class WatchdogService : Service() {
                     refreshNotification(applicationContext)
                     if (state == ShizukuStateMachine.State.CRASHED) {
                         acquireTemporaryWakeLock(15_000L)
-                        // Suppress false crash alert if disconnected from Wi-Fi on Wireless ADB
+                        // Wireless ADB without its Wi-Fi: the server went with the network, which
+                        // is expected, so neither a restart nor a crash alert.
                         if (ShizukuIssues.droppedWithNetwork(applicationContext)) {
                             Timber.tag(TAG).d("Watchdog: server dropped because Wi-Fi/network is disconnected; suppressing crash alert")
                             stabilityJob?.cancel()
@@ -188,13 +194,9 @@ class WatchdogService : Service() {
 
                         // The user stopped it; a crash reported in the middle of their stop must
                         // not bring it back.
-                        if (af.shizuku.manager.utils.UserStopFlag
-                                .isSet()
-                        ) {
+                        if (UserStopFlag.isSet()) {
                             stabilityJob?.cancel()
                             pendingRecoveryJob?.cancel()
-                            graceRestartJob?.cancel()
-                            cooldownRetryJob?.cancel()
                             return@collectLatest
                         }
                         // Restarting is off: only the status shows here, and the stop is
@@ -202,84 +204,86 @@ class WatchdogService : Service() {
                         if (!ShizukuSettings.isWatchdogAutoRestartEnabled()) {
                             stabilityJob?.cancel()
                             pendingRecoveryJob?.cancel()
-                            graceRestartJob?.cancel()
-                            cooldownRetryJob?.cancel()
                             return@collectLatest
                         }
 
                         // The server is no longer RUNNING, so the stability window ends here:
                         // left armed, it would fire while the server is dead and reset
-                        // consecutiveCrashes, making the next crash look like a first restart.
+                        // consecutiveCrashes, making the next crash look like a first restart (#35).
                         stabilityJob?.cancel()
                         // A recovery job armed by an earlier first restart is stale too: the
                         // server just died again, so what that job waits for is a later
                         // restart's business now. Left armed, its timeout would post a
                         // duplicate heads-up for this same outage, or a later restart's
-                        // server would be logged as "came back after restart #1".
+                        // server would be logged as "came back after restart #1" (#35).
                         pendingRecoveryJob?.cancel()
-                        graceRestartJob?.cancel()
+                        // A restart run from outside the app (a shell, ops tooling, adb or a PC
+                        // starting it again, automation) kills the server and starts a new one, and
+                        // its binder dies here like a crash's. Restarting at once started a second
+                        // starter alongside that one, and the two left two servers running. Wait,
+                        // then restart only if no server came back: any later state (the new
+                        // server's binder arriving, a start or stop from elsewhere — a headless stop
+                        // marks no UserStopFlag) cancels this block, and update() asks the binder
+                        // itself. The wait and the cooldown retry below live in this block for that
+                        // reason: a job of their own would outlive the state that made them moot.
+                        Timber.tag(TAG).d("Watchdog: server gone; waiting ${RESTART_GRACE_MS}ms for it to come back before restarting")
+                        delay(RESTART_GRACE_MS)
+                        if (ShizukuStateMachine.update() != ShizukuStateMachine.State.CRASHED) {
+                            ManagerActivityLog.log(applicationContext, "Watchdog: the server came back on its own; no restart")
+                            return@collectLatest
+                        }
                         val now = System.currentTimeMillis()
                         val cooldown = backoffMs(consecutiveCrashes)
                         if (now - lastRestartMs > cooldown) {
                             val wasFirstRestart = (consecutiveCrashes == 0)
                             consecutiveCrashes++
                             lastRestartMs = now
-                            if (!wasFirstRestart) {
-                                reportCrash(stopped = false)
-                            }
                             // Repeated crashes with no OS exemption usually mean an OEM battery manager
                             // is killing it: send the user to the Service Doctor once (#476).
                             if (consecutiveCrashes >= 2) {
-                                af.shizuku.manager.utils.BackgroundNudge
-                                    .maybePost(applicationContext)
+                                BackgroundNudge.maybePost(applicationContext)
                             }
-                            ActivityLogManager.log("Shizuku", applicationContext.packageName, "Watchdog: restarting after crash #$consecutiveCrashes")
-                            verifyRestart(consecutiveCrashes)
-                            // Short grace first: whoever killed the server (adb or a PC starting
-                            // it again, automation, the starter) is often already starting a new
-                            // one. Starting ours on top raced it: both starters killed the old
-                            // server and two servers ran. Skip if a binder arrived meanwhile.
-                            graceRestartJob?.cancel()
-                            graceRestartJob =
-                                scope.launch {
-                                    delay(RESTART_GRACE_MS)
-                                    if (!af.shizuku.manager.utils.UserStopFlag
-                                            .isSet() &&
-                                        ShizukuSettings.isWatchdogAutoRestartEnabled() &&
-                                        ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING
-                                    ) {
-                                        ShizukuReceiverStarter.start(applicationContext)
-                                    } else {
-                                        Timber.tag(TAG).d("Watchdog: server running or restart suppressed; restart skipped")
-                                    }
+                            // An unanswered authorisation dialog stops unattended ADB starts, so
+                            // start() below will do nothing: do not announce a restart that is
+                            // not going to happen. The "not answered" notice, with "Attempt
+                            // now", is what the user sees instead.
+                            if (awaitingExplicitAdbStart()) {
+                                ManagerActivityLog.log(
+                                    applicationContext,
+                                    "Watchdog: crash #$consecutiveCrashes, restart withheld until an explicit start (authorisation dialog unanswered)",
+                                )
+                            } else {
+                                if (!wasFirstRestart) {
+                                    reportCrash(stopped = false)
                                 }
-                            Timber.tag(TAG).d("Watchdog: restart #$consecutiveCrashes (cooldown was ${cooldown}ms)")
+                                ManagerActivityLog.log(applicationContext, "Watchdog: restarting after crash #$consecutiveCrashes")
+                                ShizukuReceiverStarter.start(applicationContext)
+                                verifyRestart(consecutiveCrashes)
+                                Timber.tag(TAG).d("Watchdog: restart #$consecutiveCrashes (cooldown was ${cooldown}ms)")
+                            }
                         } else {
                             Timber.tag(TAG).d("Watchdog: restart suppressed (cooldown active, ${now - lastRestartMs}ms / ${cooldown}ms)")
-                            // Held back, not given up: try again once the cooldown has passed, and
-                            // say it's stopped meanwhile. Nothing used to follow, so a server that
+                            // Held back, not given up: say it's stopped meanwhile and try again once
+                            // the cooldown has passed. Nothing used to follow, so a server that
                             // died again inside the window stayed down without a word.
                             reportCrash(stopped = true)
-                            cooldownRetryJob?.cancel()
-                            cooldownRetryJob =
-                                scope.launch {
-                                    delay(cooldown - (now - lastRestartMs) + RESTART_GRACE_MS)
-                                    if (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING &&
-                                        !af.shizuku.manager.utils.UserStopFlag
-                                            .isSet() &&
-                                        ShizukuSettings.isWatchdogAutoRestartEnabled()
-                                    ) {
-                                        lastRestartMs = System.currentTimeMillis()
-                                        consecutiveCrashes++
-                                        ShizukuReceiverStarter.start(applicationContext)
-                                        verifyRestart(consecutiveCrashes)
-                                    }
-                                }
+                            delay(cooldown - (now - lastRestartMs))
+                            if (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING &&
+                                !UserStopFlag.isSet() &&
+                                ShizukuSettings.isWatchdogAutoRestartEnabled() &&
+                                !awaitingExplicitAdbStart()
+                            ) {
+                                lastRestartMs = System.currentTimeMillis()
+                                consecutiveCrashes++
+                                ManagerActivityLog.log(applicationContext, "Watchdog: restarting after crash #$consecutiveCrashes (cooldown passed)")
+                                ShizukuReceiverStarter.start(applicationContext)
+                                verifyRestart(consecutiveCrashes)
+                            }
                         }
                     } else if (state == ShizukuStateMachine.State.RUNNING) {
                         // Not pendingRecoveryJob: RUNNING is exactly what the recovery check
                         // waits for, and both run on the main dispatcher, so cancelling here
-                        // would kill that check before it logs the recovery.
+                        // would kill that check before it logs the recovery (#35).
                         stabilityJob?.cancel()
                         stabilityJob =
                             scope.launch {
@@ -323,7 +327,6 @@ class WatchdogService : Service() {
         wakeLock = null
 
         stabilityJob?.cancel()
-        cooldownRetryJob?.cancel()
         pendingRecoveryJob?.cancel()
         job?.cancel()
         scope.cancel()
@@ -356,6 +359,8 @@ class WatchdogService : Service() {
     // server behind; the state machine then stays CRASHED with no new transition, so nothing
     // else would ever act on it. One retry covers a server that dies on arrival. A new crash
     // cancels this job (the next round checks its own restart) and RUNNING ends it.
+    private fun awaitingExplicitAdbStart(): Boolean = ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ADB && AdbAuthWait.isUnanswered()
+
     private fun verifyRestart(restartNo: Int) {
         pendingRecoveryJob?.cancel()
         pendingRecoveryJob =
@@ -373,7 +378,7 @@ class WatchdogService : Service() {
                     if (cameBack || ShizukuStateMachine.update() == ShizukuStateMachine.State.RUNNING) {
                         // Auto-run snippets run from the RUNNING transition.
                         val how = if (attempt == 0) "restart" else "a second try at restart"
-                        ActivityLogManager.log("Shizuku", applicationContext.packageName, "Watchdog: the server came back after $how #$restartNo")
+                        ManagerActivityLog.log(applicationContext, "Watchdog: the server came back after $how #$restartNo")
                         return@launch
                     }
                     // The user stopped it meanwhile: that's not an outage to report.
@@ -382,8 +387,9 @@ class WatchdogService : Service() {
                     ) {
                         return@launch
                     }
+                    if (awaitingExplicitAdbStart()) return@launch
                     if (attempt == 1 || !ShizukuSettings.isWatchdogAutoRestartEnabled()) break
-                    ActivityLogManager.log("Shizuku", applicationContext.packageName, "Watchdog: restart #$restartNo never came back, trying once more")
+                    ManagerActivityLog.log(applicationContext, "Watchdog: restart #$restartNo never came back, trying once more")
                     lastRestartMs = System.currentTimeMillis()
                     ShizukuReceiverStarter.start(applicationContext)
                 }
@@ -394,7 +400,8 @@ class WatchdogService : Service() {
     /**
      * The server crashed again ([stopped] false: the watchdog is restarting it) or did not come
      * back after a restart. Either shows in this notification; one that stayed down also alerts if
-     * the user's "Helper notifications" setting allows it.
+     * the user's "Helper notifications" setting allows it. A first restart that brings the server
+     * back within [RECOVERY_WAIT_MS] reports nothing (#35).
      */
 
     /** A setting that is on right now and is known to get the service killed, else null. Observed state, not proof. */
@@ -434,7 +441,7 @@ class WatchdogService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val cause = likelyCause()
-        if (cause != null) ActivityLogManager.log("Shizuku", ctx.packageName, "Watchdog: possible cause - $cause")
+        if (cause != null) ManagerActivityLog.log(ctx, "Watchdog: possible cause - $cause")
         ShizukuIssues.report(
             ctx,
             if (stopped) {
@@ -459,11 +466,19 @@ class WatchdogService : Service() {
         const val NOTIFICATION_ID_CRASH = 1002
         private const val ACTION_STOP_SERVICE = "action.stop_service"
         const val WATCHDOG_CHANNEL_ID = "shizuku_watchdog"
-        private const val KEY_CRASHED = "crashed"
+
+        /**
+         * The crash heads-up's own channel before problems moved into [ShizukuIssues], which
+         * deletes it once; kept for the notification-settings page that still names it.
+         */
+        const val CRASH_CHANNEL_ID = "crash_reports"
+        internal const val KEY_CRASHED = "crashed"
+
+        /** How long a crash waits for a server restarted from outside the app to come back. */
+        const val RESTART_GRACE_MS = 10_000L
 
         /** How long a first restart waits for RUNNING before the crash heads-up is posted: a successful restart took ~11 s on an API 34 emulator, a loaded device's first start 32 s. A restart slower than this, or one that raises a fresh authorisation dialog answered later, still gets the heads-up — by design for now. */
         const val RECOVERY_WAIT_MS = 60_000L
-        private const val RESTART_GRACE_MS = 1_500L
 
         /** How long the server must remain RUNNING before consecutive crash count resets. */
         const val STABILITY_WINDOW_MS = 60_000L
@@ -563,7 +578,7 @@ class WatchdogService : Service() {
                 )
 
             // A problem takes the notification over; otherwise it says whether the server is up,
-            // with the live activity line under that.
+            // with the live activity line under that (#33).
             val issue = ShizukuIssues.top()
             val title =
                 issue?.title ?: context.getString(

@@ -29,7 +29,7 @@ class StartNotificationStateTest :
             val unanswered: Boolean = false,
         )
 
-        val prompt = Display.Prompt()
+        val prompt = Display.Prompt("fingerprint")
         val queued = Work(Phase.ENQUEUED)
         val retrying = Work(Phase.ENQUEUED, runAttemptCount = 1)
         val needsWifi = Work(Phase.ENQUEUED, needsUnmetered = true)

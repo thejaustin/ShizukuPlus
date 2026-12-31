@@ -279,7 +279,8 @@ object DeviceOptimizer {
                 runCommand("appops set $pkgName SCHEDULE_EXACT_ALARM allow")
             }
 
-            // 5. Sync native starter binary to /data/local/tmp/shizuku
+            // 5. Sync native starter binary to /data/local/tmp/shizuku when enabled; otherwise
+            // remove any stale copy earlier versions left behind.
             if (ShizukuSettings.isHardeningStageBinaryEnabled()) {
                 try {
                     val starterFile = File(context.applicationInfo.nativeLibraryDir, "libshizuku.so")
@@ -291,6 +292,13 @@ object DeviceOptimizer {
                 } catch (e: Exception) {
                     Timber.tag("DeviceOptimizer").w(e, "Failed to sync starter binary")
                 }
+            } else {
+                runCommand("[ -f /data/local/tmp/shizuku ] && rm -f /data/local/tmp/shizuku")
+                runCommand(
+                    "d=/data/local/tmp/shizuku; " +
+                        "if [ -d \"\$d\" ] && [ ! -L \"\$d\" ] && [ \"\$(stat -c %u \"\$d\")\" = 2000 ] " +
+                        "&& [ \"\$(ls -A \"\$d\")\" = libshizuku.so ]; then rm -f \"\$d/libshizuku.so\" && rmdir \"\$d\"; fi",
+                )
             }
 
             true
