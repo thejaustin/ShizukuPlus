@@ -99,6 +99,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Stopped means stopped** — With Intelligent auto-reconnect on, opening the app no longer restarts a service you stopped yourself.
 - **Start after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on. It looks for the real one instead.
 - **Sturdier service** — One app sending a broken or empty command can no longer stop the service for every other app.
 - **Readable light theme** — Setting names and descriptions are dark on light again. ([#775](https://github.com/thejaustin/ShizukuPlus/pull/775), thanks @MusiCode1)
