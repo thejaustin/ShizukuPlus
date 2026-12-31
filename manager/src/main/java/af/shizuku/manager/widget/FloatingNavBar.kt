@@ -1402,6 +1402,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 )
         }
 
+        // BottomNavigationView also pads itself by the system navigation area. Inside our fixed
+        // height that squeezed the icons up and cut the labels off (#700), and the card below
+        // already makes room for it. The padding*SystemWindowInsets attributes don't turn it off.
+        ViewCompat.setOnApplyWindowInsetsListener(root.findViewById(R.id.floating_nav)) { _, insets -> insets }
+
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             // Read the root insets: a parent may already have consumed the ones dispatched to us.
             val rootInsets = ViewCompat.getRootWindowInsets(v) ?: insets
