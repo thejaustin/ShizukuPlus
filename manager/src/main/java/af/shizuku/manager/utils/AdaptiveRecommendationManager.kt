@@ -90,9 +90,9 @@ object AdaptiveRecommendationManager {
                 .remove(KEY_DISMISSED_RECOMMENDATIONS)
                 .remove("diagnostics_dismissed")
                 .putBoolean("diagnostics_enabled", true)
-        listOf(ID_TCP_MODE, ID_USB_TCP_PERSISTENCE, ID_STABILITY_TIPS, ID_TCP_NETWORK_GUARD).forEach {
-            editor.remove(KEY_LAST_PROMPT_PREFIX + it)
-        }
+        sp.all.keys
+            .filter { it.startsWith(KEY_LAST_PROMPT_PREFIX) }
+            .forEach { editor.remove(it) }
         editor.apply()
     }
 

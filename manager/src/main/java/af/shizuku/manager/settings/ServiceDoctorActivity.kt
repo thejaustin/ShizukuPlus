@@ -212,8 +212,9 @@ class ServiceDoctorActivity : AppBarActivity() {
     }
 
     private fun createFixAction(item: ServiceDoctor.CheckItem): (() -> Unit)? {
-        // The Wallet & Messages repair can also be run by hand when nothing is detected.
-        if (item.ok && item.id != "wallet_integrity") return null
+        // The Wallet & Messages repair can also be run by hand when nothing is detected, and the
+        // background command limit is no problem of ours but still has a fix.
+        if (item.ok && !item.canAutoFix && item.id != "wallet_integrity") return null
         return when (item.id) {
             "battery_optimization" -> {
                 {
