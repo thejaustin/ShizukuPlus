@@ -5,6 +5,7 @@ import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.database.ActivityLogManager
 import af.shizuku.manager.receiver.ShizukuReceiverStarter
 import af.shizuku.manager.utils.ActivityLogSettingsImpl
+import af.shizuku.manager.utils.ReconnectTrigger
 import af.shizuku.manager.utils.ShizukuIssues
 import af.shizuku.manager.utils.ShizukuStateMachine
 import af.shizuku.manager.utils.ShizukuStateMachine.State
@@ -21,6 +22,8 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +66,7 @@ class WatchdogServiceRestartTest {
         every { ShizukuReceiverStarter.start(any(), any()) } just runs
         mockkObject(ShizukuIssues)
         every { ShizukuIssues.droppedWithNetwork(any()) } returns false
+        ReconnectTrigger.restartWhenBack = false
         ShizukuStateMachine.resetForTesting()
         binder(true)
         ShizukuStateMachine.set(State.RUNNING)
@@ -217,6 +221,32 @@ class WatchdogServiceRestartTest {
         serverDies()
         after(200_000)
         starts(1)
+    }
+
+    @Test
+    fun `a server lost with Wi-Fi is wanted back when Wi-Fi is`() {
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG, true)
+            .commit()
+        assertFalse(ReconnectTrigger.watchdogWantsRestart())
+        every { ShizukuIssues.droppedWithNetwork(any()) } returns true
+        serverDies()
+        assertTrue(ReconnectTrigger.watchdogWantsRestart())
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, false)
+            .commit()
+        assertFalse("restarting was turned off meanwhile", ReconnectTrigger.watchdogWantsRestart())
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, true)
+            .commit()
+        serverComesBack()
+        assertFalse("it is back", ReconnectTrigger.watchdogWantsRestart())
     }
 
     @Test

@@ -207,6 +207,8 @@ class WatchdogService : Service() {
                             // Nor may a restart queued by an earlier crash start it with no network.
                             graceRestartJob?.cancel()
                             cooldownRetryJob?.cancel()
+                            // ReconnectTrigger starts it once Wi-Fi is back.
+                            af.shizuku.manager.utils.ReconnectTrigger.restartWhenBack = true
                             return@collectLatest
                         }
 
@@ -313,6 +315,7 @@ class WatchdogService : Service() {
                                 }
                         }
                     } else if (state == ShizukuStateMachine.State.RUNNING) {
+                        af.shizuku.manager.utils.ReconnectTrigger.restartWhenBack = false
                         // Not pendingRecoveryJob: RUNNING is exactly what the recovery check
                         // waits for, and both run on the main dispatcher, so cancelling here
                         // would kill that check before it logs the recovery.
