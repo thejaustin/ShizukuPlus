@@ -6287,7 +6287,8 @@
     },
     "com.shizushot.app": {
       "description": "ShizuShot: Bypass FLAG_SECURE for screenshots and screen recording without root.",
-      "verified": true
+      "verified": true,
+      "shizuku_aware": true
     }
   }
 }
