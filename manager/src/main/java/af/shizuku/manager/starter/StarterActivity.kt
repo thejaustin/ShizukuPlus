@@ -67,7 +67,14 @@ class StarterActivity : AppBarActivity() {
         val isRoot = intent.getBooleanExtra(EXTRA_IS_ROOT, false)
         // ADB start connects to the wireless-debugging service over the local network / loopback,
         // which Android 16+ gates behind local-network access - request it before connecting (#317).
-        if (!isRoot) {
+        // Only where Android enforces local-network access (Android 17 and targetSdk 37 or
+        // later). An app targeting 36 or lower is granted it implicitly, yet on Android 17 its
+        // request still opened the Nearby devices prompt, which took this screen's window focus,
+        // and the start below only begins once this screen has focus.
+        if (!isRoot &&
+            af.shizuku.manager.adb.LocalNetworkConsent
+                .enforced(this)
+        ) {
             af.shizuku.manager.adb.LocalNetworkPermission
                 .request(this)
         }
