@@ -457,6 +457,8 @@ open class HomeActivity :
                 if (!status.isRunning &&
                     !autoRestartAttempted &&
                     ShizukuSettings.isAutoReconnectMdnsEnabled() &&
+                    // The user stopped it: opening the app is not a wish to start it again.
+                    !UserStopFlag.isSet() &&
                     !af.shizuku.manager.adb.AdbAuthWait
                         .isUnanswered() &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&

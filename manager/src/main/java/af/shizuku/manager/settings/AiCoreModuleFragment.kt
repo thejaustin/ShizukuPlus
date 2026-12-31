@@ -20,6 +20,6 @@ class AiCoreModuleFragment : BaseSettingsFragment() {
 
         // The continuity bridge can't do anything yet: it stays out of sight unless Developer
         // options are unlocked or it is already on (as it did in Experimental).
-        hideUnlessUsed(listOf("continuity_bridge_enabled"))
+        hideUnlessUsed()
     }
 }

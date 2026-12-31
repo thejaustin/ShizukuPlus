@@ -411,10 +411,47 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 // A link to a whole group (category_app_interactions etc.) opens that group too.
                 (targetPref as? CollapsiblePreferenceCategory)?.expand()
 
-                listView?.let { scrollToRow(it, highlightKey) }
+                if (targetPref != null && isHiddenByPage(targetPref)) {
+                    explainHiddenRow(targetPref)
+                } else {
+                    listView?.let { scrollToRow(it, highlightKey) }
+                }
             }
             arguments?.remove("highlight_key")
         }
+    }
+
+    /** Hidden by the page itself. A row hidden in the layout editor was the user's choice. */
+    private fun isHiddenByPage(row: Preference) =
+        !row.isVisible && !(ShizukuSettings.isSettingsLayoutEditorEnabled() && row.key in SettingsLayoutStore.load().hidden)
+
+    /** Goes to the setting that brings [row] back and says so, or says it isn't available. */
+    private fun explainHiddenRow(row: Preference) {
+        val host = activity as? SettingsActivity ?: return
+        val key =
+            HiddenRows.shownBy(row.key) { other ->
+                val pref = findPreference<Preference>(other)
+                (pref?.parent as? CollapsiblePreferenceCategory)?.expand()
+                pref?.isVisible == false
+            }
+        val here = key?.let { findPreference<Preference>(it) }
+        val elsewhere = if (here == null) key?.let { SettingsSearchEngine.findItemByKey(host, it) } else null
+        if (here != null) {
+            listView?.let { scrollToRow(it, here.key) }
+        } else if (elsewhere != null) {
+            host.navigateToSetting(elsewhere)
+        }
+        val shownBy = here?.title ?: elsewhere?.title
+        SnackbarHelper.show(
+            host,
+            host.findViewById(android.R.id.content),
+            if (shownBy != null) {
+                getString(R.string.settings_hidden_row_hint, row.title, shownBy)
+            } else {
+                getString(R.string.settings_hidden_row_unavailable, row.title)
+            },
+            duration = com.google.android.material.snackbar.Snackbar.LENGTH_LONG,
+        )
     }
 
     /** Opening a folded group fills the list a moment later, so a row that isn't there yet is looked for again. */

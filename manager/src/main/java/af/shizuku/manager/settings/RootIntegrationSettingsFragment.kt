@@ -49,14 +49,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         }
 
         // These four only pretend to apps that something worked, so they are for developers.
-        hideUnlessUsed(
-            listOf(
-                "overlay_fs_proxy_enabled",
-                "root_kernel_ghosting_enabled",
-                "root_partition_ghosting_enabled",
-                "root_power_ghosting_enabled",
-            ),
-        )
+        hideUnlessUsed()
 
         findPreference<TwoStatePreference>(KEY_COMPANION_FALLBACK)?.apply {
             isChecked = ShizukuSettings.isCompanionFallbackEnabled()
@@ -311,20 +304,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         }
     }
 
-    private fun isBootloaderUnlocked(): Boolean {
-        fun readProp(key: String): String? =
-            try {
-                Class
-                    .forName("android.os.SystemProperties")
-                    .getMethod("get", String::class.java, String::class.java)
-                    .invoke(null, key, "") as? String
-            } catch (_: Exception) {
-                null
-            }
-        return readProp("ro.boot.flash.locked") == "0" ||
-            readProp("ro.boot.verifiedbootstate") == "orange"
-    }
-
     private fun setChildAvailable(
         pref: Preference,
         available: Boolean,
@@ -332,5 +311,21 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         val key = pref.key ?: return
         (pref.parent as? CollapsiblePreferenceCategory)?.setChildAvailable(key, available)
             ?: run { pref.isVisible = available }
+    }
+
+    companion object {
+        fun isBootloaderUnlocked(): Boolean {
+            fun readProp(key: String): String? =
+                try {
+                    Class
+                        .forName("android.os.SystemProperties")
+                        .getMethod("get", String::class.java, String::class.java)
+                        .invoke(null, key, "") as? String
+                } catch (_: Exception) {
+                    null
+                }
+            return readProp("ro.boot.flash.locked") == "0" ||
+                readProp("ro.boot.verifiedbootstate") == "orange"
+        }
     }
 }

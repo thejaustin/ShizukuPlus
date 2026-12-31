@@ -2096,6 +2096,8 @@
     <string name="system_hub_tab_metrics">Metrics</string>
     <string name="server_memory_used_of">%1$s of %2$s</string>
     <string name="nav_settings">Settings</string>
+    <string name="settings_hidden_row_hint">“%1$s” is hidden for now. Change “%2$s” to show it.</string>
+    <string name="settings_hidden_row_unavailable">“%1$s” isn\'t available right now.</string>
     <string name="settings_floating_nav">Floating navigation bar</string>
     <string name="settings_floating_nav_summary">Jump between Home, Apps, Hub and Settings from a bar that floats above the content</string>
     <string name="doctor_fix_applied">Fixed</string>
