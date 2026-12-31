@@ -1462,7 +1462,14 @@ object WirelessDebugging {
                         mayToggle = false
                         note("mDNS found nothing in ${discoveryMs / 1000} s although wireless debugging is on; turning it off and on once")
                         put(context, 0)
-                        delay(toggleGapMs)
+                        try {
+                            delay(toggleGapMs)
+                        } catch (e: CancellationException) {
+                            // Cancelled between the off and the on: wireless debugging was on
+                            // before this toggle, so turn it back on before leaving.
+                            if (setting(context) == 0) turnOn()
+                            throw e
+                        }
                         wroteThisRound = true
                         turnOn()
                         note("wireless debugging toggled: adb_wifi_enabled=${setting(context)}")

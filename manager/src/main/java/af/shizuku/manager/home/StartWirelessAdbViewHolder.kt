@@ -169,14 +169,24 @@ class StartWirelessAdbViewHolder(
                     af.shizuku.manager.adb.AdbPortProber
                         .findActiveLoopbackPort(context)
 
+                // A pending hint can outlive its listener. Only a pending port that still
+                // answers counts as live; a responsive one still needs its key confirmation.
+                val pendingPort =
+                    af.shizuku.manager.adb.AdbServerPin
+                        .pendingPortForCurrentBoot()
+                val pendingAnswers =
+                    pendingPort in 1..65535 &&
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            af.shizuku.manager.adb.AdbPortProber
+                                .isPortOpen(pendingPort)
+                        }
+
                 val (livePort, validPort) =
                     resolveStartPort(
                         activeLoopbackPort = activeLoopbackPort,
                         sysPropPort = sysPropPort,
                         discoveredPort = discoveredPort,
-                        pendingPort =
-                            af.shizuku.manager.adb.AdbServerPin
-                                .pendingPortForCurrentBoot(),
+                        pendingPort = if (pendingAnswers) pendingPort else -1,
                         lastPort = lastPort,
                     )
                 // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
