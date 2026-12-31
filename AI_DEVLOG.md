@@ -6,7 +6,23 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-30 16:30 (nav bar edited in place, page slides follow the bar)
+## Where we left off: 2026-12-31 (week wrap-up: one branch holds everything)
+
+**Goal:** finish and publish this week's work. Done when every box is ticked.
+
+- [x] `test/watchdog-start-worker` finished and merged into `feat/nav-editor-in-place` (which also holds #785's branch). Tested as one: 483 manager tests, 0 failed, 1 skipped; lint, spotless and guard pass; debug build seen on the phone's hidden screen.
+- [x] CodeRabbit on both branches: 4 findings plus 2 unverified. All real ones fixed (Watchdog after lost Wi-Fi, trembling after Done, Undo during a drop, Enter during a swap); the slide one fixed as a precaution; the Developer options one doesn't apply.
+- [x] Issues fixed: #787, #700 (Material's bar padded itself by the navigation area inside our fixed height; #724's attributes have no effect). Also: no Fix button on the background-limit row, Battery Saver suggestion missed by reset, Base64 crash on Android 7.
+- [x] Translations: no placeholder or array errors, nothing lost. `nav_terminal` is missing in zh-rCN on purpose until #788 is in. `merge_translations.py` drops `<plurals>`: fix it.
+- [ ] User's OK: push #785's fixes and merge it; then this branch (move #784 or a new PR); close #724; merge #788 and #783; hold #789; new Crowdin download for #702; Dependabot.
+- [ ] User's OK: replies in `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md` (#700 and #787 only after a prerelease). Sentry: resolve the fixed ones with `inRelease`.
+- [ ] Look at the Apps header and bar labels on the main screen: the hidden screen has no system bars, so #787 and #700 are proven by tests only.
+- [ ] Still untested: TalkBack, right-to-left, Android below 14, a real lock with NCM, losing Wi-Fi for real with Start on boot off.
+- [ ] Then the NPU status page plan; text audits (onboarding, Home cards, help, wiki); security leftovers (Dhizuku relay allowlist, `ExternalStartActivity` without a token, `SettingsActivity` fragment allowlist).
+- Small flaw seen: the "hidden for now" message covers half of the highlighted row for about 3 s.
+- Slow tests: `HomeAutoStartTest` took 12 minutes because idling drew Home's looping animation; pausing `ShadowChoreographer` made it 40 to 80 s. The suite runs in 6.5 minutes with `maxParallelForks = 2`; memory reached "warn", so don't use more.
+
+## Earlier: 2026-12-30 16:30 (nav bar edited in place, page slides follow the bar)
 
 - `feat/nav-editor-in-place` (#784's branch + `fix/usb-notice-once`, committed, **not pushed**) replaces the sheet of #784: the real bar is the editor (`widget/NavBarEditor.kt`), tabs to add float above it, Labels / Bar style / Undo / Done below. **Still hold #784's merge.** To publish: let #785 merge first, then either move #784 to this branch or close it for a new PR (ask the user).
 - `widget/TabSwitchMotion.kt`: windows only crossfade, the page slides inside its own window, and the side comes from the current tab order. Back counts as a tab switch when the bar opened the page.
