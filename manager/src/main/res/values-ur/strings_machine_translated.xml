@@ -679,4 +679,5 @@
     <string name="compat_hub_progress_preparing">Compat Hub تیار کیا جا رہا ہے…</string>
     <string name="compat_hub_progress_uninstalling">Compat Hub ان انسٹال ہو رہا ہے…</string>
     <string name="compat_hub_progress_finishing">مکمل کیا جا رہا ہے…</string>
+    <string name="nav_terminal">ٹرمینل</string>
 </resources>

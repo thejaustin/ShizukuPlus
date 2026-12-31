@@ -1673,4 +1673,5 @@
     <string name="compat_hub_install_fail_storage">無法安裝：裝置可用儲存空間不足。</string>
     <string name="compat_hub_install_fail_abi">無法安裝：相容中心不支援此裝置的 CPU 架構。</string>
     <string name="compat_hub_install_fail_newprocess">您的裝置限制了 Shizuku 的處理程序產生 API。改為開啟系統安裝程式——出現提示時輕觸「安裝」。</string>
+    <string name="nav_terminal">終端機</string>
 </resources>

@@ -512,4 +512,5 @@
     <string name="compat_hub_install_fail_storage">Неможливо встановити: недостатньо вільного місця на пристрої.</string>
     <string name="compat_hub_install_fail_abi">Неможливо встановити: Compat Hub не підтримує архітектуру ЦП цього пристрою.</string>
     <string name="compat_hub_install_fail_newprocess">Ваш пристрій обмежує API створення процесів Shizuku. Відкривається системний інсталятор — торкніться «Встановити», коли з\'явиться запит.</string>
+    <string name="nav_terminal">Термінал</string>
 </resources>

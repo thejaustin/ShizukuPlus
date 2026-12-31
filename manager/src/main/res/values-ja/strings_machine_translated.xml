@@ -1270,4 +1270,5 @@
     <string name="compat_hub_install_fail_storage">インストールできません: デバイスの空き容量が不足しています。</string>
     <string name="compat_hub_install_fail_abi">インストールできません: Compat Hub はこのデバイスの CPU アーキテクチャに対応していません。</string>
     <string name="compat_hub_install_fail_newprocess">お使いのデバイスでは Shizuku のプロセス生成 API が制限されています。代わりにシステムインストーラーを開きます — プロンプトが表示されたら「インストール」をタップしてください。</string>
+    <string name="nav_terminal">ターミナル</string>
 </resources>

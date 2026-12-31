@@ -2194,4 +2194,5 @@
     <string name="doctor_check_background">מגבלות ברקע</string>
     <string name="aicore_plus_description">נדרש עבור תכונות AICore+ של Shizuku+. מאפשר לאפליקציות שאישרת לקרוא את תוכן המסך, לצלם את המסך ולדמות מגע והקלדת טקסט לצורך אוטומציה מבוססת AI. האפליקציות יכולות לעשות זאת רק כאשר \"מידע אישי ושליטה במכשיר\" מופעל.</string>
     <string name="settings_device_hardening_summary">מתג ראשי לאפשרויות שלמטה. כיבויו מכבה את כולן</string>
+    <string name="nav_terminal">טרמינל</string>
 </resources>
