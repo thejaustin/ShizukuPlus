@@ -11,7 +11,9 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 - [x] Merged to master: #785, #783 (pinning, not used yet), #788 (Chinese), #790 (ShizuShot in the app list). Contributors were told.
 - [x] On `feat/nav-editor-in-place`: #791 (`home/StartPort.kt`: a TCP port that doesn't answer is stale; Start tries USB debugging, else shows the dialog), Service Doctor keeps "Turn on" when Android refuses the Watchdog, corners for the status card buttons (`corners_status_buttons`, pill by default), solid greyed-out Undo, "2014" dashes in pt-rBR and uk.
 - [x] Nav bar seen on the phone (r3812, hidden screen, light theme): reorder, page slide from Apps to Home after moving Settings first, Glass over a list, Glass in the editor and after Done.
-- [ ] Full tests, lint and a phone check of the new build, then push to #784's branch with the new description. The user looks at it before the merge.
+- [x] README rewritten (features in `docs/features.md`, credits in `CREDITS.md`, Chinese README to match), measured at 360, 412, 768 and 1280 px. The download badge reads the count from the profile README; shields' own badge only counts the newest releases. ShizukuPlus-API has a README fix on `docs/readme-accuracy`. A native speaker should read the Chinese.
+- [x] Full run on 2027-01-01: 1488 tests, 0 failed, 2 skipped; lint and debug build pass.
+- [ ] A phone check of the new build, then push to #784's branch with the new description. The user looks at it before the merge.
 - [ ] Nav bar in dark theme (AMOLED, Glass, Material) with the new editor; #791 with USB debugging really off.
 - [ ] Replies waiting for the user's OK: `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md`. Crowdin: approve the two Brazilian Portuguese fixes, or the sync can bring "2014" back. GitGuardian: d189bda is a test key.
 - [ ] Hold #789: conflicts in WatchdogService and AdbStartWorker, 12 open threads. Close #724 when #784 is merged.
@@ -22,6 +24,10 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 - Three December entries had IDs that don't match the apps' build files and were removed (Open-AutoGLM, ShizuTools, Smartspacer); the real IDs are in.
 - README, NOTICE and OPEN_SOURCE_LICENSES had Dhizuku and Sui as Apache 2.0 and awesome-shizuku as CC0. Their LICENSE files have said GPL-3.0 / CC-BY-SA 3.0 from the start. A line comparison with their current code found nothing of theirs in ours beyond files that are also in Apache-licensed Shizuku. The Dhizuku AIDL files are credited to Dhizuku-API (MIT).
 - Full run: two `WatchdogServiceRestartTest` tests failed while the phone was hot and busy, and passed alone (14 of 14). Treat as timing-sensitive until a full run is clean.
+
+### Theme screen: direction (2027-01-01, mock-up waiting for the user)
+
+One screen, no subpages: a live preview on top, M3E sliders that step through looks, parts picked from a connected button group or by tapping the preview, dialogs for custom colour and saved looks, a floating toolbar (Undo, Dark/Light, Surprise me). Expressive Plus springs and shape morphs. Looks should come from a list, so plugins can add their own later. Compose Material3 (pinned) should cover the controls; Haze (Apache-2.0) is the candidate for blur in Compose. This replaces the sheet and subpage layout below.
 
 ### Plan: one Theme section (asked for 2027-01-01, not started, layout not approved yet)
 
