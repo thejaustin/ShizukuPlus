@@ -184,6 +184,7 @@
         <!-- Switch rows only (GrayableIconSwitchPreference); Compose switches keep the standard look. -->
         <rikka.preference.SimpleMenuPreference
             android:key="switch_row_design"
+            app:useSimpleSummaryProvider="true"
             android:title="@string/settings_switch_row_design_title"
             android:entries="@array/switch_row_designs"
             android:entryValues="@array/switch_row_designs_values"
