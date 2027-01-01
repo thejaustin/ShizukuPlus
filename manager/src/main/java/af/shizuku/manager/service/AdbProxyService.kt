@@ -20,6 +20,13 @@ import java.net.Socket
 import java.net.SocketException
 
 /**
+ * libsu's Shell.cmd(String...) treats every string as a separate command line. Join argv into one
+ * POSIX-shell-quoted line so a command with arguments cannot run its bare command first.
+ */
+internal fun buildRootShellCommand(cmd: Array<String>): String =
+    cmd.joinToString(" ") { arg -> "'${arg.replace("'", "'\\''")}'" }
+
+/**
  * Local ADB-bypass proxy that accepts connections on 127.0.0.1:15555.
  *
  * This provides a simple line-based command protocol (NOT the ADB wire protocol)
@@ -60,7 +67,7 @@ class AdbProxyService : Service() {
                         .isRoot
                 ) {
                     com.topjohnwu.superuser.Shell
-                        .cmd(*cmd)
+                        .cmd(buildRootShellCommand(cmd))
                         .exec()
                         .isSuccess
                 } else {
