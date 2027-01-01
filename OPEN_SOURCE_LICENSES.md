@@ -18,15 +18,32 @@ Shizuku+ is built on the shoulders of many excellent open-source projects. Full 
 - **License**: Apache License 2.0
 - **Usage**: Intermediate fork with additional quality-of-life changes that Shizuku+ builds on top of
 
-### Dhizuku
+### Dhizuku-API
 - **Author**: iamr0s
-- **Repository**: https://github.com/iamr0s/Dhizuku
-- **License**: Apache License 2.0
-- **Usage**: Device Owner binder sharing protocol (Dhizuku Mode)
+- **Repository**: https://github.com/iamr0s/Dhizuku-API
+- **License**: MIT License
+- **Usage**: Interface (AIDL) files for the Device Owner binder protocol (Dhizuku Mode)
 
 ---
 
 ## Inspiration (No Code Taken)
+
+### Dhizuku
+- **Author**: iamr0s
+- **Repository**: https://github.com/iamr0s/Dhizuku
+- **License**: GPL-3.0
+- **Usage**: The Device Owner sharing idea behind Dhizuku Mode.
+
+### Sui
+- **Author**: RikkaApps, XiaoTong6666
+- **Repositories**: https://github.com/RikkaApps/Sui, https://github.com/XiaoTong6666/Sui
+- **License**: GPL-3.0
+- **Usage**: Root bridge and superuser interface concepts.
+
+### awesome-shizuku and shizuku-modules
+- **Authors**: timschneeb, rushiranpise
+- **Repositories**: https://github.com/timschneeb/awesome-shizuku (CC-BY-SA 3.0), https://github.com/rushiranpise/shizuku-modules (no licence stated)
+- **Usage**: Finding apps for the built-in app list. App IDs and descriptions come from each app's own repository.
 
 ### aShell You
 - **Author**: Muntashir Akon / Shashank
@@ -252,7 +269,7 @@ https://github.com/RikkaApps
 ## vvb2060
 
 ### BoringSSL (Android NDK packaging)
-- **Repository**: https://github.com/vvb2060/ndk-boringssl
+- **Repository**: https://github.com/vvb2060/BoringSSL_Android
 - **Version**: 20250114
 - **License**: Apache License 2.0 / ISC / OpenSSL License
 - **Usage**: TLS/SSL implementation for ADB wireless debugging

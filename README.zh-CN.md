@@ -130,11 +130,13 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | 细粒度多维权限体系与伴随生命周期绑定启发 |
 | [Shizuku（fork）](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | 三星 UID 1000 系统执行利用 |
 | [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | 系统 UID 提权构想 |
-| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | Apache 2.0 | 设备所有者 binder 共享（Dhizuku 模式） |
+| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | GPL-3.0 | Dhizuku 模式所依据的设备所有者 binder 共享思路 |
+| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API) | iamr0s | MIT | 让 Dhizuku 应用与 Shizuku+ 通信的接口文件 |
 | [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | 独立的高特权 Java 进程包装 |
 | [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | 特权 shell 执行与脚本终端功能启发 |
-| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | Apache 2.0 | 超级用户接口架构与 root 桥接设计 |
-| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC0-1.0 | 生态索引与社区兼容应用目录 |
+| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | GPL-3.0 | 超级用户接口架构与 root 桥接设计 |
+| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC-BY-SA 3.0 | Shizuku 应用的社区目录，用于确定内置应用列表要收录哪些应用（不复制其描述文字） |
+| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules) | rushiranpise | 未注明许可证 | Shizuku 项目索引，用于为内置应用列表查找应用 |
 
 ### 开源库
 
@@ -145,7 +147,7 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Material Symbols](https://fonts.google.com/icons) | Google | Apache 2.0 |
 | [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin) | JetBrains | Apache 2.0 |
 | [RikkaX Libraries](https://github.com/RikkaApps)（appcompat、material、insets、html、recyclerview、preference、lifecycle、parcelablelist） | Rikka | Apache 2.0 |
-| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiCompat) | Rikka | Apache 2.0 |
+| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin) | Rikka | MIT (Refine) |
 | [Mavericks (MvRx)](https://github.com/airbnb/mavericks) | Airbnb | Apache 2.0 |
 | [Lottie](https://github.com/airbnb/lottie-android) | Airbnb | Apache 2.0 |
 | [Coil](https://github.com/coil-kt/coil) | Coil Contributors | Apache 2.0 |
@@ -155,7 +157,7 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) | LSPosed | Apache 2.0 |
 | [libcxx](https://github.com/lsposed/libcxx) | LSPosed / LLVM | Apache 2.0 + LLVM Exception |
 | [AppIconLoader](https://github.com/zhanghai/AppIconLoader) | Zhang Hai | Apache 2.0 |
-| [BoringSSL (NDK)](https://github.com/vvb2060/ndk-boringssl) | vvb2060 / Google | Apache 2.0 / ISC |
+| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android) | vvb2060 / Google | Apache 2.0 / ISC |
 | [Gson](https://github.com/google/gson) | Google | Apache 2.0 |
 | [LeakCanary](https://github.com/square/leakcanary) | Square | Apache 2.0 |
 | [AboutLibraries](https://github.com/mikepenz/AboutLibraries) | Mike Penz | Apache 2.0 |
@@ -179,23 +181,29 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 |-------------|--------------|
 | [thejaustin](https://github.com/thejaustin) | 项目创始人兼首席维护者 —— 全部核心 Plus 功能、界面/交互与基础设施 |
 | [thedjchi](https://github.com/thedjchi) | 中间 fork 基座；Android 17（SDK 37）兼容性奠基工作 |
-| [Kevin Doremy](https://github.com/doremylover) | 死代码清理、无用 import 清理、布局与类重构 |
+| [Kevin Doremy](https://github.com/KevinDoremy) | 死代码清理、无用 import 清理、布局与类重构 |
 | [Ryfter](https://github.com/Ryfter) | mDNS 超时改进、前台服务子类型重构、通知体验 |
 | [vvb2060](https://github.com/vvb2060) | AGP 构建系统更新、LTO 优化、许可证澄清 |
 | [Haruue Icymoon](https://github.com/haruue) | 文档与 README 改进 |
-| [djbclark](https://github.com/djbclark) | Fork 迁移指南 (`FORK_MIGRATION.md`)；原生 API 事务码、`onTransact` 日志记录与锁屏 ADB 前台服务修复 (#572–#582) |
+| [djbclark](https://github.com/djbclark) | 服务端安全：每次调用都检查权限范围，更安全的安装、恢复与更新 (#739–#746)；权限设置在重启后不丢失 (#594、#595)；每次启动只弹出一次「允许 USB 调试」(#592)；Android 17 用户列表与本地网络授权 (#731、#734)；ADB 密钥固定的基础工作 (#783)；原生 API 修复与 Fork 迁移指南 (#572–#582) |
 | [Enursha](https://github.com/Enursha) | BinderContainer keep 规则与向原生客户端投递 binder；修复管理器「未运行」状态 (#307, #308) |
 | [udmodz0](https://github.com/udmodz0) | 生态工具、仓库自动化与 awesome-shizuku 维护；底部导航留白修复 (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | 为 MT 管理器等客户端提供旧版 `rish` 支持；补全中文翻译 (#612) |
 | [annadostoevskaya](https://github.com/annadostoevskaya) | 面向大屏的 AI Core+ 窗口层级流式导出，含 bounds/package/editable 属性 (#759) |
+| [MusiCode1](https://github.com/MusiCode1) | ADB 代理返回退出码、浅色主题可读性、AI Core+ 桥接重连 (#774、#775、#776) |
+| [mcytd-trumpet](https://github.com/mcytd-trumpet) | 运行时间格式、设置页标题可读性、主页编辑模式泄漏修复 (#738)；中文翻译 (#737、#781、#788) |
+| [Y8765](https://github.com/Y8765) | 应用列表中的 ShizuShot 条目 (#790) |
 
 **翻译贡献者**
 
 | 语言 | 贡献者 |
 |----------|-------------|
 | 阿塞拜疆语 | [Figim](https://github.com/Figim) |
-| 巴西葡萄牙语 | [odorizzioficial](https://github.com/odorizzioficial)、[ViictorNunes](https://github.com/ViictorNunes) |
-| 简体中文 | [Yizutt](https://github.com/Yizutt)、[JeffioZ](https://github.com/JeffioZ)、[qianyumeng0228](https://github.com/qianyumeng0228)、[Beatrice-betty](https://github.com/Beatrice-betty) |
+| 巴西葡萄牙语 | [odorizzioficial](https://github.com/odorizzioficial)、[ViictorNunes](https://github.com/ViictorNunes)、[Gabriel Loko](https://github.com/gabriellokoh)（Crowdin 修正） |
+| 简体中文 | [Yizutt](https://github.com/Yizutt)、[JeffioZ](https://github.com/JeffioZ)、[qianyumeng0228](https://github.com/qianyumeng0228)、[Beatrice-betty](https://github.com/Beatrice-betty)、[YW-noob](https://github.com/YW-noob)、[mcytd-trumpet](https://github.com/mcytd-trumpet) |
+| 繁体中文 | [Yizutt](https://github.com/Yizutt)（AI 辅助） |
+| 韩语 | [lightcorejs777](https://github.com/lightcorejs777) |
+| 希伯来语 | [MusiCode1](https://github.com/MusiCode1)（AI 辅助） |
 | 乌克兰语 | [insabon](https://github.com/insabon)、[AmakerGame](https://github.com/AmakerGame) |
 | 乌尔都语 | [hamzaharoon1314](https://github.com/hamzaharoon1314) |
 | 法语 | [Ryfter](https://github.com/Ryfter)、[T. Clement](https://github.com/thibaultclement) |
@@ -219,6 +227,8 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 - 感谢 **[NickShlyft05](https://github.com/NickShlyft05)** 提供摩托罗拉 Moto G Power Android 16 实体机手动崩溃日志（#649）。
 - 感谢 **[0xlne](https://github.com/0xlne)** 提供包名随机化与企业配置文件隐身检测的架构思路（#469）。
 - 感谢 **[starboyopunole](https://github.com/starboyopunole)** 协调 Awesome-Shizuku 社区并推进生态工具集成。
+- 感谢提交问题反馈与建议最多的用户：[tomekkowal197](https://github.com/tomekkowal197)、[BuddhaDiedLaughing](https://github.com/BuddhaDiedLaughing)、[AlexeiCrystal](https://github.com/AlexeiCrystal)、[rienfromtheindex](https://github.com/rienfromtheindex)、[rvncore](https://github.com/rvncore)、[GreenMystic](https://github.com/GreenMystic)、[adityamall3181](https://github.com/adityamall3181)、[Bryancyriel7](https://github.com/Bryancyriel7)、[pquantin](https://github.com/pquantin)、[yiyoh255-ctrl](https://github.com/yiyoh255-ctrl)、[Golphin0](https://github.com/Golphin0)、[Freddyto25](https://github.com/Freddyto25)、[millerb0212](https://github.com/millerb0212)。
+- 感谢 [FKXshadow](https://github.com/FKXshadow) 反复耐心地测试导航栏与应用页面（#700、#787）。
 
 ## 🇨🇳 简体中文（zh-rCN）本地化
 

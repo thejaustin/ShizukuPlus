@@ -17,9 +17,9 @@ Shizuku (thedjchi fork) — https://github.com/thedjchi/Shizuku
 Copyright (c) thedjchi
 Licensed under the Apache License, Version 2.0
 
-Dhizuku — https://github.com/iamr0s/Dhizuku
-Copyright (c) iamr0s
-Licensed under the Apache License, Version 2.0
+Dhizuku-API (interface files) — https://github.com/iamr0s/Dhizuku-API
+Copyright (c) 2023 R0S
+Licensed under the MIT License; its full text is in the MIT section below
 
 Nightzuku — https://github.com/kerneldroid/Nightzuku
 Copyright (c) kerneldroid
@@ -229,7 +229,7 @@ Copyright (c) Google Inc. (BoringSSL)
 Copyright (c) 1998-2019 The OpenSSL Project. All rights reserved.
 Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson. All rights reserved.
 Licensed under the Apache License, Version 2.0 / ISC / OpenSSL License
-https://github.com/vvb2060/ndk-boringssl
+https://github.com/vvb2060/BoringSSL_Android
 
 This product includes cryptographic software written by Eric Young
 (eay@cryptsoft.com). This product includes software developed by the

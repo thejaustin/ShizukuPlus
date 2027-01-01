@@ -201,13 +201,15 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
 | [Shizuku (fork)](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | Samsung UID 1000 system execution exploit |
 | [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | System UID privilege escalation concepts |
-| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | Apache 2.0 | Device Owner binder sharing (Dhizuku Mode) |
+| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | GPL-3.0 | Device Owner binder sharing idea behind Dhizuku Mode |
+| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API) | iamr0s | MIT | Interface files that let Dhizuku apps talk to Shizuku+ |
 | [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | Standalone high-privileged Java process wrapper |
 | [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | Privileged shell execution and script snippet terminal inspiration |
-| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | Apache 2.0 | Superuser interface architecture and root bridge concepts |
+| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | GPL-3.0 | Superuser interface architecture and root bridge concepts |
 | [Morphe Manager](https://github.com/MorpheApp/morphe-manager) | MorpheApp | GPL-3.0 | Timeline changelog and add-on repository inspiration, no code reused |
 | [Essentials](https://github.com/sameerasw/essentials) | sameerasw | MIT | Grouped update notes inspiration, no code reused |
-| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC0-1.0 | Ecosystem curation and community application directory |
+| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC-BY-SA 3.0 | Community directory of Shizuku apps; tells us which apps to add to the built-in app list (descriptions are not copied from it) |
+| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules) | rushiranpise | No licence stated | Index of Shizuku projects, used to find apps for the built-in app list |
 
 ### Open Source Libraries
 
@@ -218,7 +220,7 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [Material Symbols](https://fonts.google.com/icons) | Google | Apache 2.0 |
 | [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin) | JetBrains | Apache 2.0 |
 | [RikkaX Libraries](https://github.com/RikkaApps) (appcompat, material, insets, html, recyclerview, preference, lifecycle, parcelablelist) | Rikka | Apache 2.0 |
-| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiCompat) | Rikka | Apache 2.0 |
+| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin) | Rikka | MIT (Refine) |
 | [Mavericks (MvRx)](https://github.com/airbnb/mavericks) | Airbnb | Apache 2.0 |
 | [Lottie](https://github.com/airbnb/lottie-android) | Airbnb | Apache 2.0 |
 | [Coil](https://github.com/coil-kt/coil) | Coil Contributors | Apache 2.0 |
@@ -228,7 +230,7 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 | [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) | LSPosed | Apache 2.0 |
 | [libcxx](https://github.com/lsposed/libcxx) | LSPosed / LLVM | Apache 2.0 + LLVM Exception |
 | [AppIconLoader](https://github.com/zhanghai/AppIconLoader) | Zhang Hai | Apache 2.0 |
-| [BoringSSL (NDK)](https://github.com/vvb2060/ndk-boringssl) | vvb2060 / Google | Apache 2.0 / ISC |
+| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android) | vvb2060 / Google | Apache 2.0 / ISC |
 | [Gson](https://github.com/google/gson) | Google | Apache 2.0 |
 | [LeakCanary](https://github.com/square/leakcanary) | Square | Apache 2.0 |
 | [AboutLibraries](https://github.com/mikepenz/AboutLibraries) | Mike Penz | Apache 2.0 |
@@ -249,24 +251,25 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 |-------------|--------------|
 | [thejaustin](https://github.com/thejaustin) | Project founder & primary maintainer — all core Plus features, UI/UX, and infrastructure |
 | [thedjchi](https://github.com/thedjchi) | Intermediate fork base; Android 17 (SDK 37) compatibility groundwork |
-| [Kevin Doremy](https://github.com/doremylover) | Dead code removal, unused import cleanup, layout & class refactoring |
+| [Kevin Doremy](https://github.com/KevinDoremy) | Dead code removal, unused import cleanup, layout & class refactoring |
 | [Ryfter](https://github.com/Ryfter) | mDNS timeout improvements, FGS subtype refactoring, notification UX |
 | [vvb2060](https://github.com/vvb2060) | AGP build system updates, LTO optimization, license clarifications |
 | [Haruue Icymoon](https://github.com/haruue) | Documentation & README improvements |
-| [djbclark](https://github.com/djbclark) | Fork-migration guide (`FORK_MIGRATION.md`); stock-API transaction-code, `onTransact` logging, locked-device ADB foreground-service, CI release-notes and bug-report link fixes (#572–#582) |
+| [djbclark](https://github.com/djbclark) | Server security: permission scopes checked on every call, safer installs, restores and updates (#739–#746); saved permissions that survive a restart (#594, #595); one "Allow USB debugging" prompt per start (#592); Android 17 user list and local-network consent (#731, #734); ADB key pinning groundwork (#783); stock-API fixes and the fork-migration guide (#572–#582) |
 | [Enursha](https://github.com/Enursha) | BinderContainer keep-rules and binder delivery to stock clients; manager "not running" status fix (#307, #308) |
 | [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation; bottom navigation clearance fix (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | Legacy `rish` support for clients such as MT Manager; Chinese translation completion (#612) |
 | [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds/package/editable attributes (#759) |
 | [MusiCode1](https://github.com/MusiCode1) | ADB proxy exit codes, readable light theme, AI Core+ bridge reconnect (#774, #775, #776) |
-| [mcytd-trumpet](https://github.com/mcytd-trumpet) | Uptime format, readable settings header, Home edit mode leak fix (#738); Chinese translation (#737, #781) |
+| [mcytd-trumpet](https://github.com/mcytd-trumpet) | Uptime format, readable settings header, Home edit mode leak fix (#738); Chinese translation (#737, #781, #788) |
+| [Y8765](https://github.com/Y8765) | App list entry for ShizuShot (#790) |
 
 **Translation Contributors**
 
 | Language | Contributor |
 |----------|-------------|
 | Azerbaijani | [Figim](https://github.com/Figim) |
-| Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes) |
+| Brazilian Portuguese | [odorizzioficial](https://github.com/odorizzioficial), [ViictorNunes](https://github.com/ViictorNunes), [Gabriel Loko](https://github.com/gabriellokoh) (Crowdin corrections) |
 | Simplified Chinese | [Yizutt](https://github.com/Yizutt), [JeffioZ](https://github.com/JeffioZ), [qianyumeng0228](https://github.com/qianyumeng0228), [Beatrice-betty](https://github.com/Beatrice-betty), [YW-noob](https://github.com/YW-noob) (AI-assisted, reviewed by a native speaker), [mcytd-trumpet](https://github.com/mcytd-trumpet) |
 | Ukrainian | [insabon](https://github.com/insabon), [AmakerGame](https://github.com/AmakerGame) |
 | Korean | [lightcorejs777](https://github.com/lightcorejs777) |
@@ -297,5 +300,7 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 - Thank you to **[NickShlyft05](https://github.com/NickShlyft05)** for providing manual crash logs and hardware reproduction on Motorola Moto G Power running Android 16 (#649).
 - Thank you to **[0xlne](https://github.com/0xlne)** for architectural insights on package name randomization and enterprise profile stealth detection (#469).
 - Thank you to **[starboyopunole](https://github.com/starboyopunole)** for Awesome-Shizuku community coordination and ecosystem tool integration.
+- Thank you to the people who sent in the most bug reports and ideas: [tomekkowal197](https://github.com/tomekkowal197), [BuddhaDiedLaughing](https://github.com/BuddhaDiedLaughing), [AlexeiCrystal](https://github.com/AlexeiCrystal), [rienfromtheindex](https://github.com/rienfromtheindex), [rvncore](https://github.com/rvncore), [GreenMystic](https://github.com/GreenMystic), [adityamall3181](https://github.com/adityamall3181), [Bryancyriel7](https://github.com/Bryancyriel7), [pquantin](https://github.com/pquantin), [yiyoh255-ctrl](https://github.com/yiyoh255-ctrl), [Golphin0](https://github.com/Golphin0), [Freddyto25](https://github.com/Freddyto25) and [millerb0212](https://github.com/millerb0212).
+- Thank you to [FKXshadow](https://github.com/FKXshadow) for patient, repeated testing of the navigation bar and Apps page (#700, #787).
 
 </details>
