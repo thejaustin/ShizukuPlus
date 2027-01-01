@@ -27,26 +27,26 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 
 ## Upstream & Sister Projects
 
-| Project | Author | License | Role |
-|---------|--------|---------|------|
-| [Shizuku](https://github.com/RikkaApps/Shizuku) | RikkaApps / Rikka | Apache 2.0 | Foundational privileged-process architecture |
-| [Shizuku (fork)](https://github.com/thedjchi/Shizuku) | thedjchi | Apache 2.0 | Intermediate fork with QoL improvements; carried the Android 17 compat work Shizuku+ adapted |
-| [Nightzuku](https://github.com/kerneldroid/Nightzuku) | kerneldroid | Apache 2.0 | Origin of the Android 17 hidden-API `deviceId` + Local Network Protection compatibility approach |
-| [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next) | rushiranpise | Apache 2.0 | High-reliability fork: watchdog auto-recovery, TCP persistence, and APK re-arm updates |
-| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | Security hardening of the server, installs and restores; managed Drop-In work (being merged, #722); CI hardening for release signing |
-| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | Apache 2.0 | Modernized Compose UI, biometric gates, and modular extensibility inspiration |
-| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
-| [Shizuku (fork)](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | Samsung UID 1000 system execution exploit |
-| [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | System UID privilege escalation concepts |
-| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | GPL-3.0 | Device Owner binder sharing idea behind Dhizuku Mode |
-| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API) | iamr0s | MIT | Interface files that let Dhizuku apps talk to Shizuku+ |
-| [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | Standalone high-privileged Java process wrapper |
-| [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | Privileged shell execution and script snippet terminal inspiration |
-| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | GPL-3.0 | Superuser interface architecture and root bridge concepts |
-| [Morphe Manager](https://github.com/MorpheApp/morphe-manager) | MorpheApp | GPL-3.0 | Timeline changelog and add-on repository inspiration, no code reused |
-| [Essentials](https://github.com/sameerasw/essentials) | sameerasw | MIT | Grouped update notes inspiration, no code reused |
-| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC-BY-SA 3.0 | Community directory of Shizuku apps; tells us which apps to add to the built-in app list (descriptions are not copied from it) |
-| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules) | rushiranpise | No licence stated | Index of Shizuku projects, used to find apps for the built-in app list |
+| Project | Role |
+| --------- | ------ |
+| [Shizuku](https://github.com/RikkaApps/Shizuku)<br>by RikkaApps / Rikka<br>Apache 2.0 | Foundational privileged-process architecture |
+| [Shizuku (fork)](https://github.com/thedjchi/Shizuku)<br>by thedjchi<br>Apache 2.0 | Intermediate fork with QoL improvements; carried the Android 17 compat work Shizuku+ adapted |
+| [Nightzuku](https://github.com/kerneldroid/Nightzuku)<br>by kerneldroid<br>Apache 2.0 | Origin of the Android 17 hidden-API `deviceId` + Local Network Protection compatibility approach |
+| [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next)<br>by rushiranpise<br>Apache 2.0 | High-reliability fork: watchdog auto-recovery, TCP persistence, and APK re-arm updates |
+| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF)<br>by djbclark (Freedom Included)<br>Apache 2.0 | Security hardening of the server, installs and restores; managed Drop-In work (being merged, #722); CI hardening for release signing |
+| [Shevery](https://github.com/HmnDev-Tech/shevery)<br>by HmnDev-Tech<br>Apache 2.0 | Modernized Compose UI, biometric gates, and modular extensibility inspiration |
+| [Stellar](https://github.com/roro2239/Stellar)<br>by roro2239<br>MPL-2.0 | Granular multi-dimensional permission system and lifecycle bindings inspiration |
+| [Shizuku (fork)](https://github.com/pascua28/Shizuku)<br>by pascua28<br>Apache 2.0 | Samsung UID 1000 system execution exploit |
+| [ShizukuExt-SystemUID](https://github.com/ShizukuExt)<br>by ShizukuExt Team<br>Apache 2.0 | System UID privilege escalation concepts |
+| [Dhizuku](https://github.com/iamr0s/Dhizuku)<br>by iamr0s<br>GPL-3.0 | Device Owner binder sharing idea behind Dhizuku Mode |
+| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API)<br>by iamr0s<br>MIT | Interface files that let Dhizuku apps talk to Shizuku+ |
+| [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess)<br>by iamr0s<br>LGPL-3.0 | Standalone high-privileged Java process wrapper |
+| [aShell You](https://github.com/DP-Hridayan/aShellYou)<br>by DP-Hridayan / Muntashir Akon<br>GPL-3.0 | Privileged shell execution and script snippet terminal inspiration |
+| [Sui](https://github.com/XiaoTong6666/Sui)<br>by XiaoTong6666 / RikkaApps<br>GPL-3.0 | Superuser interface architecture and root bridge concepts |
+| [Morphe Manager](https://github.com/MorpheApp/morphe-manager)<br>by MorpheApp<br>GPL-3.0 | Timeline changelog and add-on repository inspiration, no code reused |
+| [Essentials](https://github.com/sameerasw/essentials)<br>by sameerasw<br>MIT | Grouped update notes inspiration, no code reused |
+| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku)<br>by timschneeb<br>CC-BY-SA 3.0 | Community directory of Shizuku apps; tells us which apps to add to the built-in app list (descriptions are not copied from it) |
+| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules)<br>by rushiranpise<br>No licence stated | Index of Shizuku projects, used to find apps for the built-in app list |
 
 ## Open Source Libraries
 
@@ -54,30 +54,30 @@ Thanks to the following upstream contributors and projects whose work makes Shiz
 <summary><b>Show all libraries</b></summary>
 <br>
 
-| Library | Author | License |
-|---------|--------|---------|
-| [AndroidX Jetpack](https://developer.android.com/jetpack) | Google / AOSP | Apache 2.0 |
-| [Material Components](https://github.com/material-components/material-components-android) | Google | Apache 2.0 |
-| [Material Symbols](https://fonts.google.com/icons) | Google | Apache 2.0 |
-| [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin) | JetBrains | Apache 2.0 |
-| [RikkaX Libraries](https://github.com/RikkaApps) (appcompat, material, insets, html, recyclerview, preference, lifecycle, parcelablelist) | Rikka | Apache 2.0 |
-| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin) | Rikka | MIT (Refine) |
-| [Mavericks (MvRx)](https://github.com/airbnb/mavericks) | Airbnb | Apache 2.0 |
-| [Lottie](https://github.com/airbnb/lottie-android) | Airbnb | Apache 2.0 |
-| [Coil](https://github.com/coil-kt/coil) | Coil Contributors | Apache 2.0 |
-| [Koin](https://github.com/InsertKoinIO/koin) | Koin Contributors | Apache 2.0 |
-| [Timber](https://github.com/JakeWharton/timber) | Jake Wharton | Apache 2.0 |
-| [libsu](https://github.com/topjohnwu/libsu) | topjohnwu | Apache 2.0 |
-| [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) | LSPosed | Apache 2.0 |
-| [libcxx](https://github.com/lsposed/libcxx) | LSPosed / LLVM | Apache 2.0 + LLVM Exception |
-| [AppIconLoader](https://github.com/zhanghai/AppIconLoader) | Zhang Hai | Apache 2.0 |
-| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android) | vvb2060 / Google | Apache 2.0 / ISC |
-| [Gson](https://github.com/google/gson) | Google | Apache 2.0 |
-| [LeakCanary](https://github.com/square/leakcanary) | Square | Apache 2.0 |
-| [AboutLibraries](https://github.com/mikepenz/AboutLibraries) | Mike Penz | Apache 2.0 |
-| [Bouncy Castle](https://www.bouncycastle.org/) | Legion of Bouncy Castle | MIT |
-| [Sentry Android SDK](https://github.com/getsentry/sentry-java) | Sentry | MIT |
-| [SQLite (C Recovery API / CLI)](https://sqlite.org/) | D. Richard Hipp / SQLite Consortium | Public Domain |
+| Library | License |
+| --------- | --------- |
+| [AndroidX Jetpack](https://developer.android.com/jetpack)<br>by Google / AOSP | Apache 2.0 |
+| [Material Components](https://github.com/material-components/material-components-android)<br>by Google | Apache 2.0 |
+| [Material Symbols](https://fonts.google.com/icons)<br>by Google | Apache 2.0 |
+| [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin)<br>by JetBrains | Apache 2.0 |
+| [RikkaX Libraries](https://github.com/RikkaApps) (appcompat, material, insets, html, recyclerview, preference, lifecycle, parcelablelist)<br>by Rikka | Apache 2.0 |
+| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin)<br>by Rikka | MIT (Refine) |
+| [Mavericks (MvRx)](https://github.com/airbnb/mavericks)<br>by Airbnb | Apache 2.0 |
+| [Lottie](https://github.com/airbnb/lottie-android)<br>by Airbnb | Apache 2.0 |
+| [Coil](https://github.com/coil-kt/coil)<br>by Coil Contributors | Apache 2.0 |
+| [Koin](https://github.com/InsertKoinIO/koin)<br>by Koin Contributors | Apache 2.0 |
+| [Timber](https://github.com/JakeWharton/timber)<br>by Jake Wharton | Apache 2.0 |
+| [libsu](https://github.com/topjohnwu/libsu)<br>by topjohnwu | Apache 2.0 |
+| [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass)<br>by LSPosed | Apache 2.0 |
+| [libcxx](https://github.com/lsposed/libcxx)<br>by LSPosed / LLVM | Apache 2.0 + LLVM Exception |
+| [AppIconLoader](https://github.com/zhanghai/AppIconLoader)<br>by Zhang Hai | Apache 2.0 |
+| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android)<br>by vvb2060 / Google | Apache 2.0 / ISC |
+| [Gson](https://github.com/google/gson)<br>by Google | Apache 2.0 |
+| [LeakCanary](https://github.com/square/leakcanary)<br>by Square | Apache 2.0 |
+| [AboutLibraries](https://github.com/mikepenz/AboutLibraries)<br>by Mike Penz | Apache 2.0 |
+| [Bouncy Castle](https://www.bouncycastle.org/)<br>by Legion of Bouncy Castle | MIT |
+| [Sentry Android SDK](https://github.com/getsentry/sentry-java)<br>by Sentry | MIT |
+| [SQLite (C Recovery API / CLI)](https://sqlite.org/)<br>by D. Richard Hipp / SQLite Consortium | Public Domain |
 
 </details>
 
@@ -99,7 +99,7 @@ Full license texts and per-library details: [OPEN_SOURCE_LICENSES.md](OPEN_SOURC
 | [Enursha](https://github.com/Enursha) | BinderContainer keep-rules and binder delivery to stock clients; manager "not running" status fix (#307, #308) |
 | [udmodz0](https://github.com/udmodz0) | Ecosystem tooling, repository automation, and awesome-shizuku curation; bottom navigation clearance fix (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | Legacy `rish` support for clients such as MT Manager; Chinese translation completion (#612) |
-| [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds/package/editable attributes (#759) |
+| [annadostoevskaya](https://github.com/annadostoevskaya) | Streamed AI Core+ window-hierarchy dumps for large screens, with bounds, package and editable attributes (#759) |
 | [MusiCode1](https://github.com/MusiCode1) | ADB proxy exit codes, readable light theme, AI Core+ bridge reconnect (#774, #775, #776) |
 | [mcytd-trumpet](https://github.com/mcytd-trumpet) | Uptime format, readable settings header, Home edit mode leak fix (#738); Chinese translation (#737, #781, #788) |
 | [Y8765](https://github.com/Y8765) | App list entry for ShizuShot (#790) |

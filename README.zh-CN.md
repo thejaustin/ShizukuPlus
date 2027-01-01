@@ -4,13 +4,13 @@
 
 **无需 root，让你信任的应用在 Android 上做到更多。**
 
-[![Stars](https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=flat-square&logo=github&label=Stars&color=7d7519&labelColor=5c5612)](https://github.com/thejaustin/ShizukuPlus/stargazers)
-[![Downloads](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthejaustin%2Fthejaustin%2FHEAD%2FREADME.md&search=DL%3AShizukuPlus%20--%3E%28%5B%5E%3C%5D%2B%29%3C&replace=%241&style=flat-square&label=Downloads&color=a85f1c&labelColor=805020)](https://github.com/thejaustin/ShizukuPlus/releases)
-[![Stable release](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?style=flat-square&label=Stable&color=2e8b57&labelColor=1f5f3b)](https://github.com/thejaustin/ShizukuPlus/releases/latest)
-[![Newest build](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=flat-square&label=Newest%20build&color=3060bf&labelColor=204080)](https://github.com/thejaustin/ShizukuPlus/releases)
-[![License](https://img.shields.io/github/license/thejaustin/ShizukuPlus?style=flat-square&label=License&color=5a6375&labelColor=2e3340)](LICENSE)
+<p align="center">
+<a href="https://github.com/thejaustin/ShizukuPlus/stargazers"><img src="https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=flat-square&amp;label=Stars&amp;color=7d7519&amp;labelColor=5c5612" alt="Stars"></a>
+<a href="https://github.com/thejaustin/ShizukuPlus/releases"><img src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthejaustin%2Fthejaustin%2FHEAD%2FREADME.md&amp;search=DL%3AShizukuPlus%20--%3E%28%5Cd%2B%29%28%3F%3A%5C.%5Cd%2B%29%3F%28%5Ba-zA-Z%5D%2A%29&amp;replace=%241%242&amp;style=flat-square&amp;label=Downloads&amp;color=a85f1c&amp;labelColor=805020" alt="Downloads"></a>
+<a href="https://github.com/thejaustin/ShizukuPlus/releases/latest"><img src="https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?style=flat-square&amp;label=Stable&amp;color=2e8b57&amp;labelColor=1f5f3b" alt="Stable release"></a>
+</p>
 
-[下载](#下载) · [快速开始](#快速开始) · [功能](#增加了什么) · [帮助](#帮助) · [隐私](#安全吗) · [开发者](#开发者指南)
+[下载](#下载) · [快速开始](#快速开始) · [功能](#增加了什么) · [帮助](#帮助) · [开发者](#开发者指南)
 
 [English](README.md) · **简体中文** · [参与翻译](https://crowdin.com/project/ShizukuPlus)
 
@@ -42,17 +42,20 @@
 
 **[从 GitHub Releases 下载 Shizuku+](https://github.com/thejaustin/ShizukuPlus/releases)**，选择名为 `Shizuku+-<version>.apk` 的文件。它可以与原版 Shizuku 同时安装。
 
+[![Newest build](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=flat-square&label=Newest%20build&color=3060bf&labelColor=204080)](https://github.com/thejaustin/ShizukuPlus/releases)
+
 新版本会先以预发布版（Pre-release）推出，之后才是稳定版。想要更稳妥，请下载[最新稳定版](https://github.com/thejaustin/ShizukuPlus/releases/latest)。
 
 <details>
 <summary><b>其他文件是做什么的？</b></summary>
 <br>
 
-| 文件 | 适用情况 |
-|---|---|
-| `Shizuku+-Drop-In-<version>.apk` | 想替换原版 Shizuku。它使用原版包名（`moe.shizuku.privileged.api`），不能与原版同时安装。 |
-| `Shizuku+-Compat-Hub-<version>.apk` | 某个应用找不到主应用。也可以在 Shizuku+ 内安装。使用 Drop-In 时不需要。 |
-| `Shizuku+-Dhizuku-Compat-<version>.apk` | 在 Dhizuku 模式下使用基于旧版 Dhizuku 库的应用（如 Amarok 0.10.1）。不能与真正的 Dhizuku 同时安装。 |
+- `Shizuku+-Drop-In-<version>.apk`\
+  想替换原版 Shizuku。它使用原版包名（`moe.shizuku.privileged.api`），不能与原版同时安装。
+- `Shizuku+-Compat-Hub-<version>.apk`\
+  某个应用找不到主应用。也可以在 Shizuku+ 内安装。使用 Drop-In 时不需要。
+- `Shizuku+-Dhizuku-Compat-<version>.apk`\
+  在 Dhizuku 模式下使用基于旧版 Dhizuku 库的应用（如 Amarok 0.10.1）。不能与真正的 Dhizuku 同时安装。
 
 </details>
 
@@ -138,24 +141,24 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 
 ### 上游与姐妹项目
 
-| 项目 | 作者 | 许可证 | 作用 |
-|---------|--------|---------|------|
-| [Shizuku](https://github.com/RikkaApps/Shizuku) | RikkaApps / Rikka | Apache 2.0 | 奠定特权进程架构 |
-| [Shizuku（fork）](https://github.com/thedjchi/Shizuku) | thedjchi | Apache 2.0 | 带易用性改进的中间 fork；承接了 Shizuku+ 所改编的 Android 17 兼容工作 |
-| [Nightzuku](https://github.com/kerneldroid/Nightzuku) | kerneldroid | Apache 2.0 | Android 17 隐藏 API `deviceId` + 本地网络保护兼容方案的源头 |
-| [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next) | rushiranpise | Apache 2.0 | 高可靠性 fork：看门狗自动恢复、TCP 持久化与 APK 重新监听更新 |
-| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF) | djbclark (Freedom Included) | Apache 2.0 | 服务端、安装与恢复流程的安全加固；托管式 Drop-In 工作（合并中，#722）；发布签名的 CI 加固 |
-| [Shevery](https://github.com/HmnDev-Tech/shevery) | HmnDev-Tech | Apache 2.0 | 现代 Compose UI、生物识别门禁与模块化扩展启发 |
-| [Stellar](https://github.com/roro2239/Stellar) | roro2239 | MPL-2.0 | 细粒度多维权限体系与伴随生命周期绑定启发 |
-| [Shizuku（fork）](https://github.com/pascua28/Shizuku) | pascua28 | Apache 2.0 | 三星 UID 1000 系统执行利用 |
-| [ShizukuExt-SystemUID](https://github.com/ShizukuExt) | ShizukuExt Team | Apache 2.0 | 系统 UID 提权构想 |
-| [Dhizuku](https://github.com/iamr0s/Dhizuku) | iamr0s | GPL-3.0 | Dhizuku 模式所依据的设备所有者 binder 共享思路 |
-| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API) | iamr0s | MIT | 让 Dhizuku 应用与 Shizuku+ 通信的接口文件 |
-| [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess) | iamr0s | LGPL-3.0 | 独立的高特权 Java 进程包装 |
-| [aShell You](https://github.com/DP-Hridayan/aShellYou) | DP-Hridayan / Muntashir Akon | GPL-3.0 | 特权 shell 执行与脚本终端功能启发 |
-| [Sui](https://github.com/XiaoTong6666/Sui) | XiaoTong6666 / RikkaApps | GPL-3.0 | 超级用户接口架构与 root 桥接设计 |
-| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku) | timschneeb | CC-BY-SA 3.0 | Shizuku 应用的社区目录，用于确定内置应用列表要收录哪些应用（不复制其描述文字） |
-| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules) | rushiranpise | 未注明许可证 | Shizuku 项目索引，用于为内置应用列表查找应用 |
+| 项目 | 作用 |
+| --------- | ------ |
+| [Shizuku](https://github.com/RikkaApps/Shizuku)<br>作者：RikkaApps / Rikka<br>Apache 2.0 | 奠定特权进程架构 |
+| [Shizuku（fork）](https://github.com/thedjchi/Shizuku)<br>作者：thedjchi<br>Apache 2.0 | 带易用性改进的中间 fork；承接了 Shizuku+ 所改编的 Android 17 兼容工作 |
+| [Nightzuku](https://github.com/kerneldroid/Nightzuku)<br>作者：kerneldroid<br>Apache 2.0 | Android 17 隐藏 API `deviceId` + 本地网络保护兼容方案的源头 |
+| [Shizuku-Next](https://github.com/rushiranpise/Shizuku-Next)<br>作者：rushiranpise<br>Apache 2.0 | 高可靠性 fork：看门狗自动恢复、TCP 持久化与 APK 重新监听更新 |
+| [ShizukuTendCF](https://github.com/frdminc/ShizukuTendCF)<br>作者：djbclark (Freedom Included)<br>Apache 2.0 | 服务端、安装与恢复流程的安全加固；托管式 Drop-In 工作（合并中，#722）；发布签名的 CI 加固 |
+| [Shevery](https://github.com/HmnDev-Tech/shevery)<br>作者：HmnDev-Tech<br>Apache 2.0 | 现代 Compose UI、生物识别门禁与模块化扩展启发 |
+| [Stellar](https://github.com/roro2239/Stellar)<br>作者：roro2239<br>MPL-2.0 | 细粒度多维权限体系与伴随生命周期绑定启发 |
+| [Shizuku（fork）](https://github.com/pascua28/Shizuku)<br>作者：pascua28<br>Apache 2.0 | 三星 UID 1000 系统执行利用 |
+| [ShizukuExt-SystemUID](https://github.com/ShizukuExt)<br>作者：ShizukuExt Team<br>Apache 2.0 | 系统 UID 提权构想 |
+| [Dhizuku](https://github.com/iamr0s/Dhizuku)<br>作者：iamr0s<br>GPL-3.0 | Dhizuku 模式所依据的设备所有者 binder 共享思路 |
+| [Dhizuku-API](https://github.com/iamr0s/Dhizuku-API)<br>作者：iamr0s<br>MIT | 让 Dhizuku 应用与 Shizuku+ 通信的接口文件 |
+| [AndroidAppProcess](https://github.com/iamr0s/AndroidAppProcess)<br>作者：iamr0s<br>LGPL-3.0 | 独立的高特权 Java 进程包装 |
+| [aShell You](https://github.com/DP-Hridayan/aShellYou)<br>作者：DP-Hridayan / Muntashir Akon<br>GPL-3.0 | 特权 shell 执行与脚本终端功能启发 |
+| [Sui](https://github.com/XiaoTong6666/Sui)<br>作者：XiaoTong6666 / RikkaApps<br>GPL-3.0 | 超级用户接口架构与 root 桥接设计 |
+| [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku)<br>作者：timschneeb<br>CC-BY-SA 3.0 | Shizuku 应用的社区目录，用于确定内置应用列表要收录哪些应用（不复制其描述文字） |
+| [shizuku-modules](https://github.com/rushiranpise/shizuku-modules)<br>作者：rushiranpise<br>未注明许可证 | Shizuku 项目索引，用于为内置应用列表查找应用 |
 
 ### 开源库
 
@@ -163,30 +166,30 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 <summary><b>显示所有开源库</b></summary>
 <br>
 
-| 库 | 作者 | 许可证 |
-|---------|--------|---------|
-| [AndroidX Jetpack](https://developer.android.com/jetpack) | Google / AOSP | Apache 2.0 |
-| [Material Components](https://github.com/material-components/material-components-android) | Google | Apache 2.0 |
-| [Material Symbols](https://fonts.google.com/icons) | Google | Apache 2.0 |
-| [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin) | JetBrains | Apache 2.0 |
-| [RikkaX Libraries](https://github.com/RikkaApps)（appcompat、material、insets、html、recyclerview、preference、lifecycle、parcelablelist） | Rikka | Apache 2.0 |
-| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin) | Rikka | MIT (Refine) |
-| [Mavericks (MvRx)](https://github.com/airbnb/mavericks) | Airbnb | Apache 2.0 |
-| [Lottie](https://github.com/airbnb/lottie-android) | Airbnb | Apache 2.0 |
-| [Coil](https://github.com/coil-kt/coil) | Coil Contributors | Apache 2.0 |
-| [Koin](https://github.com/InsertKoinIO/koin) | Koin Contributors | Apache 2.0 |
-| [Timber](https://github.com/JakeWharton/timber) | Jake Wharton | Apache 2.0 |
-| [libsu](https://github.com/topjohnwu/libsu) | topjohnwu | Apache 2.0 |
-| [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) | LSPosed | Apache 2.0 |
-| [libcxx](https://github.com/lsposed/libcxx) | LSPosed / LLVM | Apache 2.0 + LLVM Exception |
-| [AppIconLoader](https://github.com/zhanghai/AppIconLoader) | Zhang Hai | Apache 2.0 |
-| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android) | vvb2060 / Google | Apache 2.0 / ISC |
-| [Gson](https://github.com/google/gson) | Google | Apache 2.0 |
-| [LeakCanary](https://github.com/square/leakcanary) | Square | Apache 2.0 |
-| [AboutLibraries](https://github.com/mikepenz/AboutLibraries) | Mike Penz | Apache 2.0 |
-| [Bouncy Castle](https://www.bouncycastle.org/) | Legion of Bouncy Castle | MIT |
-| [Sentry Android SDK](https://github.com/getsentry/sentry-java) | Sentry | MIT |
-| [SQLite (C Recovery API / CLI)](https://sqlite.org/) | D. Richard Hipp / SQLite Consortium | Public Domain |
+| 库 | 许可证 |
+| --------- | --------- |
+| [AndroidX Jetpack](https://developer.android.com/jetpack)<br>作者：Google / AOSP | Apache 2.0 |
+| [Material Components](https://github.com/material-components/material-components-android)<br>作者：Google | Apache 2.0 |
+| [Material Symbols](https://fonts.google.com/icons)<br>作者：Google | Apache 2.0 |
+| [Kotlin / Coroutines / Serialization](https://github.com/JetBrains/kotlin)<br>作者：JetBrains | Apache 2.0 |
+| [RikkaX Libraries](https://github.com/RikkaApps)（appcompat、material、insets、html、recyclerview、preference、lifecycle、parcelablelist）<br>作者：Rikka | Apache 2.0 |
+| [Hidden API / Refine](https://github.com/RikkaApps/HiddenApiRefinePlugin)<br>作者：Rikka | MIT (Refine) |
+| [Mavericks (MvRx)](https://github.com/airbnb/mavericks)<br>作者：Airbnb | Apache 2.0 |
+| [Lottie](https://github.com/airbnb/lottie-android)<br>作者：Airbnb | Apache 2.0 |
+| [Coil](https://github.com/coil-kt/coil)<br>作者：Coil Contributors | Apache 2.0 |
+| [Koin](https://github.com/InsertKoinIO/koin)<br>作者：Koin Contributors | Apache 2.0 |
+| [Timber](https://github.com/JakeWharton/timber)<br>作者：Jake Wharton | Apache 2.0 |
+| [libsu](https://github.com/topjohnwu/libsu)<br>作者：topjohnwu | Apache 2.0 |
+| [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass)<br>作者：LSPosed | Apache 2.0 |
+| [libcxx](https://github.com/lsposed/libcxx)<br>作者：LSPosed / LLVM | Apache 2.0 + LLVM Exception |
+| [AppIconLoader](https://github.com/zhanghai/AppIconLoader)<br>作者：Zhang Hai | Apache 2.0 |
+| [BoringSSL (NDK)](https://github.com/vvb2060/BoringSSL_Android)<br>作者：vvb2060 / Google | Apache 2.0 / ISC |
+| [Gson](https://github.com/google/gson)<br>作者：Google | Apache 2.0 |
+| [LeakCanary](https://github.com/square/leakcanary)<br>作者：Square | Apache 2.0 |
+| [AboutLibraries](https://github.com/mikepenz/AboutLibraries)<br>作者：Mike Penz | Apache 2.0 |
+| [Bouncy Castle](https://www.bouncycastle.org/)<br>作者：Legion of Bouncy Castle | MIT |
+| [Sentry Android SDK](https://github.com/getsentry/sentry-java)<br>作者：Sentry | MIT |
+| [SQLite (C Recovery API / CLI)](https://sqlite.org/)<br>作者：D. Richard Hipp / SQLite Consortium | Public Domain |
 
 </details>
 
@@ -214,7 +217,7 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Enursha](https://github.com/Enursha) | BinderContainer keep 规则与向原生客户端投递 binder；修复管理器「未运行」状态 (#307, #308) |
 | [udmodz0](https://github.com/udmodz0) | 生态工具、仓库自动化与 awesome-shizuku 维护；底部导航留白修复 (#644) |
 | [Beatrice-betty](https://github.com/Beatrice-betty) | 为 MT 管理器等客户端提供旧版 `rish` 支持；补全中文翻译 (#612) |
-| [annadostoevskaya](https://github.com/annadostoevskaya) | 面向大屏的 AI Core+ 窗口层级流式导出，含 bounds/package/editable 属性 (#759) |
+| [annadostoevskaya](https://github.com/annadostoevskaya) | 面向大屏的 AI Core+ 窗口层级流式导出，含 bounds、package、editable 属性 (#759) |
 | [MusiCode1](https://github.com/MusiCode1) | ADB 代理返回退出码、浅色主题可读性、AI Core+ 桥接重连 (#774、#775、#776) |
 | [mcytd-trumpet](https://github.com/mcytd-trumpet) | 运行时间格式、设置页标题可读性、主页编辑模式泄漏修复 (#738)；中文翻译 (#737、#781、#788) |
 | [Y8765](https://github.com/Y8765) | 应用列表中的 ShizuShot 条目 (#790) |

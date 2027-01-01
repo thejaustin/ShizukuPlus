@@ -4,13 +4,13 @@
 
 **Let the apps you trust do more on Android, without rooting your phone.**
 
-[![Stars](https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=flat-square&logo=github&label=Stars&color=7d7519&labelColor=5c5612)](https://github.com/thejaustin/ShizukuPlus/stargazers)
-[![Downloads](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthejaustin%2Fthejaustin%2FHEAD%2FREADME.md&search=DL%3AShizukuPlus%20--%3E%28%5B%5E%3C%5D%2B%29%3C&replace=%241&style=flat-square&label=Downloads&color=a85f1c&labelColor=805020)](https://github.com/thejaustin/ShizukuPlus/releases)
-[![Stable release](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?style=flat-square&label=Stable&color=2e8b57&labelColor=1f5f3b)](https://github.com/thejaustin/ShizukuPlus/releases/latest)
-[![Newest build](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=flat-square&label=Newest%20build&color=3060bf&labelColor=204080)](https://github.com/thejaustin/ShizukuPlus/releases)
-[![License](https://img.shields.io/github/license/thejaustin/ShizukuPlus?style=flat-square&label=License&color=5a6375&labelColor=2e3340)](LICENSE)
+<p align="center">
+<a href="https://github.com/thejaustin/ShizukuPlus/stargazers"><img src="https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=flat-square&amp;label=Stars&amp;color=7d7519&amp;labelColor=5c5612" alt="Stars"></a>
+<a href="https://github.com/thejaustin/ShizukuPlus/releases"><img src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthejaustin%2Fthejaustin%2FHEAD%2FREADME.md&amp;search=DL%3AShizukuPlus%20--%3E%28%5Cd%2B%29%28%3F%3A%5C.%5Cd%2B%29%3F%28%5Ba-zA-Z%5D%2A%29&amp;replace=%241%242&amp;style=flat-square&amp;label=Downloads&amp;color=a85f1c&amp;labelColor=805020" alt="Downloads"></a>
+<a href="https://github.com/thejaustin/ShizukuPlus/releases/latest"><img src="https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?style=flat-square&amp;label=Stable&amp;color=2e8b57&amp;labelColor=1f5f3b" alt="Stable release"></a>
+</p>
 
-[Download](#download) · [Get started](#getting-started) · [Features](#what-it-adds) · [Help](#help) · [Privacy](#is-it-safe) · [Developers](#developer-guide)
+[Download](#download) · [Start](#getting-started) · [Features](#what-it-adds) · [Help](#help) · [Devs](#developer-guide)
 
 **English** · [简体中文](README.zh-CN.md) · [Help translate](https://crowdin.com/project/ShizukuPlus)
 
@@ -60,17 +60,20 @@ You can switch all of it off. The [full feature list](docs/features.md) has the 
 
 **[Get Shizuku+ from GitHub Releases](https://github.com/thejaustin/ShizukuPlus/releases)**, and take the file named `Shizuku+-<version>.apk`. It installs next to stock Shizuku.
 
+[![Newest build](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=flat-square&label=Newest%20build&color=3060bf&labelColor=204080)](https://github.com/thejaustin/ShizukuPlus/releases)
+
 New builds come out as pre-releases first, and stable releases follow. Want the calmer option? Get the [latest stable release](https://github.com/thejaustin/ShizukuPlus/releases/latest).
 
 <details>
 <summary><b>What are the other files for?</b></summary>
 <br>
 
-| File | When you'd want it |
-|---|---|
-| `Shizuku+-Drop-In-<version>.apk` | You want to replace stock Shizuku. It uses stock's package name (`moe.shizuku.privileged.api`), so apps that only look for that find it. You can't have both installed. |
-| `Shizuku+-Compat-Hub-<version>.apk` | An app can't find the main app. You can also install this one from inside Shizuku+. Not needed with the Drop-In. |
-| `Shizuku+-Dhizuku-Compat-<version>.apk` | You use Dhizuku Mode with an app built on an older Dhizuku library, like Amarok 0.10.1. It can't be installed next to the real Dhizuku app. |
+- `Shizuku+-Drop-In-<version>.apk`\
+  You want to replace stock Shizuku. It uses stock's package name (`moe.shizuku.privileged.api`), so apps that only look for that find it. You can't have both installed.
+- `Shizuku+-Compat-Hub-<version>.apk`\
+  An app can't find the main app. You can also install this one from inside Shizuku+. Not needed with the Drop-In.
+- `Shizuku+-Dhizuku-Compat-<version>.apk`\
+  You use Dhizuku Mode with an app built on an older Dhizuku library, like Amarok 0.10.1. It can't be installed next to the real Dhizuku app.
 
 </details>
 
@@ -78,7 +81,7 @@ New builds come out as pre-releases first, and stable releases follow. Want the 
 
 You need **Android 7 or newer**. It supports up to Android 17. Pick the way to start that fits your phone:
 
-| Way to start | Works on | Can start by itself after a reboot |
+| Way to start | Works on | Starts after a reboot |
 |---|---|---|
 | Wireless debugging | Android 11+ and Android TV | Yes |
 | Computer with ADB | Every device | No |
