@@ -209,6 +209,16 @@
             android:defaultValue="auto"
             android:icon="@drawable/ic_palette_24" />
 
+        <!-- Pill by default: these buttons were always fully round. -->
+        <rikka.preference.SimpleMenuPreference
+            android:key="corners_status_buttons"
+            app:useSimpleSummaryProvider="true"
+            android:title="@string/settings_surface_status_buttons_corners_title"
+            android:entries="@array/surface_corners"
+            android:entryValues="@array/surface_corners_values"
+            android:defaultValue="pill"
+            android:icon="@drawable/ic_palette_24" />
+
         <!-- "Follow" keeps the global Corner rounding. -->
         <rikka.preference.SimpleMenuPreference
             android:key="corners_nav_bar"

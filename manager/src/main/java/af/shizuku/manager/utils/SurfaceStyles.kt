@@ -8,9 +8,10 @@ enum class SurfaceStyle { AUTO, MATERIAL, AMOLED, GLASS }
 /** Surfaces whose look can be chosen on their own (Experimental > Look & motion). */
 enum class Surface(
     val key: String,
+    val defaultCorners: SurfaceCorners,
 ) {
-    STATUS_BUTTONS("style_status_buttons"),
-    NAV_BAR("style_nav_bar"),
+    STATUS_BUTTONS("style_status_buttons", SurfaceCorners.PILL),
+    NAV_BAR("style_nav_bar", SurfaceCorners.FOLLOW),
     ;
 
     /** Key of this surface's own corner choice. */
@@ -77,7 +78,7 @@ object SurfaceStyles {
 
     fun corners(surface: Surface): SurfaceCorners {
         val value = runCatching { ShizukuSettings.getPreferences()?.getString(surface.cornerKey, null) }.getOrNull()
-        return SurfaceCorners.entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: SurfaceCorners.FOLLOW
+        return SurfaceCorners.entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: surface.defaultCorners
     }
 
     /**
@@ -94,4 +95,12 @@ object SurfaceStyles {
             SurfaceCorners.ROUND -> 24f
             SurfaceCorners.PILL -> 999f
         }
+
+    /**
+     * Corner radius in dp for the status card's 32dp buttons. The corner choices are tuned for surfaces
+     * about twice as tall, so they are halved here; the default 32dp rounding is then a full pill.
+     */
+    fun statusButtonCornerDp(globalDp: Float): Float = (cornerDp(Surface.STATUS_BUTTONS, globalDp) / 2f).coerceAtMost(STATUS_BUTTON_PILL_DP)
+
+    const val STATUS_BUTTON_PILL_DP = 16f
 }

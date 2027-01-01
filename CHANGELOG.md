@@ -26,7 +26,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Rearrange Settings (experimental)** — Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
 - **Hide settings rows (experimental)** — Never touch a setting? Hide it while editing the layout, and bring it back whenever.
 - **Stop button up top (experimental)** — Put an X in Home's top corner to stop the service. Moving a card now gives you an Undo too.
-- **Mix and match looks (experimental)** — Give the status buttons and nav bar their own style: theme, Material, AMOLED or Glass.
+- **Mix and match looks (experimental)** — Give the status buttons and nav bar their own style: theme, Material, AMOLED or Glass. Each has its own corners too, from sharp to pill.
 - **Less greyed-out clutter** — Settings you can't use yet stay hidden. Developer options can bring them back.
 - **Crash notices that help** — If Battery Saver or battery optimization probably killed Shizuku+, the notice says so.
 - **Auto-restart after updates** — Shizuku+ can restart itself after updating. Off by default, since connected apps drop for a few seconds.
@@ -102,6 +102,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Start no longer hangs with USB debugging off** — Shizuku+ switches it back on if you allow that, or tells you when Android won't let it. ([#791](https://github.com/thejaustin/ShizukuPlus/issues/791))
 - **Whole navigation labels** — Letters like g and p are no longer cut off at the bottom of the navigation bar. ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700))
 - **Tighter Apps page** — The empty band above the title is gone. ([#787](https://github.com/thejaustin/ShizukuPlus/issues/787))
 - **Stopped means stopped** — With Intelligent auto-reconnect on, opening the app no longer restarts a service you stopped yourself.

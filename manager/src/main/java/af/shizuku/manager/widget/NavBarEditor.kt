@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
@@ -391,8 +392,12 @@ internal class NavBarEditor(
                 },
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
-                        // The default disabled colours are see-through and vanish on the dimmed page.
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+                        // The default disabled colours are see-through: they vanish on the dimmed page,
+                        // and its text shows through the button.
+                        disabledContainerColor =
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                .copy(alpha = 0.5f)
+                                .compositeOver(Color.Black),
                         disabledContentColor = Color.White.copy(alpha = 0.6f),
                     ),
                 contentPadding = CONTROL_PADDING,
