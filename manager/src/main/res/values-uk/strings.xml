@@ -823,11 +823,11 @@
     </plurals>
     <!-- Companion Mode -->
     <string name="settings_companion_mode">Показувати картку Компаньйона</string>
-    <string name="settings_companion_mode_summary">Показувати картку для швидкого відкриття оригінального Shizuku. Зверніть увагу: одночасно може працювати лише одна служба Shizuku 2014 використовуйте це для перемикання між ними.</string>
+    <string name="settings_companion_mode_summary">Показувати картку для швидкого відкриття оригінального Shizuku. Зверніть увагу: одночасно може працювати лише одна служба Shizuku — використовуйте це для перемикання між ними.</string>
     <string name="settings_companion_fallback">Відкат після збоїв</string>
     <string name="settings_companion_fallback_summary">Після 3 збоїв поспіль показувати опцію відкриття оригінального Shizuku у сповіщенні про помилку</string>
     <string name="home_companion_title">Стоковий Shizuku</string>
-    <string name="home_companion_description">Оригінальний Shizuku встановлено. Одночасно може працювати лише одна служба 2014 натисніть, щоб переключитися на стоковий Shizuku для додатків, які цього вимагають.</string>
+    <string name="home_companion_description">Оригінальний Shizuku встановлено. Одночасно може працювати лише одна служба — натисніть, щоб переключитися на стоковий Shizuku для додатків, які цього вимагають.</string>
     <string name="home_companion_open">Відкрити</string>
     <string name="watchdog_open_stock_shizuku">Відкрити стоковий Shizuku</string>
     <string name="settings_live_activity">Сповіщення Live Activity</string>

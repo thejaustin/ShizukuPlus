@@ -838,11 +838,11 @@ Impressão digital da chave RSA:
     </plurals>
     <!-- Companion Mode -->
     <string name="settings_companion_mode">Exibir Cartão de Complemento</string>
-    <string name="settings_companion_mode_summary">Exibir um cartão para abrir rapidamente o Shizuku padrão. Observação: apenas um serviço Shizuku pode ser executado por vez 2014 use isso para alternar entre eles.</string>
+    <string name="settings_companion_mode_summary">Exibir um cartão para abrir rapidamente o Shizuku padrão. Observação: apenas um serviço Shizuku pode ser executado por vez — use isso para alternar entre eles.</string>
     <string name="settings_companion_fallback">Recuperação de Falha</string>
     <string name="settings_companion_fallback_summary">Após 3 falhas consecutivas, exibir uma opção para abrir o Shizuku padrão na notificação de falha</string>
     <string name="home_companion_title">Shizuku Padrão</string>
-    <string name="home_companion_description">O Shizuku padrão está instalado. Apenas um serviço pode ser executado por vez 2014 toque para alternar para o Shizuku padrão quando precisar de aplicativos que exijam ele.</string>
+    <string name="home_companion_description">O Shizuku padrão está instalado. Apenas um serviço pode ser executado por vez — toque para alternar para o Shizuku padrão quando precisar de aplicativos que exijam ele.</string>
     <string name="home_companion_open">Abrir</string>
     <string name="watchdog_open_stock_shizuku">Abrir Shizuku Padrão</string>
     <string name="settings_live_activity">Notificações de Atividade ao Vivo</string>
