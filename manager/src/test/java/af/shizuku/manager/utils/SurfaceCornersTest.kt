@@ -16,11 +16,19 @@ class SurfaceCornersTest {
     @Before
     fun setUp() {
         ShizukuSettings.initialize(RuntimeEnvironment.getApplication())
-        ShizukuSettings.getPreferences().edit().clear().commit()
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .clear()
+            .commit()
     }
 
     private fun choose(value: String) =
-        ShizukuSettings.getPreferences().edit().putString(Surface.STATUS_BUTTONS.cornerKey, value).commit()
+        ShizukuSettings
+            .getPreferences()
+            .edit()
+            .putString(Surface.STATUS_BUTTONS.cornerKey, value)
+            .commit()
 
     @Test
     fun statusButtonsStayRoundUntilChanged() {

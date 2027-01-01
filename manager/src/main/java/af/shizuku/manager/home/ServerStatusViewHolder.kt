@@ -258,7 +258,8 @@ class ServerStatusViewHolder(
                 chip.shapeAppearanceModel.withCornerSize(
                     if (cornerDp >= af.shizuku.manager.utils.SurfaceStyles.STATUS_BUTTON_PILL_DP) {
                         // Stays round when large text makes the button taller.
-                        com.google.android.material.shape.RelativeCornerSize(0.5f)
+                        com.google.android.material.shape
+                            .RelativeCornerSize(0.5f)
                     } else {
                         com.google.android.material.shape.AbsoluteCornerSize(
                             cornerDp * context.resources.displayMetrics.density,
