@@ -12,9 +12,14 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 - [x] On `feat/nav-editor-in-place`: #791 (`home/StartPort.kt`: a TCP port that doesn't answer is stale; Start tries USB debugging, else shows the dialog), Service Doctor keeps "Turn on" when Android refuses the Watchdog, corners for the status card buttons (`corners_status_buttons`, pill by default), solid greyed-out Undo, "2014" dashes in pt-rBR and uk.
 - [x] Nav bar seen on the phone (r3812, hidden screen, light theme): reorder, page slide from Apps to Home after moving Settings first, Glass over a list, Glass in the editor and after Done.
 - [x] README rewritten (features in `docs/features.md`, credits in `CREDITS.md`, Chinese README to match), measured at 360, 412, 768 and 1280 px. The download badge reads the count from the profile README; shields' own badge only counts the newest releases. ShizukuPlus-API has a README fix on `docs/readme-accuracy`. A native speaker should read the Chinese.
-- [x] Full run on 2027-01-01: 1488 tests, 0 failed, 2 skipped; lint and debug build pass.
+- [x] Full run on 2027-01-01 after the dark theme fixes: server, database and manager tests 760 run, 0 failed, 1 skipped; lint passes. On the phone, run them with `-I phone.gradle` (see CLAUDE.md) or 60-odd fail on native libraries.
 - [ ] A phone check of the new build, then push to #784's branch with the new description. The user looks at it before the merge.
-- [ ] Nav bar in dark theme (AMOLED, Glass, Material) with the new editor; #791 with USB debugging really off.
+- [x] Nav bar seen in dark (Black style) in the editor with Glass, and in Settings with AMOLED, Material and Glass. AMOLED is near-black and see-through on purpose. Found and fixed on the way:
+  - Glass didn't blur after `recreate()`, so picking it showed a plain bar. The old window is kept, so content is already attached when `onActivityPostCreated` runs and the wrap was skipped. `AppActivity.contentWrapper` now wraps content before it's added. Don't move it later: detaching a ComposeView drops its state.
+  - Popup menus were MDC's 4dp `colorSurface` box, black on black. Both base themes set `popupMenuBackground` to `bg_popup_menu`.
+  - Three icons were 24-unit drawings labelled 960, so they drew as a speck. `IconFamilyTest` now checks that a drawing fills its grid.
+- [x] The service drops seen at 13:36 came with a USB mode switch: at 13:36:17 the screen locked, Android set the USB config to `none` and back, and adbd restarted (known, see `UsbModeGuard`). At 13:36:35 adbd restarted the same way around an unlock, but the log lines for that one weren't matched. Our own code sent no adbd restart through the service either time, and it came back within seconds.
+- [ ] #791 with USB debugging really off.
 - [ ] Replies waiting for the user's OK: `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md`. Crowdin: approve the two Brazilian Portuguese fixes, or the sync can bring "2014" back. GitGuardian: d189bda is a test key.
 - [ ] Hold #789: conflicts in WatchdogService and AdbStartWorker, 12 open threads. Close #724 when #784 is merged.
 
