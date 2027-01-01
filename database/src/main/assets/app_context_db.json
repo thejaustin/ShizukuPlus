@@ -1,5 +1,5 @@
 {
-  "revision": 5,
+  "revision": 6,
   "apps": {
     "com.topjohnwu.magisk": {
       "description": "Magisk: The systemless root solution. Shizuku+ spoofs its presence to other apps.",
@@ -6282,6 +6282,11 @@
     },
     "com.appstore.appstore_client": {
       "description": "AppStore: Shizuku-compatible Android app.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.shizushot.app": {
+      "description": "ShizuShot: Bypass FLAG_SECURE for screenshots and screen recording without root.",
       "verified": true,
       "shizuku_aware": true
     }
