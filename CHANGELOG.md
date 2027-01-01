@@ -10,6 +10,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior. <!--try: combined_start_card-->
 - **Try it from What's New** — Tap "Try it" under a change to open its setting.
 - **Edit the bar in place** — Drag tabs to reorder or remove them, and tap one above the bar to add it. Undo is always there. <!--try: floating_nav_tabs-->
+- **More apps recognised** — The built-in app list now describes about 1,050 apps, 135 more than before.
 - **Undo on Home** — Resetting, hiding or showing a Home card can be undone.
 - **Pages follow the bar** — Switching tabs slides the page in from the side its tab is on, even after you move Home. The bar stays still.
 

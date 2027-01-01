@@ -1,5 +1,5 @@
 {
-  "revision": 6,
+  "revision": 7,
   "apps": {
     "com.topjohnwu.magisk": {
       "description": "Magisk: The systemless root solution. Shizuku+ spoofs its presence to other apps.",
@@ -273,10 +273,6 @@
     },
     "mahmud0808.colorblendr": {
       "description": "ColorBlendr: Material You color editor.",
-      "verified": true
-    },
-    "com.kieronquinn.smartspacer": {
-      "description": "Smartspacer: Enhanced 'At a Glance' widget.",
       "verified": true
     },
     "com.ysy.app.firewall": {
@@ -621,14 +617,6 @@
       "verified": true,
       "enhancements": [
         "package_governor_plus"
-      ]
-    },
-    "com.legendsayantan.shizutools": {
-      "description": "ShizuTools: Multi-tool utility suite (mixed audio, app tweaks, shell helpers) built for Shizuku.",
-      "verified": true,
-      "enhancements": [
-        "shell_interceptor",
-        "activity_manager_plus"
       ]
     },
     "com.zzzmode.appopsx": {
@@ -2936,15 +2924,6 @@
       "enhancements": [
         "package_governor_plus",
         "network_governor_plus"
-      ]
-    },
-    "com.autoglm.android": {
-      "description": "Open-AutoGLM-Android: 基于 Open-AutoGLM 的 Android 原生客户端，通过 Shizuku 实现完全本地化的 AI 手机操控，无需电脑连接。",
-      "verified": true,
-      "shizuku_aware": true,
-      "enhancements": [
-        "shell_interceptor",
-        "activity_manager_plus"
       ]
     },
     "be.mygod.datasimtile": {
@@ -6287,6 +6266,977 @@
     },
     "com.shizushot.app": {
       "description": "ShizuShot: Bypass FLAG_SECURE for screenshots and screen recording without root.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.colonelpanic8.freefall": {
+      "description": "freefall: Use OpenAI Skydive on Linux (Wayland/X11), Windows and Android. Ask by voice or text, draw click-through hints over apps and control them in real...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.local.droidhand": {
+      "description": "HachiNeo: AI coding workspace that runs on the phone without root.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.example.open_autoglm_android": {
+      "description": "Open-AutoGLM: AI agent that looks at the screen and does phone tasks for you through Shizuku, no computer needed.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "ai.opencyvis": {
+      "description": "OpenCyvis: AI agent that carries out plain-language tasks by seeing the screen and using your apps.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "ai.opencyvis.standard": {
+      "description": "OpenCyvis: AI agent that carries out plain-language tasks by seeing the screen and using your apps.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.opendroid.aiagent": {
+      "description": "OpenDroid: AI assistant that plans and carries out tasks on the phone, with local or online models.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "kr.scin.rishmcp": {
+      "description": "rish-mcp: Control an Android device's shell from AI clients through MCP - outbound-only, no root or Shizuku.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "app.flicky": {
+      "description": "flicky: Yet Another FDroid Client (wide screen / TV friendly)",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "app.fluffy": {
+      "description": "Fluffy: Archive viewer for TVs",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.websnake.recentstv": {
+      "description": "RecentAppsTV: Recent Apps overlay for Android TV / Google TV (Shizuku-powered) — D-pad recents switcher with swipe-to-dismiss, kill-all, context menu...",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "james.dsp": {
+      "description": "RootlessJamesDSP: An implementation of the system-wide JamesDSP audio processing engine for non-rooted Android devices",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.probecat.airplanescheduler": {
+      "description": "airplane-scheduler-app: Android app to automatically switch airplane mode on a schedule",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "me.skln.servicekeeper": {
+      "description": "Service-Keeper: Android app that monitors and automatically restarts background services, accessibility services, and notification listeners killed by the system...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "com.joaomgcd.taskersettings": {
+      "description": "TaskerSettings: Helper app for Tasker",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor",
+        "activity_manager_plus"
+      ]
+    },
+    "top.coclyun.clipshare": {
+      "description": "ClipShare: Shares your clipboard between Android, Windows, Linux and Mac.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.turtlepaw.blueskyredirect": {
+      "description": "BlueskyRedirect: Deep linking proxy for Bluesky clients on Android, allowing you to launch your selected client automatically.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.joroizin.callrecorder": {
+      "description": "myna-call-recorder: Android call recorder that works without root: accessibility service + VOICE_RECOGNITION capture. No internet permission.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.txtnet.txtnetbrowser": {
+      "description": "TxtNet-Browser: An app that lets you browse the web over SMS",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.kieronquinn.app.ambientmusicmod": {
+      "description": "AmbientMusicMod: Port of Now Playing from Pixels to other Android devices",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "moe.dic1911.autodnd": {
+      "description": "android_AutoDND: Turn on/off DND(Do Not Disturb) automatically when using specified apps.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.eiyooooo.autorotate": {
+      "description": "AutoRotate: Sets automatic rotation separately for each screen, for foldables and second displays.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "gay.nullby.carriername": {
+      "description": "CarrierVanityName: Changes the carrier name your phone shows, without root.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.mohitarora.darqreborn": {
+      "description": "DarQ-Reborn: Selectable per-app Force Dark theme enabler for Android 10+ using Shizuku or Root. Features an LSPosed/Xposed module to bypass app-level dark mode...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "io.github.dawncraft.desktopaddons": {
+      "description": "Dawn Desktop Addons: Live wallpapers, home screen widgets and Quick Settings tiles.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "org.elnix.dragonlauncher": {
+      "description": "Dragon-Launcher: Fast Gesture based android launcher",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.katsuyamaki.DroidOSLauncher": {
+      "description": "DroidOS: A powerful launcher and related tools to superpower AndroidOS",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.katsuyamaki.DroidOSTrackpadKeyboard": {
+      "description": "DroidOS: A powerful launcher and related tools to superpower AndroidOS",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.duoopen.lite": {
+      "description": "duo-open: iPhone-Duo frosted-glass fold effect for Android foldables, driven by the real hinge angle. No root.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.example.freeformshell": {
+      "description": "FreeformShell: An experimental Android window manager overlay helper.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "fe.linksheet.pro": {
+      "description": "LinkSheet: Link handling for modern Android",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.mohnish.island": {
+      "description": "mohnish-island: Free, open-source Dynamic Island-style live activities pill for Android. No ads, no tracking, no INTERNET permission.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "io.nightdavisao.multilocale": {
+      "description": "MultiLocale: A simple app that enables you to add additional (or \"unsupported\") languages to your device's locale settings, if the OEM (ahem Xiaomi) doesn't...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.legendsayantan.adbtools": {
+      "description": "ShizuTools: Contains many tools to control android system via shizuku.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.imi.smartedge.sidebar.panel": {
+      "description": "Smart Edge: Sidebar panel that opens from the edge of the screen.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.supershade": {
+      "description": "SuperShade: Custom Android notification shade replacement — OneUI & Pixel themes, Shizuku-powered",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "com.youki.dex": {
+      "description": "YoukiDex-Android-Desktop: YoukiDEX is a full Android desktop experience built on top of Smart Dock — no launcher swap needed. Runs as a system overlay with full UI...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "overlay_manager_plus"
+      ]
+    },
+    "adb.captain.rustore": {
+      "description": "ADB Captain: ADB tool for Android.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.rosan.accounts": {
+      "description": "AndroidAccounts: Shows which apps have added an account to the phone.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "me.binhmod.fps": {
+      "description": "FPSViewer: fps counter realtime for Android",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "cn.lalaki.touch_event": {
+      "description": "get_event: Shows raw touch and button input from the phone.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.panda.ide": {
+      "description": "panda-ide: Panda IDE — A powerful mobile IDE built with Flutter",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "moe.smoothie.wadbs": {
+      "description": "wireless-adb-switch: An app that allows you to switch Android's Wireless Debugging feature on and off quickly. It provides several widgets and a quick settings tile to...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "com.suspace.deskcontrol": {
+      "description": "DeskControl: Makes the phone a touchpad and keyboard for an app on an external display.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "com.deskcontrol": {
+      "description": "DeskControl: Makes the phone a touchpad and keyboard for an app on an external display.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "moe.n4tsu.gpdextop": {
+      "description": "Dextop: Unlock the hidden Samsung DeX and desktop capabilities of Android, and run a desktop environment directly on your device.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "com.eiyooooo.foldswitcher": {
+      "description": "Fold Switcher: Switches a foldable phone between its folding states by hand.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "io.github.mekhontsev.magicdesk": {
+      "description": "magicdesk: Android workstation with native multi-window desktops, X11/Wayland, Termux and MCP automation. Run Linux with Shroot without root or Shizuku...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "com.farmerbb.secondscreen": {
+      "description": "SecondScreen: Better screen mirroring for Android devices",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "display_tuner_plus",
+        "window_manager_plus"
+      ]
+    },
+    "cn.a10miaomiao.bilidown": {
+      "description": "BiliDownOut: Exports videos saved offline in the BiliBili app.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.molihuan.hlbmerge": {
+      "description": "HLB Merge: Turns cached BiliBili videos into MP4 files.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.coldmew.hush": {
+      "description": "Hush: Ad-free listening for Spotify on Android: skips ad breaks without root or a modified Spotify app.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "app.mihon.foss": {
+      "description": "mihon: Free and open source manga reader for Android",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "eu.kanade.tachiyomi.sy": {
+      "description": "TachiyomiSY: Free and open source manga reader for Android",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "eu.kanade.tachiyomi.sy.foss": {
+      "description": "TachiyomiSY: Free and open source manga reader for Android",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.beko2210.ordo": {
+      "description": "ordo: Free, open-source file manager for Android with on-device AI, photo editor and gallery, music and video player, network drives (SMB, SFTP, FTP...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.hexora.zenin": {
+      "description": "Hexora: Hexora — an open-source Android dual-pane file manager with ZIP/APK tools, a built-in editor, and customizable light and dark themes.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.rubex.nfile": {
+      "description": "NFile: A Beautiful File Manager",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.sequl.zenfile2": {
+      "description": "ZenFile: File manager based on NFile.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.ripple.filemanager": {
+      "description": "Ripple Files: File manager for local and cloud storage that can reach Android/data through Shizuku.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "io.github.revdfdev.rootfiles": {
+      "description": "RootFiles: Tabbed Android file manager for storage, Shizuku, root, SFTP/FTP/FTPS/WebDAV/SMB, Trash, encrypted 7z, and split APKs",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "com.utopiafar.xclean": {
+      "description": "XClean: Clears app leftovers using rules you can edit, with Shizuku or root for protected folders.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "zhu.filer": {
+      "description": "ZhuFiler: Material You file manager that can use Shizuku for protected folders.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "storage_proxy"
+      ]
+    },
+    "cafe.f403.ascent": {
+      "description": "Ascent: A tool for retrieving gacha history link on Android devices",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.example.bd2modmanager": {
+      "description": "BDroid_X: PC-free Browndust II Mod manager for Android",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "app.FawazT.CloudSync": {
+      "description": "CloudSync-Mobile: an Android app that allows you to sync your Stardew Valley saves across multiple devices.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.chocolzs.linkura.localify": {
+      "description": "Linkura Localify: Translation plugin for the game Link! Like! LoveLive!",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.altter.lomodinstaller": {
+      "description": "LO Mod Installer: Installs and manages mods for the game Last Origin.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "yhjmew.nibnya": {
+      "description": "Nibnya: Edits Minecraft Bedrock saves (NBT data) on the phone.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.shio2077.shingen": {
+      "description": "ShinGen: Taps through Genshin Impact conversations automatically.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "net.solarengine.solarlanddroid": {
+      "description": "Solar: Game launcher.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.onerdna.stalker": {
+      "description": "stalker: FOSS android application for viewing and modifying save files of Shadow Fight 2 game.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.buttons.silencer": {
+      "description": "ButtonSilencer: Android app that blocks faulty headset and IEM remote buttons without disabling the phone's own buttons.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.kinou.gameassist": {
+      "description": "android-open-mapper: High-performance standalone Android gamepad keymapper powered by Shizuku. Free & open-source alternative to Mantis & Panda.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "de.marmaro.krt.ffupdater": {
+      "description": "ffupdater: FFUpdater: Updater for privacy friendly browser",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.nahnah.florid": {
+      "description": "Florid: Material 3 app store for F-Droid repositories.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.example.kinginstaller": {
+      "description": "KingInstaller: Installs APK files so that they count as coming from the Play Store.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "dev.imranr.obtainium.fdroid": {
+      "description": "Obtainium: Get Android app updates straight from the source.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.cygnusx1.discoverium": {
+      "description": "Discoverium: Android phone and TV app for discovering open source Android apps",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "org.cygnusx1.discoverium.fdroid": {
+      "description": "Discoverium: Android phone and TV app for discovering open source Android apps",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "dev.bikram.obtainx": {
+      "description": "ObtainX: Get updates — for both Play-Store and non-Play-Store apps — straight from the source. You can track releases from GitHub, GitLab, F-Droid...",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.aefyr.sai.fdroid": {
+      "description": "SAI: Android split APKs installer",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "xyz.siwane.shizucorefetch.fdroid": {
+      "description": "ShizuCoreFetch: Open-source Android app catalog and APK manager for discovering, installing, and updating Shizuku-compatible applications.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "xyz.siwane.shizucorefetch": {
+      "description": "ShizuCoreFetch: Open-source Android app catalog and APK manager for discovering, installing, and updating Shizuku-compatible applications.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "app.yuki": {
+      "description": "yuki: Catalog of open-source Android applications that use the Shizuku permission framework.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.zenithblue.fluxlinux": {
+      "description": "fluxlinux: FluxLinux is Linux on Android, advanced orchestrator application that transforms your Android device into a versatile Linux workstation.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.kuss.krude": {
+      "description": "Krude: Launcher for apps and workflows that can also stop apps through Shizuku.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "ee.nekoko.nlpa2.open": {
+      "description": "NekokoLPA2: NekokoLPA2: another open-source cross-platform LPA",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "ee.nekoko.nlpa2": {
+      "description": "NekokoLPA2: NekokoLPA2: another open-source cross-platform LPA",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.dkajan.notifixer": {
+      "description": "NotiFixer: Android utility to make notifications persistent/undismissable using Shizuku.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.phonediagnostic": {
+      "description": "PhoneDiagnosticTool: Comprehensive phone diagnostic tool for CPU, GPU, battery, storage, RAM, sensors, display, network and more. Android-focused with Jetpack Compose.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.phonediagnostic.offline": {
+      "description": "PhoneDiagnosticTool: Comprehensive phone diagnostic tool for CPU, GPU, battery, storage, RAM, sensors, display, network and more. Android-focused with Jetpack Compose.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.wqry085.deployesystem": {
+      "description": "PoC-Deployer-System: Quick tool for utilizing CVE-2024-31317 on Android",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.thewizrd.simplewear": {
+      "description": "SimpleWear: Control your Android phone from your WearOS watch",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.thewizrd.wearsettings": {
+      "description": "SimpleWear: Control your Android phone from your WearOS watch",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "net.harveywilliams.bluetoothbouncer": {
+      "description": "android-bluetooth-bouncer: Android app that prevents Bluetooth auto-connect unless you let the device in",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "dev.zwander.cellreader": {
+      "description": "CellReader: Playing around with reading cell stuff on Android",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.shayan.firewall": {
+      "description": "FireWall-Blocks: Android firewall app using Shizuku and VPN modes. and no root required. This app can block internet access of any other apps.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.example.wifi_channel_setter": {
+      "description": "hotspot_channel_setter: Android Root application to force Wi-Fi hotspot channels (2.4 GHz and 5 GHz) using ADB commands (cmd wifi force-softap-channel).",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.maybeknott.maybeedgescanner": {
+      "description": "MaybeEdgeScanner: Tests which network addresses and routes respond from your connection.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.skiturbo.naivecore": {
+      "description": "NaiveproxyForAndroid: A Simple Application to Run Naiveproxy on Android.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "pw.dotto.netmanager": {
+      "description": "NetManager: A Material mobile network monitoring app built with ease-of-use and speed in mind.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "pw.dotto.netmanager.store": {
+      "description": "NetManager: A Material mobile network monitoring app built with ease-of-use and speed in mind.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "pw.dotto.netmanager.foss": {
+      "description": "NetManager: A Material mobile network monitoring app built with ease-of-use and speed in mind.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "net.duhowpi.nobita": {
+      "description": "nobita: Record Bluetooth communication without using a computer",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.leekleak.trafficlight.lite": {
+      "description": "traffic-light: Track your network and data usage with privacy",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.fanli.wifiportal": {
+      "description": "WiFi Portal: Changes the address Android uses to check for Wi-Fi sign-in pages, with a backup first.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "network_governor_plus"
+      ]
+    },
+    "com.huker667.bsc": {
+      "description": "Battery Stats Changer: Changes the battery level and status Android shows, through Shizuku or root.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.akylas.enforcedoze": {
+      "description": "EnforceDoze: Enable Doze mode immediately after screen off and turn off motion sensing to get best battery life",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.adilhanney.no_more_background": {
+      "description": "no_more_background: A fire-and-forget program to stop Android apps from running in the background.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.tile.screenoff": {
+      "description": "ScreenOff: Turns the display off while apps keep running.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "activity_manager_plus",
+        "task_manager_plus"
+      ]
+    },
+    "com.android.aftools": {
+      "description": "Android AntiForensic Tools: Protects your data if someone tries to get into the phone.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus",
+        "network_governor_plus"
+      ]
+    },
+    "com.colourswift.cssecurity": {
+      "description": "AvarionX: Antivirus app for Android.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus",
+        "network_governor_plus"
+      ]
+    },
+    "com.pg.sentinel": {
+      "description": "PhoneGuard: Protects an older relative's phone from apps that try to take over the screen.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus",
+        "network_governor_plus"
+      ]
+    },
+    "app.klipino": {
+      "description": "Klipino: Offline clipboard manager for text and pictures.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.balajitechlabs.quickdash.foss": {
+      "description": "quickdash: Unified Android utility dashboard — instant UPI QR, direct WhatsApp chat without saving numbers, QR scanner, and rapid shortcuts.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "io.github.ulysseszh.displaytoggle": {
+      "description": "DisplayToggle: Android app to toggle on and off the physical display",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "ru.liner.sensorprivacy": {
+      "description": "SensorsOff: Brings back the Sensors Off tile on phones where the maker removed it.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "in.sunilpaulmathew.appvaultx": {
+      "description": "AppVaultX: App manager that works through Shizuku.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.merxury.blocker": {
+      "description": "blocker: Utilize an integrated firewall to manage application components.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "app.simple.inure.play": {
+      "description": "Inure: App manager with a terminal, usage details and debloating, through Shizuku or root.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.smartpack.packagemanager.pro": {
+      "description": "Package Manager: Views, exports, installs and removes apps.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "net.xzos.upgradeall": {
+      "description": "UpgradeAll: Check updates for Android apps, Magisk modules and more!",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.dlawoals2713.userhopper": {
+      "description": "User-Hopper: Enable the Guest or Multi user feature, on Android devices that do not natively support Multi User feature. (known as Guest-Manager)",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.youki.users": {
+      "description": "Youki-Users: A standalone Android multi-user manager, split out of YoukiDex.",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "package_governor_plus"
+      ]
+    },
+    "com.northmendo.Appzuku": {
+      "description": "Appzuku: A simple app to boost performance by stopping background apps, relying on Root/Shizuku permissions.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.gree1d.reappzuku": {
+      "description": "ReAppzuku: Simple tool to improve your phone's performance by managing background and foreground apps. Make your phone great again",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "sh.haven.app": {
+      "description": "Haven: Free SSH, VNC, RDP & SFTP client for Android",
+      "verified": true,
+      "shizuku_aware": true,
+      "enhancements": [
+        "shell_interceptor"
+      ]
+    },
+    "io.github.thorvolume.control.lite": {
+      "description": "ThorVolumeLink: Thor Volume Link is an open-source volume controller for the dual-screen AYN Thor handheld. It routes the hardware volume keys to the primary...",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.highlight.studio": {
+      "description": "hilight-studio: Free, open source Android app that turns the HiLight LEDs on the Pixel 11 Pro, Pro XL and Pro Fold into a notification light for any app. No root.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.nirmala.pixel5gims": {
+      "description": "Pixel-IMS-5G: Shizuku-powered 5G, VoLTE, VoNR and Tensor radio diagnostics for Google Pixel",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.kieronquinn.app.smartspacer": {
+      "description": "Smartspacer: Smartspacer is a customisable widget for Android, but with a difference: It can upgrade the built in At a Glance on Pixels - without root!",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.ritelt.regionoverride": {
+      "description": "SamsungRegionOverride: Temporarily change the SIM region Android reports to Samsung and other region-locked apps. Shizuku, no root, one-tap restore.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.sammy.sbatterytweaks": {
+      "description": "SBatteryTweaks: A simple app to enable or disable fast charging mode on Samsung device when battery temperature reaches a certain point",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.lhdcprobe": {
+      "description": "CodecTweaker: Brings back your chosen LHDC or LDAC quality when Bluetooth earphones reconnect.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "dev.buttonooo.essential_key": {
+      "description": "buttonoo: Remaps the Essential Key on Nothing phones.",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "app.booxultimatum": {
+      "description": "BooxUltimatum: Open source suite for E Ink Android tablets, tuned for BOOX Note Air: calm high contrast home that keeps frozen apps visible, live sleep screens...",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "app.booxultimatum.nib": {
+      "description": "BooxUltimatum: Open source suite for E Ink Android tablets, tuned for BOOX Note Air: calm high contrast home that keeps frozen apps visible, live sleep screens...",
+      "verified": true,
+      "shizuku_aware": true
+    },
+    "com.jarjarblinkz.EvolveLauncher": {
+      "description": "Evolve_Launcher_v2: A Game Launcher For Meta Quest Devices",
       "verified": true,
       "shizuku_aware": true
     }
