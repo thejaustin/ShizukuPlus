@@ -38,7 +38,7 @@ Thank you for your patience, and much love to you all!
 
 Some apps need more access than Android normally gives them: freezing bloatware, installing apps silently, changing hidden settings. The usual answer is rooting your phone. [Shizuku](https://github.com/RikkaApps/Shizuku) is the other answer.
 
-Technically, it runs a small service with the same rights as ADB (or root, if you have it) and lets approved apps call Android's system APIs through it. In other words, it's like a friend with a staff badge. You start it, you choose who gets to ask, and it opens doors those apps can't open on their own.
+Technically, it runs a small service with the same rights as ADB (or root, if you have it) and lets approved apps call Android's system APIs through it. Think of it like running a program as administrator on a computer, except you choose which apps get that access, and you can take it back whenever you want.
 
 **Shizuku+ is my fork of it**, built on [thedjchi/Shizuku](https://github.com/thedjchi/Shizuku). It works with the same apps and adds the things I kept wanting: help when the service won't start, a way to bring it back when it stops, more say over what each app can do, and a fresh Material 3 Expressive look.
 
