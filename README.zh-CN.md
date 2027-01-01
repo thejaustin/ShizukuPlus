@@ -2,100 +2,119 @@
 
 # Shizuku+
 
-面向 Android 的高级特权进程管理器。
+**无需 root，让你信任的应用在 Android 上做到更多。**
 
-本项目是 [Shizuku](https://github.com/RikkaApps/Shizuku) 的增强版，构建于 [thedjchi/Shizuku](https://github.com/thedjchi/Shizuku) 之上，带来易用性改进、向后移植的优化，以及独占的 Plus API。
+[![Stars](https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=flat-square&logo=github&label=Stars&color=7d7519&labelColor=5c5612)](https://github.com/thejaustin/ShizukuPlus/stargazers)
+[![Downloads](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthejaustin%2Fthejaustin%2FHEAD%2FREADME.md&search=DL%3AShizukuPlus%20--%3E%28%5B%5E%3C%5D%2B%29%3C&replace=%241&style=flat-square&label=Downloads&color=a85f1c&labelColor=805020)](https://github.com/thejaustin/ShizukuPlus/releases)
+[![Stable release](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?style=flat-square&label=Stable&color=2e8b57&labelColor=1f5f3b)](https://github.com/thejaustin/ShizukuPlus/releases/latest)
+[![Newest build](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=flat-square&label=Newest%20build&color=3060bf&labelColor=204080)](https://github.com/thejaustin/ShizukuPlus/releases)
+[![License](https://img.shields.io/github/license/thejaustin/ShizukuPlus?style=flat-square&label=License&color=5a6375&labelColor=2e3340)](LICENSE)
 
-Shizuku 让普通应用可以借助通过 adb 或 root 启动的特权进程，直接使用系统级 API。Shizuku+ 在保持完全兼容的同时，为进阶用户与开发者增加功能。
+[下载](#下载) · [快速开始](#快速开始) · [功能](#增加了什么) · [帮助](#帮助) · [隐私](#安全吗) · [开发者](#开发者指南)
 
-[![Stars](https://img.shields.io/github/stars/thejaustin/ShizukuPlus?style=for-the-badge&color=bfb330&labelColor=807820)](https://github.com/thejaustin/ShizukuPlus/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/thejaustin/ShizukuPlus/total?style=for-the-badge&color=bf7830&labelColor=805020)](https://github.com/thejaustin/ShizukuPlus/releases)
-[![Latest Release](https://img.shields.io/github/v/release/thejaustin/ShizukuPlus?include_prereleases&sort=date&style=for-the-badge&color=3060bf&labelColor=204080&label=Latest)](https://github.com/thejaustin/ShizukuPlus/releases)
-
-**🌐 语言：** [English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [参与翻译](https://crowdin.com/project/ShizukuPlus)
 
 </div>
 
 > **中文翻译说明**：简体中文（`zh-rCN`）本地化由 [Yizutt](https://github.com/Yizutt) 维护。如发现译文问题，或希望参与中文翻译，请到 **[下游仓库 Yizutt/ShizukuPlus](https://github.com/Yizutt/ShizukuPlus)** 提交 issue 或 pull request —— 我们会**每日定时检查反馈与提交**。详见下方「简体中文（zh-rCN）本地化」。
 
-> **欢迎贡献者！** 如果你发现了 bug，或想改进代码库，请提交 issue 或 pull request —— 本项目正在积极寻找贡献者与合作者。
+## 这是什么？
 
-## ⬇️ 下载
+有些应用需要的权限比 Android 平时给的更多，例如冻结预装应用、静默安装、修改隐藏设置。常见的办法是 root，而 [Shizuku](https://github.com/RikkaApps/Shizuku) 是另一种办法。
 
-从 [GitHub Releases](https://github.com/thejaustin/ShizukuPlus/releases) 获取最新版本 —— 最近的变更内容见该处的发行说明。
+从技术上说，它运行一个与 ADB 权限相同的小型服务（如果设备已 root，则可使用 root 权限），让你批准的应用通过它调用 Android 系统 API。可以把它理解为在电脑上“以管理员身份运行”程序，只不过由你决定哪些应用能获得这种权限，并且随时可以收回。
 
-## ✨ Shizuku+ 核心特性
+**Shizuku+ 是我的 fork**，基于 [thedjchi/Shizuku](https://github.com/thedjchi/Shizuku)。它支持同样的应用，并加入了我自己一直想要的功能。这是一个业余项目，有些地方还不够完善；哪些能用、哪些还不行，见[功能状态](docs/feature-status.md)（英文）。
 
-*   **统一特权提供者**：为 **Root**、**ADB Shell** 与 **Dhizuku（设备所有者）** 提供同一套接口。
-*   **One UI 8+ 主题修复**：让 Hex Installer、Substratum 等主题引擎在 Android 16/17 与 One UI 8+ 上继续可用。
-*   **Dhizuku 模式**：把系统设备所有者 binder 共享给任何拥有 Shizuku 权限的应用 —— 通过 ADB 配置，无需 root。
-*   **可自定义手势**：左滑、右滑与长按操作，可按应用分别配置。
-*   **应用内更新日志**：更新后无需离开应用即可查看新变化。
-*   **批量管理**：多选应用，一键授予/撤销权限或将其隐藏。
-*   **活动日志**：记录 API 调用与 `su` 桥接命令的审计轨迹，带应用图标并实时刷新。
-*   **Root 兼容中心**：面向旧版 root 应用的仪表盘，提供细粒度的模块控制（Magisk 伪装、自动授予、文件拦截器等）。
-*   **通用 SU 自动化**：一键「魔法配置」，把所有已安装的 root 应用指向 Shizuku+ SU 桥接。
-*   **服务医生**：诊断并修复服务启动问题（含三星 Auto Blocker）。
-*   **内置功能指南**：每一项 Plus 功能都带信息图标，用通俗语言说明其作用。
-*   **快捷设置磁贴**：直接在通知面板中查看并切换服务状态。
+## 增加了什么
 
-## 🚀 Plus API 特性
+- **服务医生**：找出服务无法启动或经常停止的原因，并提供修复方法。
+- **看门狗**：服务停止后重新启动它，即使手机让整个应用进入休眠。
+- **按应用限制权限**：例如允许某个应用管理软件包，但不允许它执行 shell 命令。风险最高的权限默认关闭。
+- **Dhizuku 模式**：无需电脑或 root，即可使用为 Dhizuku 开发的应用，如 Hail 和 OwnDroid。开启期间 Android 会限制安全文件夹等功能，请先阅读下方的[帮助](#帮助)。
+- **支持部分 root 应用**：一些需要 root 的应用可以改用 Shizuku+，但并非所有操作都能实现。
+- **应用工具**：备份、恢复和冻结应用，或一次修改多个应用的权限。
+- **外观**：AMOLED 纯黑、One UI 风格，以及可以重新排列的悬浮导航栏。
 
-Shizuku+ 为高级自动化与工具提供独占的系统接口 —— 以下功能在原版 Shizuku 中均不存在：
+这些功能都可以关闭。详情见[完整功能列表](docs/features.md)（英文）。
 
-*   **AICore+ 自动化桥接**：面向 AI 驱动工具的特权 UI 自动化（界面层级转储、点击/滑动）—— 无需 root。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187)）
-*   **AVF（虚拟机）管理器**：运行带 GPU 加速的隔离 Linux/Microdroid 虚拟机。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6)）
-*   **特权存储代理**：为备份与文件管理提供对受限路径的已认证访问。ADB 模式下 `/data/app/` 与外部 `/Android/data/` 可用；`/data/data/` 需要 root（服务器必须以 UID 0 运行，才能跨越应用私有目录边界）。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/c8e962f6)）
-*   **设备伪造**（设置中的 *伪造设备身份*）：呈现另一套设备身份，以绕过设备专属限制。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/11867f44)）
-*   **智能桥接**（*AI Core Plus*）：特权的 NPU 调度与屏幕上下文智能。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187)）
-*   **窗口管理器 Plus**：强制自由窗口缩放、管理气泡栏（Bubble Bar），以及更稳健的悬浮层。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/e9bd1187)）
-*   **系统主题桥接**（*Overlay Manager Plus*）：免 root 主题化所需的特权 overlay 管理（例如 Hex Installer）。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7)）
-*   **网络与 DNS 治理**：为免 root 广告拦截器管理私人 DNS 与防火墙路由。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7)）
-*   **深度进程控制**（*Activity Manager Plus*）：让进程管理器能更强力地结束应用并设置待机分组。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/55f6b7c7)）
-*   **连续性桥接**：在 Shizuku+ 设备之间安全地交接状态与任务。（[已加入](https://github.com/thejaustin/ShizukuPlus/commit/20cf14f7)）
+## 下载
 
-## 🛠️ 向后移植与优化
+**[从 GitHub Releases 下载 Shizuku+](https://github.com/thejaustin/ShizukuPlus/releases)**，选择名为 `Shizuku+-<version>.apk` 的文件。它可以与原版 Shizuku 同时安装。
 
-Shizuku+ 无需任何代码改动，即可让普通 Shizuku 应用运行得更快、兼容性更好：
+新版本会先以预发布版（Pre-release）推出，之后才是稳定版。想要更稳妥，请下载[最新稳定版](https://github.com/thejaustin/ShizukuPlus/releases/latest)。
 
-*   **透明 Shell 拦截器**：把常见的 `pm`、`am`、`settings` 命令改由更快的原生 API 处理。
-*   **本地 ADB 代理**：在 15555 端口模拟一个 ADB 服务器，让旧版应用无需保持无线 ADB 开启即可使用 Shizuku。
-*   **SU 桥接**：为支持自定义 root 路径的非 root 应用提供由 Shizuku 支撑的 `su` 直替版。在 shell UID 允许的前提下，常见 root 命令会被翻译为真实的框架操作 —— `iptables --uid-owner` 的按应用封禁会变成生效中的 `NetworkPolicy` 限制，`resetprop` 读写真实的系统属性，`chmod`/`chown` 真实生效 —— 只有当某项操作确实需要 root 时（例如刷写分区或加载内核模块），才会回退为模拟成功。
-*   **`plus` CLI 助手**：一个特权命令行工具，可在 `rish` 中使用。
-*   **动态应用数据库**：从 GitHub 保持界面中的应用描述与建议内容及时更新。
+<details>
+<summary><b>其他文件是做什么的？</b></summary>
+<br>
 
-## ⚙️ 模块化控制
+| 文件 | 适用情况 |
+|---|---|
+| `Shizuku+-Drop-In-<version>.apk` | 想替换原版 Shizuku。它使用原版包名（`moe.shizuku.privileged.api`），不能与原版同时安装。 |
+| `Shizuku+-Compat-Hub-<version>.apk` | 某个应用找不到主应用。也可以在 Shizuku+ 内安装。使用 Drop-In 时不需要。 |
+| `Shizuku+-Dhizuku-Compat-<version>.apk` | 在 Dhizuku 模式下使用基于旧版 Dhizuku 库的应用（如 Amarok 0.10.1）。不能与真正的 Dhizuku 同时安装。 |
 
-Shizuku+ 中的一切都可关闭。使用设置中的 **Plus 功能** 分类来开关：
-*   透明 Shell 拦截
-*   各项 Plus API（AVF、存储、智能等）
-*   主屏幕卡片可见性
-*   活动日志记录
+</details>
 
-## 🔌 第三方应用兼容性
+## 快速开始
 
-Shizuku+ 以自有包名（`af.shizuku.plus.api`）安装，因此可与原版 Shizuku 共存。由于大多数感知 Shizuku 的应用会专门查找 `moe.shizuku.privileged.api` 这个包名，Shizuku+ 附带了一个轻量的 **Compat Hub（兼容中心）** —— 一个小型配套应用，它注册该包名，并把 binder/权限请求转发给 Shizuku+。
+需要 **Android 7 或更高版本**，最高支持 Android 17。
 
-**如果第三方应用检测不到 Shizuku+：**
-1. 启动 Shizuku+ 服务（ADB 或 root）。
-2. 在主屏幕上，使用 **Compat Hub** 卡片安装配套应用（它已内置在应用内；安装过程经由正在运行的服务完成，因此请先启动服务）。
-3. 重新打开该第三方应用 —— 此时它应该能检测到 Shizuku 并收到服务 binder。
+| 启动方式 | 适用设备 | 重启后可自动启动 |
+|---|---|---|
+| 无线调试 | Android 11+ 与 Android TV | 可以 |
+| 电脑 ADB | 所有设备 | 不可以 |
+| Root | 已 root 的设备 | 可以 |
 
-另一种做法是安装 **直替版** 构建，它直接以 `moe.shizuku.privileged.api` 注册（请勿与原版 Shizuku 同时安装）。
+1. 安装并打开 Shizuku+。
+2. 启动服务，各种方式的步骤见[服务连接指南](https://github.com/thejaustin/ShizukuPlus/wiki/Service-Connection)（英文）。
+3. 打开使用 Shizuku 的应用，在它请求权限时允许。
 
-## ☑️ 系统要求
+在 Android 16 及以上版本，还会请求本地网络权限，手机需要用它找到自己的无线调试。
 
-**最低：Android 7+ · 完整支持到 Android 17（SDK 37）**
-- **Root 模式：** 需要已 root 的设备
-- **无线调试模式：** Android 11+ 以及所有 Android TV
-- **电脑模式：** 所有设备
-- **开机自启：** 仅在无线调试或 Root 模式下可用
+## 帮助
 
-在 **Android 16+** 上，Shizuku+ 会申请新的本地网络保护（Local Network Protection）权限，以保证无线调试的发现与配对继续可用；在 **Android 17** 上，它会透明地处理隐藏 API `deviceId` 的变更，使已授权应用仍能显示、权限授予仍然生效。
+<details>
+<summary><b>应用找不到 Shizuku+</b></summary>
+<br>
 
-## 📱 开发者指南
+多数应用按原版包名查找 Shizuku，而 Shizuku+ 使用自己的包名（`af.shizuku.plus.api`）。**Compat Hub（兼容中心）** 是一个小型配套应用，它使用原版包名并转发请求。
 
-有关独占 Plus API 的文档，请见 [Shizuku+-API](https://github.com/thejaustin/ShizukuPlus-API) 仓库。
+1. 启动 Shizuku+ 服务。
+2. 在主页使用 **Compat Hub** 卡片安装它。
+3. 重新打开该应用。
+
+它占用原版 Shizuku 的包名，因此两者不能同时安装。也可以改用 Drop-In 版本。
+
+</details>
+
+<details>
+<summary><b>服务无法启动，或经常停止</b></summary>
+<br>
+
+先打开**服务医生**，它会检查常见原因并提供修复方法。如果能启动但无法持续运行，请确认**看门狗**已开启。错误信息可在[错误参考](https://github.com/thejaustin/ShizukuPlus/wiki/Service-Connection#error-reference)（英文）中查找。
+
+</details>
+
+<details>
+<summary><b>想使用 Dhizuku 模式</b></summary>
+<br>
+
+开始前请先备份安全文件夹和工作资料中的内容：激活过程曾经清除过已有的安全文件夹（[#688](https://github.com/thejaustin/ShizukuPlus/issues/688)）。开启期间，Android 会阻止新建安全文件夹、工作资料等。
+
+</details>
+
+## 安全吗？
+
+- **每个应用都需要你批准。** 请只允许你信任的应用：获得完整权限后，它能做到通过 ADB 连接的电脑所能做的大部分事情。
+- **没有广告、账号或跟踪。** 应用联网只用于检查更新和获取本仓库的公开应用列表。崩溃报告需要你另外安装并开启插件，可选的病毒扫描查询需要你自己的密钥。
+- **备份不包含 ADB 密钥**，也不包含你已授权的应用列表。
+
+详情见 [PRIVACY.md](docs/PRIVACY.md)（英文）。本项目借助 AI 编程工具开发，见 [AI_ATTRIBUTIONS.md](AI_ATTRIBUTIONS.md)。
+
+## 开发者指南
+
+为 Shizuku 开发的应用可直接用于 Shizuku+。要使用额外的 Plus API，请见 [Shizuku+-API](https://github.com/thejaustin/ShizukuPlus-API)。
 
 ## 🙏 致谢与许可
 
@@ -140,6 +159,10 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 
 ### 开源库
 
+<details>
+<summary><b>显示所有开源库</b></summary>
+<br>
+
 | 库 | 作者 | 许可证 |
 |---------|--------|---------|
 | [AndroidX Jetpack](https://developer.android.com/jetpack) | Google / AOSP | Apache 2.0 |
@@ -164,6 +187,8 @@ Shizuku+ 是一个社区驱动的增强项目，fork 自 [thedjchi/Shizuku](http
 | [Bouncy Castle](https://www.bouncycastle.org/) | Legion of Bouncy Castle | MIT |
 | [Sentry Android SDK](https://github.com/getsentry/sentry-java) | Sentry | MIT |
 | [SQLite (C Recovery API / CLI)](https://sqlite.org/) | D. Richard Hipp / SQLite Consortium | Public Domain |
+
+</details>
 
 完整许可证文本与各库详情：[OPEN_SOURCE_LICENSES.md](OPEN_SOURCE_LICENSES.md) | [NOTICE](NOTICE)
 
