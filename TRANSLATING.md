@@ -10,7 +10,7 @@ You can translate Shizuku+ directly in your browser without dealing with XML fil
 
 - Over 65 languages supported with automatic in-context suggestions and glossary.
 - Once a week a pull request brings new Crowdin translations into the repository for review, and release builds pick up what has been merged. Nothing lands without a check that placeholders and strings are intact.
-- All community translators are credited in the project README!
+- All community translators are credited in [CREDITS.md](CREDITS.md)!
 
 ---
 
@@ -26,7 +26,7 @@ If you are a native speaker:
 1. Review the strings in that file and fix any wording.
 2. Move each corrected string into the locale's `strings.xml` and **delete it from the machine file** (a key must live in only one file or the build reports duplicate resources).
 3. When the machine file is empty, delete it.
-4. Open a pull request — small PRs are welcome, and you will be credited in the README.
+4. Open a pull request — small PRs are welcome, and you will be credited in [CREDITS.md](CREDITS.md).
 
 ## Rules
 - Keep placeholders exactly (`%1$s`, `%d`, `^1`), HTML tags and escaped characters (`\'`, `\n`, `&amp;`).
