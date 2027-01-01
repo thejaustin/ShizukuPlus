@@ -103,6 +103,9 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Menus you can see** — Pop-up menus have round corners and an outline, so they no longer melt into a black background.
+- **Glass right away** — Pick Glass for the navigation bar and it blurs at once, not only after you reopen the page.
+- **Missing setting icons** — Status card buttons and a few others show their icon again.
 - **Start no longer hangs with USB debugging off** — Shizuku+ switches it back on if you allow that, or tells you when Android won't let it. ([#791](https://github.com/thejaustin/ShizukuPlus/issues/791))
 - **Whole navigation labels** — Letters like g and p are no longer cut off at the bottom of the navigation bar. ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700))
 - **Tighter Apps page** — The empty band above the title is gone. ([#787](https://github.com/thejaustin/ShizukuPlus/issues/787))

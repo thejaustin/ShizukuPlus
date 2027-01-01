@@ -296,6 +296,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(this)
+        af.shizuku.core.ui.AppActivity.contentWrapper = ::blurTargetFor
         runCatching { ShizukuSettings.getPreferences().registerOnSharedPreferenceChangeListener(prefsListener) }
             .onFailure { Timber.tag(TAG).w(it, "Could not observe floating-nav setting") }
         af.shizuku.manager.home.HomeEditMode.addListener {
@@ -2046,33 +2047,21 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     }
 
     /**
-     * Wraps the screen's content in a BlurTarget so the bar can blur what's behind it. Runs in
-     * onActivityPostCreated - after setContentView, before the window attaches - so no view
-     * (notably a ComposeView) is ever detached and loses its composition.
+     * The BlurTarget a screen's content goes in so the bar can blur what's behind it, or null when
+     * the bar doesn't blur there. See [af.shizuku.core.ui.AppActivity.contentWrapper].
      */
-    private fun wrapInBlurTarget(activity: Activity) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
-        if (!isEnabled() ||
-            !af.shizuku.manager.utils.SurfaceStyles
-                .navBarBlur() ||
-            itemFor(activity) == null
-        ) {
-            return
-        }
-        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        if (content.isAttachedToWindow || content.getChildAt(0) is eightbitlab.com.blurview.BlurTarget) return
-        val children = (0 until content.childCount).map { content.getChildAt(it) }
-        val target = eightbitlab.com.blurview.BlurTarget(activity)
-        children.forEach { child ->
-            val lp = child.layoutParams
-            content.removeView(child)
-            target.addView(child, lp)
-        }
-        content.addView(
-            target,
-            0,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-        )
+    private fun blurTargetFor(activity: Activity): ViewGroup? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || itemFor(activity) == null) return null
+        return runCatching {
+            if (isEnabled() &&
+                af.shizuku.manager.utils.SurfaceStyles
+                    .navBarBlur()
+            ) {
+                eightbitlab.com.blurview.BlurTarget(activity)
+            } else {
+                null
+            }
+        }.onFailure { Timber.w(it, "BlurTarget wrap failed") }.getOrNull()
     }
 
     private fun reserveSpace(
@@ -2125,13 +2114,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 sync(activity)
             }
         }
-    }
-
-    override fun onActivityPostCreated(
-        activity: Activity,
-        savedInstanceState: Bundle?,
-    ) {
-        runCatching { wrapInBlurTarget(activity) }.onFailure { Timber.w(it, "BlurTarget wrap failed") }
     }
 
     override fun onActivityStarted(activity: Activity) = Unit
