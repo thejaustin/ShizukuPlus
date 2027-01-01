@@ -6,7 +6,34 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-31 (week wrap-up: one branch holds everything)
+## Where we left off: 2027-01-01 (#785, #783, #788, #790 merged; #784 next)
+
+- [x] Merged to master: #785, #783 (pinning, not used yet), #788 (Chinese), #790 (ShizuShot in the app list). Contributors were told.
+- [x] On `feat/nav-editor-in-place`: #791 (`home/StartPort.kt`: a TCP port that doesn't answer is stale; Start tries USB debugging, else shows the dialog), Service Doctor keeps "Turn on" when Android refuses the Watchdog, corners for the status card buttons (`corners_status_buttons`, pill by default), solid greyed-out Undo, "2014" dashes in pt-rBR and uk.
+- [x] Nav bar seen on the phone (r3812, hidden screen, light theme): reorder, page slide from Apps to Home after moving Settings first, Glass over a list, Glass in the editor and after Done.
+- [ ] Full tests, lint and a phone check of the new build, then push to #784's branch with the new description. The user looks at it before the merge.
+- [ ] Nav bar in dark theme (AMOLED, Glass, Material) with the new editor; #791 with USB debugging really off.
+- [ ] Replies waiting for the user's OK: `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md`. Crowdin: approve the two Brazilian Portuguese fixes, or the sync can bring "2014" back. GitGuardian: d189bda is a test key.
+- [ ] Hold #789: conflicts in WatchdogService and AdbStartWorker, 12 open threads. Close #724 when #784 is merged.
+
+### App list, credits and licences (2027-01-01)
+
+- `sync-awesome-shizuku-db.py --awesome` reads awesome-shizuku itself: 923 -> 1,058 apps, `revision` 7. It lists projects it skipped (computed or several IDs); those can be added by hand. The list's text is CC-BY-SA 3.0: never copy it into the app list.
+- Three December entries had IDs that don't match the apps' build files and were removed (Open-AutoGLM, ShizuTools, Smartspacer); the real IDs are in.
+- README, NOTICE and OPEN_SOURCE_LICENSES had Dhizuku and Sui as Apache 2.0 and awesome-shizuku as CC0. Their LICENSE files have said GPL-3.0 / CC-BY-SA 3.0 from the start. A line comparison with their current code found nothing of theirs in ours beyond files that are also in Apache-licensed Shizuku. The Dhizuku AIDL files are credited to Dhizuku-API (MIT).
+- Full run: two `WatchdogServiceRestartTest` tests failed while the phone was hot and busy, and passed alone (14 of 14). Treat as timing-sensitive until a full run is clean.
+
+### Plan: one Theme section (asked for 2027-01-01, not started, layout not approved yet)
+
+User: theming is scattered; some themes should reach the whole app, yet each part can still have its own look, without piling up toggles.
+
+- Found: about 40 look settings in Appearance and 15 in Experimental > Look & motion. Design theme sits under Motion & haptics, Frosted glass under Text & layout, the nav bar's look and corners in Experimental. `dark_style`, `blur_ui_enabled`, `style_*` and `design_theme` overlap.
+- Idea: a Theme page with a live preview, one app-wide look (Material, Glass, AMOLED, One UI), then one row per part (nav bar, status card, cards, buttons, dialogs and sheets, top bar). Each row says "Follows theme" or its own look, and opens one sheet with look, corners and "Follow theme". Colour, Shape & icons, Motion and Text become subpages.
+- Code: extend `SurfaceStyles` (`Surface` = part, AUTO = follow). Keep the old keys or migrate them, backups and settings search included. Glass only blurs parts that float (bar, dialogs, sheets, top bar); cards get a tint.
+- AMOLED does nothing in the light theme: the sheet should say so.
+- First: a phone-sized mock-up for the user to pick from; read `shizukuplus-settings-design-reference.md`. Own branch, behind Experimental, after #784.
+
+## Earlier: 2026-12-31 (week wrap-up: one branch holds everything)
 
 **Goal:** finish and publish this week's work. Done when every box is ticked.
 
