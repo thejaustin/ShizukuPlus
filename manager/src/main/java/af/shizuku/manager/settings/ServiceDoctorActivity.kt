@@ -19,6 +19,7 @@ import af.shizuku.manager.utils.MotionUtils.applySpringTouch
 import af.shizuku.manager.utils.SettingsHelper
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.UsbModeGuard
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -362,7 +363,32 @@ class ServiceDoctorActivity : AppBarActivity() {
                     }
                 }
             }
-            else -> null
+            // A check with a repair of its own always gets its button, listed above or not.
+            else ->
+                item.manualAction?.let { open -> { open(this) } }
+                    ?: item.autoFix?.takeIf { item.canAutoFix }?.let { fix -> { runFix(item.id, fix) } }
+        }
+    }
+
+    private fun runFix(
+        id: String,
+        fix: suspend (Context) -> Boolean,
+    ) {
+        setBusy(true)
+        serviceScope.launch {
+            val fixed =
+                try {
+                    withContext(Dispatchers.IO) { fix(applicationContext) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Service Doctor: the fix for $id failed")
+                    false
+                } finally {
+                    setBusy(false)
+                }
+            Toast.makeText(this@ServiceDoctorActivity, if (fixed) R.string.doctor_fix_applied else R.string.doctor_fix_not_applied, Toast.LENGTH_SHORT).show()
+            runDiagnostics()
         }
     }
 

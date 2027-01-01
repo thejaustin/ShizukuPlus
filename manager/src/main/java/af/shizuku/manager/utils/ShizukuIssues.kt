@@ -56,6 +56,10 @@ object ShizukuIssues {
         val security: Boolean = false,
         /** A Service Doctor guide id (see KnowledgebaseRegistry.guideForCheck): the card opens that help in the app. */
         val helpCheckId: String? = null,
+        /** Runs when Home shows this problem, for one that is only worth showing once. */
+        val onShownOnHome: (() -> Unit)? = null,
+        /** Set for a problem the user may silence: Home then offers "Don't show again". */
+        val onDontShowAgain: (() -> Unit)? = null,
     )
 
     /** The "Helper notifications" setting. */
@@ -239,7 +243,7 @@ object ShizukuIssues {
             KEY_STOPPED,
             Severity.URGENT,
             context.getString(R.string.issue_stopped_title),
-            context.getString(R.string.issue_stopped_text),
+            context.getString(if (UsbModeGuard.comesBackByItself()) R.string.issue_stopped_text else R.string.issue_stopped_text_no_restart),
             actions,
             contentIntent,
             helpCheckId = "shizuku_server",

@@ -37,6 +37,7 @@ import java.util.concurrent.CountDownLatch
 @Config(sdk = [35], application = Application::class)
 class WatchdogBatteryExemptionTest {
     private lateinit var app: Application
+    private var startedAt = 0L
 
     @Before
     fun setUp() {
@@ -49,7 +50,8 @@ class WatchdogBatteryExemptionTest {
             .clear()
             .commit()
         ActivityLogManager.initialize(app, ActivityLogSettingsImpl())
-        ActivityLogManager.clear()
+        // Not clear(): it empties the database late, and could take this test's own lines with it.
+        startedAt = System.currentTimeMillis()
         DeviceOptimizer.onAppWhitelistedForTesting = null
         DeviceOptimizer.runCommandOutputForTesting = null
         SettingsHelper.isIgnoringBatteryOptimizationsForTesting = null
@@ -132,7 +134,7 @@ class WatchdogBatteryExemptionTest {
         notificationManager().activeNotifications.firstOrNull { it.id == id }?.notification
 
     private fun gapLines(): Int =
-        ActivityLogManager.logs.value.count { it.action == BatteryOptimizationGuard.GAP_LOG_ACTION }
+        ActivityLogManager.logs.value.count { it.timestamp >= startedAt && it.action == BatteryOptimizationGuard.GAP_LOG_ACTION }
 
     @Test
     fun `new-install-not-exempt-posts-notification-1454-and-logs-gap`() {
@@ -230,10 +232,9 @@ class WatchdogBatteryExemptionTest {
         setDeviceHardening(false)
         appStarts(upgraded = false)
         shadowOf(notificationManager()).setNotificationsEnabled(false)
-        val before = gapLines()
 
         serverStarted()
-        waitUntil({ "the gap to be recorded in the activity log" }) { gapLines() == before + 1 }
+        waitUntil({ "the gap to be recorded in the activity log (now ${gapLines()})" }) { gapLines() == 1 }
         assertNull("no notification while disabled", getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID))
         assertTrue("pending flag still set", ShizukuSettings.isWatchdogExemptionPending())
 
@@ -247,10 +248,10 @@ class WatchdogBatteryExemptionTest {
         serverKilled()
         serverStarted()
         waitUntil({ "the notification to be posted" }) {
-            getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID) != null && gapLines() >= before + 2
+            getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID) != null && gapLines() >= 2
         }
 
-        assertEquals("the gap is logged once while blocked and once when posted", before + 2, gapLines())
+        assertEquals("the gap is logged once while blocked and once when posted", 2, gapLines())
         assertNotNull("notification posted", getActiveNotification(BatteryOptimizationGuard.NOTIFICATION_ID))
         assertFalse("pending flag cleared", ShizukuSettings.isWatchdogExemptionPending())
     }
