@@ -35,6 +35,12 @@ object ReconnectTrigger {
 
     @Volatile private var lastAttemptAt = 0L
 
+    /**
+     * The Watchdog saw the server go down together with Wi-Fi and wants it back when Wi-Fi is.
+     * In memory only: after a reboot, Start on boot alone decides.
+     */
+    @Volatile internal var restartWhenBack = false
+
     @Volatile private var lastRepairAt = 0L
 
     @Volatile private var registered = false
@@ -94,6 +100,9 @@ object ReconnectTrigger {
         }.onFailure { Timber.tag(TAG).w(it, "Could not register reconnect trigger") }
     }
 
+    internal fun watchdogWantsRestart() =
+        restartWhenBack && ShizukuSettings.getWatchdog() && ShizukuSettings.isWatchdogAutoRestartEnabled()
+
     private fun maybeReconnect(context: Context) {
         val sinceInstall = android.os.SystemClock.elapsedRealtime() - installedAt
         if (sinceInstall < COLD_START_GRACE_MS) {
@@ -111,7 +120,7 @@ object ReconnectTrigger {
         val um = context.getSystemService(UserManager::class.java)
         val eligible =
             runCatching {
-                ShizukuSettings.getStartOnBoot(context) &&
+                (ShizukuSettings.getStartOnBoot(context) || watchdogWantsRestart()) &&
                     !UserStopFlag.isSet() &&
                     !ShizukuStateMachine.isRunning() &&
                     !rikka.shizuku.Shizuku.pingBinder() &&

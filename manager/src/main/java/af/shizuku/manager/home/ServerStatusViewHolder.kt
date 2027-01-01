@@ -248,7 +248,24 @@ class ServerStatusViewHolder(
         val chipStyle =
             af.shizuku.manager.utils.SurfaceStyles
                 .get(af.shizuku.manager.utils.Surface.STATUS_BUTTONS)
+        val cornerDp =
+            af.shizuku.manager.utils.SurfaceStyles.statusButtonCornerDp(
+                af.shizuku.manager.utils.CornerScale
+                    .globalDp(),
+            )
         for (chip in listOf(logChip, diagnosticsChip, dontShowAgainChip)) {
+            chip.shapeAppearanceModel =
+                chip.shapeAppearanceModel.withCornerSize(
+                    if (cornerDp >= af.shizuku.manager.utils.SurfaceStyles.STATUS_BUTTON_PILL_DP) {
+                        // Stays round when large text makes the button taller.
+                        com.google.android.material.shape
+                            .RelativeCornerSize(0.5f)
+                    } else {
+                        com.google.android.material.shape.AbsoluteCornerSize(
+                            cornerDp * context.resources.displayMetrics.density,
+                        )
+                    },
+                )
             when (chipStyle) {
                 af.shizuku.manager.utils.SurfaceStyle.AMOLED -> {
                     val on = android.graphics.Color.WHITE

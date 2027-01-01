@@ -112,6 +112,9 @@ object PluginSignatureVerifier {
             }
         } catch (_: Exception) {
             null
+        } catch (_: LinkageError) {
+            // Android 7 has no java.util.Base64: a damaged signature ends up here.
+            null
         }
     }
 }

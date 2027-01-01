@@ -13,6 +13,7 @@
 
         <item name="preferenceTheme">@style/AppTheme.PreferenceThemeOverlay</item>
         <item name="materialSwitchStyle">@style/Widget.App.MaterialSwitch</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
 
         <item name="appColorPrimary">@color/app_color_light</item>
 
@@ -40,6 +41,7 @@
 
         <item name="preferenceTheme">@style/AppTheme.PreferenceThemeOverlay</item>
         <item name="materialSwitchStyle">@style/Widget.App.MaterialSwitch</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
         
         <item name="appColorPrimary">@color/app_color_dark</item>
 

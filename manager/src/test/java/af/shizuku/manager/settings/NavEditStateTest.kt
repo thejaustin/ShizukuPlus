@@ -89,20 +89,9 @@ class NavEditStateTest {
     }
 
     @Test
-    fun presetRespectsLimits() {
-        val s = state("home", "settings")
-        assertSame(s, s.applyPreset(listOf("home")))
-        assertSame(s, s.applyPreset(listOf("a", "b", "c", "d", "e", "f")))
-        assertSame(s, s.applyPreset(listOf("home", "settings")))
-        val p = s.applyPreset(listOf("apps", "home", "settings"))
-        assertEquals(listOf("apps", "home", "settings"), p.keys)
-        assertEquals(NavChange.Preset, p.lastChange)
-    }
-
-    @Test
     fun undoRestoresEachStepInOrder() {
         val start = state("home", "apps", "hub", "doctor", "settings")
-        val s = start.remove("hub").add("terminal").applyPreset(listOf("home", "settings"))
+        val s = start.remove("hub").add("terminal").remove("doctor")
         val u1 = s.undo()
         assertEquals(listOf("home", "apps", "doctor", "settings", "terminal"), u1.keys)
         val u2 = u1.undo()
@@ -145,10 +134,11 @@ class NavEditStateTest {
     }
 
     @Test
-    fun moveReordersWithoutUndoStep() {
+    fun moveIsOneUndoableStep() {
         val s = state("home", "apps", "settings").move(2, 0)
         assertEquals(listOf("settings", "home", "apps"), s.keys)
-        assertFalse(s.canUndo)
+        assertEquals(NavChange.Moved("settings"), s.lastChange)
+        assertEquals(listOf("home", "apps", "settings"), s.undo().keys)
         assertSame(s, s.move(5, 0))
     }
 
@@ -180,15 +170,15 @@ class NavEditStateTest {
         val full = state("home", "apps", "hub", "doctor", "settings").remove("hub").add("terminal").add("hub")
         val pending = full.add("plugins")
         val moved = pending.move(0, 2)
-        assertEquals(pending.undoStack, moved.undoStack)
-        assertEquals(pending.lastChange, moved.lastChange)
+        assertEquals(pending.undoStack, moved.undoStack.dropLast(1))
         assertEquals("plugins", moved.pendingReplace)
     }
 
     @Test
-    fun undoAfterMoveOnlyRestoresTheTabsOfThatStep() {
+    fun undoTakesBackAMoveAndThenTheStepBeforeIt() {
         val removed = state("home", "apps", "hub", "settings").remove("hub")
         val moved = removed.move(0, 2)
-        assertEquals(listOf("home", "apps", "hub", "settings"), moved.undo().keys)
+        assertEquals(removed.keys, moved.undo().keys)
+        assertEquals(listOf("home", "apps", "hub", "settings"), moved.undo().undo().keys)
     }
 }

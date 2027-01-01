@@ -18,6 +18,7 @@
         <item>amoled</item>
         <item>glass</item>
     </string-array>
+    <string name="settings_surface_status_buttons_corners_title">Status card button corners</string>
     <string name="settings_surface_nav_bar_corners_title">Navigation bar corners</string>
     <string name="settings_surface_corners_follow">Follow Corner rounding</string>
     <string name="settings_surface_corners_sharp">Sharp</string>

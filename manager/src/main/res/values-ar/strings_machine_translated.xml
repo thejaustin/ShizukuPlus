@@ -1340,4 +1340,5 @@
     <string name="compat_hub_install_fail_storage">تعذر التثبيت: المساحة التخزينية المتاحة على الجهاز غير كافية.</string>
     <string name="compat_hub_install_fail_abi">تعذر التثبيت: لا يدعم Compat Hub بنية المعالج (CPU) لهذا الجهاز.</string>
     <string name="compat_hub_install_fail_newprocess">يفرض جهازك قيودًا على واجهة برمجة التطبيقات لإنشاء العمليات في Shizuku. يتم فتح مثبت النظام بدلاً من ذلك — اضغط على تثبيت عند المطالبة.</string>
+    <string name="nav_terminal">الطرفية</string>
 </resources>

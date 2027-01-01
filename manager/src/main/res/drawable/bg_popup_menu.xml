@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Popup and overflow menus. MDC's own background is colorSurface with 4dp corners, which the Black
+     and AMOLED+ dark styles turn into a square black box on a black page; the outline keeps the edge. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?attr/colorSurfaceContainerHigh" />
+    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant" />
+    <corners android:radius="16dp" />
+    <padding android:top="8dp" android:bottom="8dp" />
+</shape>

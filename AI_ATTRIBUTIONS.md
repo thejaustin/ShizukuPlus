@@ -85,7 +85,7 @@ This repository is co-developed by **Justin Austin ([@thejaustin](https://github
 
 ## 📋 Git Commit Co-Authorship Policy
 
-To ensure automatic attribution for all future contributions, [`~/.git-hooks/prepare-commit-msg`](file:///data/data/com.termux/files/home/.git-hooks/prepare-commit-msg) automatically appends the corresponding Git trailer:
+To ensure automatic attribution for all future contributions, `prepare-commit-msg` automatically appends the corresponding Git trailer:
 
 ```text
 # During Claude Code sessions:

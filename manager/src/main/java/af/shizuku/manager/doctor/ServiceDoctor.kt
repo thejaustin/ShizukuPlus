@@ -569,14 +569,25 @@ object ServiceDoctor {
                         ok = false,
                         canAutoFix = true,
                         autoFix = { ctx ->
-                            ShizukuSettings
-                                .getPreferences()
-                                .edit()
-                                .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, true)
-                                .apply()
+                            val hadWatchdog = ShizukuSettings.getWatchdog()
+                            val hadRestart = ShizukuSettings.isWatchdogAutoRestartEnabled()
+
+                            fun setRestart(on: Boolean) =
+                                ShizukuSettings
+                                    .getPreferences()
+                                    .edit()
+                                    .putBoolean(ShizukuSettings.Keys.KEY_WATCHDOG_AUTO_RESTART, on)
+                                    .apply()
+                            setRestart(true)
                             ShizukuSettings.setWatchdog(ctx, true)
                             // Android can refuse the start, and then nothing would restart anything.
-                            WatchdogService.awaitRunning() && UsbModeGuard.comesBackByItself()
+                            // Put both settings back, or this row would go away with nothing fixed.
+                            val running = WatchdogService.awaitRunning()
+                            if (!running) {
+                                setRestart(hadRestart)
+                                if (!hadWatchdog) ShizukuSettings.setWatchdog(ctx, false)
+                            }
+                            running && UsbModeGuard.comesBackByItself()
                         },
                         // Off is the user's choice: only when tapped.
                         autoHeal = false,

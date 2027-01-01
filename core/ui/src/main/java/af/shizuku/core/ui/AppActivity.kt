@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.animation.LinearInterpolator
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +23,15 @@ import rikka.material.app.MaterialActivity
 abstract class AppActivity : MaterialActivity() {
 
     companion object {
+        /**
+         * Returns a container to put a screen's content in, or null to leave the screen as it is.
+         * The floating navigation bar uses it to blur what's behind it. It has to happen before the
+         * content is added: recreate() keeps the old window, so content is attached from the start
+         * there, and moving it later would reset its Compose state.
+         */
+        @JvmStatic
+        var contentWrapper: ((AppActivity) -> ViewGroup?)? = null
+
         // recreate() doesn't go through the normal Intent/ActivityOptions handshake that
         // drives a scene transition, so the incoming instance's enter transition never gets
         // played/completed and its content stays invisible - a black screen until the user
@@ -72,6 +82,27 @@ abstract class AppActivity : MaterialActivity() {
             }
         }
         super.attachBaseContext(newBase)
+    }
+
+    private fun wrapContent(add: (ViewGroup) -> Unit): Boolean {
+        val wrapper = contentWrapper?.invoke(this) ?: return false
+        add(wrapper)
+        super.setContentView(wrapper, matchParent())
+        return true
+    }
+
+    private fun matchParent() = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+
+    override fun setContentView(layoutResID: Int) {
+        if (!wrapContent { layoutInflater.inflate(layoutResID, it, true) }) super.setContentView(layoutResID)
+    }
+
+    override fun setContentView(view: View?) {
+        if (view == null || !wrapContent { it.addView(view, matchParent()) }) super.setContentView(view)
+    }
+
+    override fun setContentView(view: View?, params: ViewGroup.LayoutParams?) {
+        if (view == null || !wrapContent { it.addView(view, params ?: matchParent()) }) super.setContentView(view, params)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

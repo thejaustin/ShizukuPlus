@@ -6,7 +6,71 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 
 ---
 
-## Where we left off: 2026-12-30 01:15 (#785 review comments fixed; nav editor to be redone in place)
+## Where we left off: 2027-01-01 (#785, #783, #788, #790 merged; #784 next)
+
+- [x] Merged to master: #785, #783 (pinning, not used yet), #788 (Chinese), #790 (ShizuShot in the app list). Contributors were told.
+- [x] On `feat/nav-editor-in-place`: #791 (`home/StartPort.kt`: a TCP port that doesn't answer is stale; Start tries USB debugging, else shows the dialog), Service Doctor keeps "Turn on" when Android refuses the Watchdog, corners for the status card buttons (`corners_status_buttons`, pill by default), solid greyed-out Undo, "2014" dashes in pt-rBR and uk.
+- [x] Nav bar seen on the phone (r3812, hidden screen, light theme): reorder, page slide from Apps to Home after moving Settings first, Glass over a list, Glass in the editor and after Done.
+- [x] README rewritten (features in `docs/features.md`, credits in `CREDITS.md`, Chinese README to match), measured at 360, 412, 768 and 1280 px. The download badge reads the count from the profile README; shields' own badge only counts the newest releases. ShizukuPlus-API has a README fix on `docs/readme-accuracy`. A native speaker should read the Chinese.
+- [x] Full run on 2027-01-01 after the dark theme fixes: server, database and manager tests 760 run, 0 failed, 1 skipped; lint passes. On the phone, run them with `-I phone.gradle` (see CLAUDE.md) or 60-odd fail on native libraries.
+- [ ] A phone check of the new build, then push to #784's branch with the new description. The user looks at it before the merge.
+- [x] Nav bar seen in dark (Black style) in the editor with Glass, and in Settings with AMOLED, Material and Glass. AMOLED is near-black and see-through on purpose. Found and fixed on the way:
+  - Glass didn't blur after `recreate()`, so picking it showed a plain bar. The old window is kept, so content is already attached when `onActivityPostCreated` runs and the wrap was skipped. `AppActivity.contentWrapper` now wraps content before it's added. Don't move it later: detaching a ComposeView drops its state.
+  - Popup menus were MDC's 4dp `colorSurface` box, black on black. Both base themes set `popupMenuBackground` to `bg_popup_menu`.
+  - Three icons were 24-unit drawings labelled 960, so they drew as a speck. `IconFamilyTest` now checks that a drawing fills its grid.
+- [x] The service drops seen at 13:36 came with a USB mode switch: at 13:36:17 the screen locked, Android set the USB config to `none` and back, and adbd restarted (known, see `UsbModeGuard`). At 13:36:35 adbd restarted the same way around an unlock, but the log lines for that one weren't matched. Our own code sent no adbd restart through the service either time, and it came back within seconds.
+- [ ] #791 with USB debugging really off.
+- [ ] Replies waiting for the user's OK: `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md`. Crowdin: approve the two Brazilian Portuguese fixes, or the sync can bring "2014" back. GitGuardian: d189bda is a test key.
+- [ ] Hold #789: conflicts in WatchdogService and AdbStartWorker, 12 open threads. Close #724 when #784 is merged.
+
+### App list, credits and licences (2027-01-01)
+
+- `sync-awesome-shizuku-db.py --awesome` reads awesome-shizuku itself: 923 -> 1,058 apps, `revision` 7. It lists projects it skipped (computed or several IDs); those can be added by hand. The list's text is CC-BY-SA 3.0: never copy it into the app list.
+- Three December entries had IDs that don't match the apps' build files and were removed (Open-AutoGLM, ShizuTools, Smartspacer); the real IDs are in.
+- README, NOTICE and OPEN_SOURCE_LICENSES had Dhizuku and Sui as Apache 2.0 and awesome-shizuku as CC0. Their LICENSE files have said GPL-3.0 / CC-BY-SA 3.0 from the start. A line comparison with their current code found nothing of theirs in ours beyond files that are also in Apache-licensed Shizuku. The Dhizuku AIDL files are credited to Dhizuku-API (MIT).
+- Full run: two `WatchdogServiceRestartTest` tests failed while the phone was hot and busy, and passed alone (14 of 14). Treat as timing-sensitive until a full run is clean.
+
+### Theme screen: direction (2027-01-01, mock-up waiting for the user)
+
+One screen, no subpages: a live preview on top, M3E sliders that step through looks, parts picked from a connected button group or by tapping the preview, dialogs for custom colour and saved looks, a floating toolbar (Undo, Dark/Light, Surprise me). Expressive Plus springs and shape morphs. Looks should come from a list, so plugins can add their own later. Compose Material3 (pinned) should cover the controls; Haze (Apache-2.0) is the candidate for blur in Compose. This replaces the sheet and subpage layout below.
+
+### Plan: one Theme section (asked for 2027-01-01, not started, layout not approved yet)
+
+User: theming is scattered; some themes should reach the whole app, yet each part can still have its own look, without piling up toggles.
+
+- Found: about 40 look settings in Appearance and 15 in Experimental > Look & motion. Design theme sits under Motion & haptics, Frosted glass under Text & layout, the nav bar's look and corners in Experimental. `dark_style`, `blur_ui_enabled`, `style_*` and `design_theme` overlap.
+- Idea: a Theme page with a live preview, one app-wide look (Material, Glass, AMOLED, One UI), then one row per part (nav bar, status card, cards, buttons, dialogs and sheets, top bar). Each row says "Follows theme" or its own look, and opens one sheet with look, corners and "Follow theme". Colour, Shape & icons, Motion and Text become subpages.
+- Code: extend `SurfaceStyles` (`Surface` = part, AUTO = follow). Keep the old keys or migrate them, backups and settings search included. Glass only blurs parts that float (bar, dialogs, sheets, top bar); cards get a tint.
+- AMOLED does nothing in the light theme: the sheet should say so.
+- First: a phone-sized mock-up for the user to pick from; read `shizukuplus-settings-design-reference.md`. Own branch, behind Experimental, after #784.
+
+## Earlier: 2026-12-31 (week wrap-up: one branch holds everything)
+
+**Goal:** finish and publish this week's work. Done when every box is ticked.
+
+- [x] `test/watchdog-start-worker` finished and merged into `feat/nav-editor-in-place` (which also holds #785's branch). Tested as one: 483 manager tests, 0 failed, 1 skipped; lint, spotless and guard pass; debug build seen on the phone's hidden screen.
+- [x] CodeRabbit on both branches: 4 findings plus 2 unverified. All real ones fixed (Watchdog after lost Wi-Fi, trembling after Done, Undo during a drop, Enter during a swap); the slide one fixed as a precaution; the Developer options one doesn't apply.
+- [x] Issues fixed: #787, #700 (Material's bar padded itself by the navigation area inside our fixed height; #724's attributes have no effect). Also: no Fix button on the background-limit row, Battery Saver suggestion missed by reset, Base64 crash on Android 7.
+- [x] Translations: no placeholder or array errors, nothing lost. `nav_terminal` is missing in zh-rCN on purpose until #788 is in. `merge_translations.py` drops `<plurals>`: fix it.
+- [ ] User's OK: push #785's fixes and merge it; then this branch (move #784 or a new PR); close #724; merge #788 and #783; hold #789; new Crowdin download for #702; Dependabot.
+- [ ] User's OK: replies in `~/.local/share/shizukuplus-dev/reports/replies-to-approve-2026-12-31.md` (#700 and #787 only after a prerelease). Sentry: resolve the fixed ones with `inRelease`.
+- [ ] Look at the Apps header and bar labels on the main screen: the hidden screen has no system bars, so #787 and #700 are proven by tests only.
+- [ ] Still untested: TalkBack, right-to-left, Android below 14, a real lock with NCM, losing Wi-Fi for real with Start on boot off.
+- [ ] Then the NPU status page plan; text audits (onboarding, Home cards, help, wiki); security leftovers (Dhizuku relay allowlist, `ExternalStartActivity` without a token, `SettingsActivity` fragment allowlist).
+- Small flaw seen: the "hidden for now" message covers half of the highlighted row for about 3 s.
+- Slow tests: `HomeAutoStartTest` took 12 minutes because idling drew Home's looping animation; pausing `ShadowChoreographer` made it 40 to 80 s. The suite runs in 6.5 minutes with `maxParallelForks = 2`; memory reached "warn", so don't use more.
+
+## Earlier: 2026-12-30 16:30 (nav bar edited in place, page slides follow the bar)
+
+- `feat/nav-editor-in-place` (#784's branch + `fix/usb-notice-once`, committed, **not pushed**) replaces the sheet of #784: the real bar is the editor (`widget/NavBarEditor.kt`), tabs to add float above it, Labels / Bar style / Undo / Done below. **Still hold #784's merge.** To publish: let #785 merge first, then either move #784 to this branch or close it for a new PR (ask the user).
+- `widget/TabSwitchMotion.kt`: windows only crossfade, the page slides inside its own window, and the side comes from the current tab order. Back counts as a tab switch when the bar opened the page.
+- Seen on the phone (debug r3811, hidden screen) with the order Plugins, Apps, Home, Settings: Home to Plugins from the left, Home to Settings from the right, Back reverses both; also add, reorder, drag off, Undo, swap on a full bar, removing the selected tab. 411 tests, 0 failed, 1 skipped; lint and spotless pass.
+- **Not tested:** larger font sizes (#700; `fitLabels` now also reruns when the bar's width changes, and the phone is at 0.85), TalkBack, right-to-left, Android below 14 (other close-animation path), smoothness at full frame rate. `screenrecord` can't record the hidden screen ("Invalid physical display ID"); `vscreen look --last 6s --every 0.05s` gives about 5 to 10 frames a second.
+- If taps on the hidden screen suddenly do nothing, check `dumpsys activity activities`: the app may have been opened on the main screen, which moves it there.
+- `wip/nav-in-place` is an old snapshot of this work and can go once this is pushed.
+- Next: the tests for Service Doctor fixes and adaptive suggestions (below), then the NPU status page plan.
+
+## Earlier: 2026-12-30 01:15 (#785 review comments fixed; nav editor to be redone in place)
 
 - #784 (nav bar editor sheet) is open. **Hold the merge:** the user proposed a better design the same afternoon, below. Its devlog entry is on that branch; expect a conflict at the top of this file.
 - `fix/usb-notice-once` (from master; push and PR approved 2026-12-29): Home shows the USB mode notice once, with "Don't show again" (same as "Keep it" in Service Doctor). With the Watchdog restarting, Service Doctor lists the row without counting it. Turning the Watchdog or "Restart automatically" off on such a phone shows a snackbar.
@@ -23,6 +87,20 @@ prevents re-introducing fixed bugs, and keeps the roadmap visible without user s
 - **Next branch, asked for by the user:** tests that set up a problem and check that the right Service Doctor fix or adaptive suggestion shows. Only `usb_mode` and `auto_restart` have any; the suggestions have none. The Battery Saver suggestion only shows on the Behavior page, the TCP one only if Home is open at the moment of a start.
 - `WatchdogBatteryExemptionTest` "notifications-blocked..." timed out in two full runs. It now counts from zero; three full runs passed since. The cause (a late `clear()`) is suspected, not proven: the message prints the counts if it returns. 398 tests, 0 failed, 1 skipped.
 - **Next, the user's design for the nav editor:** no copy of the bar in a sheet. The real bar is the editor; tabs that can be added float above it as small bubbles. `FloatingNavBar` already has drag to reorder (`TabDrag`) and an edit-mode look (`updateEditModeVisuals`); the user approved the sketch (bubbles above the bar; Labels, Style, Undo, Done in a row below it; page behind dimmed; build it on the #784 branch); missing are drag off the bar, swap on a full bar, the bubbles, a place for Labels, Style, Undo and Reset, and holding autohide off while editing. `NavEditState` and its tests can be reused. Then the NPU status page plan.
+
+## Earlier: 2026-12-29 10:00 (nav bar editor rebuilt)
+
+- #762 is merged, #759 and #723 are closed, landed branches deleted. The GitGuardian check was still red on #762: see whether incident 44452898 is marked as a test credential.
+- The nav bar editor from the design below is built, on `feat/nav-editor-bar` (from `next`). Debug r3803 checked on the SM-S948U: drag to reorder and remove, swap with a full bar, Undo, Reset, 2-tab limit, hold menu, all four styles (icons centred in each), 1.3x density, landscape (last row needs a tiny scroll), light and dark. Back during a swap cancels only the swap.
+- Keyboard: Alt+arrow moves, Delete removes. Alt+arrow is consumed at the ends too, or the focus left the tab. 392 manager tests: 0 failed, 1 skipped.
+- Don't wrap `gw.sh` in `devctl run`: both take `~/.cache/devctl/build.lock`, so the build never starts.
+- `.coderabbit.yaml` is untracked and not part of this work.
+- Lint and spotless are clean.
+- 16:10: r3803 lacked the last edit to `NavCustomizerSheet.kt`, so the committed code was installed as r3804 and re-checked in Compact, dark, English and Hebrew (right-to-left): drag both ways, drag out, swap on a full bar, Undo. All pass; 392 tests rerun: 0 failed, 1 skipped. Not re-checked on r3804: the other bar styles, landscape, light, large text. Still untested: TalkBack out loud.
+- For `vscreen` chains: a step whose `until` times out stops the chain, so a later drag never runs. That looked like a drag bug and wasn't.
+- Older bug, not fixed: after the app's language is set back to the system one, the running app keeps the old language until its process restarts (`LocaleDelegate.defaultLocale` is set once in `ShizukuApplication`).
+- USB mode: File transfer does stop the service on the SM-S948U (drops 15:42:34 and 15:43:18 match an unlock and a lock; adbd restarted at 15:43:18), but Watchdog has it back about 4 s later. The 02:00 "false for File transfer" below holds only for that day's cycles.
+- **Next, the user's idea 2026-12-29:** make the USB notice quieter, on its own branch. On Home once, with "Don't show again"; Service Doctor keeps the row, worded as handled when Watchdog is on; with Watchdog off, suggest it in the notice and when its switch is turned off. Then the NPU status page plan and the texts in step 4 below.
 
 ## Earlier: 2026-12-29 07:20 (centred nav icons, #762 going out)
 

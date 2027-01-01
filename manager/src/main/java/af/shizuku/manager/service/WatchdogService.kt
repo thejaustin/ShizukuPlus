@@ -204,6 +204,11 @@ class WatchdogService : Service() {
                             Timber.tag(TAG).d("Watchdog: server dropped because Wi-Fi/network is disconnected; suppressing crash alert")
                             stabilityJob?.cancel()
                             pendingRecoveryJob?.cancel()
+                            // Nor may a restart queued by an earlier crash start it with no network.
+                            graceRestartJob?.cancel()
+                            cooldownRetryJob?.cancel()
+                            // ReconnectTrigger starts it once Wi-Fi is back.
+                            af.shizuku.manager.utils.ReconnectTrigger.restartWhenBack = true
                             return@collectLatest
                         }
 
@@ -239,6 +244,9 @@ class WatchdogService : Service() {
                         // server would be logged as "came back after restart #1".
                         pendingRecoveryJob?.cancel()
                         graceRestartJob?.cancel()
+                        // So is one held back by the cooldown: this crash decides again, and both
+                        // firing would start two servers.
+                        cooldownRetryJob?.cancel()
                         val now = System.currentTimeMillis()
                         val cooldown = backoffMs(consecutiveCrashes)
                         if (now - lastRestartMs > cooldown) {
@@ -311,6 +319,7 @@ class WatchdogService : Service() {
                         // The phone can lock while the server is down. Seen only at the next
                         // crash, that old lock would pass for a new one and excuse the crash.
                         noteLock(System.currentTimeMillis())
+                        af.shizuku.manager.utils.ReconnectTrigger.restartWhenBack = false
                         // Not pendingRecoveryJob: RUNNING is exactly what the recovery check
                         // waits for, and both run on the main dispatcher, so cancelling here
                         // would kill that check before it logs the recovery.

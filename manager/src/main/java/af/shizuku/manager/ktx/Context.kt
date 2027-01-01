@@ -61,6 +61,14 @@ fun Activity.startWithSceneTransition(intent: Intent) {
 }
 
 fun Activity.overrideAppCloseTransition() {
+    // A page the navigation bar opened closes onto another tab: that is a tab switch.
+    if (af.shizuku.manager.widget.TabSwitchMotion
+            .wasOpenedFromBar(this)
+    ) {
+        af.shizuku.manager.widget.TabSwitchMotion
+            .applyCloseFade(this)
+        return
+    }
     if (android.os.Build.VERSION.SDK_INT >= 34) {
         overrideActivityTransition(
             Activity.OVERRIDE_TRANSITION_CLOSE,

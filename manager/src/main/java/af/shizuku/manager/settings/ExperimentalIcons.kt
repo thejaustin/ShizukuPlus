@@ -131,6 +131,7 @@ object ExperimentalIcons {
             "continuity_bridge_enabled" to R.drawable.ic_cast_connected_24,
             "corner_rounding_override" to R.drawable.ic_rounded_corner_24_ms,
             "corners_nav_bar" to R.drawable.ic_rounded_corner_24_ms,
+            "corners_status_buttons" to R.drawable.ic_rounded_corner_24_ms,
             "custom_accent" to R.drawable.ic_colorize_24_ms,
             "custom_api_enabled" to R.drawable.ic_tune_24,
             "custom_app_name" to R.drawable.ic_edit_24_ms,

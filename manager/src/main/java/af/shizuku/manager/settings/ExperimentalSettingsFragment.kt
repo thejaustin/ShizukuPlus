@@ -48,7 +48,7 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
         }
 
         // Per-surface looks apply to Home and the nav bar, so recreate to show the change.
-        for (key in listOf("switch_match_icon_color", "icon_color_meaning", "tinted_setting_titles", "experimental_icon_set", "settings_layout_editor", "style_status_buttons", "style_nav_bar", "corners_nav_bar")) {
+        for (key in listOf("switch_match_icon_color", "icon_color_meaning", "tinted_setting_titles", "experimental_icon_set", "settings_layout_editor", "style_status_buttons", "style_nav_bar", "corners_status_buttons", "corners_nav_bar")) {
             findPreference<androidx.preference.Preference>(key)?.setOnPreferenceChangeListener { _, _ ->
                 view?.post { (activity as? af.shizuku.core.ui.AppActivity)?.recreateWithoutTransition() }
                 true
@@ -70,9 +70,7 @@ class ExperimentalSettingsFragment : BaseSettingsFragment() {
 
         // Switches that can't do anything yet stay out of sight unless Developer options are
         // unlocked or they are already on.
-        hideUnlessUsed(
-            listOf("avf_manager_enabled", "usb_phone_switch_notify", "software_keystore_fallback_enabled"),
-        )
+        hideUnlessUsed()
 
         // Validated by setSpoofTarget; not a Plus row, so sync it here.
         findPreference<rikka.preference.SimpleMenuPreference>(ShizukuSettings.Keys.KEY_SPOOF_TARGET)?.setOnPreferenceChangeListener { _, v ->

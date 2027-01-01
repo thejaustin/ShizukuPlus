@@ -284,6 +284,8 @@ class UsbModeGuardTest {
         val offer = row()!!
         // Robolectric only records the service start, as if Android had refused it.
         assertFalse("not fixed while nothing watches", runBlocking { offer.autoFix!!(app) })
+        assertNotNull("still there to try again", row())
+        assertFalse("the switch is off again", ShizukuSettings.getWatchdog())
         val watchdog = Robolectric.buildService(WatchdogService::class.java).create()
         try {
             assertTrue(runBlocking { offer.autoFix!!(app) })

@@ -26,7 +26,7 @@ class ThemeDelegateImpl : ThemeDelegate {
             ShizukuSettings.getDesignTheme() +
             ShizukuSettings.isExperimentalColorSchemesEnabled() + contrastLevel(context) +
             ShizukuSettings.isExpressiveDialogsEnabled() +
-            (ShizukuSettings.getPreferences()?.let { listOf("style_status_buttons", "style_nav_bar", "corners_nav_bar").joinToString { k -> it.getString(k, "") ?: "" } } ?: "")
+            (ShizukuSettings.getPreferences()?.let { listOf("style_status_buttons", "style_nav_bar", "corners_status_buttons", "corners_nav_bar").joinToString { k -> it.getString(k, "") ?: "" } } ?: "")
     }
 
     override fun isUsingSystemColor(): Boolean = ThemeHelper.isUsingSystemColor()

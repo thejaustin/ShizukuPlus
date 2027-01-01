@@ -7,7 +7,6 @@ import af.shizuku.manager.home.HomeActivity
 import af.shizuku.manager.home.SystemHubActivity
 import af.shizuku.manager.ktx.startWithSceneTransition
 import af.shizuku.manager.management.ApplicationManagementActivity
-import af.shizuku.manager.settings.NavCustomizerSheet
 import af.shizuku.manager.settings.RootCompatibilityActivity
 import af.shizuku.manager.settings.ServiceDoctorActivity
 import af.shizuku.manager.settings.SettingsActivity
@@ -37,10 +36,12 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
+import androidx.core.view.doOnNextLayout
+import androidx.core.view.drawToBitmap
 import androidx.core.widget.NestedScrollView
 import androidx.dynamicanimation.animation.SpringAnimation
-import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.card.MaterialCardView
@@ -102,11 +103,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val shortcuts: List<Shortcut> = emptyList(),
     )
 
-    val PRESET_CENTER_5 = listOf("apps", "hub", "home", "doctor", "settings")
-    val PRESET_CENTER_3 = listOf("apps", "home", "settings")
-    val PRESET_DEFAULT_4 = listOf("home", "apps", "hub", "settings")
-    val PRESET_ALL_5 = listOf("home", "apps", "hub", "doctor", "settings")
-    val PRESET_TERMINAL_5 = listOf("home", "apps", "hub", "terminal", "settings")
+    /** What Reset in the bar editor goes back to; the same tabs as [DEFAULT_TAB_ORDER]. */
+    val DEFAULT_TABS = DEFAULT_TAB_ORDER.split(",")
 
     val ALL_TABS: List<TabSpec> =
         listOf(
@@ -139,7 +137,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     ),
             ),
             TabSpec("doctor", R.id.nav_doctor, R.string.home_service_doctor_title, R.string.nav_tab_doctor_desc, R.drawable.ic_medical_services_24, ServiceDoctorActivity::class.java, shortcuts = listOf(SC_ROOT)),
-            TabSpec("terminal", R.id.nav_terminal, R.string.home_terminal_title, R.string.nav_tab_terminal_desc, R.drawable.ic_terminal_24, ShellTutorialActivity::class.java, shortcuts = listOf(SC_SCRIPTING)),
+            TabSpec("terminal", R.id.nav_terminal, R.string.nav_terminal, R.string.nav_tab_terminal_desc, R.drawable.ic_terminal_24, ShellTutorialActivity::class.java, shortcuts = listOf(SC_SCRIPTING)),
             TabSpec("plugins", R.id.nav_plugins, R.string.nav_plugins, R.string.nav_tab_plugins_desc, R.drawable.ic_integration_instructions_24, af.shizuku.manager.settings.ModulesPluginsActivity::class.java),
             TabSpec("settings", R.id.nav_settings, R.string.nav_settings, R.string.nav_tab_settings_desc, R.drawable.ic_settings_outline_24, SettingsActivity::class.java, shortcuts = listOf(SC_ROOT, SC_DOCTOR)),
         )
@@ -194,10 +192,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private fun isTabShown(itemId: Int): Boolean = itemId in currentOrder()
 
-    /** Which tab the user came from, so the new screen can slide the indicator to its own tab. */
-    private const val EXTRA_FROM_ITEM = "floating_nav_from_item"
-
-    /** The tab this process showed last, so a warm switch (no intent extra) can still glide. */
+    /** The tab this process showed last, so a page opened another way still glides from there. */
     private var lastSelected = 0
 
     private const val TAG = "FloatingNavBar"
@@ -206,6 +201,80 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     private const val BOTTOM_MARGIN_DP = 12
 
     private var current: java.lang.ref.WeakReference<Activity>? = null
+
+    /** The edit in progress, or null. It belongs to one screen; see [NavBarEditor]. */
+    private var editor: NavBarEditor? = null
+
+    /** An edit cut off by a rotation or theme change, to go on with once the screen is back. */
+    private var interruptedEdit: Pair<Class<out Activity>, af.shizuku.manager.settings.NavEditState>? = null
+
+    private fun editorFor(activity: Activity): NavBarEditor? = editor?.takeIf { it.activity === activity }
+
+    /** Starts editing the bar in place on [activity]. */
+    fun edit(activity: Activity) = startEditing(activity, null)
+
+    private fun startEditing(
+        activity: Activity,
+        restored: af.shizuku.manager.settings.NavEditState?,
+    ) {
+        if (activity !is androidx.activity.ComponentActivity || !isEnabled()) return
+        if (editor != null || activity.isFinishing || activity.isDestroyed) return
+        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        clearPendingPopup()
+        // An older editor may still be fading out.
+        content.findViewById<View>(R.id.floating_nav_editor)?.let { content.removeView(it) }
+        editor = NavBarEditor(activity, restored).also { it.attach(content) }
+        // Shows the bar even on a screen whose own tab is off it.
+        sync(activity)
+    }
+
+    fun finishEditing() {
+        val done = editor ?: return
+        editor = null
+        done.detach()
+        // Leaving in the middle of a swap: no other step stops the trembling.
+        done.activity.findViewById<BottomNavigationView>(R.id.floating_nav)?.let { wiggle(it, false) }
+        sync(done.activity)
+    }
+
+    /** The room the buttons below the bar need is known (or changed): lift the bar above them. */
+    internal fun onEditorMarginChanged(editor: NavBarEditor) {
+        if (this.editor !== editor) return
+        editor.activity.findViewById<View>(R.id.floating_nav_root)?.let { ViewCompat.requestApplyInsets(it) }
+    }
+
+    /** A step that leaves the settings alone (starting or dropping a swap) still changes the look. */
+    internal fun onEditStateChanged(editor: NavBarEditor) {
+        if (this.editor !== editor) return
+        editor.activity.findViewById<BottomNavigationView>(R.id.floating_nav)?.let { nav ->
+            nav.doOnLayout { wiggle(nav, editor.state.pendingReplace != null) }
+        }
+    }
+
+    /** Every tab trembles while the bar waits to hear which one to swap out. */
+    private fun wiggle(
+        nav: BottomNavigationView,
+        on: Boolean,
+    ) {
+        for (i in 0 until nav.menu.size()) {
+            val item = nav.findViewById<View>(nav.menu.getItem(i).itemId) ?: continue
+            val icon = item.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: continue
+            (icon.getTag(R.id.tag_nav_wiggle) as? android.animation.Animator)?.cancel()
+            icon.setTag(R.id.tag_nav_wiggle, null)
+            icon.rotation = 0f
+            if (!on || ShizukuSettings.getAnimationDurationScale() <= 0f) continue
+            val tremble =
+                android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, -5f, 5f).apply {
+                    duration = 130
+                    // Neighbours out of step, so it reads as loose tiles and not as a shaking bar.
+                    if (i % 2 == 1) setCurrentFraction(1f)
+                    repeatMode = android.animation.ValueAnimator.REVERSE
+                    repeatCount = android.animation.ValueAnimator.INFINITE
+                }
+            icon.setTag(R.id.tag_nav_wiggle, tremble)
+            tremble.start()
+        }
+    }
 
     // Held strongly: SharedPreferences keeps listeners in a weak map.
     private val prefsListener =
@@ -227,6 +296,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(this)
+        af.shizuku.core.ui.AppActivity.contentWrapper = ::blurTargetFor
         runCatching { ShizukuSettings.getPreferences().registerOnSharedPreferenceChangeListener(prefsListener) }
             .onFailure { Timber.tag(TAG).w(it, "Could not observe floating-nav setting") }
         af.shizuku.manager.home.HomeEditMode.addListener {
@@ -272,13 +342,18 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             else -> null
         }
 
-    private fun sync(activity: Activity) {
+    private fun sync(
+        activity: Activity,
+        resumed: Boolean = false,
+    ) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         val existing = content.findViewById<View>(R.id.floating_nav_root)
         val activeTabs = getActiveTabs()
         val order = activeTabs.map { it.id }
-        val selected = itemFor(activity)?.takeIf { it in order }
-        if (!isEnabled() || selected == null) {
+        val editing = editorFor(activity)
+        // 0 only while editing: this screen's own tab is off the bar, and nothing is selected.
+        val selected = itemFor(activity)?.takeIf { it in order } ?: 0
+        if (!isEnabled() || (selected == 0 && editing == null)) {
             existing?.let { content.removeView(it) }
             af.shizuku.manager.app.SnackbarHelper
                 .attachBar(null)
@@ -304,56 +379,66 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         // Ensure menu contains the active tabs in exact order
         val currentMenuIds = (0 until nav.menu.size()).map { nav.menu.getItem(it).itemId }
         if (currentMenuIds != order) {
-            // Item views are about to be replaced; stop springs so none writes to a dead view.
-            (nav.getChildAt(0) as? ViewGroup)?.let { menuView ->
-                for (i in 0 until menuView.childCount) menuView.getChildAt(i).cancelAllSprings()
+            val glideFrom = if (editing != null && !tabsAlreadyInPlace) tabPositions(nav) else null
+            tabsAlreadyInPlace = false
+            if (editing != null) wiggle(nav, false)
+            // Item views are about to be reused; stop springs and drop what a drag left on them.
+            (nav.getChildAt(0) as? ViewGroup)?.children?.forEach { item ->
+                item.cancelAllSprings()
+                item.translationX = 0f
+                item.scaleX = 1f
+                item.scaleY = 1f
+                item.alpha = 1f
             }
             nav.menu.clear()
             activeTabs.forEach { tab ->
                 val item = nav.menu.add(android.view.Menu.NONE, tab.id, android.view.Menu.NONE, tab.titleRes)
                 item.setIcon(barIcon(tab.iconRes))
             }
+            glideFrom?.let { old -> nav.doOnLayout { settleTabs(nav, old) } }
         }
 
         // Arriving from another tab (cold or warm switch): start on the previous tab and glide the
         // indicator across, so the bar reads as one persistent control across screens.
-        // A warm switch delivers its intent to onNewIntent, so the extra can be missing: fall back
-        // to the tab this process showed last.
-        val extraFrom = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
-        activity.intent?.removeExtra(EXTRA_FROM_ITEM)
-        val from = if (extraFrom != 0) extraFrom else lastSelected
-        lastSelected = selected
+        val arrival = if (resumed) TabSwitchMotion.take(activity, selected) else null
+        val from = arrival?.from ?: lastSelected
+        if (selected != 0) lastSelected = selected
         // Setting selectedItemId on the tab that is already selected fires the reselect listener,
         // which pops Settings sub-pages to root; drop both listeners while selecting in code.
         nav.setOnItemSelectedListener(null)
         nav.setOnItemReselectedListener(null)
-        if (from in order && from != selected) {
-            nav.selectedItemId = from
+        if (selected == 0) {
+            clearSelection(nav)
             nav.doOnLayout {
-                applyLabels(nav, from, false)
-                movePill(nav, from, false)
+                pillOf(nav)?.visibility = View.INVISIBLE
+                applyLabels(nav, 0, false)
                 fitLabels(nav, order)
             }
-            nav.postDelayed({
-                if (activity.isFinishing || activity.isDestroyed) return@postDelayed
-                nav.setOnItemSelectedListener(null)
-                nav.setOnItemReselectedListener(null)
-                nav.selectedItemId = selected
-                applyLabels(nav, selected, true)
-                movePill(nav, selected, true)
-                animateTabSelection(nav, selected)
-                attachSelectListener(activity, nav, selected)
-                attachLongPressListeners(activity, nav)
-            }, 45)
+        } else if (from in order && from != selected) {
+            nav.selectedItemId = selected
+            nav.doOnLayout {
+                applyLabels(nav, from, false)
+                fitLabels(nav, order)
+                movePill(nav, from, false)
+                // The tapped bar's pill is on its way already: go on from where it was drawn last.
+                val done = arrival?.tappedPill?.get()?.glideProgress ?: 0f
+                applyLabels(nav, selected, done < 0.5f)
+                movePill(nav, selected, true, done)
+                animateTabSelection(nav, selected, (done * NavIndicatorMath.TRANSITION_MS).toLong())
+            }
         } else {
             nav.selectedItemId = selected
-            attachSelectListener(activity, nav, selected)
-            attachLongPressListeners(activity, nav)
             nav.doOnLayout {
+                pillOf(nav)?.visibility = View.VISIBLE
                 applyLabels(nav, selected, false)
                 movePill(nav, selected, true)
                 fitLabels(nav, order)
             }
+        }
+        if (arrival != null) TabSwitchMotion.slideIn(content, TabSwitchMotion.direction(order, arrival.from, selected))
+        if (editing == null) {
+            attachSelectListener(activity, nav, selected)
+            attachLongPressListeners(activity, nav)
         }
         updateBadges(activity, nav)
         restoreA11yFocus(nav)
@@ -361,18 +446,67 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         if (isNew) {
             watchScrolling(content, root)
             // Label fitting, text size and bar style all move the icon row after icons were placed.
-            nav.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> replaceIcons(nav) }
+            nav.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+                replaceIcons(nav)
+                // A new bar style gives the tabs new places: the pill and the label size follow.
+                if (oldRight > oldLeft && right - left != oldRight - oldLeft) {
+                    nav.post {
+                        val ids = currentOrder()
+                        fitLabels(nav, ids)
+                        if (nav.selectedItemId in ids) movePill(nav, nav.selectedItemId, false)
+                    }
+                }
+            }
+            root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> editorFor(activity)?.barHeight = v.height }
         }
+        editing?.barHeight = root.height
 
         layoutBar(activity, root)
         updateEditModeVisuals(activity, root)
         root.bringToFront()
         ViewCompat.requestApplyInsets(root)
         root.post {
-            reserveSpace(content, root)
+            // The lifted bar would reserve room the page never gives back.
+            if (editorFor(activity) == null) reserveSpace(content, root)
             af.shizuku.manager.app.SnackbarHelper
                 .attachBar(root)
         }
+    }
+
+    /** Set when a drag has already put the tabs where the rebuilt bar will draw them. */
+    private var tabsAlreadyInPlace = false
+
+    private fun tabPositions(nav: BottomNavigationView): Map<Int, Float> =
+        (0 until nav.menu.size()).mapNotNull { nav.findViewById<View>(nav.menu.getItem(it).itemId) }.associate { it.id to it.x }
+
+    /** After an edit rebuilt the bar: tabs that stayed glide over from [old], a new one pops in. */
+    private fun settleTabs(
+        nav: BottomNavigationView,
+        old: Map<Int, Float>,
+    ) {
+        val spatial = com.google.android.material.R.attr.motionSpringFastSpatial
+        for (i in 0 until nav.menu.size()) {
+            val item = nav.findViewById<View>(nav.menu.getItem(i).itemId) ?: continue
+            val before = old[item.id]
+            if (before != null) {
+                item.translationX = before - item.left
+                item.springTo(SpringAnimation.TRANSLATION_X, 0f, spatial)
+            } else {
+                item.scaleX = 0.5f
+                item.scaleY = 0.5f
+                item.alpha = 0f
+                item.springTo(SpringAnimation.SCALE_X, 1f, spatial)
+                item.springTo(SpringAnimation.SCALE_Y, 1f, spatial)
+                item.springTo(SpringAnimation.ALPHA, 1f, com.google.android.material.R.attr.motionSpringFastEffects)
+            }
+        }
+    }
+
+    /** The bar always checks one tab by itself; this leaves none checked. */
+    private fun clearSelection(nav: BottomNavigationView) {
+        nav.menu.setGroupCheckable(android.view.Menu.NONE, true, false)
+        for (i in 0 until nav.menu.size()) nav.menu.getItem(i).isChecked = false
+        nav.menu.setGroupCheckable(android.view.Menu.NONE, true, true)
     }
 
     private fun updateBadges(
@@ -416,9 +550,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 popup.menu.add(1, MENU_CUSTOMIZE, shortcuts.size, R.string.nav_customizer_title).setIcon(R.drawable.ic_edit_24)
                 popup.setOnMenuItemClickListener { mi ->
                     if (mi.itemId == MENU_CUSTOMIZE) {
-                        if (activity is FragmentActivity) {
-                            NavCustomizerSheet.show(activity.supportFragmentManager)
-                        }
+                        edit(activity)
                     } else {
                         shortcuts.getOrNull(mi.itemId)?.let { activity.startWithSceneTransition(Intent(activity, it.target)) }
                     }
@@ -482,7 +614,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 animateTabSelection(nav, item.itemId)
                 applyLabels(nav, item.itemId, true)
                 movePill(nav, item.itemId, true)
-                navigate(activity, item.itemId, selected)
+                navigate(activity, nav, item.itemId, selected)
                 true
             } else {
                 false
@@ -493,6 +625,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     private fun animateTabSelection(
         nav: BottomNavigationView,
         itemId: Int,
+        startAtMs: Long = 0L,
     ) {
         val itemView = nav.findViewById<View>(itemId) ?: return
         val iconView = itemView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: itemView
@@ -533,6 +666,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 )
             }
         iconView.setTag(R.id.tag_nav_bounce, bounce)
+        if (startAtMs > 0) bounce.currentPlayTime = startAtMs
         bounce.start()
     }
 
@@ -568,6 +702,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         nav: BottomNavigationView,
         itemId: Int,
         animate: Boolean,
+        startAt: Float = 0f,
     ) {
         val pill = pillOf(nav) ?: return
         val item = nav.findViewById<View>(itemId) ?: return
@@ -581,7 +716,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val h = maxOf(nav.itemActiveIndicatorHeight, r.height()).toFloat()
         val cx = r.exactCenterX()
         val cy = r.exactCenterY()
-        pill.moveTo(cx - w / 2f, cx + w / 2f, cy - h / 2f, cy + h / 2f, animate)
+        pill.moveTo(cx - w / 2f, cx + w / 2f, cy - h / 2f, cy + h / 2f, animate, startAt)
     }
 
     /**
@@ -664,7 +799,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             val item = nav.findViewById<View>(id) ?: continue
             val icon = item.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: continue
             val slideEnd = icon.getTag(R.id.tag_nav_icon_slide_end) as? Long ?: 0L
-            placeIcon(nav, item, onlySelected && id != nav.selectedItemId, (slideEnd - now).coerceAtLeast(0L))
+            placeIcon(nav, item, onlySelected && !nav.menu.getItem(i).isChecked, (slideEnd - now).coerceAtLeast(0L))
         }
     }
 
@@ -860,7 +995,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         bar: View,
         hide: Boolean,
     ) {
-        if (hide && bar.height == 0) return
+        if (hide && (bar.height == 0 || editor != null)) return
         val distance = bar.height + (bar.layoutParams as FrameLayout.LayoutParams).bottomMargin
         val duration = ShizukuSettings.scaledAnimationDuration(if (hide) 200 else 280)
         val interpolator =
@@ -1270,6 +1405,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 )
         }
 
+        // BottomNavigationView also pads itself by the system navigation area. Inside our fixed
+        // height that squeezed the icons up and cut the labels off (#700), and the card below
+        // already makes room for it. The padding*SystemWindowInsets attributes don't turn it off.
+        ViewCompat.setOnApplyWindowInsetsListener(root.findViewById(R.id.floating_nav)) { _, insets -> insets }
+
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             // Read the root insets: a parent may already have consumed the ones dispatched to us.
             val rootInsets = ViewCompat.getRootWindowInsets(v) ?: insets
@@ -1279,14 +1419,34 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             val docked = getStyle() == STYLE_DOCKED
             // Docked sits on the screen edge and pads its content above the gesture/nav bar;
             // floating styles hover above it with a margin.
-            val margin = if (docked) 0 else bottom + (BOTTOM_MARGIN_DP * density).toInt()
-            (v as? MaterialCardView)?.setContentPadding(0, 0, 0, if (docked) bottom else 0)
+            val editing = editorFor(activity)
+            editing?.bottomInset = bottom
+            val margin =
+                when {
+                    editing != null -> editing.barMargin
+                    docked -> 0
+                    else -> bottom + (BOTTOM_MARGIN_DP * density).toInt()
+                }
+            (v as? MaterialCardView)?.setContentPadding(0, 0, 0, if (docked && editing == null) bottom else 0)
             if (params.bottomMargin != margin) {
+                // Editing lifts the bar and lets it down again; any other change just applies.
+                if (v.isLaidOut && (editing != null || liftedForEdit)) glideToNewPlace(v)
+                liftedForEdit = editing != null
                 params.bottomMargin = margin
                 v.layoutParams = params
             }
             v.visibility = if (imeVisible) View.GONE else View.VISIBLE
             insets
+        }
+    }
+
+    private var liftedForEdit = false
+
+    private fun glideToNewPlace(bar: View) {
+        val before = bar.y
+        bar.doOnNextLayout {
+            it.translationY = before - it.top
+            it.springTo(SpringAnimation.TRANSLATION_Y, 0f, com.google.android.material.R.attr.motionSpringDefaultSpatial)
         }
     }
 
@@ -1313,16 +1473,22 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
 
         val isHome = activity is MainActivity || activity is HomeActivity
-        val inEditMode = isHome && af.shizuku.manager.home.HomeEditMode.isActive
+        val inEditMode = editorFor(activity) != null || (isHome && af.shizuku.manager.home.HomeEditMode.isActive)
 
         if (inEditMode) {
             card.strokeColor = primary
             card.strokeWidth = (2.0f * density).toInt()
-            card.setOnClickListener {
-                HapticUtils.tap(card)
-                if (activity is FragmentActivity) {
-                    NavCustomizerSheet.show(activity.supportFragmentManager)
+            if (editorFor(activity) == null) {
+                card.setOnClickListener {
+                    HapticUtils.tap(card)
+                    edit(activity)
                 }
+            } else {
+                // Only the tabs do something now; a tappable bar around them reads as one more tab.
+                card.setOnClickListener(null)
+                card.isClickable = false
+                // The page showing through competes with the tabs being moved.
+                card.setCardBackgroundColor(ColorUtils.setAlphaComponent(card.cardBackgroundColor.defaultColor, 255))
             }
         } else {
             card.strokeColor = glassRim
@@ -1338,7 +1504,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     /**
      * Reordering tabs by dragging them along the bar. In Home edit mode a tab drags as soon as it
-     * moves (a tap opens the customizer); anywhere else, long-press a tab and slide sideways - the
+     * moves (a tap starts editing the bar); while the bar is edited it can also be dragged off, and
+     * a tap opens its menu; anywhere else, long-press a tab and slide sideways - the
      * quick-actions menu closes and the tab follows the finger.
      */
     private fun bindDraggableTabs(
@@ -1353,6 +1520,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         getActiveTabs().forEach { tab ->
             val itemView = nav.findViewById<View>(tab.id) ?: return@forEach
             var downX = 0f
+            var downY = 0f
             var drag: TabDrag? = null
 
             fun startDrag(
@@ -1368,16 +1536,22 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     v.onTouchEvent(it)
                     it.recycle()
                 }
-                drag = TabDrag(activity, v).also { it.start(downX) }
+                drag = TabDrag(activity, v, tab.key, editorFor(activity)).also { it.start(downX, downY) }
             }
 
             installTabA11y(activity, nav, tab, itemView, inEditMode)
+            itemView.setOnKeyListener { v, code, event ->
+                val editing = editorFor(activity) ?: return@setOnKeyListener false
+                onEditKey(editing, tab, v, code, event)
+            }
 
             itemView.setOnTouchListener { v, event ->
-                val editing = inEditMode && af.shizuku.manager.home.HomeEditMode.isActive
+                val barEditor = editorFor(activity)
+                val editing = barEditor != null || (inEditMode && af.shizuku.manager.home.HomeEditMode.isActive)
                 when (event.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         downX = event.rawX
+                        downY = event.rawY
                         drag = null
                         // Edit mode owns the gesture outright; otherwise let tap and long-press work.
                         if (editing) v.parent?.requestDisallowInterceptTouchEvent(true)
@@ -1385,8 +1559,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     }
                     android.view.MotionEvent.ACTION_MOVE -> {
                         val armed = editing || pendingPopup != null
-                        if (drag == null && armed && kotlin.math.abs(event.rawX - downX) > slop) startDrag(v, event)
-                        drag?.move(event.rawX)
+                        val dx = event.rawX - downX
+                        // Off the bar is a way out only while it is edited; elsewhere up and down mean nothing.
+                        val moved = if (barEditor != null) kotlin.math.hypot(dx, event.rawY - downY) else kotlin.math.abs(dx)
+                        if (drag == null && armed && moved > slop) startDrag(v, event)
+                        drag?.move(event.rawX, event.rawY)
                         drag != null || editing
                     }
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
@@ -1401,7 +1578,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                             editing -> {
                                 if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
                                     HapticUtils.tap(v)
-                                    if (activity is FragmentActivity) NavCustomizerSheet.show(activity.supportFragmentManager)
+                                    if (barEditor != null) onEditTap(barEditor, tab, v) else edit(activity)
                                 }
                                 true
                             }
@@ -1414,9 +1591,68 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /** A tap while editing: finishes a swap, or offers what dragging does. */
+    private fun onEditTap(
+        editor: NavBarEditor,
+        tab: TabSpec,
+        anchor: View,
+    ) {
+        if (editor.replaceWith(tab.key)) return
+        val index = editor.state.keys.indexOf(tab.key)
+        if (index < 0) return
+        val rtl = anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val left = index + if (rtl) 1 else -1
+        val right = index + if (rtl) -1 else 1
+        val popup = androidx.appcompat.widget.PopupMenu(editor.activity, anchor, android.view.Gravity.TOP)
+        popup.menu.add(0, 0, 0, R.string.nav_tab_move_left).isEnabled = left in editor.state.keys.indices
+        popup.menu.add(0, 1, 1, R.string.nav_tab_move_right).isEnabled = right in editor.state.keys.indices
+        popup.menu.add(0, 2, 2, editor.activity.getString(R.string.nav_edit_cd_remove_tab, editor.nameOf(tab.key))).isEnabled =
+            editor.state.canRemove
+        popup.setOnMenuItemClickListener {
+            when (it.itemId) {
+                0 -> editor.move(index, left)
+                1 -> editor.move(index, right)
+                else -> editor.remove(tab.key)
+            }
+            true
+        }
+        popup.show()
+    }
+
+    /** Alt+arrow moves the focused tab, Delete takes it off the bar. */
+    private fun onEditKey(
+        editor: NavBarEditor,
+        tab: TabSpec,
+        view: View,
+        code: Int,
+        event: android.view.KeyEvent,
+    ): Boolean {
+        val left = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT
+        val arrow = event.isAltPressed && (left || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        val delete = code == android.view.KeyEvent.KEYCODE_FORWARD_DEL || code == android.view.KeyEvent.KEYCODE_DEL
+        val confirm =
+            code == android.view.KeyEvent.KEYCODE_ENTER ||
+                code == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+        if (confirm) {
+            // The bar's own click would switch tabs instead.
+            if (event.action == android.view.KeyEvent.ACTION_UP) onEditTap(editor, tab, view)
+            return true
+        }
+        if (!arrow && !delete) return false
+        if (event.action != android.view.KeyEvent.ACTION_DOWN) return true
+        if (delete) {
+            editor.remove(tab.key)
+        } else {
+            moveTab(editor.activity, tab, if (left == (view.layoutDirection != View.LAYOUT_DIRECTION_RTL)) -1 else 1)
+        }
+        // Handled at the ends too, or the arrow would move the focus instead.
+        return true
+    }
+
     /**
      * TalkBack/switch access can't drag: offer Move left / Move right on each tab, label the
-     * long-press as "Shortcuts", and (in Home edit mode) make a plain click open the customizer.
+     * long-press as "Shortcuts", and (in Home edit mode) make a plain click start editing the bar.
      */
     private fun installTabA11y(
         activity: Activity,
@@ -1425,7 +1661,16 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         itemView: View,
         inEditMode: Boolean,
     ) {
-        fun editing() = inEditMode && af.shizuku.manager.home.HomeEditMode.isActive
+        fun editing() = editorFor(activity) != null || (inEditMode && af.shizuku.manager.home.HomeEditMode.isActive)
+
+        fun clickLabel(ctx: Context): String {
+            val state = editorFor(activity)?.state
+            return when {
+                state == null -> ctx.getString(R.string.nav_customizer_title)
+                state.pendingReplace != null -> ctx.getString(R.string.nav_edit_replace_action, ctx.getString(tab.titleRes))
+                else -> ctx.getString(R.string.nav_edit_options)
+            }
+        }
 
         fun indexOfTab() = getActiveTabs().indexOfFirst { it.key == tab.key }
 
@@ -1458,9 +1703,17 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                         info.addAction(
                             AccessibilityNodeInfoCompat.AccessibilityActionCompat(
                                 AccessibilityNodeInfoCompat.ACTION_CLICK,
-                                ctx.getString(R.string.nav_customizer_title),
+                                clickLabel(ctx),
                             ),
                         )
+                        if (editorFor(activity)?.state?.canRemove == true) {
+                            info.addAction(
+                                AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                    AccessibilityNodeInfoCompat.ACTION_DISMISS,
+                                    ctx.getString(R.string.nav_edit_cd_remove_tab, ctx.getString(tab.titleRes)),
+                                ),
+                            )
+                        }
                     } else {
                         info.removeAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK)
                         info.addAction(
@@ -1498,11 +1751,17 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     args: Bundle?,
                 ): Boolean {
                     when (action) {
-                        R.id.action_move_card_up -> return moveTab(tab, step(true))
-                        R.id.action_move_card_down -> return moveTab(tab, step(false))
+                        R.id.action_move_card_up -> return moveTab(activity, tab, step(true))
+                        R.id.action_move_card_down -> return moveTab(activity, tab, step(false))
                         AccessibilityNodeInfoCompat.ACTION_CLICK ->
                             if (editing()) {
-                                if (activity is FragmentActivity) NavCustomizerSheet.show(activity.supportFragmentManager)
+                                val barEditor = editorFor(activity)
+                                if (barEditor != null) onEditTap(barEditor, tab, host) else edit(activity)
+                                return true
+                            }
+                        AccessibilityNodeInfoCompat.ACTION_DISMISS ->
+                            editorFor(activity)?.let {
+                                it.remove(tab.key)
                                 return true
                             }
                     }
@@ -1514,6 +1773,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     /** Moves [tab] one slot (accessibility path); the prefs listener rebuilds the bar. */
     private fun moveTab(
+        activity: Activity,
         tab: TabSpec,
         delta: Int,
     ): Boolean {
@@ -1523,7 +1783,8 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         if (from < 0 || to !in keys.indices) return false
         keys.add(to, keys.removeAt(from))
         pendingA11yFocusKey = tab.key
-        setActiveTabOrder(keys)
+        val barEditor = editorFor(activity)
+        if (barEditor != null) barEditor.move(from, to) else setActiveTabOrder(keys)
         return true
     }
 
@@ -1537,6 +1798,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val total = getActiveTabs().size
         nav.post {
             val view = nav.findViewById<View>(tab.id) ?: return@post
+            if (!view.isInTouchMode) view.requestFocus()
             view.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null)
             @Suppress("DEPRECATION")
             view.announceForAccessibility(
@@ -1549,34 +1811,76 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
      * One tab being dragged: it lifts and follows the finger, its neighbours slide over to make
      * room, and the order is saved on release. Saving mid-gesture would rebuild the menu views
      * under the finger and cancel the drag after the first swap.
+     *
+     * With an [editor] the tab can leave the bar too. The bar clips its children, so a picture of
+     * the tab follows the finger above everything while the tab itself waits, invisible, in its slot.
      */
     private class TabDrag(
         private val activity: Activity,
         private val dragged: View,
+        private val key: String,
+        private val editor: NavBarEditor?,
     ) {
         private val items = (dragged.parent as ViewGroup).let { p -> (0 until p.childCount).map { p.getChildAt(it) } }
         private val from = items.indexOf(dragged)
+        private val keysAtStart = editor?.state?.keys
         private var target = from
         private var startX = 0f
+        private var startY = 0f
+        private var off = false
+        private val picture: View? = if (editor != null) takePicture() else null
+        private val lifted: View = picture ?: dragged
 
         private val spatial = com.google.android.material.R.attr.motionSpringFastSpatial
+        private val effects = com.google.android.material.R.attr.motionSpringFastEffects
 
-        fun start(rawX: Float) {
-            startX = rawX
-            HapticUtils.gestureStart(dragged)
-            dragged.translationZ = 8 * activity.resources.displayMetrics.density
-            dragged.springTo(SpringAnimation.SCALE_X, 1.12f, spatial)
-            dragged.springTo(SpringAnimation.SCALE_Y, 1.12f, spatial)
+        private fun takePicture(): View? {
+            val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return null
+            if (dragged.width == 0 || dragged.height == 0) return null
+            val here = IntArray(2).also { content.getLocationInWindow(it) }
+            val tab = IntArray(2).also { dragged.getLocationInWindow(it) }
+            val view = android.widget.ImageView(activity)
+            view.setImageBitmap(dragged.drawToBitmap())
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val lp = FrameLayout.LayoutParams(dragged.width, dragged.height, android.view.Gravity.TOP or android.view.Gravity.LEFT)
+            lp.leftMargin = tab[0] - here[0]
+            lp.topMargin = tab[1] - here[1]
+            content.addView(view, lp)
+            dragged.alpha = 0f
+            return view
         }
 
-        fun move(rawX: Float) {
+        fun start(
+            rawX: Float,
+            rawY: Float,
+        ) {
+            startX = rawX
+            startY = rawY
+            HapticUtils.gestureStart(dragged)
+            dragged.translationZ = 8 * activity.resources.displayMetrics.density
+            lifted.springTo(SpringAnimation.SCALE_X, 1.12f, spatial)
+            lifted.springTo(SpringAnimation.SCALE_Y, 1.12f, spatial)
+        }
+
+        fun move(
+            rawX: Float,
+            rawY: Float,
+        ) {
             if (from < 0) return
             val minDx = (items.first().left - dragged.left).toFloat()
             val maxDx = (items.last().left - dragged.left).toFloat()
+            val dx = (rawX - startX).coerceIn(minDx, maxDx)
             // The dragged tab follows the finger directly; only the neighbours are sprung.
-            dragged.translationX = (rawX - startX).coerceIn(minDx, maxDx)
-            val center = dragged.left + dragged.width / 2f + dragged.translationX
-            val slot = items.indexOfFirst { center >= it.left && center < it.right }.takeIf { it >= 0 } ?: return
+            if (picture == null) {
+                lifted.translationX = dx
+            } else {
+                lifted.translationX = rawX - startX
+                lifted.translationY = rawY - startY
+                setOff(kotlin.math.abs(rawY - startY) > OFF_BAR_FRACTION * dragged.height)
+            }
+            val center = dragged.left + dragged.width / 2f + dx
+            val slot =
+                if (off) from else items.indexOfFirst { center >= it.left && center < it.right }.takeIf { it >= 0 } ?: return
             if (slot == target) return
             target = slot
             HapticUtils.segmentTick(dragged)
@@ -1592,17 +1896,50 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
         }
 
+        private fun setOff(now: Boolean) {
+            if (editor == null || now == off) return
+            off = now
+            if (now) HapticUtils.gestureThreshold(dragged) else HapticUtils.gestureThresholdRelease(dragged)
+            editor.dragHint =
+                when {
+                    !now -> NavBarEditor.DragHint.NONE
+                    editor.state.canRemove -> NavBarEditor.DragHint.LET_GO
+                    else -> NavBarEditor.DragHint.MIN_TABS
+                }
+            lifted.springTo(SpringAnimation.ALPHA, if (now && editor.state.canRemove) 0.6f else 1f, effects)
+        }
+
         fun end(commit: Boolean) {
             HapticUtils.gestureEnd(dragged)
+            editor?.dragHint = NavBarEditor.DragHint.NONE
+            if (commit && off && editor != null && editor.state.canRemove) {
+                // It shrinks away where it was let go while the bar closes the gap.
+                lifted.springTo(SpringAnimation.SCALE_X, 0.4f, effects)
+                lifted.springTo(SpringAnimation.SCALE_Y, 0.4f, effects)
+                lifted.springTo(SpringAnimation.ALPHA, 0f, effects) { dropPicture() }
+                dragged.translationZ = 0f
+                editor.remove(key)
+                return
+            }
             val moved = commit && from >= 0 && target != from
             val settleX = if (moved) (items[target].left - dragged.left).toFloat() else 0f
             if (!moved) {
                 items.forEach { if (it !== dragged) it.springTo(SpringAnimation.TRANSLATION_X, 0f, spatial) }
             }
-            dragged.springTo(SpringAnimation.SCALE_X, 1f, spatial)
-            dragged.springTo(SpringAnimation.SCALE_Y, 1f, spatial)
+            lifted.springTo(SpringAnimation.SCALE_X, 1f, spatial)
+            lifted.springTo(SpringAnimation.SCALE_Y, 1f, spatial)
+            if (picture != null) {
+                lifted.springTo(SpringAnimation.ALPHA, 1f, effects)
+                lifted.springTo(SpringAnimation.TRANSLATION_Y, 0f, spatial)
+            }
             // Settle into the slot, then save: rebuilding the menu earlier would cancel the animation.
-            dragged.springTo(SpringAnimation.TRANSLATION_X, settleX, spatial) { finish(moved) }
+            lifted.springTo(SpringAnimation.TRANSLATION_X, settleX, spatial) { finish(moved) }
+        }
+
+        private fun dropPicture() {
+            val view = picture ?: return
+            view.cancelAllSprings()
+            (view.parent as? ViewGroup)?.removeView(view)
         }
 
         private fun finish(moved: Boolean) {
@@ -1610,10 +1947,20 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 it.cancelAllSprings()
                 it.translationX = 0f
             }
+            dropPicture()
+            dragged.alpha = 1f
             dragged.translationZ = 0f
             dragged.scaleX = 1f
             dragged.scaleY = 1f
             if (!moved) return
+            if (editor != null) {
+                // Undo while the tab was still settling: these positions are about another order.
+                if (editor.state.keys != keysAtStart) return
+                tabsAlreadyInPlace = true
+                editor.move(from, target)
+                tabsAlreadyInPlace = false
+                return
+            }
             val keys = getActiveTabs().map { it.key }.toMutableList()
             if (from !in keys.indices || target !in keys.indices) return
             keys.add(target, keys.removeAt(from))
@@ -1622,38 +1969,39 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /** How far off the bar, in bar heights, a tab must be dragged to come off. */
+    private const val OFF_BAR_FRACTION = 0.75f
+
     private fun navigate(
         activity: Activity,
+        nav: BottomNavigationView,
         itemId: Int,
         fromItem: Int,
     ) {
         val target = targetFor(itemId) ?: return
-        val intent = Intent(activity, target).putExtra(EXTRA_FROM_ITEM, fromItem)
-        // Slide towards the tab that was tapped: screens to the right enter from the right.
-        val order = currentOrder()
-        val fromIndex = order.indexOf(fromItem).takeIf { it >= 0 } ?: 0
-        val toIndex = order.indexOf(itemId).takeIf { it >= 0 } ?: 0
-        val rtl = activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        // Screens further along the bar enter from the reading-order end (the left in right-to-left).
-        val forward = (toIndex > fromIndex) != rtl
-        val enterAnim = if (forward) R.anim.floating_nav_enter_forward else R.anim.floating_nav_enter_back
-        val exitAnim = if (forward) R.anim.floating_nav_exit_forward else R.anim.floating_nav_exit_back
+        val intent = Intent(activity, target)
+        // The windows only crossfade; the page slides inside its own, see TabSwitchMotion.
+        TabSwitchMotion.begin(fromItem, itemId, pillOf(nav))
+        activity.findViewById<ViewGroup>(android.R.id.content)?.let {
+            TabSwitchMotion.slideOut(it, TabSwitchMotion.direction(currentOrder(), fromItem, itemId))
+        }
         // Animations off: no window animation at all, the next tab simply appears.
         val animated = ShizukuSettings.getAnimationDurationScale() > 0f
-        val options = if (animated) ActivityOptions.makeCustomAnimation(activity, enterAnim, exitAnim) else null
+        val enter = if (animated) R.anim.floating_nav_fade_in else 0
+        val exit = if (animated) R.anim.floating_nav_hold else 0
         if (itemId == R.id.nav_home) {
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // Going Home closes this page, and the system may play that instead of an opening.
+            TabSwitchMotion.applyCloseFade(activity)
         } else {
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         runCatching {
-            if (options != null) activity.startActivity(intent, options.toBundle()) else activity.startActivity(intent)
+            activity.startActivity(intent, ActivityOptions.makeCustomAnimation(activity, enter, exit).toBundle())
         }.onFailure {
             Timber.tag(TAG).w(it, "Floating nav navigation failed")
             activity.startActivity(intent)
         }
-        val enter = if (animated) enterAnim else 0
-        val exit = if (animated) exitAnim else 0
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enter, exit)
         } else {
@@ -1699,33 +2047,21 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     }
 
     /**
-     * Wraps the screen's content in a BlurTarget so the bar can blur what's behind it. Runs in
-     * onActivityPostCreated - after setContentView, before the window attaches - so no view
-     * (notably a ComposeView) is ever detached and loses its composition.
+     * The BlurTarget a screen's content goes in so the bar can blur what's behind it, or null when
+     * the bar doesn't blur there. See [af.shizuku.core.ui.AppActivity.contentWrapper].
      */
-    private fun wrapInBlurTarget(activity: Activity) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
-        if (!isEnabled() ||
-            !af.shizuku.manager.utils.SurfaceStyles
-                .navBarBlur() ||
-            itemFor(activity) == null
-        ) {
-            return
-        }
-        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        if (content.isAttachedToWindow || content.getChildAt(0) is eightbitlab.com.blurview.BlurTarget) return
-        val children = (0 until content.childCount).map { content.getChildAt(it) }
-        val target = eightbitlab.com.blurview.BlurTarget(activity)
-        children.forEach { child ->
-            val lp = child.layoutParams
-            content.removeView(child)
-            target.addView(child, lp)
-        }
-        content.addView(
-            target,
-            0,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-        )
+    private fun blurTargetFor(activity: Activity): ViewGroup? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || itemFor(activity) == null) return null
+        return runCatching {
+            if (isEnabled() &&
+                af.shizuku.manager.utils.SurfaceStyles
+                    .navBarBlur()
+            ) {
+                eightbitlab.com.blurview.BlurTarget(activity)
+            } else {
+                null
+            }
+        }.onFailure { Timber.w(it, "BlurTarget wrap failed") }.getOrNull()
     }
 
     private fun reserveSpace(
@@ -1754,12 +2090,18 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityResumed(activity: Activity) {
         current = java.lang.ref.WeakReference(activity)
-        sync(activity)
+        if (itemFor(activity) != null) activity.findViewById<ViewGroup>(android.R.id.content)?.let { TabSwitchMotion.reset(it) }
+        sync(activity, resumed = true)
+        interruptedEdit?.let { (screen, state) ->
+            interruptedEdit = null
+            if (screen == activity.javaClass) activity.window.decorView.post { startEditing(activity, state) }
+        }
     }
 
     override fun onActivityPaused(activity: Activity) {
         // The open shortcut menu holds this activity; don't keep it (or an armed drag) past a pause.
         clearPendingPopup()
+        TabSwitchMotion.onPaused(activity, itemFor(activity))
         if (current?.get() === activity) current = null
     }
 
@@ -1774,16 +2116,12 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    override fun onActivityPostCreated(
-        activity: Activity,
-        savedInstanceState: Bundle?,
-    ) {
-        runCatching { wrapInBlurTarget(activity) }.onFailure { Timber.w(it, "BlurTarget wrap failed") }
-    }
-
     override fun onActivityStarted(activity: Activity) = Unit
 
-    override fun onActivityStopped(activity: Activity) = Unit
+    override fun onActivityStopped(activity: Activity) {
+        if (itemFor(activity) == null) return
+        activity.findViewById<ViewGroup>(android.R.id.content)?.let { TabSwitchMotion.reset(it) }
+    }
 
     override fun onActivitySaveInstanceState(
         activity: Activity,
@@ -1792,6 +2130,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityDestroyed(activity: Activity) {
         clearPendingPopup()
+        editorFor(activity)?.let {
+            if (activity.isChangingConfigurations) interruptedEdit = activity.javaClass to it.state
+            activity.findViewById<BottomNavigationView>(R.id.floating_nav)?.let { nav -> wiggle(nav, false) }
+            editor = null
+        }
         if (current?.get() === activity) current = null
     }
 }

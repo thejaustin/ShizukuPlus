@@ -1208,4 +1208,5 @@
     <string name="compat_hub_install_fail_storage">ไม่สามารถติดตั้งได้: พื้นที่จัดเก็บข้อมูลในอุปกรณ์ไม่เพียงพอ</string>
     <string name="compat_hub_install_fail_abi">ไม่สามารถติดตั้งได้: Compat Hub ไม่รองรับสถาปัตยกรรม CPU ของอุปกรณ์นี้</string>
     <string name="compat_hub_install_fail_newprocess">อุปกรณ์ของคุณจำกัด API การสร้างกระบวนการของ Shizuku ระบบจะเปิดโปรแกรมติดตั้งของระบบแทน — แตะติดตั้งเมื่อได้รับแจ้ง</string>
+    <string name="nav_terminal">เทอร์มินัล</string>
 </resources>

@@ -64,6 +64,31 @@ class IconFamilyTest :
             bad.shouldBeEmpty()
         }
 
+        // A 24-unit drawing labelled 960 draws as a speck in the corner, so the icon looks missing.
+        test("icon drawings fill the grid they declare") {
+            val command = Regex("""[MLHVCSQT]([^A-Za-z]*)""")
+            val number = Regex("""-?\d*\.?\d+""")
+            var checked = 0
+            val bad =
+                drawableDirs().flatMap { dir ->
+                    dir.listFiles { f -> f.name.startsWith("ic_") && f.name.endsWith(".xml") }!!.mapNotNull { f ->
+                        val text = f.readText()
+                        val grid = attr(text, "viewportWidth")?.toDoubleOrNull() ?: return@mapNotNull null
+                        val scale = attr(text, "scaleX")?.toDoubleOrNull() ?: 1.0
+                        val farthest =
+                            Regex("""pathData="([^"]*)"""")
+                                .findAll(text)
+                                .flatMap { command.findAll(it.groupValues[1]) }
+                                .flatMap { number.findAll(it.groupValues[1]) }
+                                .maxOfOrNull { it.value.toDouble() } ?: return@mapNotNull null
+                        checked++
+                        if (farthest * scale < grid * 0.2) "${f.name}: reaches ${farthest * scale} of $grid" else null
+                    }
+                }
+            (checked > 0) shouldNotBe false
+            bad.shouldBeEmpty()
+        }
+
         test("notification icons carry no tint in either set") {
             val bad =
                 drawableDirs().flatMap { dir ->

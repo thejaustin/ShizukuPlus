@@ -9,14 +9,17 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Dhizuku apps that run their own code (experimental)** — apps built on newer Dhizuku versions can use their user services and commands with Shizuku+ as Device Owner. That gives them everything Shizuku+ can do, so it stays off until you pick the app under Dhizuku Mode → "Apps that may run code" and confirm. Removing an app there stops its code. <!--app: **More Dhizuku apps work** — Apps that need to run their own code can, once you allow each one in Dhizuku Mode. -->
 - **One start card (experimental)** — Swap Home's separate start cards for a single one that suggests the best way to start on your device. Pin a method under Settings → Behavior. <!--try: combined_start_card-->
 - **Try it from What's New** — Tap "Try it" under a change to open its setting.
-- **Easier navigation bar editing** — Settings now has one "Customize navigation bar" row. The sheet keeps a live preview pinned at the top with Labels and Style buttons, a Reset button, and Undo after every change. Long-press and drag tabs to reorder them, or swipe sideways to remove one. With a full bar, tapping another tab asks which one to replace. Home cards reset instantly with Undo, and hiding or showing a card can be undone. <!--try: floating_nav_tabs-->
+- **Edit the bar in place** — Drag tabs to reorder or remove them, and tap one above the bar to add it. Undo is always there. <!--try: floating_nav_tabs-->
+- **More apps recognised** — The built-in app list now describes about 1,050 apps, 135 more than before.
+- **Undo on Home** — Resetting, hiding or showing a Home card can be undone.
+- **Pages follow the bar** — Switching tabs slides the page in from the side its tab is on, even after you move Home. The bar stays still.
 
 - **Moving settings previews** — the motion and progress previews keep playing in a shared frame with a Pause button; changing the selected style updates the comparison.
 - **Script modules (experimental)** — Modules & Plugins can install script modules made for Shevery, Nightzuku or Shizuku-Next from a .zip, run their action and show its output live. You can read every script before installing, updates show what changed, and nothing runs until you tap Run. Background services and web pages inside modules aren't supported yet ([#675](https://github.com/thejaustin/ShizukuPlus/issues/675)). <!--try: experimental_modules_plugins_enabled-->
 - **Easier add-ons** — Modules & Plugins can install an add-on from a file, so it works offline too. If something goes wrong it now says what (no connection, nothing published for your version, not signed by Shizuku+) and lets you pick a file instead. Built-in modules show whether they're on.
 - **Modules & Plugins (experimental)** — Settings → Experimental → "Modules & Plugins" adds one screen for optional plugins and built-in modules, which you can show in Settings, the navigation bar or on Home. AI Core, Dhizuku and Virus scanning are built-in modules now; their old places in Settings link to them. AI Core still only shows once Developer options are unlocked. <!--try: experimental_modules_plugins_enabled-->
 - **Catches a sneaky USB setting** — If your default USB mode stops Shizuku+ at every lock, Home tells you once and Service Doctor can fix it.
-- **Missing Fix buttons** — Service Doctor now shows a button for failed starts, a broken ADB key, extra copies and automatic restart.
+- **Missing Fix buttons** — Service Doctor now shows a button for failed starts, a broken ADB key, extra copies, automatic restart and Android's background limit.
 - **Straight answers** — Descriptions and Service Doctor tips now say what really happens. DNS Governor isn't a firewall, faked firewall rules block nothing, and hidden apps are still visible to banking apps. Tips that didn't apply to your phone are gone.
 - **Wireless debugging auto-off** — Its own switch now, separate from USB. It waits until Shizuku+ is up, so a failed start never locks you out. ([#761](https://github.com/thejaustin/ShizukuPlus/issues/761))
 - **Free-form, per app** — Let a single app resize or open in a window. The app sheet also shows which Plus features it could use. ([#631](https://github.com/thejaustin/ShizukuPlus/issues/631), [#635](https://github.com/thejaustin/ShizukuPlus/issues/635))
@@ -24,7 +27,7 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **Rearrange Settings (experimental)** — Drag, rename, re-icon or move any settings row, or build your own section. Search still finds everything.
 - **Hide settings rows (experimental)** — Never touch a setting? Hide it while editing the layout, and bring it back whenever.
 - **Stop button up top (experimental)** — Put an X in Home's top corner to stop the service. Moving a card now gives you an Undo too.
-- **Mix and match looks (experimental)** — Give the status buttons and nav bar their own style: theme, Material, AMOLED or Glass.
+- **Mix and match looks (experimental)** — Give the status buttons and nav bar their own style: theme, Material, AMOLED or Glass. Each has its own corners too, from sharp to pill.
 - **Less greyed-out clutter** — Settings you can't use yet stay hidden. Developer options can bring them back.
 - **Crash notices that help** — If Battery Saver or battery optimization probably killed Shizuku+, the notice says so.
 - **Auto-restart after updates** — Shizuku+ can restart itself after updating. Off by default, since connected apps drop for a few seconds.
@@ -100,6 +103,15 @@ All notable changes to ShizukuPlus are documented here. See [AI_ATTRIBUTIONS.md]
 - **No tap-jacking** — Permission prompts ignore taps through other apps' overlays on Android 11 and older.
 
 ### 🛠 Fixes & Improvements
+- **Menus you can see** — Pop-up menus have round corners and an outline, so they no longer melt into a black background.
+- **Glass right away** — Pick Glass for the navigation bar and it blurs at once, not only after you reopen the page.
+- **Missing setting icons** — Status card buttons and a few others show their icon again.
+- **Start no longer hangs with USB debugging off** — Shizuku+ switches it back on if you allow that, or tells you when Android won't let it. ([#791](https://github.com/thejaustin/ShizukuPlus/issues/791))
+- **Whole navigation labels** — Letters like g and p are no longer cut off at the bottom of the navigation bar. ([#700](https://github.com/thejaustin/ShizukuPlus/issues/700))
+- **Tighter Apps page** — The empty band above the title is gone. ([#787](https://github.com/thejaustin/ShizukuPlus/issues/787))
+- **Stopped means stopped** — With Intelligent auto-reconnect on, opening the app no longer restarts a service you stopped yourself.
+- **Search finds the switch** — Tap a setting that's hidden for now and you land on the one that brings it back.
+- **Back with your Wi-Fi** — If the service stopped because Wi-Fi dropped, Watchdog starts it again once Wi-Fi is back.
 - **Start after a reboot** — Shizuku+ no longer tries a leftover TCP port that nothing is listening on. It looks for the real one instead.
 - **Sturdier service** — One app sending a broken or empty command can no longer stop the service for every other app.
 - **Readable light theme** — Setting names and descriptions are dark on light again. ([#775](https://github.com/thejaustin/ShizukuPlus/pull/775), thanks @MusiCode1)
