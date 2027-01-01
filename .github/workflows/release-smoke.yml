@@ -94,7 +94,19 @@ jobs:
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           # The TEST key: this build is never published, it only has to pass the "key is set" check.
           PLUGIN_KEY=$(tail -n 1 manager/src/test/resources/plugin-signing/TEST_public_key.txt)
-          ./gradlew :manager:assembleShizukuplusRelease -PPLUGIN_PUBLIC_KEY="$PLUGIN_KEY" --stacktrace
+          ./gradlew :manager:assembleShizukuplusRelease :plugin-sentry:packageSentryPlugin -PPLUGIN_PUBLIC_KEY="$PLUGIN_KEY" --stacktrace
+
+      # app.yml runs these same checks, but only on master, where a failure means no release.
+      - name: Check the crash reporting plugin against the APK
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          APK=$(find manager/build/outputs/apk/shizukuplus/release -name '*.apk' | head -1)
+          SPP=$(find plugin-sentry/build/outputs/plugin -name shizuku-sentry.spp | head -1)
+          [ -n "$APK" ] && [ -n "$SPP" ] || { echo "::error::The APK or the plugin bundle was not built"; exit 1; }
+          if unzip -p "$APK" 'classes*.dex' | grep -a -q "Lio/sentry/"; then
+            echo "::error::Tracker audit failed: found Lio/sentry/ reference in $APK"; exit 1
+          fi
+          python3 -I scripts/ci/plugin_links.py check "$SPP" "$APK"
 
       - name: Enable KVM hardware acceleration
         if: steps.changed.outputs.run == 'true'
