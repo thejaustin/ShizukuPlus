@@ -4,6 +4,7 @@ import af.shizuku.manager.Helps
 import af.shizuku.manager.R
 import af.shizuku.manager.ShizukuSettings
 import af.shizuku.manager.adb.AdbPairingTutorialActivity
+import af.shizuku.manager.adb.AdbPortProber
 import af.shizuku.manager.adb.AdbStarter
 import af.shizuku.manager.databinding.HomeItemContainerBinding
 import af.shizuku.manager.databinding.HomeStartWirelessAdbBinding
@@ -32,7 +33,9 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.airbnb.mvrx.withState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import rikka.core.content.asActivity
 import rikka.html.text.HtmlCompat
 import rikka.recyclerview.BaseViewHolder
@@ -45,6 +48,9 @@ class StartWirelessAdbViewHolder(
     private val homeModel: HomeViewModel,
 ) : BaseViewHolder<ServiceStatus?>(containerBinding.root) {
     companion object {
+        /** How long to wait for adbd to listen again after switching USB debugging on. */
+        private const val ADBD_RETURN_MS = 4_000L
+
         fun creator(
             scope: CoroutineScope,
             homeModel: HomeViewModel,
@@ -138,13 +144,9 @@ class StartWirelessAdbViewHolder(
                     af.shizuku.manager.adb.AdbPortProber
                         .findActiveLoopbackPort(context)
 
-                val livePort =
-                    when {
-                        activeLoopbackPort in 1..65535 -> activeLoopbackPort
-                        sysPropPort in 1..65535 -> sysPropPort
-                        discoveredPort in 1..65535 -> discoveredPort
-                        else -> -1
-                    }
+                val probed = ShizukuSettings.isAdbLoopbackProbeEnabled()
+                val stalePort = StartPort.isStale(sysPropPort, activeLoopbackPort, probed)
+                var livePort = StartPort.live(activeLoopbackPort, sysPropPort, discoveredPort, probed)
                 // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
                 // wireless debugging can still be on. Only block when nothing indicates it is usable.
                 val wirelessDebuggingOn =
@@ -160,9 +162,10 @@ class StartWirelessAdbViewHolder(
                 val usbDebuggingOff =
                     runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 }.getOrDefault(true)
                 // Android 17 reads both debugging settings as 0 even when on, so the check can't tell;
-                // the wireless dialog turns wireless debugging on there instead.
+                // the wireless dialog turns wireless debugging on there instead. A TCP port that stopped
+                // answering does tell: adbd is down (#791).
                 if (autoEnableUsb &&
-                    Build.VERSION.SDK_INT < 37 &&
+                    (Build.VERSION.SDK_INT < 37 || stalePort) &&
                     canWriteSecure &&
                     usbDebuggingOff &&
                     !wirelessDebuggingOn &&
@@ -172,7 +175,20 @@ class StartWirelessAdbViewHolder(
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         af.shizuku.manager.utils.SettingsHelper
                             .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
+                        // adbd needs a moment to open its port again.
+                        if (stalePort) {
+                            withTimeoutOrNull(ADBD_RETURN_MS) {
+                                while (!AdbPortProber.isPortOpen(sysPropPort)) delay(200)
+                                livePort = sysPropPort
+                            }
+                        }
                     }
+                }
+                // Android 17 can refuse the write while the service is down. Say so instead of
+                // connecting to a port nothing listens on.
+                if (stalePort && autoEnableUsb && !wirelessDebuggingOn && livePort <= 0) {
+                    WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
+                    return@launch
                 }
                 // With the toggle off on Android 11+, the wireless dialog turns on wireless debugging
                 // itself, so USB debugging is not required there.
@@ -194,7 +210,7 @@ class StartWirelessAdbViewHolder(
                     WadbNotEnabledDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                 } else if (validPort <= 0) {
                     AdbDialogFragment.forUserGesture().show(context.asActivity<FragmentActivity>().supportFragmentManager)
-                } else if (sysPropPort > 0 && !tcpMode && activeLoopbackPort <= 0) {
+                } else if (sysPropPort > 0 && !tcpMode && activeLoopbackPort <= 0 && !stalePort) {
                     // A TCP-mode connection is active but the user wants TLS. Stop TCP first, then
                     // open the dialog so mDNS can rediscover the (different) TLS port.
                     AdbStarter.stopTcp(context, sysPropPort)
@@ -213,7 +229,7 @@ class StartWirelessAdbViewHolder(
                     } else {
                         context.startActivity(intent)
                     }
-                } else if (tcpMode) {
+                } else if (tcpMode && !stalePort) {
                     // Only a stale cached port in TCP mode — try it directly (TCP port is stable).
                     val intent =
                         Intent(context, StarterActivity::class.java).apply {
