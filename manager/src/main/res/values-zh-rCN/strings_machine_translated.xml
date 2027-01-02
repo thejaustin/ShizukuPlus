@@ -375,7 +375,7 @@
     <string name="issue_dont_show_again">不再显示</string>
     <string name="issue_stopped_text_no_restart">它意外停止且尚未恢复。点按“重试”即可重新启动。服务医生可以开启自动重启。</string>
     <string name="issue_usb_mode_text_restarts">这是因为 USB 被设置为 %1$s。它会自行重新启动，您无需进行任何操作。</string>
-    <string name="issue_usb_mode_text_stays_off">当 USB 设置为 %1$s 时，锁定或解锁手机可能导致 Shizuku+ 停止。请让看门狗重启它（设置 → 行为），或点按以更改 USB 模式。</string>
+    <string name="issue_usb_mode_text_stays_off">当 USB 设置为 %1$s 时，锁定或解锁手机可能导致 Shizuku+ 停止。请让看门狗重启它（设置 → 启动与行为），或点按以更改 USB 模式。</string>
     <string name="issue_usb_mode_title_restarts">锁定手机时，Shizuku+ 可能会重启</string>
     <string name="issue_usb_mode_title_v2">您的 USB 模式会导致 Shizuku+ 停止</string>
     <string name="watchdog_off_usb_mode">您的 USB 模式可能导致 Shizuku+ 停止，而目前没有任何机制会将其重启</string>
