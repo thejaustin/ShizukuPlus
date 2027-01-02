@@ -367,4 +367,16 @@
     <string name="settings_window_manager_plus_summary_v2">允许您授权的应用调整窗口大小与位置。具体支持情况取决于 Android 版本。</string>
     <string name="stability_tips_all_enabled_message_v2">所有推荐设置均已开启。如果 Shizuku+ 仍停止运行，请在服务医生中检查设备厂商的电池限制。</string>
     <string name="tip_device_hardening_desc_v2">豁免 Shizuku+ 的 Android 电池限制，让后台检查持续运行</string>
+    <string name="doctor_action_turn_on">开启</string>
+    <string name="doctor_check_auto_restart">自动重启</string>
+    <string name="doctor_fix_not_applied">未生效。请重试，或点按该行查看帮助。</string>
+    <string name="doctor_status_auto_restart_off">已关闭。Shizuku+ 在过去一天内停止过，下次不会有任何机制将其恢复</string>
+    <string name="doctor_status_usb_mode_restarts">设置为 %1$s。锁屏时可能导致 Shizuku+ 停止，随后由看门狗将其重启</string>
+    <string name="issue_dont_show_again">不再显示</string>
+    <string name="issue_stopped_text_no_restart">它意外停止且尚未恢复。点按“重试”即可重新启动。服务医生可以开启自动重启。</string>
+    <string name="issue_usb_mode_text_restarts">这是因为 USB 被设置为 %1$s。它会自行重新启动，您无需进行任何操作。</string>
+    <string name="issue_usb_mode_text_stays_off">当 USB 设置为 %1$s 时，锁定或解锁手机可能导致 Shizuku+ 停止。请让看门狗重启它（设置 → 行为），或点按以更改 USB 模式。</string>
+    <string name="issue_usb_mode_title_restarts">锁定手机时，Shizuku+ 可能会重启</string>
+    <string name="issue_usb_mode_title_v2">您的 USB 模式会导致 Shizuku+ 停止</string>
+    <string name="watchdog_off_usb_mode">您的 USB 模式可能导致 Shizuku+ 停止，而目前没有任何机制会将其重启</string>
 </resources>
